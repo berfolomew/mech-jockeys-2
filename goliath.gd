@@ -414,6 +414,14 @@ func _build_module(module_name: String, cost: int) -> void:
 	if menu != null: menu.queue_free()
 	queue_redraw()
 
+func _repair_installation(installation: String) -> void:
+	var restored := GameState.repair_goliath_installation(installation)
+	notice = "%s REPAIRED // +%d INTEGRITY" % [installation.to_upper(), restored]
+	var menu := get_node_or_null("BuildMenuLayer")
+	if menu != null:
+		menu.queue_free()
+	queue_redraw()
+
 func _dismantle_installation(installation: String) -> void:
 	if GameState.dismantle_goliath_installation(installation):
 		var station_name := installation.to_upper()
