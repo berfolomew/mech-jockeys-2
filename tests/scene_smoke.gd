@@ -2007,7 +2007,8 @@ func _run_scene_smoke() -> void:
 			var original_compartment_goliath: Dictionary = state.get("goliath").duplicate(true)
 			var compartment_assignment_valid := bool(state.call("set_goliath_compartment_role", "Command Spine", 0, 0, "COMMAND")) and str(state.call("goliath_compartment_role", "Command Spine", 0, 0)) == "COMMAND"
 			var invalid_compartment_rejected := not bool(state.call("set_goliath_compartment_role", "Command Spine", 2, 0, "COMMAND")) and not bool(state.call("set_goliath_compartment_role", "Command Spine", 0, 0, "AIRLOCK")) and not bool(state.call("set_goliath_compartment_role", "UNKNOWN MODULE", 0, 0, "CREW"))
-			var role_bonus_original_goliath: Dictionary = state.get("goliath").duplicate(true)
+			state.set("goliath", original_compartment_goliath)
+			var role_bonus_original_goliath: Dictionary = original_compartment_goliath.duplicate(true)
 			var base_command_multiplier := float(state.call("jockey_command_regen_multiplier"))
 			var base_resource_multiplier := float(state.call("jockey_resource_multiplier"))
 			var base_sensor_multiplier := float(state.call("jockey_sensor_multiplier"))
@@ -2064,6 +2065,7 @@ func _run_scene_smoke() -> void:
 			state.set("goliath", security_bonus_fixture)
 			var security_bonus_valid := absf(float(state.call("goliath_compartment_role_bonus", "SECURITY")) - 0.10) < 0.001
 			state.set("goliath", role_bonus_original_goliath)
+			state.call("save_profile")
 			state.set("goliath", original_compartment_goliath)
 			if not compartment_assignment_valid or not invalid_compartment_rejected or not command_role_bonus_valid or not fabrication_discount_valid or not cargo_resource_bonus_valid or not sensor_bonus_valid or not repair_bonus_valid or not crew_xp_bonus_valid or not security_bonus_valid:
 				push_error("LOGIC_SMOKE_FAIL // Compartment role persistence or invalid bay/role rejection")
