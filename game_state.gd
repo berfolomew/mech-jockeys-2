@@ -503,11 +503,15 @@ func approved_generated_bosses() -> Array[Dictionary]:
 			output.append(content)
 	return output
 
-func approved_generated_mission(mission_id: String) -> Dictionary:
-	for content in approved_generated_missions():
+func approved_generated_deployment(mission_id: String) -> Dictionary:
+	for content in approved_generated_deployments():
 		if str(content.get("id", "")) == mission_id:
 			return content
 	return {}
+
+func approved_generated_mission(mission_id: String) -> Dictionary:
+	var content := approved_generated_deployment(mission_id)
+	return content if str(content.get("category", "")) == "MISSION" else {}
 
 func reject_generated_content(content_id: String) -> bool:
 	var clean_id := content_id.strip_edges()
