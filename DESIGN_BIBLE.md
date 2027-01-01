@@ -146,7 +146,7 @@ The battlefield has four parallel roads with two connecting alley/back-road corr
 
 The current prototype has:
 - Four lane roads.
-- Four randomly selected premade terrain columns per match.
+- Four distinct randomly selected authored terrain columns per match from an eight-column environment library.
 - Cover, hazard, boost and open terrain effects.
 - Resource orbs.
 - Support-unit deployment.
@@ -283,7 +283,7 @@ The connected prototype is not the complete game. Current accounting of the majo
 4. **Partially implemented — Pilot Mech combat.** All 19 loadout slots and 40 individually authored move frame/hitbox profiles are connected to local Bounty combat. Specialized move behavior, animation synchronization and full campaign parity remain.
 5. **Partially implemented — modular Pilot Mech.** Frame, head, arms, legs and reactor customization plus manufacturer products and derived Speed/Weight/Jump stats are present. A larger part library and deeper part-specific progression remain.
 6. **Partially implemented — online Bounty.** Direct-IP ENet host/join, remote input, host-authoritative fighter simulation and 30 Hz state snapshots are present. Public matchmaking, relay services, reconnection, anti-cheat and latency compensation remain.
-7. **Partially implemented — four-road battlefield.** Four authored map columns are selected per match, road changes are restricted to connector alleys, and both sides field Pilot Mechs with core-dependent replacement. Signal Saboteurs can disable external support links for 12 seconds, suppressing recon, salvage or fabrication bonuses. More road columns, alley geometry and authored environmental challenges remain.
+7. **Partially implemented — four-road battlefield.** Eight authored map columns are available and four distinct columns are selected per match; road changes are restricted to connector alleys, and both sides field Pilot Mechs with core-dependent replacement. Signal Saboteurs can disable external support links for 12 seconds, suppressing recon, salvage or fabrication bonuses. More road columns, alley geometry and authored environmental challenges remain.
 8. **Partially implemented — regional progression.** Three nonlinear regular locations, a final linear campaign, nine named NPC contacts across three regional organizations and nine distinct mission contracts are present. Six additional contracts have authored location-specific stage layouts, reachable three-objective routes, controlled/high-risk variants and distinct manufacturer-part rewards; controlled routes build standing while high-risk routes trade some standing for immediate equipment. More stages, deeper branching outcomes and consequential opportunities remain.
 9. **Partially implemented — manufacturer ecosystem.** Three manufacturers supply Pilot Mech products and Goliath hull/furnishing families. Specialized military equipment and a broader cross-category product economy remain.
 10. **Partially implemented — Jockey skill tree.** Body, Mind and Perception gain experience; three stage-linked nodes unlock from Kestrel, Vanta and Ashfall operations, while three additional field-experience nodes unlock at level three in their respective attributes. The new nodes improve Repair Gantry efficiency, command energy regeneration and threat-detection range. Further progression nodes and stage-specific experiences remain.
