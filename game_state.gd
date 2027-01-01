@@ -605,6 +605,12 @@ func record_bounty_set(player_won: bool) -> void:
 func manufacturer_products() -> Array:
 	return MANUFACTURER_PRODUCTS.duplicate(true)
 
+func manufacturer_product_spec(product_id: String) -> Dictionary:
+	for product in MANUFACTURER_PRODUCTS:
+		if str(product["id"]) == product_id:
+			return product.duplicate(true)
+	return {}
+
 func has_manufacturer_product(product_id: String) -> bool:
 	return owned_products.has(product_id)
 
@@ -678,12 +684,24 @@ func organization_reputation(organization_id: String) -> int:
 
 func mission_reward_profile(mission_id: String) -> Dictionary:
 	match mission_id:
-		"kestrel_signal_intercept", "kestrel_deadband_mapping", "kestrel_civic_relay_escort":
+		"kestrel_signal_intercept":
 			return {"organization_id":"kestrel_relay_authority","high_risk_product":"kestrel_lattice_optic","standing_product":"kestrel_wisp_frame","support_id":"kestrel_relay_authority"}
-		"vanta_wreck_recovery", "vanta_drone_recovery", "vanta_towline_breaker":
+		"kestrel_deadband_mapping":
+			return {"organization_id":"kestrel_relay_authority","high_risk_product":"kestrel_prism_optic","standing_product":"kestrel_vector_legs","support_id":"kestrel_relay_authority"}
+		"kestrel_civic_relay_escort":
+			return {"organization_id":"kestrel_relay_authority","high_risk_product":"kestrel_ranger_frame","standing_product":"kestrel_lattice_optic","support_id":"kestrel_relay_authority"}
+		"vanta_wreck_recovery":
 			return {"organization_id":"vanta_salvage_cooperative","high_risk_product":"vanta_flux_arms","standing_product":"vanta_surveyor_head","support_id":"vanta_salvage_cooperative"}
-		"ashfall_foundry_sabotage", "ashfall_shift_evacuation", "ashfall_forge_audit":
+		"vanta_drone_recovery":
+			return {"organization_id":"vanta_salvage_cooperative","high_risk_product":"vanta_drift_legs","standing_product":"vanta_surveyor_core","support_id":"vanta_salvage_cooperative"}
+		"vanta_towline_breaker":
+			return {"organization_id":"vanta_salvage_cooperative","high_risk_product":"vanta_crawler_legs","standing_product":"vanta_flux_arms","support_id":"vanta_salvage_cooperative"}
+		"ashfall_foundry_sabotage":
 			return {"organization_id":"ashfall_freehold","high_risk_product":"ashfall_hammer_arms","standing_product":"ashfall_bastion_frame","support_id":"ashfall_foundry_freehold"}
+		"ashfall_shift_evacuation":
+			return {"organization_id":"ashfall_freehold","high_risk_product":"ashfall_anchor_legs","standing_product":"ashfall_forge_core","support_id":"ashfall_foundry_freehold"}
+		"ashfall_forge_audit":
+			return {"organization_id":"ashfall_freehold","high_risk_product":"ashfall_mk4_arms","standing_product":"ashfall_mk4_core","support_id":"ashfall_foundry_freehold"}
 	return {}
 
 func complete_mission(mission_id: String, reward: int) -> void:
