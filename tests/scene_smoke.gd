@@ -615,11 +615,40 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://mission_board.tscn":
+			var contracts: Array = instance.call("contract_catalog")
+			var contract_catalog_valid := contracts.size() == 9
+			var contract_ids: Dictionary = {}
+			for contract in contracts:
+				var mission_id := str(contract.get("id", ""))
+				var briefing: Dictionary = instance.call("_contact_briefing", mission_id)
+				if mission_id.is_empty() or contract_ids.has(mission_id) or briefing.is_empty() or str(briefing.get("name", "")).is_empty() or str(briefing.get("text", "")).is_empty():
+					contract_catalog_valid = false
+				contract_ids[mission_id] = true
 			var kestrel_contact: Dictionary = instance.call("_contact_briefing", "kestrel_signal_intercept")
 			var vanta_contact: Dictionary = instance.call("_contact_briefing", "vanta_wreck_recovery")
 			var ashfall_contact: Dictionary = instance.call("_contact_briefing", "ashfall_foundry_sabotage")
-			if str(kestrel_contact.get("name", "")) != "Mara Venn" or str(vanta_contact.get("name", "")) != "Juno Rake" or str(ashfall_contact.get("name", "")) != "Dax Orin":
-				push_error("LOGIC_SMOKE_FAIL // Regional mission contacts and dialogue identities")
+			var original_active_mission := str(state.get("active_mission"))
+			var original_active_variant := str(state.get("active_mission_variant"))
+			var original_location := str(state.get("current_location"))
+			var all_contracts_playable := true
+			for contract in contracts:
+				state.set("active_mission", str(contract["id"]))
+				state.set("active_mission_variant", "HIGH-RISK")
+				state.set("current_location", str(contract["location"]))
+				var mission_scene := load("res://campaign.tscn") as PackedScene
+				var mission_instance := mission_scene.instantiate()
+				get_root().add_child(mission_instance)
+				await process_frame
+				var objectives: Array = mission_instance.get("mission_objectives")
+				if objectives.size() != 3 or not bool(mission_instance.get("mission_mode")):
+					all_contracts_playable = false
+				mission_instance.queue_free()
+				await process_frame
+			state.set("active_mission", original_active_mission)
+			state.set("active_mission_variant", original_active_variant)
+			state.set("current_location", original_location)
+			if not contract_catalog_valid or not all_contracts_playable or str(kestrel_contact.get("name", "")) != "Mara Venn" or str(vanta_contact.get("name", "")) != "Juno Rake" or str(ashfall_contact.get("name", "")) != "Dax Orin":
+				push_error("LOGIC_SMOKE_FAIL // Nine regional NPC contracts and campaign objective wiring")
 				quit(1)
 				return
 		if scene_path == "res://boarding_defense.tscn":
