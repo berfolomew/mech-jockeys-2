@@ -919,7 +919,7 @@ func _resolve_attacks() -> void:
 			var delta_pos: Vector2 = b["pos"] - hitbox_center
 			var target_height := 48.0 if bool(b.get("crouching", false)) else 64.0
 			if absf(delta_pos.x) < float(hitbox["width"]) * arm_width_scale * 0.5 + 18.0 and absf(delta_pos.y) < (float(hitbox["height"]) * arm_width_scale + target_height) * 0.5:
-				var arm_power := float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0 + float(bounty_round - 1) * 0.12
+				var arm_power := float(a.get("arm_power", 1.0 + float(bounty_round - 1) * 0.12))
 				var pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
 				_apply_arena_hit(j, float(move["damage"]) * arm_power * pogo_bonus, float(move["knockback"]), float(a["facing"]), i)
 				a["attack_fired"] = true
