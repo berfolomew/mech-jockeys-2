@@ -134,7 +134,7 @@ The current boarder navigation is a focused single-corridor combat prototype. Fu
 
 The strategic layer is a real-time deployment battle across four roads. The player can directly control the Pilot Mech or switch to Goliath command; the match continues during control switching.
 
-- Goliath command spends energy to deploy support units.
+- Goliath command spends energy to deploy support units by dragging a unit card onto one of the four roads; road buttons remain as an alternate input.
 - Only the directly controlled Pilot Mech collects material orbs.
 - AI-controlled Pilot Mechs do not collect orbs.
 - Goliath core destruction prevents further replacement units.
