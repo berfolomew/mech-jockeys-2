@@ -61,8 +61,8 @@ func _add_game_switch_button() -> void:
 		move_button.text = ["A", "B", "UP", "DOWN"][slot]
 		move_button.position = Vector2(850 + slot * 100, 620)
 		move_button.size = Vector2(95, 65)
-		move_button.button_down.connect(func(): touch_move_slot = slot)
-		move_button.button_up.connect(func(): touch_move_slot = -1)
+		move_button.button_down.connect(_set_touch_move.bind(slot))
+		move_button.button_up.connect(_clear_touch_move)
 		layer.add_child(move_button)
 	var guard_button := Button.new()
 	guard_button.text = "GUARD"
@@ -91,6 +91,12 @@ func _add_game_switch_button() -> void:
 	customizer_button.size = Vector2(245, 42)
 	customizer_button.pressed.connect(_open_robot_customizer)
 	layer.add_child(customizer_button)
+
+func _set_touch_move(slot: int) -> void:
+	touch_move_slot = slot
+
+func _clear_touch_move() -> void:
+	touch_move_slot = -1
 
 func _open_lane_battler() -> void:
 	get_tree().change_scene_to_file("res://lane_battler.tscn")
