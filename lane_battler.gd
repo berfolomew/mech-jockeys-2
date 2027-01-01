@@ -444,7 +444,8 @@ func _combat_update(delta: float) -> void:
 func _damage_player_pilot(amount: int) -> void:
 	if pilot_destroyed or amount <= 0:
 		return
-	pilot_integrity = maxi(0, pilot_integrity - amount)
+	var adjusted_damage := maxi(1, roundi(float(amount) * GameState.jockey_damage_multiplier()))
+	pilot_integrity = maxi(0, pilot_integrity - adjusted_damage)
 	GameState.set_pilot_integrity(pilot_integrity)
 	if pilot_integrity <= 0:
 		pilot_destroyed = true
