@@ -20,6 +20,7 @@ var projectiles: Array[Dictionary] = []
 var player_traps: Array[Dictionary] = []
 var player_facing := 1.0
 var player_counter_timer := 0.0
+var player_counter_multiplier := 1.0
 var platforms: Array[Rect2] = []
 var hazards: Array[Rect2] = []
 var notice := "KESTREL REACH // Relay Station 01"
@@ -230,7 +231,8 @@ func _update_projectiles(delta: float) -> void:
 		if player_counter_timer > 0.0 and absf(float(shot["x"]) - player.x) < float(shot["radius"]) + 40.0 and absf(float(shot["y"]) - player.y) < float(shot["radius"]) + 45.0:
 			shot["owner"] = "PLAYER"
 			shot["vx"] = -float(shot["vx"]) * 1.25
-			shot["damage"] = float(shot["damage"]) * 1.5
+			shot["damage"] = float(shot["damage"]) * 1.5 * player_counter_multiplier
+			player_counter_multiplier = 1.0
 			shot["color"] = Color("#73e6de")
 			player_counter_timer = 0.0
 			projectiles[i] = shot
@@ -433,6 +435,7 @@ func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 		return
 	if kind == "COUNTER":
 		player_counter_timer = 0.42
+		player_counter_multiplier = 1.5 if pogo else 1.0
 		notice = "%s // COUNTER WINDOW ACTIVE" % move_name.to_upper()
 		return
 	if kind == "TRAP":
