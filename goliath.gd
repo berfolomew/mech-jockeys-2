@@ -296,7 +296,7 @@ func _open_build_menu() -> void:
 		var module_button := Button.new()
 		module_button.text = "INSTALL %s // %s // %d CREDITS // +%d DECK LENGTH // +%d CAPACITY\n%s" % [module_name.to_upper(), str(module_spec.get("manufacturer", "GOLIATH WORKS")), module_cost, int(module_spec.get("length", 420)), int(module_spec.get("slots", 1)), str(module_spec.get("function", ""))]
 		module_button.custom_minimum_size = Vector2(0, 58)
-		module_button.disabled = GameState.goliath.get("modules", []).has(module_name) or GameState.credits < module_cost or GameState.goliath_installation_capacity() >= 10
+		module_button.disabled = GameState.goliath.get("modules", []).has(module_name) or GameState.credits < module_cost or GameState.goliath_installation_capacity() + int(module_spec.get("slots", 1)) > 10
 		module_button.pressed.connect(_build_module.bind(module_name, module_cost))
 		box.add_child(module_button)
 	var hull_heading := Label.new()
