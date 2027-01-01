@@ -789,13 +789,24 @@ func equip_manufacturer_product(product_id: String) -> bool:
 func regular_campaign_complete() -> bool:
 	return completed_stages.has("kestrel_reach_operation_01") and completed_stages.has("vanta_reach_operation_01") and completed_stages.has("ashfall_operation_01")
 
+func final_campaign_stage_experience(stage_index: int) -> Dictionary:
+	match stage_index:
+		0:
+			return {"perception":45,"mind":20}
+		1:
+			return {"body":45,"perception":20}
+		2:
+			return {"body":35,"mind":35}
+	return {}
+
 func complete_final_campaign_stage(stage_index: int, reward: int) -> void:
 	if stage_index < 0 or stage_index > 2 or final_completed_stages.has("null_meridian_stage_%02d" % (stage_index + 1)):
 		return
 	final_completed_stages.append("null_meridian_stage_%02d" % (stage_index + 1))
 	credits += reward
-	award_jockey_experience("mind", 30)
-	award_jockey_experience("perception", 30)
+	var stage_experience: Dictionary = final_campaign_stage_experience(stage_index)
+	for stat in stage_experience:
+		award_jockey_experience(str(stat), int(stage_experience[stat]))
 	final_campaign_stage = mini(3, stage_index + 1)
 	save_profile()
 
