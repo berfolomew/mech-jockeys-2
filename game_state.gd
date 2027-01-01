@@ -419,11 +419,15 @@ func import_custom_course_code(course_code: String) -> Dictionary:
 	if encoded_data.is_empty() or encoded_data.length() % 4 != 0:
 		return {"valid":false,"reason":"COURSE CODE DATA IS EMPTY OR CORRUPT"}
 	var padding_started := false
+	var padding_count := 0
 	for index in range(encoded_data.length()):
 		var code := encoded_data.unicode_at(index)
 		var base64_character := (code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or code in [43,47]
 		if code == 61:
 			padding_started = true
+			padding_count += 1
+			if padding_count > 2 or index < encoded_data.length() - 2:
+				return {"valid":false,"reason":"COURSE CODE DATA CONTAINS INVALID BASE64 PADDING"}
 		elif padding_started or not base64_character:
 			return {"valid":false,"reason":"COURSE CODE DATA CONTAINS INVALID BASE64 CHARACTERS"}
 	var raw_data := Marshalls.base64_to_raw(encoded_data)
