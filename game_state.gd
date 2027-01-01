@@ -232,6 +232,7 @@ var morrow_rapport: int = 50
 var morrow_arc_stage: int = 0
 var morrow_history: Array[String] = []
 var jockey_skill_unlocks: Array[String] = []
+var pending_generated_content: Array[Dictionary] = []
 
 func _ready() -> void:
 	load_profile()
@@ -314,6 +315,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "morrow_arc_stage", morrow_arc_stage)
 	cfg.set_value("profile", "morrow_history", morrow_history)
 	cfg.set_value("profile", "jockey_skill_unlocks", jockey_skill_unlocks)
+	cfg.set_value("profile", "pending_generated_content", pending_generated_content)
 	cfg.save(SAVE_PATH)
 
 func load_profile() -> void:
@@ -357,9 +359,36 @@ func load_profile() -> void:
 	jockey_skill_unlocks.clear()
 	for skill_id in cfg.get_value("profile", "jockey_skill_unlocks", []):
 		jockey_skill_unlocks.append(str(skill_id))
+	pending_generated_content.clear()
+	for content in cfg.get_value("profile", "pending_generated_content", []):
+		if typeof(content) == TYPE_DICTIONARY:
+			pending_generated_content.append((content as Dictionary).duplicate(true))
 	for stat in ["vision", "fabrication", "resource_intake"]:
 		if not goliath.has(stat):
 			goliath[stat] = 1
+
+func queue_generated_content(content: Dictionary) -> bool:
+	var content_id := str(content.get("id", "")).strip_edges()
+	if content_id.is_empty() or str(content.get("category", "")).is_empty() or str(content.get("title", "")).strip_edges().is_empty() or str(content.get("summary", "")).strip_edges().is_empty():
+		return false
+	for existing in pending_generated_content:
+		if str(existing.get("id", "")) == content_id:
+			return false
+	var queued_content := content.duplicate(true)
+	queued_content["review_status"] = "PENDING OWNER REVIEW"
+	pending_generated_content.append(queued_content)
+	while pending_generated_content.size() > 100:
+		pending_generated_content.remove_at(0)
+	save_profile()
+	return true
+
+func pending_generated_content_summary() -> String:
+	if pending_generated_content.is_empty():
+		return "No generated content is awaiting review."
+	var lines: Array[String] = []
+	for content in pending_generated_content:
+		lines.append("%s // %s // %s" % [str(content.get("category", "UNKNOWN")), str(content.get("location_name", "UNASSIGNED")), str(content.get("title", "UNTITLED"))])
+	return "\n".join(lines)
 
 func get_mech_move_elements() -> Array[String]:
 	var result: Array[String] = []
