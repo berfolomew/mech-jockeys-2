@@ -377,7 +377,15 @@ func _update_enemies(delta: float) -> void:
 		if bool(enemy.get("boss", false)):
 			var boss_max_hp := maxf(1.0, float(enemy.get("max_hp", enemy.get("hp", 1.0))))
 			var current_phase := int(enemy.get("boss_phase", 1))
-			if float(enemy.get("hp", boss_max_hp)) <= boss_max_hp * 0.5 and current_phase < 2:
+			var authored_phase_count := clampi(int(enemy.get("phase_count", 2)), 1, 3)
+			var hp_ratio := float(enemy.get("hp", boss_max_hp)) / boss_max_hp
+			if authored_phase_count >= 3 and hp_ratio <= 0.25 and current_phase < 3:
+				boss_phase = 3
+				enemy["boss_phase"] = 3
+				enemy["attack_timer"] = minf(float(enemy.get("attack_timer", 0.75)), 0.75)
+				notice = "%s // PHASE THREE: CRITICAL SYSTEMS UNBOUND" % str(enemy.get("name", "BOSS"))
+				GameState.record_morrow_event("Boss phase three activated: " + str(enemy.get("name", "BOSS")), 2)
+			elif hp_ratio <= 0.5 and current_phase < 2:
 				boss_phase = 2
 				enemy["boss_phase"] = 2
 				enemy["attack_timer"] = minf(float(enemy.get("attack_timer", 0.9)), 0.9)
@@ -385,7 +393,7 @@ func _update_enemies(delta: float) -> void:
 				GameState.record_morrow_event("Boss phase escalation observed: " + str(enemy.get("name", "BOSS")), 1)
 			else:
 				boss_phase = current_phase
-		var telegraph_window := ((0.9 if boss_phase >= 2 else 0.65) + (0.15 if GameState.jockey_skill_node_unlocked("predictive_combat_matrix") else 0.0)) if bool(enemy.get("boss", false)) else 0.42
+		var telegraph_window := ((1.05 if boss_phase >= 3 else (0.9 if boss_phase >= 2 else 0.65)) + (0.15 if GameState.jockey_skill_node_unlocked("predictive_combat_matrix") else 0.0)) if bool(enemy.get("boss", false)) else 0.42
 		enemy["attack_telegraph"] = float(enemy["attack_timer"]) > 0.0 and float(enemy["attack_timer"]) <= telegraph_window
 		if bool(enemy.get("boss", false)):
 			if distance < 720.0 and float(enemy["attack_timer"]) <= 0.0:
@@ -404,7 +412,7 @@ func _update_enemies(delta: float) -> void:
 					for spread in shockwave_spreads:
 						_spawn_enemy_projectile(float(enemy["x"]), 500.0 + float(spread) * 18.0, direction * (360.0 if boss_phase == 1 else 420.0), float(spread) * 55.0, 19 if boss_phase == 1 else 22, 15.0, Color("#ff805f"), "SHOCKWAVE")
 				elif boss_name.contains("PRIME"):
-					var prime_spreads: Array = [-1.0, 1.0] if boss_phase == 1 else [-2.0, -1.0, 1.0, 2.0]
+					var prime_spreads: Array = [-1.0, 1.0] if boss_phase == 1 else ([-3.0, -2.0, -1.0, 1.0, 2.0, 3.0] if boss_phase >= 3 else [-2.0, -1.0, 1.0, 2.0])
 					for spread in prime_spreads:
 						_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 20.0, direction * (285.0 if boss_phase == 1 else 320.0), float(spread) * 65.0, 15 if boss_phase == 1 else 18, 11.0, Color("#b58cff"), "HOMING")
 				elif boss_name.contains("CORE AVATAR"):
@@ -422,9 +430,12 @@ func _update_enemies(delta: float) -> void:
 				if boss_phase >= 2:
 					for shot_index in range(first_projectile_index, projectiles.size()):
 						var boss_shot: Dictionary = projectiles[shot_index]
-						boss_shot["damage"] = roundi(float(boss_shot.get("damage", 1)) * 1.1)
+						boss_shot["damage"] = roundi(float(boss_shot.get("damage", 1)) * (1.25 if boss_phase >= 3 else 1.1))
+						if boss_phase >= 3:
+							boss_shot["vx"] = float(boss_shot.get("vx", 0.0)) * 1.12
+							boss_shot["vy"] = float(boss_shot.get("vy", 0.0)) * 1.12
 						projectiles[shot_index] = boss_shot
-				enemy["attack_timer"] = (1.65 if boss_phase >= 2 else (2.2 if boss_name.contains("CORE AVATAR") else 2.6))
+				enemy["attack_timer"] = (1.35 if boss_phase >= 3 else (1.65 if boss_phase >= 2 else (2.2 if boss_name.contains("CORE AVATAR") else 2.6)))
 				enemy["attack_telegraph"] = false
 		else:
 			var origin := float(enemy.get("origin_x", enemy["x"]))
