@@ -257,6 +257,7 @@ func _run_scene_smoke() -> void:
 	var commissioned_frame_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "FRAME"))
 	var commissioned_legs_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "LEGS"))
 	var commissioned_core_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "CORE"))
+	var commissioned_arms_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "ARMS"))
 	var commissioned_category_count := 0
 	for commissioned_entry in state.get("commissioned_products"):
 		if str(commissioned_entry.get("source_concept_id", "")) == str(approved_manufacturer_payload.get("id", "")):
@@ -272,7 +273,7 @@ func _run_scene_smoke() -> void:
 	var commissioned_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1", commissioned_part)
 	var commissioned_mastery_bonus := int(state.call("manufacturer_product_mastery_bonus_percent", commissioned_product_id))
 	var duplicate_commission_rejected := not bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", ""))))
-	var commissioned_manufacturer_valid := commissioned_manufacturer_ok and commissioned_frame_ok and commissioned_legs_ok and commissioned_core_ok and commissioned_category_count == 4 and not commissioned_product.is_empty() and commissioned_part == "ANTENNA" and commissioned_persisted and absf(float(commissioned_stats.get("sensor_range", 0.0)) - 1.1232) < 0.001 and commissioned_mastery_bonus == 4 and commissioned_product_purchased and duplicate_commission_rejected and bool(state.call("is_mech_part_unlocked", "head", commissioned_part))
+	var commissioned_manufacturer_valid := commissioned_manufacturer_ok and commissioned_frame_ok and commissioned_legs_ok and commissioned_core_ok and commissioned_arms_ok and commissioned_category_count == 5 and not commissioned_product.is_empty() and commissioned_part == "ANTENNA" and commissioned_persisted and absf(float(commissioned_stats.get("sensor_range", 0.0)) - 1.1232) < 0.001 and commissioned_mastery_bonus == 4 and commissioned_product_purchased and duplicate_commission_rejected and bool(state.call("is_mech_part_unlocked", "head", commissioned_part))
 	var stage_seed_payload: Dictionary = world_framework.generate_seed("ashfall", "STAGE", 0)
 	var stage_payload_validation: Dictionary = world_framework.validate_generated_payload(stage_seed_payload, {"title":"Ashfall Foundry // Alternate Entry","summary":"A new approach through the existing foundry layout.","authored_layout_reference":str(stage_seed_payload.get("authored_layout_reference", ""))})
 	var approved_stage_payload: Dictionary = stage_payload_validation.get("candidate", {}).duplicate(true)
