@@ -120,6 +120,14 @@ func _run_scene_smoke() -> void:
 	invalid_lan_port["port"] = 70000
 	var invalid_lan_port_rejected := (network_session.call("_parse_lan_beacon", JSON.stringify(invalid_lan_port), "192.168.1.52") as Dictionary).is_empty()
 	var lan_beacon_valid := str(parsed_lan_beacon.get("address", "")) == "192.168.1.50" and int(parsed_lan_beacon.get("port", 0)) == 24590 and not parsed_lan_beacon.is_empty() and invalid_lan_beacon_rejected and invalid_lan_port_rejected
+	var relay_probe_session := "12345678-1234-4234-8234-123456789abc"
+	var relay_probe_token := "a".repeat(64)
+	var relay_host_bridge_started := bool(network_session.call("_start_relay_bridge", "host", 24590, "127.0.0.1", 24591, relay_probe_session, relay_probe_token))
+	var relay_host_bridge_valid := relay_host_bridge_started and network_session.get("relay_bridge_socket") != null and (network_session.get("relay_bridge_socket") as PacketPeerUDP).is_bound() and str(network_session.get("relay_bridge_role")) == "host"
+	network_session.call("_stop_relay_bridge")
+	var relay_client_bridge_started := bool(network_session.call("_start_relay_bridge", "client", 0, "127.0.0.1", 24591, relay_probe_session, relay_probe_token))
+	var relay_client_bridge_valid := relay_client_bridge_started and network_session.get("relay_bridge_socket") != null and (network_session.get("relay_bridge_socket") as PacketPeerUDP).is_bound() and str(network_session.get("relay_bridge_role")) == "client"
+	network_session.call("_stop_relay_bridge")
 	var discovered_host_upserted := bool(network_session.call("_upsert_discovered_host", {"address":"192.168.1.50","port":24590,"host":"Test Host"}))
 	var discovered_host_updated := bool(network_session.call("_upsert_discovered_host", {"address":"192.168.1.50","port":24591,"host":"Test Host 2"}))
 	var discovered_hosts: Array = network_session.call("get_discovered_hosts")
@@ -130,7 +138,7 @@ func _run_scene_smoke() -> void:
 	var ping_burst_rejected := not bool(network_session.call("_ping_request_allowed", 77, 1100))
 	var ping_after_interval_allowed := bool(network_session.call("_ping_request_allowed", 77, 1200))
 	var ping_invalid_peer_rejected := not bool(network_session.call("_ping_request_allowed", 0, 2500))
-	var network_rate_limit_valid := ping_first_allowed and ping_burst_rejected and ping_after_interval_allowed and ping_invalid_peer_rejected
+	var network_rate_limit_valid := ping_first_allowed and ping_burst_rejected and ping_after_interval_allowed and ping_invalid_peer_rejected and relay_host_bridge_valid and relay_client_bridge_valid
 	var prediction_probe: Node2D = load("res://arena.gd").new() as Node2D
 	get_root().add_child(prediction_probe)
 	await process_frame
