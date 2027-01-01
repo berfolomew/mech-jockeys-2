@@ -119,6 +119,11 @@ func _interact() -> void:
 	for item in interactables:
 		var r: Rect2 = item["rect"]
 		if player.distance_to(r.get_center()) < 155.0:
+			var installation_key := str(item["name"]).to_lower().capitalize()
+			if GameState.is_goliath_installation_built(installation_key) and not GameState.has_goliath_installation(installation_key):
+				notice = "%s DISABLED // REPAIR AT CONSTRUCTION BAY" % installation_key.to_upper()
+				queue_redraw()
+				return
 			notice = str(item["name"]) + " // " + str(item["detail"])
 			match str(item["name"]):
 				"DECK ELEVATOR":
