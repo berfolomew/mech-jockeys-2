@@ -292,9 +292,16 @@ func _boarder_profile(type_roll: int, is_coordinator: bool = false) -> Dictionar
 		profile = {"hp":86.0,"speed":46.0,"damage":10,"name":"BREACH COORDINATOR","role":"COORDINATOR"}
 	return profile
 
+func _boarder_squad_id(spawn_index: int, wave_index: int) -> int:
+	return wave_index * 10 + int(floor(float(spawn_index) / 4.0))
+
+func _boarder_is_coordinator(spawn_index: int) -> bool:
+	return posmod(spawn_index, 4) == 0
+
 func _spawn_boarder() -> void:
 	var type_roll := randi_range(0, 8)
-	var is_coordinator := spawned > 0 and posmod(spawned, 4) == 0
+	var is_coordinator := _boarder_is_coordinator(spawned)
+	var squad_id := _boarder_squad_id(spawned, wave)
 	var profile := _boarder_profile(type_roll, is_coordinator)
 	var hp := float(profile["hp"])
 	var speed := float(profile["speed"])
@@ -312,7 +319,7 @@ func _spawn_boarder() -> void:
 		target_x = clampf(180.0 + target_position.x / hull_length * 850.0, 250.0, 1030.0)
 		target_deck = 1 if target_position.y <= 250.0 else 0
 	var spawn_deck := randi_range(0, 1)
-	enemies.append({"x":1190.0,"deck":spawn_deck,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"role":role,"attack":0.0,"target_installation":target_name,"target_x":target_x,"target_deck":target_deck,"coordinator":is_coordinator,"squad_id":wave,"medic_cooldown":0.0})
+	enemies.append({"x":1190.0,"deck":spawn_deck,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"role":role,"attack":0.0,"target_installation":target_name,"target_x":target_x,"target_deck":target_deck,"coordinator":is_coordinator,"squad_id":squad_id,"medic_cooldown":0.0})
 	spawned += 1
 	notice = "HOSTILE %s DETECTED // INTERCEPT" % title
 
