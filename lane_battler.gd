@@ -213,7 +213,7 @@ func _process(delta: float) -> void:
 	enemy_support_disruption_timer = maxf(0.0, enemy_support_disruption_timer - delta)
 	if enemy_support_disruption_timer <= 0.0:
 		enemy_support_disruption_type = ""
-	var command_regen := 0.55 * (1.2 if GameState.has_goliath_installation("Command Uplink") else 1.0) * (1.0 + float(GameState.jockey_level("mind") - 1) * 0.02)
+	var command_regen := 0.55 * (1.2 if GameState.has_goliath_installation("Command Uplink") else 1.0) * (1.0 + float(GameState.jockey_level("mind") - 1) * 0.02) * GameState.jockey_command_regen_multiplier()
 	if player_support_disruption_timer > 0.0 and player_support_disruption_type == "COMMAND LINK":
 		command_regen *= 0.8
 	energy = minf(10.0, energy + delta * command_regen)
