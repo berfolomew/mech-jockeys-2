@@ -1153,7 +1153,7 @@ func _run_scene_smoke() -> void:
 			if not legacy_contacts_valid:
 				mission_test_failures.append("legacy contacts %s / %s / %s" % [str(kestrel_contact.get("name", "")), str(vanta_contact.get("name", "")), str(ashfall_contact.get("name", ""))])
 			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid or investigation_choice_count != 4 or not investigation_saved or not investigation_duplicate_rejected or not investigation_foreign_choice_rejected or not investigation_standing_valid or investigation_notes_found.size() != 1 or not investigation_note_visible or not recorded_choice_disabled or not case_locked_before_all_evidence or not second_evidence_saved or not third_evidence_saved or not case_ready_after_three or not synthesis_button_ready or not case_resolved_once or not case_reward_valid or not duplicate_case_rejected or not case_standing_valid or not case_intel_active or not case_intel_briefing or not case_intel_reward or not regional_case_intel_active or not regional_case_intel_briefing or not regional_case_no_duplicate_reward or not regional_intel_scope_valid:
-				push_error("LOGIC_SMOKE_FAIL // Nine regional NPC contracts, evidence synthesis and campaign objective wiring // " + str(mission_test_failures))
+				push_error("LOGIC_SMOKE_FAIL // Twelve regional contracts, boss hunts, evidence synthesis and campaign objective wiring // " + str(mission_test_failures))
 				quit(1)
 				return
 		if scene_path == "res://hull_assembler.tscn":
