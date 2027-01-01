@@ -38,6 +38,18 @@ docker run -d --restart unless-stopped --name mech-jockeys-public-network \
 
 Place an HTTPS reverse proxy in front of TCP port 8080 and point the game's matchmaking URL at the HTTPS API base URL. The UDP relay hostname must resolve publicly to the same host and its UDP port must be reachable. Do not expose the shared secret or API token in public logs or source control.
 
+## One-host public deployment with automatic HTTPS
+
+The repository includes `compose.yaml`, a Caddy reverse-proxy configuration and an environment template.
+
+1. Point a public DNS A record for your chosen matchmaking hostname at the server's public IPv4 address.
+2. Copy `services/bounty-matchmaking/.env.example` to `.env` in the repository root.
+3. Replace the example domain and both example secrets. Use separate randomly generated values for `RELAY_SHARED_SECRET` and `SERVICE_TOKEN`; keep `.env` private and out of source control.
+4. Allow inbound TCP 80 and 443 for automatic HTTPS certificate setup, plus inbound UDP 24591 (or your configured `RELAY_PORT`). Player networks need only outbound UDP.
+5. Run `docker compose up -d --build`.
+
+Caddy obtains and renews the HTTPS certificate automatically once DNS and TCP 80/443 are correctly configured. Enter `https://MATCHMAKING_DOMAIN` and the exact `SERVICE_TOKEN` in the game's public matchmaking fields. The relay uses `RELAY_HOST` and `RELAY_PORT` from the same environment.
+
 ## How the transport works
 
 1. The HTTP queue pairs two compatible Bounty tickets and assigns host/client roles.
