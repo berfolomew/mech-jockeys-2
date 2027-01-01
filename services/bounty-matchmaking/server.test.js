@@ -166,6 +166,34 @@ test("UDP relay authenticates both roles and forwards datagrams in both directio
   }
 });
 
+test("UDP relay prevents one endpoint from claiming both session roles", async () => {
+  const secret = "0123456789abcdef0123456789abcdef";
+  const relay = createRelay({ secret, port: 0, host: "127.0.0.1" });
+  const address = await relay.listen();
+  const socket = dgram.createSocket("udp4");
+  const session = "12345678-1234-4234-8234-123456789abc";
+  try {
+    await new Promise((resolve) => socket.bind(0, "127.0.0.1", resolve));
+    const firstResponse = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("registration response timeout")), 1000);
+      socket.once("message", (message) => { clearTimeout(timer); resolve(JSON.parse(message.toString())); });
+    });
+    socket.send(Buffer.from(JSON.stringify({ type: "MJ_RELAY_REGISTER", session, role: "host", token: createRelayCredential(secret, session, "host") })), address.port, "127.0.0.1");
+    assert.equal((await firstResponse).type, "MJ_RELAY_REGISTERED");
+    const secondResponse = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("collision response timeout")), 1000);
+      socket.once("message", (message) => { clearTimeout(timer); resolve(JSON.parse(message.toString())); });
+    });
+    socket.send(Buffer.from(JSON.stringify({ type: "MJ_RELAY_REGISTER", session, role: "client", token: createRelayCredential(secret, session, "client") })), address.port, "127.0.0.1");
+    assert.equal((await secondResponse).reason, "endpoint_already_registered");
+    assert.equal(relay.sessions.get(session).host.port, socket.address().port);
+    assert.equal(relay.sessions.get(session).client, null);
+  } finally {
+    socket.close();
+    await relay.close();
+  }
+});
+
 test("UDP relay rejects incorrect role credentials", async () => {
   const secret = "0123456789abcdef0123456789abcdef";
   const relay = createRelay({ secret, port: 0, host: "127.0.0.1" });
