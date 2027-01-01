@@ -186,7 +186,7 @@ func _request_matchmaking_queue() -> void:
 		return
 	matchmaking_base_url = endpoint
 	matchmaking_ticket = ""
-	var payload := {"game":NetworkSession.DISCOVERY_GAME,"protocol":NetworkSession.DISCOVERY_PROTOCOL,"mode":"BOUNTY","platform":OS.get_name(),"client":"MECH_JOCKEYS"}
+	var payload := {"game":NetworkSession.DISCOVERY_GAME,"protocol":NetworkSession.DISCOVERY_PROTOCOL,"mode":"BOUNTY","platform":OS.get_name(),"client":"MECH_JOCKEYS","port":NetworkSession.DEFAULT_PORT}
 	var error := matchmaking_request.request(matchmaking_base_url + "/queue", _matchmaking_headers(), HTTPClient.METHOD_POST, JSON.stringify(payload))
 	if error != OK:
 		matchmaking_status.text = "MATCHMAKING REQUEST FAILED TO START // ERROR %d" % error
@@ -239,10 +239,10 @@ func _send_matchmaking_cancel() -> void:
 		matchmaking_status.text = "LOCAL SEARCH CANCELLED // SERVICE CANCEL ERROR %d" % error
 
 func _parse_matchmaking_payload(body: PackedByteArray) -> Dictionary:
-	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
-	if typeof(parsed) != TYPE_DICTIONARY:
+	var parser := JSON.new()
+	if parser.parse(body.get_string_from_utf8()) != OK or typeof(parser.data) != TYPE_DICTIONARY:
 		return {}
-	var payload: Dictionary = parsed
+	var payload: Dictionary = parser.data
 	var state := str(payload.get("status", "")).to_lower()
 	var ticket := str(payload.get("ticket", ""))
 	if ticket.is_empty() or ticket.length() > 128:
@@ -259,7 +259,10 @@ func _parse_matchmaking_payload(body: PackedByteArray) -> Dictionary:
 		var port := int(payload.get("port", 0))
 		if not bool(NetworkSession.call("_valid_host_address", address)) or not bool(NetworkSession.call("_valid_port", port)):
 			return {}
-		return {"status":"matched","ticket":ticket,"address":address,"port":port}
+		var role := str(payload.get("role", ""))
+		if not ["host", "client"].has(role):
+			return {}
+		return {"status":"matched","ticket":ticket,"address":address,"port":port,"role":role}
 	return {}
 
 func _on_matchmaking_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
@@ -307,8 +310,10 @@ func _on_matchmaking_request_completed(result: int, response_code: int, _headers
 	matchmaking_cancel_button.disabled = true
 	var address := str(payload.get("address", ""))
 	var port := int(payload.get("port", NetworkSession.DEFAULT_PORT))
-	matchmaking_status.text = "MATCH FOUND // CONNECTING TO %s:%d" % [address, port]
-	if NetworkSession.join(address, port):
+	var role := str(payload.get("role", "client"))
+	matchmaking_status.text = "MATCH FOUND // %s // UDP %d" % [role.to_upper(), port]
+	var connection_started := NetworkSession.host(port) if role == "host" else NetworkSession.join(address, port)
+	if connection_started:
 		get_tree().change_scene_to_file("res://arena.tscn")
 	else:
 		matchmaking_status.text = "MATCH CONNECTION FAILED // " + NetworkSession.status_text
