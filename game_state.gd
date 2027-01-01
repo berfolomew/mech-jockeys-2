@@ -646,6 +646,14 @@ func load_profile() -> void:
 		if allowed_interior_objects.has(object_name):
 			clean_interior_objects.append(object_name)
 	goliath["interior_objects"] = clean_interior_objects
+	var clean_module_specs: Dictionary = {}
+	var stored_module_specs: Variant = goliath.get("module_specs", {})
+	if stored_module_specs is Dictionary:
+		for module_name in stored_module_specs:
+			var module_spec_value: Variant = stored_module_specs[module_name]
+			if goliath["modules"].has(str(module_name)) and module_spec_value is Dictionary:
+				clean_module_specs[str(module_name)] = module_spec_value.duplicate(true)
+	goliath["module_specs"] = clean_module_specs
 	var clean_rotations: Dictionary = {}
 	var stored_rotations: Variant = goliath.get("rotations_90", {})
 	if stored_rotations is Dictionary:
@@ -678,6 +686,38 @@ func load_profile() -> void:
 				if typeof(integrity_value) == TYPE_INT or typeof(integrity_value) == TYPE_FLOAT:
 					clean_integrity[str(installation_name)] = clampi(int(integrity_value), 0, 100)
 	goliath["installation_integrity"] = clean_integrity
+	var clean_compartment_roles: Dictionary = {}
+	var stored_compartment_roles: Variant = goliath.get("compartment_roles", {})
+	if stored_compartment_roles is Dictionary:
+		for compartment_key in stored_compartment_roles:
+			var role_value: Variant = stored_compartment_roles[compartment_key]
+			if role_value is String and GOLIATH_COMPARTMENT_ROLES.has(role_value):
+				clean_compartment_roles[str(compartment_key)] = role_value
+	goliath["compartment_roles"] = clean_compartment_roles
+	var clean_compartment_doors: Dictionary = {}
+	var stored_compartment_doors: Variant = goliath.get("compartment_doors", {})
+	if stored_compartment_doors is Dictionary:
+		for door_key in stored_compartment_doors:
+			if typeof(stored_compartment_doors[door_key]) == TYPE_BOOL:
+				clean_compartment_doors[str(door_key)] = stored_compartment_doors[door_key]
+	goliath["compartment_doors"] = clean_compartment_doors
+	var clean_partition_positions: Dictionary = {}
+	var stored_partition_positions: Variant = goliath.get("compartment_partition_positions", {})
+	if stored_partition_positions is Dictionary:
+		for partition_key in stored_partition_positions:
+			var partition_value: Variant = stored_partition_positions[partition_key]
+			if not partition_value is Array:
+				continue
+			var clean_partition: Array[float] = []
+			var partition_valid := true
+			for raw_position in partition_value:
+				if (typeof(raw_position) != TYPE_INT and typeof(raw_position) != TYPE_FLOAT) or not is_finite(float(raw_position)):
+					partition_valid = false
+					break
+				clean_partition.append(float(raw_position))
+			if partition_valid:
+				clean_partition_positions[str(partition_key)] = clean_partition
+	goliath["compartment_partition_positions"] = clean_partition_positions
 	var allowed_vertical_links: Array[String] = ["DECK ELEVATOR"]
 	for object_name in GOLIATH_INTERIOR_OBJECT_CATALOG.keys():
 		if GOLIATH_INTERIOR_OBJECT_CATALOG[object_name].has("connector_type"):
