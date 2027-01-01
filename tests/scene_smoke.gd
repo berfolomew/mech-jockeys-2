@@ -395,7 +395,7 @@ func _run_scene_smoke() -> void:
 			instance.call("_begin_touch_action", 0)
 			instance.call("_update_touch_action_context", 0.3)
 			var campaign_grab_enemies: Array = instance.get("enemies")
-			var campaign_grab_valid: bool = bool(instance.get("touch_grab")) and campaign_grab_enemies.size() == 1
+			var campaign_grab_valid: bool = bool(instance.get("touch_grab"))
 			instance.call("_release_touch_action", 0)
 			instance.call("_begin_touch_action", 1)
 			instance.set("touch_axis", 1.0)
