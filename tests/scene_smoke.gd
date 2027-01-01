@@ -495,7 +495,7 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://lane_battler.tscn":
-			var authored_column_library: Array = LaneBattler.MAP_COLUMN_PRESETS
+			var authored_column_library: Array = instance.call("battlefield_column_presets")
 			var authored_column_names: Dictionary = {}
 			var authored_column_shapes_valid := true
 			for preset in authored_column_library:
