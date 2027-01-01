@@ -589,6 +589,18 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://boarding_defense.tscn":
+			var original_connector_goliath: Dictionary = state.get("goliath").duplicate(true)
+			var connector_goliath: Dictionary = original_connector_goliath.duplicate(true)
+			var connector_objects: Array = connector_goliath.get("interior_objects", []).duplicate()
+			connector_objects.append("Stairwell Connector")
+			connector_goliath["interior_objects"] = connector_objects
+			connector_goliath["placements_2d"] = {"Stairwell Connector":Vector2(900.0, 164.0)}
+			state.set("goliath", connector_goliath)
+			var connector_positions: Array = state.call("goliath_deck_connector_positions")
+			var connector_screen_positions: Array = instance.call("_deck_connector_screen_positions")
+			var nearest_connector := float(instance.call("_elevator_x", 435.0))
+			var extra_connector_valid := connector_positions.size() == 2 and connector_screen_positions.size() == 2 and absf(nearest_connector - 435.0) < 1.0
+			state.set("goliath", original_connector_goliath)
 			var path_enemy := {"deck":0,"target_deck":1,"target_x":900.0}
 			var lower_waypoint: Vector2 = instance.call("_boarder_waypoint", path_enemy)
 			path_enemy["deck"] = 1
@@ -599,7 +611,7 @@ func _run_scene_smoke() -> void:
 			instance.call("_switch_player_deck")
 			var player_lift_valid := int(instance.get("player_deck")) == 1
 			instance.set("player_deck", 0)
-			if not deck_path_valid or not player_lift_valid:
+			if not extra_connector_valid or not deck_path_valid or not player_lift_valid:
 				push_error("LOGIC_SMOKE_FAIL // Two-deck boarder elevator routing and Pilot Mech transfer")
 				quit(1)
 				return
