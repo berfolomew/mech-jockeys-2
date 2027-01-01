@@ -98,6 +98,26 @@ func _run_scene_smoke() -> void:
 	var rejected_payload := world_framework.validate_generated_payload(world_seed, {"summary":"A new mobility power is introduced.","new_movement_verbs":["wall jump"]})
 	var boss_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "BOSS", 0)
 	var boss_payload := world_framework.validate_generated_payload(boss_seed, {"title":"Relay Warden Encounter","summary":"A two-phase fixed-layout encounter built around readable signal attacks.","attack_patterns":["SIGNAL SWEEP","RELAY PULSE"],"phase_count":2})
+	var original_boss_approved: Array = state.get("approved_generated_content").duplicate(true)
+	var approved_boss_payload: Dictionary = boss_payload.get("candidate", {}).duplicate(true)
+	var approved_boss_queued := bool(state.call("queue_generated_content", approved_boss_payload))
+	var approved_boss_ok := approved_boss_queued and bool(state.call("approve_generated_content", str(approved_boss_payload.get("id", ""))))
+	var approved_bosses: Array = state.call("approved_generated_bosses")
+	var approved_boss_found := false
+	for approved_boss in approved_bosses:
+		if str(approved_boss.get("id", "")) == str(approved_boss_payload.get("id", "")):
+			approved_boss_found = true
+	var approved_boss_reward: Dictionary = state.call("mission_reward_profile", str(approved_boss_payload.get("id", "")))
+	var approved_boss_reward_valid: bool = str(approved_boss_reward.get("organization_id", "")) == "kestrel_relay_authority" and str(approved_boss_reward.get("high_risk_product", "")) == str(approved_boss_payload.get("reward_product", ""))
+	var restore_boss_approved: Array = state.get("approved_generated_content")
+	restore_boss_approved.clear()
+	for prior_approved in original_boss_approved:
+		restore_boss_approved.append((prior_approved as Dictionary).duplicate(true))
+	var restore_boss_pending: Array = state.get("pending_generated_content")
+	restore_boss_pending.clear()
+	for prior_pending in original_pending_content:
+		restore_boss_pending.append((prior_pending as Dictionary).duplicate(true))
+	state.call("save_profile")
 	var invalid_boss_seed: Dictionary = boss_seed.duplicate(true)
 	invalid_boss_seed["attack_patterns"] = ["UNAPPROVED TELEPORT"]
 	var invalid_boss_rejected := not bool(world_framework.validate_seed(invalid_boss_seed)["valid"])
@@ -166,7 +186,7 @@ func _run_scene_smoke() -> void:
 	for approved_item in original_approved_content:
 		restored_approved_content.append((approved_item as Dictionary).duplicate(true))
 	state.call("save_profile")
-	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found:
+	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found or not approved_boss_ok or not approved_boss_found or not approved_boss_reward_valid:
 		push_error("LOGIC_SMOKE_FAIL // World content owner approval, archive and rejection workflow")
 		quit(1)
 		return
