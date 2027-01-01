@@ -17,6 +17,8 @@ var touch_axis := 0.0
 var jump_requested := false
 var enemies: Array[Dictionary] = []
 var projectiles: Array[Dictionary] = []
+var player_traps: Array[Dictionary] = []
+var player_facing := 1.0
 var platforms: Array[Rect2] = []
 var hazards: Array[Rect2] = []
 var notice := "KESTREL REACH // Relay Station 01"
@@ -147,7 +149,7 @@ func _build_stage() -> void:
 		enemies[i] = enemy
 
 func _spawn_enemy_projectile(x: float, y: float, vx: float, vy: float, damage: int, radius: float, color: Color, kind: String = "BOLT") -> void:
-	projectiles.append({"x":x,"y":y,"vx":vx,"vy":vy,"damage":damage,"radius":radius,"color":color,"life":4.0,"kind":kind})
+	projectiles.append({"x":x,"y":y,"vx":vx,"vy":vy,"damage":damage,"radius":radius,"color":color,"life":4.0,"kind":kind,"owner":"ENEMY"})
 
 func _update_enemies(delta: float) -> void:
 	for i in range(enemies.size()):
@@ -201,6 +203,26 @@ func _update_projectiles(delta: float) -> void:
 		if float(shot["life"]) <= 0.0 or float(shot["x"]) < camera_x - 100.0 or float(shot["x"]) > camera_x + 1400.0 or float(shot["y"]) < 100.0 or float(shot["y"]) > 650.0:
 			projectiles.remove_at(i)
 			continue
+		if str(shot.get("owner", "ENEMY")) == "PLAYER":
+			var hit_enemy := false
+			for enemy_index in range(enemies.size() - 1, -1, -1):
+				var enemy: Dictionary = enemies[enemy_index]
+				if absf(float(shot["x"]) - float(enemy["x"])) < float(shot["radius"]) + 25.0 and absf(float(shot["y"]) - float(enemy["y"])) < float(shot["radius"]) + 35.0:
+					enemy["hp"] = float(enemy["hp"]) - float(shot["damage"])
+					if float(enemy["hp"]) <= 0.0:
+						if bool(enemy.get("boss", false)):
+							boss_defeated = true
+							notice = "%s DEFEATED // FINAL GATE OPEN" % str(enemy.get("name", "BOSS"))
+						else:
+							notice = "HOSTILE PATROL DISABLED"
+						enemies.remove_at(enemy_index)
+					else:
+						notice = "%s CONNECTED // %.0f DAMAGE" % [str(shot.get("move_name", "PROJECTILE")), float(shot["damage"])]
+						enemies[enemy_index] = enemy
+					hit_enemy = true
+					break
+			projectiles.remove_at(i) if hit_enemy else projectiles.set(i, shot)
+			continue
 		if absf(float(shot["x"]) - player.x) < float(shot["radius"]) + 18.0 and absf(float(shot["y"]) - player.y) < float(shot["radius"]) + 24.0 and damage_cooldown <= 0.0:
 			_take_damage(int(shot["damage"]))
 			damage_cooldown = 0.55
@@ -209,6 +231,32 @@ func _update_projectiles(delta: float) -> void:
 			projectiles.remove_at(i)
 			continue
 		projectiles[i] = shot
+
+func _update_player_traps(delta: float) -> void:
+	for i in range(player_traps.size() - 1, -1, -1):
+		var trap: Dictionary = player_traps[i]
+		trap["life"] = float(trap["life"]) - delta
+		var triggered := false
+		for enemy_index in range(enemies.size() - 1, -1, -1):
+			var enemy: Dictionary = enemies[enemy_index]
+			if Vector2(float(trap["x"]), float(trap["y"])).distance_to(Vector2(float(enemy["x"]), float(enemy["y"]))) < float(trap["radius"]):
+				enemy["hp"] = float(enemy["hp"]) - float(trap["damage"])
+				if float(enemy["hp"]) <= 0.0:
+					if bool(enemy.get("boss", false)):
+						boss_defeated = true
+						notice = "%s DEFEATED // FINAL GATE OPEN" % str(enemy.get("name", "BOSS"))
+					else:
+						notice = "HOSTILE PATROL DISABLED"
+					enemies.remove_at(enemy_index)
+				else:
+					enemies[enemy_index] = enemy
+					notice = "TRAP TRIGGERED // %.0f DAMAGE" % float(trap["damage"])
+				triggered = true
+				break
+		if triggered or float(trap["life"]) <= 0.0:
+			player_traps.remove_at(i)
+		else:
+			player_traps[i] = trap
 
 func _add_controls() -> void:
 	var layer := CanvasLayer.new()
@@ -286,6 +334,7 @@ func _physics_process(delta: float) -> void:
 	jump_requested = false
 	_update_enemies(delta)
 	_update_projectiles(delta)
+	_update_player_traps(delta)
 	for hazard in hazards:
 		if hazard.has_point(player) and damage_cooldown <= 0.0:
 			_take_damage(25)
@@ -356,10 +405,47 @@ func _strike() -> void:
 func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 	var move := GameState.move_data(move_name)
 	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * (1.5 if pogo else 1.0)
+	var kind := str(move.get("kind", "MELEE"))
 	strike_flash_timer = 0.2
 	strike_flash_color = GameState.move_element_color(GameState.get_mech_move_elements()[0])
 	strike_flash_reach = float(move["reach"])
 	strike_flash_pogo = pogo
+	if kind == "PROJECTILE" or kind == "BARRAGE":
+		var speed := float(move.get("projectile_speed", 480.0))
+		var radius := float(move.get("projectile_radius", 10.0))
+		var spreads: Array[float] = [-1.0, 0.0, 1.0] if kind == "BARRAGE" else [0.0]
+		for spread in spreads:
+			projectiles.append({"owner":"PLAYER","x":player.x + player_facing * 38.0,"y":player.y - 18.0 + spread * 14.0,"vx":player_facing * speed,"vy":spread * 120.0,"radius":radius,"damage":damage,"life":3.0,"color":strike_flash_color,"move_name":move_name})
+		notice = "%s // PROJECTILE RELEASED" % move_name.to_upper()
+		return
+	if kind == "TRAP":
+		player_traps.append({"x":player.x + player_facing * float(move["reach"]) * 0.7,"y":player.y,"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":damage})
+		notice = "%s // FIELD DEPLOYED" % move_name.to_upper()
+		return
+	if kind == "DASH":
+		player.x = clampf(player.x + player_facing * 90.0, 80.0, STAGE_LENGTH - 80.0)
+		velocity.x = player_facing * 620.0
+	if kind == "PULL":
+		var pulled := false
+		for i in range(enemies.size() - 1, -1, -1):
+			var enemy: Dictionary = enemies[i]
+			var delta_to_enemy := Vector2(float(enemy["x"]) - player.x, float(enemy["y"]) - player.y)
+			if delta_to_enemy.length() < float(move["reach"]) + 35.0 and absf(delta_to_enemy.y) < 110.0:
+				enemy["hp"] = float(enemy["hp"]) - damage
+				enemy["x"] = move_toward(float(enemy["x"]), player.x + player_facing * 45.0, 100.0)
+				if float(enemy["hp"]) <= 0.0:
+					if bool(enemy.get("boss", false)):
+						boss_defeated = true
+						notice = "%s DEFEATED // FINAL GATE OPEN" % str(enemy.get("name", "BOSS"))
+					else:
+						notice = "HOSTILE PATROL DISABLED"
+					enemies.remove_at(i)
+				else:
+					enemies[i] = enemy
+					notice = "%s // TARGET PULLED" % move_name.to_upper()
+				pulled = true
+		if pulled:
+			return
 	for i in range(enemies.size() - 1, -1, -1):
 		if absf(float(enemies[i]["x"]) - player.x) < float(move["reach"]) + 20.0 and absf(float(enemies[i]["y"]) - player.y) < 90.0:
 			enemies[i]["hp"] = float(enemies[i]["hp"]) - damage
@@ -414,6 +500,14 @@ func _draw() -> void:
 		var shot_pos := Vector2(float(shot["x"]) - camera_x, float(shot["y"]))
 		draw_circle(shot_pos, float(shot["radius"]), shot["color"])
 		draw_arc(shot_pos, float(shot["radius"]) + 4.0, 0.0, TAU, 16, Color(shot["color"]), 2.0)
+	for shot in projectiles:
+		var shot_pos := Vector2(float(shot["x"]) - camera_x, float(shot["y"]))
+		draw_circle(shot_pos, float(shot["radius"]), shot["color"])
+		draw_arc(shot_pos, float(shot["radius"]) + 4.0, 0.0, TAU, 16, Color(shot["color"]), 2.0)
+	for trap in player_traps:
+		var trap_pos := Vector2(float(trap["x"]) - camera_x, float(trap["y"]))
+		draw_arc(trap_pos, float(trap["radius"]), 0.0, TAU, 28, Color("#75e6df"), 3.0)
+		draw_circle(trap_pos, 6.0, Color("#75e6df"))
 	for enemy in enemies:
 		var p := Vector2(float(enemy["x"]) - camera_x, float(enemy["y"]))
 		var is_boss := bool(enemy.get("boss", false))
