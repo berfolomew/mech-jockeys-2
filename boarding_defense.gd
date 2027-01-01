@@ -226,20 +226,32 @@ func _update_boarders(delta: float) -> void:
 func _floor_y(deck: int) -> float:
 	return UPPER_FLOOR_Y if deck == 1 else FLOOR_Y
 
-func _elevator_x() -> float:
-	var elevator_position := GameState.goliath_placement_2d("DECK ELEVATOR", Vector2(265.0, 390.0))
+func _deck_connector_screen_positions() -> Array[float]:
+	var positions: Array[float] = []
 	var hull_length := maxf(1.0, GameState.goliath_ship_length())
-	return clampf(180.0 + elevator_position.x / hull_length * 850.0, 220.0, 1050.0)
+	for connector_position in GameState.goliath_deck_connector_positions():
+		positions.append(clampf(180.0 + connector_position.x / hull_length * 850.0, 220.0, 1050.0))
+	return positions
+
+func _elevator_x(from_x: float = PLAYER_START_X) -> float:
+	var connectors := _deck_connector_screen_positions()
+	if connectors.is_empty():
+		return 255.0
+	var nearest := connectors[0]
+	for connector_x in connectors:
+		if absf(connector_x - from_x) < absf(nearest - from_x):
+			nearest = connector_x
+	return nearest
 
 func _boarder_waypoint(enemy: Dictionary) -> Vector2:
 	var current_deck := int(enemy.get("deck", 0))
 	var target_deck := int(enemy.get("target_deck", 0))
 	if current_deck != target_deck:
-		return Vector2(_elevator_x(), _floor_y(current_deck))
+		return Vector2(_elevator_x(float(enemy.get("target_x", SHIP_CORE_X))), _floor_y(current_deck))
 	return Vector2(float(enemy.get("target_x", SHIP_CORE_X)), _floor_y(target_deck))
 
 func _switch_player_deck() -> void:
-	if absf(player_x - _elevator_x()) > 90.0:
+	if absf(player_x - _elevator_x(player_x)) > 90.0:
 		notice = "ELEVATOR OUT OF REACH // MOVE TO THE DECK LIFT"
 		return
 	player_deck = 1 - player_deck
@@ -332,10 +344,10 @@ func _draw() -> void:
 	for x in range(60, 1280, 180):
 		draw_rect(Rect2(x, FLOOR_Y - 40, 76, 40), Color("#254d60"))
 		draw_rect(Rect2(x + 10, FLOOR_Y - 30, 56, 8), Color("#4d9a9c"))
-	var lift_x := _elevator_x()
-	draw_rect(Rect2(lift_x - 32, UPPER_FLOOR_Y + 12, 64, FLOOR_Y - UPPER_FLOOR_Y - 12), Color("#18364a"))
-	draw_rect(Rect2(lift_x - 24, UPPER_FLOOR_Y + 20, 48, FLOOR_Y - UPPER_FLOOR_Y - 30), Color("#2c6674"))
-	draw_string(ThemeDB.fallback_font, Vector2(lift_x - 48, UPPER_FLOOR_Y - 18), "DECK ELEVATOR", HORIZONTAL_ALIGNMENT_LEFT, 110, 11, Color("#9deee4"))
+	for lift_x in _deck_connector_screen_positions():
+		draw_rect(Rect2(lift_x - 32, UPPER_FLOOR_Y + 12, 64, FLOOR_Y - UPPER_FLOOR_Y - 12), Color("#18364a"))
+		draw_rect(Rect2(lift_x - 24, UPPER_FLOOR_Y + 20, 48, FLOOR_Y - UPPER_FLOOR_Y - 30), Color("#2c6674"))
+		draw_string(ThemeDB.fallback_font, Vector2(lift_x - 48, UPPER_FLOOR_Y - 18), "DECK LINK", HORIZONTAL_ALIGNMENT_LEFT, 110, 11, Color("#9deee4"))
 	draw_rect(Rect2(45, FLOOR_Y - 250, 145, 250), Color("#31536a"))
 	draw_rect(Rect2(58, FLOOR_Y - 236, 119, 222), Color("#1c3a50"))
 	draw_string(ThemeDB.fallback_font, Vector2(52, FLOOR_Y - 260), "GOLIATH CORE", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#f2c66d"))
