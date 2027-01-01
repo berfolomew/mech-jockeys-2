@@ -147,7 +147,7 @@ func _run_scene_smoke() -> void:
 	for event in original_skill_history:
 		restored_skill_history.append(str(event))
 	if not skill_unlock_ok or not skill_sensor_bonus or not skill_node_count_ok or not experience_nodes_unlocked or not experience_effects_valid:
-		push_error("LOGIC_SMOKE_FAIL // Stage-linked Jockey skill tree unlock and effect")
+		push_error("LOGIC_SMOKE_FAIL // Stage-linked Jockey skill tree unlock and effect unlock=%s sensor=%s nodes=%s experience=%s effects=%s values=%.5f/%.5f/%.5f" % [str(skill_unlock_ok), str(skill_sensor_bonus), str(skill_node_count_ok), str(experience_nodes_unlocked), str(experience_effects_valid), float(state.call("jockey_repair_multiplier")), float(state.call("jockey_command_regen_multiplier")), float(state.call("jockey_sensor_multiplier"))])
 		quit(1)
 		return
 	var advanced_stats: Dictionary = state.call("calculate_mech_stats", "RANGER", "CRAWLER", "MK-4", "MK-4", "PRISM")
