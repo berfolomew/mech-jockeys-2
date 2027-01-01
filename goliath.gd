@@ -68,10 +68,13 @@ func _physics_process(delta: float) -> void:
 	if player.y >= 500.0:
 		player.y = 500.0
 		velocity.y = 0.0
-	camera_x = clampf(player.x - 400.0, 0.0, 1120.0)
+	camera_x = clampf(player.x - 400.0, 0.0, _ship_length() - 1280.0)
 	if Input.is_key_pressed(KEY_W) and player.y >= 499.0:
 		velocity.y = JUMP_SPEED
 	queue_redraw()
+
+func _ship_length() -> float:
+	return 3420.0 if GameState.goliath.get("modules", []).has("Auxiliary Deck") else 3000.0
 
 func _interact() -> void:
 	for item in interactables:
@@ -192,7 +195,13 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, 1280, 115), Color("#10263a"))
 	draw_string(ThemeDB.fallback_font, Vector2(235, 62), "GOLIATH  /  DECK 01  /  WALKABLE OPERATIONS SPINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#d9f5ff"))
 	draw_string(ThemeDB.fallback_font, Vector2(235, 91), "VISION %d   FABRICATION %d   RESOURCE INTAKE %d   /   SYSTEMS %d/%d   /   CREDITS %d" % [GameState.goliath_level("vision"), GameState.goliath_level("fabrication"), GameState.goliath_level("resource_intake"), GameState.goliath.get("installed", []).size(), GameState.goliath_installation_capacity(), GameState.credits], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffc66d"))
-	draw_rect(Rect2(-camera_x, 505, 3000, 215), Color("#1b3042"))
+	draw_rect(Rect2(-camera_x, 505, _ship_length(), 215), Color("#1b3042"))
+	if GameState.goliath.get("modules", []).has("Auxiliary Deck"):
+		var deck_x := 3000.0 - camera_x
+		draw_rect(Rect2(deck_x, 505, 420, 215), Color("#203b50"))
+		draw_line(Vector2(deck_x, 505), Vector2(deck_x + 420, 505), Color("#f3c66f"), 4)
+		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 90, 565), "AUXILIARY DECK", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#f3c66f"))
+		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 90, 590), "EXPANDED INSTALLATION BAY", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#a9c4d8"))
 	draw_line(Vector2(0, 505), Vector2(1280, 505), Color("#4fd6d0"), 4)
 	for i in range(9):
 		var x := float(i * 210) - fposmod(camera_x, 210.0)
