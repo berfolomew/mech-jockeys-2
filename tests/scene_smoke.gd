@@ -364,7 +364,7 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Manufacturer purchase, head unlock and sensor stat equip")
 		quit(1)
 		return
-	var advanced_product_ids: Array[String] = ["kestrel_strider_frame","kestrel_aero_legs","vanta_mosaic_optic","vanta_reclaimer_core","ashfall_siege_frame","ashfall_mk5_arms","kestrel_echo_optic","vanta_mag_anchor_legs","ashfall_mk6_core","ashfall_mk6_arms"]
+	var advanced_product_ids: Array[String] = ["kestrel_skyweave_frame","vanta_patchwork_frame","ashfall_breachbreaker_frame","kestrel_strider_frame","kestrel_aero_legs","vanta_mosaic_optic","vanta_reclaimer_core","ashfall_siege_frame","ashfall_mk5_arms","kestrel_echo_optic","vanta_mag_anchor_legs","ashfall_mk6_core","ashfall_mk6_arms"]
 	state.set("credits", 6000)
 	var all_advanced_parts_purchased := true
 	for product_id in advanced_product_ids:
@@ -389,8 +389,8 @@ func _run_scene_smoke() -> void:
 	state.set("owned_products", original_owned_parts)
 	state.set("mech", original_mech_loadout)
 	state.call("recalculate_mech_stats")
-	if expanded_products.size() < 29 or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
-		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer catalog products=%d purchased=%s unlocked=%s stats=%s" % [expanded_products.size(), str(all_advanced_parts_purchased), str(advanced_parts_unlocked), str(advanced_stats_valid)])
+	if expanded_products.size() < 29 or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not new_frame_stats_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
+		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer catalog products=%d purchased=%s unlocked=%s stats=%s" % [expanded_products.size(), str(all_advanced_parts_purchased), str(advanced_parts_unlocked), str(advanced_stats_valid) + " new_frames=" + str(new_frame_stats_valid)])
 		quit(1)
 		return
 	if float(advanced_stats["sensor_range"]) <= float(default_sensor_stats["sensor_range"]) or float(advanced_stats["arm_power"]) <= float(baseline_stats["arm_power"]) or float(advanced_stats["weight"]) <= float(baseline_stats["weight"]) or expanded_products.size() < 16:
