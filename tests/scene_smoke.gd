@@ -362,6 +362,35 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://lane_battler.tscn":
+			var lane_touch_press := InputEventScreenTouch.new()
+			lane_touch_press.index = 9
+			lane_touch_press.position = Vector2(160, 530)
+			lane_touch_press.pressed = true
+			instance.call("_input", lane_touch_press)
+			var lane_touch_drag := InputEventScreenDrag.new()
+			lane_touch_drag.index = 9
+			lane_touch_drag.position = Vector2(248, 618)
+			instance.call("_input", lane_touch_drag)
+			var lane_joystick_valid := float(instance.get("touch_axis")) > 0.95 and float(instance.get("touch_vertical")) > 0.95
+			var lane_touch_release := InputEventScreenTouch.new()
+			lane_touch_release.index = 9
+			lane_touch_release.position = Vector2(248, 618)
+			lane_touch_release.pressed = false
+			instance.call("_input", lane_touch_release)
+			var lane_action_buttons := 0
+			for child in instance.get_children():
+				if child is CanvasLayer:
+					for control in child.get_children():
+						if control is Button and ["A", "B"].has(str(control.text)):
+							lane_action_buttons += 1
+			var configured_moves: Array = state.call("get_full_mech_moves")
+			instance.set("pilot_attack_cooldown", 0.0)
+			instance.call("_pilot_strike", 4)
+			var b_slot_selected := str(instance.get("pilot_move_name")) == str(configured_moves[4])
+			if not lane_joystick_valid or lane_action_buttons != 2 or not b_slot_selected:
+				push_error("LOGIC_SMOKE_FAIL // Goliath Pilot Mech joystick and configurable A/B combat inputs")
+				quit(1)
+				return
 			instance.call("_resolve_pilot_strike", "Charged Nova", false)
 			instance.call("_resolve_pilot_strike", "Starfall Barrage", false)
 			instance.call("_resolve_pilot_strike", "Static Snare", false)
