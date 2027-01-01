@@ -262,6 +262,26 @@ func _clamp_player_to_compartment_doors(previous_x: float, desired_x: float, dec
 			clamped_x = maxf(clamped_x, boundary_x + PLAYER_DOOR_CLEARANCE)
 	return clamped_x
 
+func _safe_connector_landing_x(connector_x: float, destination_deck: int, connector_name: String = "") -> float:
+	var floor_y := 320.0 if destination_deck == 1 else 500.0
+	var candidates: Array[float] = [connector_x, connector_x - 48.0, connector_x + 48.0, connector_x - 96.0, connector_x + 96.0, connector_x - 144.0, connector_x + 144.0]
+	for candidate in candidates:
+		candidate = clampf(candidate, 100.0, _ship_length() - 100.0)
+		var player_footprint := Rect2(Vector2(candidate - 18.0, floor_y - 70.0), Vector2(36.0, 70.0))
+		var blocked := false
+		for item in interactables:
+			if not bool(item.get("blocks_floor", false)):
+				continue
+			if bool(item.get("deck_connector", false)) or str(item.get("name", "")) == connector_name or str(item.get("name", "")) == "DECK ELEVATOR":
+				continue
+			var item_rect: Rect2 = item["rect"]
+			if player_footprint.intersects(item_rect):
+				blocked = true
+				break
+		if not blocked:
+			return candidate
+	return -1.0
+
 func _toggle_cutaway() -> void:
 	cutaway_enabled = not cutaway_enabled
 	if is_instance_valid(cutaway_toggle_button):
@@ -556,19 +576,28 @@ func _interact() -> void:
 				queue_redraw()
 				return
 			notice = str(item["name"]) + " // " + str(item["detail"])
-			if bool(item.get("deck_connector", false)):
-				player_deck = 1 - player_deck
+			if bool(item.get("deck_connector", false)) or str(item["name"]) == "DECK ELEVATOR":
+				var connector_access: Dictionary = GameState.goliath_deck_connector_access(player.x, 100.0)
+				if connector_access.is_empty():
+					notice = "VERTICAL TRANSFER UNAVAILABLE // NO CONNECTOR AT THIS POSITION"
+					queue_redraw()
+					return
+				var connector_position: Vector2 = connector_access["position"]
+				var destination_deck := 1 - player_deck
+				var landing_x := _safe_connector_landing_x(connector_position.x, destination_deck, str(item["name"]))
+				if landing_x < 0.0:
+					notice = "VERTICAL TRANSFER BLOCKED // DESTINATION LANDING OBSTRUCTED"
+					queue_redraw()
+					return
+				player_deck = destination_deck
+				player.x = landing_x
 				player.y = 320.0 if player_deck == 1 else 500.0
 				velocity = Vector2.ZERO
-				notice = "%s // TRANSFERRED TO %s" % [str(item["name"]).to_upper(), "UPPER SERVICE DECK" if player_deck == 1 else "LOWER OPERATIONS DECK"]
+				camera_x = clampf(player.x - 400.0, 0.0, _ship_length() - 1280.0)
+				notice = "%s // %s DECK TRANSFER // %s" % [str(item["name"]).to_upper(), "UPPER" if player_deck == 1 else "LOWER", str(connector_access["lower_compartment"])]
 				queue_redraw()
 				return
 			match str(item["name"]):
-				"DECK ELEVATOR":
-					player_deck = 1 - player_deck
-					player.y = 320.0 if player_deck == 1 else 500.0
-					velocity = Vector2.ZERO
-					notice = "UPPER SERVICE DECK" if player_deck == 1 else "LOWER OPERATIONS DECK"
 				"FABRICATION BAY":
 					_upgrade_station("fabrication", 120)
 				"REPAIR GANTRY":

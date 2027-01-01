@@ -1908,6 +1908,12 @@ func _run_scene_smoke() -> void:
 			var connector_screen_positions: Array = instance.call("_deck_connector_screen_positions")
 			var nearest_connector := float(instance.call("_elevator_x", 435.0))
 			var extra_connector_valid := connector_positions.size() == 2 and connector_screen_positions.size() == 2 and absf(nearest_connector - 435.0) < 1.0
+			var stairwell_access: Dictionary = state.call("goliath_deck_connector_access", 900.0, 48.0)
+			var stairwell_access_valid := bool(stairwell_access.get("available", false)) and str(stairwell_access.get("lower_compartment", "")).begins_with("Command Spine") and str(stairwell_access.get("upper_compartment", "")).begins_with("Command Spine")
+			var remote_connector_rejected: Dictionary = state.call("goliath_deck_connector_access", 700.0, 32.0)
+			var remote_connector_blocked := remote_connector_rejected.is_empty()
+			var safe_connector_landing := float(planner_test_instance.call("_safe_connector_landing_x", 435.0, 1, "DECK ELEVATOR"))
+			var safe_connector_landing_valid := safe_connector_landing >= 100.0 and safe_connector_landing <= float(state.call("goliath_ship_length")) - 100.0
 			state.set("goliath", original_connector_goliath)
 			var original_compartment_door_state: Dictionary = state.get("goliath").duplicate(true)
 			var door_closed_for_boarding := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, false))
@@ -1930,7 +1936,7 @@ func _run_scene_smoke() -> void:
 			var compartment_door_breached := bool(state.call("goliath_compartment_door_open", "Command Spine", 0, 0, "Command Spine", 1))
 			state.set("goliath", original_compartment_door_state)
 			instance.set("enemies", [])
-			var compartment_door_boarding_valid := door_closed_for_boarding and closed_door_detected and compartment_door_breached
+			var compartment_door_boarding_valid := door_closed_for_boarding and closed_door_detected and compartment_door_breached and stairwell_access_valid and remote_connector_blocked and safe_connector_landing_valid
 			var path_enemy := {"deck":0,"target_deck":1,"target_x":900.0}
 			var lower_waypoint: Vector2 = instance.call("_boarder_waypoint", path_enemy)
 			path_enemy["deck"] = 1

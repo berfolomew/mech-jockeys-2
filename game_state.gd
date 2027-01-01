@@ -2050,6 +2050,33 @@ func goliath_deck_connector_positions() -> Array[Vector2]:
 			positions.append(goliath_placement_2d(str(object_name), Vector2.ZERO))
 	return positions
 
+func goliath_deck_connector_access(world_x: float, max_distance: float = 100.0) -> Dictionary:
+	var layout := goliath_compartment_layout()
+	var nearest_position := Vector2.ZERO
+	var nearest_distance := INF
+	for connector_position in goliath_deck_connector_positions():
+		var distance := absf(connector_position.x - world_x)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_position = connector_position
+	if nearest_distance > max_distance:
+		return {}
+	var lower_compartment := ""
+	var upper_compartment := ""
+	for compartment in layout:
+		var start_x := float(compartment["x"])
+		var end_x := start_x + float(compartment["width"])
+		if nearest_position.x < start_x or nearest_position.x > end_x:
+			continue
+		var compartment_key := goliath_compartment_key(str(compartment["module"]), int(compartment["deck"]), int(compartment["bay"]))
+		if int(compartment["deck"]) == 0:
+			lower_compartment = compartment_key
+		else:
+			upper_compartment = compartment_key
+	if lower_compartment == "" or upper_compartment == "":
+		return {}
+	return {"available":true,"position":nearest_position,"distance":nearest_distance,"lower_compartment":lower_compartment,"upper_compartment":upper_compartment}
+
 func goliath_interior_object_spec(object_name: String) -> Dictionary:
 	return GOLIATH_INTERIOR_OBJECT_CATALOG.get(object_name, {})
 
