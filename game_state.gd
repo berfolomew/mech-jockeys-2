@@ -10,6 +10,19 @@ const INVESTIGATION_CHOICES := {
 const MANUFACTURER_ORDER := ["KESTREL DYNAMICS", "VANTA SALVAGE COOPERATIVE", "ASHFALL FORGEWORKS"]
 const PRODUCT_CATEGORY_ORDER := ["FRAME", "HEAD", "ARMS", "LEGS", "CORE"]
 const GOLIATH_COMPARTMENT_ROLES: Array[String] = ["UNASSIGNED", "COMMAND", "FABRICATION", "REPAIR", "MEDICAL", "CREW", "CARGO", "SECURITY", "SENSOR", "POWER", "UTILITY"]
+const GOLIATH_COMPARTMENT_ROLE_DESCRIPTIONS := {
+	"UNASSIGNED":"No dedicated operational purpose has been assigned.",
+	"COMMAND":"Improves command energy regeneration by 2% per assigned bay, up to 10%.",
+	"FABRICATION":"Reduces custom hull section fabrication cost by 2% per assigned bay, up to 10%.",
+	"REPAIR":"Improves Pilot Mech repair effectiveness by 2% per assigned bay, up to 10%.",
+	"MEDICAL":"Improves Pilot Mech repair effectiveness by 2% per assigned bay, up to 10%.",
+	"CREW":"Improves Jockey experience earned by 2% per assigned bay, up to 10%.",
+	"CARGO":"Improves resource intake by 2% per assigned bay, up to 10%.",
+	"SECURITY":"Reduces boarding-party damage by 2% per assigned bay, up to 10%.",
+	"SENSOR":"Improves sensor effectiveness by 2% per assigned bay, up to 10%.",
+	"POWER":"Improves command energy regeneration by 2% per assigned bay, up to 10%.",
+	"UTILITY":"Improves Pilot Mech repair effectiveness by 2% per assigned bay, up to 10%."
+}
 const GOLIATH_INSTALLATION_REQUIREMENTS := {
 	"Shield Projector":"DEFENSE",
 	"Command Uplink":"COMMAND",
@@ -1009,10 +1022,13 @@ func jockey_sensor_multiplier() -> float:
 			multiplier *= 1.15 if skill_id == "threat_signature_analysis" else 1.10
 	if jockey_skill_node_unlocked("predictive_combat_matrix"):
 		multiplier *= 1.15
+	multiplier *= goliath_compartment_role_multiplier("SENSOR")
 	return multiplier
 
 func jockey_resource_multiplier() -> float:
-	return 1.10 if jockey_skill_node_unlocked("salvage_logistics") else 1.0
+	var multiplier := 1.10 if jockey_skill_node_unlocked("salvage_logistics") else 1.0
+	multiplier *= goliath_compartment_role_multiplier("CARGO")
+	return multiplier
 
 func jockey_command_regen_multiplier() -> float:
 	var multiplier := 1.12 if jockey_skill_node_unlocked("command_cycle_optimization") else 1.0
@@ -1021,12 +1037,14 @@ func jockey_command_regen_multiplier() -> float:
 			multiplier *= 1.10
 	if jockey_skill_node_unlocked("command_overdrive"):
 		multiplier *= 1.15
+	multiplier *= goliath_compartment_role_multiplier("COMMAND") * goliath_compartment_role_multiplier("POWER")
 	return multiplier
 
 func jockey_repair_multiplier() -> float:
 	var multiplier := 1.15 if jockey_skill_node_unlocked("field_repair_protocol") else 1.0
 	if jockey_skill_node_unlocked("adaptive_repair_technique"):
 		multiplier *= 1.10
+	multiplier *= goliath_compartment_role_multiplier("REPAIR") * goliath_compartment_role_multiplier("MEDICAL") * goliath_compartment_role_multiplier("UTILITY")
 	return multiplier
 
 func jockey_damage_multiplier() -> float:
@@ -1046,7 +1064,8 @@ func award_jockey_experience(stat: String, amount: int) -> void:
 	if not ["body", "mind", "perception"].has(stat) or amount <= 0:
 		return
 	var xp_key := stat + "_xp"
-	jockey[xp_key] = int(jockey.get(xp_key, 0)) + amount
+	var adjusted_amount := maxi(1, roundi(float(amount) * goliath_compartment_role_multiplier("CREW")))
+	jockey[xp_key] = int(jockey.get(xp_key, 0)) + adjusted_amount
 	while jockey_level(stat) < 5 and int(jockey[xp_key]) >= jockey_level(stat) * 100:
 		jockey[xp_key] = int(jockey[xp_key]) - jockey_level(stat) * 100
 		jockey[stat] = jockey_level(stat) + 1
@@ -1859,6 +1878,28 @@ func goliath_compartment_role(module_name: String, deck: int, bay_index: int) ->
 	var role := str(assignments.get(key, "UNASSIGNED"))
 	return role if GOLIATH_COMPARTMENT_ROLES.has(role) else "UNASSIGNED"
 
+func goliath_compartment_role_count(role: String) -> int:
+	if not GOLIATH_COMPARTMENT_ROLES.has(role) or role == "UNASSIGNED":
+		return 0
+	var count := 0
+	for compartment in goliath_compartment_layout():
+		if goliath_compartment_role(str(compartment["module"]), int(compartment["deck"]), int(compartment["bay"])) == role:
+			count += 1
+	return count
+
+func goliath_compartment_role_bonus(role: String, per_bay: float = 0.02, maximum: float = 0.10) -> float:
+	if not is_finite(per_bay) or not is_finite(maximum) or per_bay <= 0.0 or maximum <= 0.0:
+		return 0.0
+	return clampf(float(goliath_compartment_role_count(role)) * per_bay, 0.0, maximum)
+
+func goliath_compartment_role_multiplier(role: String) -> float:
+	return 1.0 + goliath_compartment_role_bonus(role)
+
+func goliath_fabrication_cost(base_cost: int) -> int:
+	if base_cost <= 0:
+		return 0
+	return maxi(1, int(ceil(float(base_cost) * (1.0 - goliath_compartment_role_bonus("FABRICATION")))))
+
 func set_goliath_compartment_role(module_name: String, deck: int, bay_index: int, role: String) -> bool:
 	var modules: Array = goliath.get("modules", [])
 	if not modules.has(module_name) or deck < 0 or deck > 1 or not GOLIATH_COMPARTMENT_ROLES.has(role):
@@ -2251,7 +2292,8 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		"SENSOR":["SENSOR","COMMAND"], "HANGAR":["SALVAGE","LAUNCH"], "CARGO":["SALVAGE","LOGISTICS"],
 		"BASTION":["DEFENSE","FABRICATION"], "RELAY":["COMMAND","SENSOR"]
 	}
-	var cost := int(180 + length * 0.28 + height * 0.12 + hardpoints * 65 + clean_geometry_parts.size() * 45)
+	var base_cost := int(180 + length * 0.28 + height * 0.12 + hardpoints * 65 + clean_geometry_parts.size() * 45)
+	var cost := goliath_fabrication_cost(base_cost)
 	var slots := 2 if hardpoints >= 3 else 1
 	if credits < cost or goliath_installation_capacity() + slots > 10:
 		return false
