@@ -1126,8 +1126,8 @@ func _run_scene_smoke() -> void:
 			var boarding_move: Dictionary = state.call("move_data", str(state.call("get_full_mech_moves")[4]))
 			var boarding_startup_synced := bool(instance.get("player_pending_strike")) and absf(float(instance.get("pending_strike_timer")) - float(boarding_move.get("startup_frames", 1)) / 60.0) < 0.001
 			instance.set("player_pending_strike", false)
-			instance.call("_resolve_boarding_strike", "Charged Nova", false)
-			var boarding_active_synced := absf(float(instance.get("player_active_hitbox_timer")) - float(state.call("move_data", "Charged Nova").get("active_frames", 4)) / 60.0) < 0.001
+			instance.call("_resolve_boarding_strike", "Driving Palm", false)
+			var boarding_active_synced := absf(float(instance.get("player_active_hitbox_timer")) - float(state.call("move_data", "Driving Palm").get("active_frames", 4)) / 60.0) < 0.001
 			var boarding_projectile_valid: bool = not instance.get("boarding_projectiles").is_empty()
 			instance.call("_resolve_boarding_strike", "Static Snare", false)
 			var boarding_trap_valid: bool = not instance.get("boarding_traps").is_empty()
@@ -1142,7 +1142,7 @@ func _run_scene_smoke() -> void:
 			instance.set("enemies", saved_boarding_enemies)
 			instance.set("player_x", saved_boarding_x)
 			if not boarding_projectile_valid or not boarding_trap_valid or not boarding_counter_valid or not boarding_dash_valid or not boarding_pull_valid or not boarding_startup_synced or not boarding_active_synced or not coordinator_target_valid or not squad_speed_valid:
-				push_error("LOGIC_SMOKE_FAIL // Boarding behaviors projectile=%s trap=%s counter=%s dash=%s pull=%s startup=%s active=%s coordinator=%s squad=%s" % [str(boarding_projectile_valid), str(boarding_trap_valid), str(boarding_counter_valid), str(boarding_dash_valid), str(boarding_pull_valid), str(boarding_startup_synced), str(boarding_active_synced), str(coordinator_target_valid), str(squad_speed_valid)])
+				push_error("LOGIC_SMOKE_FAIL // Boarding move behaviors projectile=%s trap=%s counter=%s dash=%s pull=%s" % [str(boarding_projectile_valid), str(boarding_trap_valid), str(boarding_counter_valid), str(boarding_dash_valid), str(boarding_pull_valid)])
 				quit(1)
 				return
 			var original_connector_goliath: Dictionary = state.get("goliath").duplicate(true)
