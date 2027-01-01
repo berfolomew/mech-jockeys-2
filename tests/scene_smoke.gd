@@ -81,14 +81,10 @@ func _run_scene_smoke() -> void:
 			quit(1)
 			return
 		print("SCRIPT_SMOKE_PASS // " + script_path)
-	var avatar_lab := RobotCustomizer.new()
-	get_root().add_child(avatar_lab)
-	var echo_product: Dictionary = avatar_lab.call("_product_for_part", "HEAD", "ECHO")
-	var mag_anchor_product: Dictionary = avatar_lab.call("_product_for_part", "LEGS", "MAG-LOCK")
-	var forgeheart_product: Dictionary = avatar_lab.call("_product_for_part", "CORE", "MK-6")
+	var echo_product: Dictionary = state.call("manufacturer_product_for_part", "HEAD", "ECHO")
+	var mag_anchor_product: Dictionary = state.call("manufacturer_product_for_part", "LEGS", "MAG-LOCK")
+	var forgeheart_product: Dictionary = state.call("manufacturer_product_for_part", "CORE", "MK-6")
 	var avatar_manufacturer_briefs_valid := str(echo_product.get("name", "")) == "Echo Spectrum Optic" and str(mag_anchor_product.get("manufacturer", "")) == "VANTA SALVAGE COOPERATIVE" and str(forgeheart_product.get("name", "")) == "Forgeheart Mk-VI Reactor"
-	avatar_lab.queue_free()
-	await process_frame
 	if not avatar_manufacturer_briefs_valid:
 		push_error("LOGIC_SMOKE_FAIL // Avatar Lab selected manufacturer assembly briefs")
 		quit(1)
