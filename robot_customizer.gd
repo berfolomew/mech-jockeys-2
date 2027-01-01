@@ -390,7 +390,7 @@ func _draw_robot(center: Vector2) -> void:
 	_draw_mech_leg(left_hip, left_knee, left_ankle, leg_width, leg_style)
 	_draw_mech_leg(right_hip, right_knee, right_ankle, leg_width, leg_style)
 	_draw_mech_joint(left_hip, 13.0)
-	_draw_mech_joint(left_knee, 15.0 if leg_style in [2, 4, 6] else 11.0)
+	_draw_mech_joint(left_knee, 15.0 if leg_style in [2, 4, 6, 7] else 11.0)
 	_draw_mech_joint(right_hip, 13.0)
 	_draw_mech_joint(right_knee, 15.0 if leg_style in [2, 4, 6] else 11.0)
 	if leg_style == 3:
