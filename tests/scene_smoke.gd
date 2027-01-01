@@ -578,6 +578,11 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Four-road switching is restricted to connecting alleys")
 				quit(1)
 				return
+			var deployment_lane_valid := int(instance.call("deployment_lane_at", Vector2(500.0, 445.0))) == 2 and int(instance.call("deployment_lane_at", Vector2(100.0, 100.0))) == -1 and int(instance.call("deployment_lane_at", Vector2(500.0, 600.0))) == -1
+			if not deployment_lane_valid:
+				push_error("LOGIC_SMOKE_FAIL // Clash Royale-style card drag target must resolve only inside a valid road")
+				quit(1)
+				return
 			var original_supports: Array = state.get("location_support").duplicate()
 			var active_supports: Array = state.get("location_support")
 			active_supports.clear()
