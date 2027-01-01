@@ -532,7 +532,7 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 	var hitbox: Dictionary = move.get("hitbox", {})
 	player_active_hitbox_width = float(hitbox.get("width", float(move.get("reach", 80.0)) * 1.2))
 	player_active_hitbox_offset = float(hitbox.get("offset", Vector2(float(move.get("reach", 80.0)) * 0.55, -8.0)).x)
-	player_active_hitbox_timer = maxf(0.08, float(move.get("active_frames", 4)) / 60.0) if kind in ["MELEE", "DASH"] else 0.0
+	player_active_hitbox_timer = maxf(1.0 / 60.0, float(move.get("active_frames", 4)) / 60.0) if kind in ["MELEE", "DASH"] else 0.0
 	if kind == "PROJECTILE" or kind == "BARRAGE":
 		var spreads: Array = [-1.0, 0.0, 1.0] if kind == "BARRAGE" else [0.0]
 		for spread in spreads:
