@@ -98,6 +98,18 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Physical Goliath interior object specifications")
 		quit(1)
 		return
+	var original_object_goliath: Dictionary = state.get("goliath").duplicate(true)
+	var original_object_credits := int(state.get("credits"))
+	state.set("credits", 200)
+	var object_built := bool(state.call("build_goliath_interior_object", "Modular Storage Locker", 60))
+	var object_owned: Array = state.get("goliath").get("interior_objects", [])
+	var object_rejected_duplicate := not bool(state.call("build_goliath_interior_object", "Modular Storage Locker", 60))
+	state.set("goliath", original_object_goliath)
+	state.set("credits", original_object_credits)
+	if not object_built or not object_owned.has("Modular Storage Locker") or not object_rejected_duplicate:
+		push_error("LOGIC_SMOKE_FAIL // Interior object purchase, ownership and duplicate protection")
+		quit(1)
+		return
 	var sensor_spine_spec: Dictionary = state.call("goliath_module_spec", "Sensor Spine")
 	var armored_bastion_spec: Dictionary = state.call("goliath_module_spec", "Armored Bastion")
 	if str(sensor_spine_spec.get("manufacturer", "")) != "Kestrel Dynamics" or not sensor_spine_spec.get("install_tags", []).has("SENSOR") or int(sensor_spine_spec.get("length", 0)) != 320 or int(armored_bastion_spec.get("slots", 0)) != 2 or not armored_bastion_spec.get("install_tags", []).has("DEFENSE"):

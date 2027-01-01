@@ -104,6 +104,7 @@ The current prototype includes:
 - Two walkable service decks connected by a physical elevator.
 - Each added hull section carries manufacturer, material, geometry, installation-slot and compatibility-tag metadata. It extends the walkable deck by 420 units and increases installation capacity by one. Industrial Wing supplies DEFENSE compatibility; Hangar Extension supplies SALVAGE; Command Annex supplies COMMAND and SENSOR; Auxiliary Deck supplies general expansion. Strategic installations enforce these compatibility requirements.
 - Grid-snapped 2D drag-and-drop placement with horizontal and vertical positioning, clearance checks and persistence.
+- Four physical interior furnishings can be built: Modular Storage Locker, Telemetry Workstation, Salvage Cargo Rack and Armorer Tool Bench. Their manufacturer, material, footprint and purpose are catalogued; they appear on the upper service deck and can be repositioned with the same saved clearance-aware placement system.
 - Fabrication Bay, Recon Array, Resource Reclaimer, Deployment Console, Cockpit, Construction Bay, Repair Gantry and Security Console.
 - Shield Projector, Command Uplink, Salvage Processor, Bulkhead Grid, Automated Sentry and Signal Scrambler as purchasable systems.
 - Goliath hull integrity and credit-funded repair.
