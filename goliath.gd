@@ -480,6 +480,11 @@ func _draw() -> void:
 			draw_circle(screen.get_center(), 34, Color("#4ccdc8"))
 			draw_circle(screen.get_center(), 23, Color("#b6fff7"))
 			draw_arc(screen.get_center(), 58, 0.0, TAU, 48, Color("#73e7df"), 2.0)
+		elif str(item["name"]) == "DECK ELEVATOR":
+			draw_rect(screen, Color("#274d64"))
+			draw_rect(screen.grow(-9), Color("#3d7890"))
+			draw_line(screen.get_center() + Vector2(0, -30), screen.get_center() + Vector2(0, 30), Color("#a6f3eb"), 4.0)
+			draw_string(ThemeDB.fallback_font, screen.position + Vector2(10, 55), "DECK %d" % (player_deck + 1), HORIZONTAL_ALIGNMENT_LEFT, 90, 12, Color.WHITE)
 		else:
 			draw_rect(screen, Color("#244c60"))
 			draw_rect(screen.grow(-8), Color("#32758a"))
