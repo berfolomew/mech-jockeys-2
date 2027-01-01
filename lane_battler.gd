@@ -39,6 +39,9 @@ var orb_timer := 2.0
 var resource_orbs: Array[Vector2] = []
 var touch_axis := 0.0
 var touch_vertical := 0.0
+var touch_move_index := -1
+var touch_origin := Vector2.ZERO
+var touch_attack_button := -1
 var dragging_card_index := -1
 var deployment_drag_origin := Vector2.ZERO
 var deployment_drag_position := Vector2.ZERO
@@ -105,40 +108,30 @@ func _add_ui() -> void:
 	control_button.size = Vector2(245, 48)
 	control_button.pressed.connect(_toggle_pilot_control)
 	layer.add_child(control_button)
-	var left := Button.new()
-	left.text = "◀"
-	left.position = Vector2(18, 515)
-	left.size = Vector2(72, 42)
-	left.button_down.connect(func(): touch_axis = -1.0)
-	left.button_up.connect(func(): touch_axis = 0.0)
-	layer.add_child(left)
-	var right := Button.new()
-	right.text = "▶"
-	right.position = Vector2(98, 515)
-	right.size = Vector2(72, 42)
-	right.button_down.connect(func(): touch_axis = 1.0)
-	right.button_up.connect(func(): touch_axis = 0.0)
-	layer.add_child(right)
-	var up := Button.new()
-	up.text = "▲"
-	up.position = Vector2(58, 468)
-	up.size = Vector2(72, 42)
-	up.button_down.connect(func(): touch_vertical = -1.0)
-	up.button_up.connect(func(): touch_vertical = 0.0)
-	layer.add_child(up)
-	var down := Button.new()
-	down.text = "▼"
-	down.position = Vector2(58, 562)
-	down.size = Vector2(72, 42)
-	down.button_down.connect(func(): touch_vertical = 1.0)
-	down.button_up.connect(func(): touch_vertical = 0.0)
-	layer.add_child(down)
-	var strike := Button.new()
-	strike.text = "STRIKE"
-	strike.position = Vector2(180, 515)
-	strike.size = Vector2(95, 42)
-	strike.pressed.connect(_pilot_strike)
-	layer.add_child(strike)
+	var joystick_hint := Label.new()
+	joystick_hint.text = "PILOT JOYSTICK"
+	joystick_hint.position = Vector2(30, 465)
+	joystick_hint.size = Vector2(230, 24)
+	joystick_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	joystick_hint.add_theme_font_size_override("font_size", 12)
+	joystick_hint.add_theme_color_override("font_color", Color("#9ec6d7"))
+	layer.add_child(joystick_hint)
+	var action_a := Button.new()
+	action_a.text = "A"
+	action_a.position = Vector2(1010, 515)
+	action_a.size = Vector2(92, 82)
+	action_a.add_theme_font_size_override("font_size", 24)
+	action_a.button_down.connect(func(): touch_attack_button = 0)
+	action_a.button_up.connect(func(): touch_attack_button = -1)
+	layer.add_child(action_a)
+	var action_b := Button.new()
+	action_b.text = "B"
+	action_b.position = Vector2(1115, 515)
+	action_b.size = Vector2(92, 82)
+	action_b.add_theme_font_size_override("font_size", 24)
+	action_b.button_down.connect(func(): touch_attack_button = 1)
+	action_b.button_up.connect(func(): touch_attack_button = -1)
+	layer.add_child(action_b)
 	add_child(layer)
 	var back: Button = Button.new()
 	back.text = "← MECH JOCKEYS"
@@ -162,7 +155,23 @@ func _add_ui() -> void:
 		layer.add_child(lane_button)
 
 func _input(event: InputEvent) -> void:
-	if pilot_controlled or result_text != "":
+	if result_text != "":
+		return
+	if pilot_controlled:
+		if event is InputEventScreenTouch:
+			if event.pressed and event.position.x < 270.0 and event.position.y > 430.0:
+				touch_move_index = event.index
+				touch_origin = event.position
+				touch_axis = 0.0
+				touch_vertical = 0.0
+			elif not event.pressed and event.index == touch_move_index:
+				touch_move_index = -1
+				touch_axis = 0.0
+				touch_vertical = 0.0
+		elif event is InputEventScreenDrag and event.index == touch_move_index:
+			var offset := event.position - touch_origin
+			touch_axis = clampf(offset.x / 88.0, -1.0, 1.0)
+			touch_vertical = clampf(offset.y / 88.0, -1.0, 1.0)
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
@@ -356,8 +365,20 @@ func _pilot_update(delta: float) -> void:
 		elif Input.is_key_pressed(KEY_S): vertical = 1.0
 		pilot_position.x = clampf(pilot_position.x + axis * 290.0 * float(GameState.mech.get("speed", 1.0)) * delta, 270.0, 1010.0)
 		_update_pilot_lane(vertical, delta)
-		if Input.is_key_pressed(KEY_F) and pilot_attack_cooldown <= 0.0:
-			_pilot_strike()
+		var attack_slot := touch_attack_button * 4 if touch_attack_button >= 0 else -1
+		if touch_attack_button >= 0:
+			if touch_vertical < -0.35:
+				attack_slot += 2
+			elif touch_vertical > 0.35:
+				attack_slot += 3
+			elif absf(touch_axis) > 0.35:
+				attack_slot += 1
+		elif Input.is_key_pressed(KEY_F):
+			attack_slot = 0 if not Input.is_key_pressed(KEY_D) and not Input.is_key_pressed(KEY_W) and not Input.is_key_pressed(KEY_S) else (2 if Input.is_key_pressed(KEY_W) else (3 if Input.is_key_pressed(KEY_S) else 1))
+		elif Input.is_key_pressed(KEY_H):
+			attack_slot = 4 if not Input.is_key_pressed(KEY_D) and not Input.is_key_pressed(KEY_W) and not Input.is_key_pressed(KEY_S) else (6 if Input.is_key_pressed(KEY_W) else (7 if Input.is_key_pressed(KEY_S) else 5))
+		if attack_slot >= 0 and pilot_attack_cooldown <= 0.0:
+			_pilot_strike(attack_slot)
 	else:
 		var target_x := 1030.0
 		for unit in units:
@@ -388,11 +409,14 @@ func _update_pilot_lane(vertical: float, delta: float) -> void:
 	else:
 		pilot_position.y = LANE_Y[pilot_lane]
 
-func _pilot_strike() -> void:
+func _pilot_strike(move_slot: int = 0) -> void:
 	if pilot_attack_cooldown > 0.0 or pilot_pending_strike:
 		return
-	pilot_move_name = GameState.get_mech_moves()[0]
-	pilot_pending_pogo = GameState.get_mech_pogo_moves()[0] and GameState.move_is_pogo_eligible(pilot_move_name)
+	var moves := GameState.get_full_mech_moves()
+	var pogo_moves := GameState.get_mech_pogo_moves()
+	var safe_slot := clampi(move_slot, 0, moves.size() - 1)
+	pilot_move_name = str(moves[safe_slot])
+	pilot_pending_pogo = safe_slot < pogo_moves.size() and bool(pogo_moves[safe_slot]) and GameState.move_is_pogo_eligible(pilot_move_name)
 	var move := GameState.move_data(pilot_move_name)
 	pilot_attack_cooldown = float(move["cooldown"]) + (10.0 / 60.0 if pilot_pending_pogo else 0.0)
 	if pilot_pending_pogo:
