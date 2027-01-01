@@ -139,9 +139,16 @@ func _run_scene_smoke() -> void:
 			var reinforcement_interval := float(instance.call("_reinforcement_interval"))
 			var defense_damage := float(instance.call("_defense_strike_damage"))
 			var core_damage_multiplier := float(instance.call("_core_damage_multiplier"))
+			var test_boarders: Array[Dictionary] = [{"x":500.0,"hp":50.0,"max_hp":50.0,"speed":50.0,"damage":11,"name":"BREACHER","attack":0.0,"target_installation":"Bulkhead Grid","target_x":500.0}]
+			instance.set("player_x", 300.0)
+			instance.set("enemies", test_boarders)
+			instance.call("_update_boarders", 0.1)
+			var damaged_bulkhead := int(state.call("goliath_installation_integrity", "Bulkhead Grid"))
+			var disabled_bulkhead := int(state.call("damage_goliath_installation", "Bulkhead Grid", 100))
+			var fallback_target := str(instance.call("_preferred_installation_target", 1))
 			state.set("goliath", original_defense_goliath)
-			if raider_target != "Recon Array" or breacher_target != "Bulkhead Grid" or heavy_target != "Salvage Processor" or reinforcement_interval <= 1.23 or absf(defense_damage - 1.488) > 0.001 or absf(core_damage_multiplier - 0.525) > 0.001:
-				push_error("LOGIC_SMOKE_FAIL // Boarding targets: %s / %s / %s; interval %.3f; strike %.3f; core multiplier %.3f" % [raider_target, breacher_target, heavy_target, reinforcement_interval, defense_damage, core_damage_multiplier])
+			if raider_target != "Recon Array" or breacher_target != "Bulkhead Grid" or heavy_target != "Salvage Processor" or reinforcement_interval <= 1.23 or absf(defense_damage - 1.488) > 0.001 or absf(core_damage_multiplier - 0.525) > 0.001 or damaged_bulkhead != 78 or disabled_bulkhead != 0 or fallback_target != "Shield Projector":
+				push_error("LOGIC_SMOKE_FAIL // Boarding targets: %s / %s / %s; interval %.3f; strike %.3f; core multiplier %.3f; bulkhead %d; disabled %d; fallback %s" % [raider_target, breacher_target, heavy_target, reinforcement_interval, defense_damage, core_damage_multiplier, damaged_bulkhead, disabled_bulkhead, fallback_target])
 				quit(1)
 				return
 		instance.queue_free()
