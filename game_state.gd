@@ -125,10 +125,19 @@ var mech := {
 var goliath := {
 	"modules": ["Command Spine", "Fabrication Bay", "Sensor Mast"],
 	"installed": ["Deployment Console", "Repair Gantry", "Recon Array"],
+	"interior_objects": [],
+	"module_specs": {},
+	"placements": {},
+	"placements_2d": {},
+	"rotations_90": {},
+	"installation_integrity": {},
 	"rooms_unlocked": 3,
 	"vision": 1,
 	"fabrication": 1,
 	"resource_intake": 1,
+	"compartment_roles": {},
+	"compartment_partition_positions": {},
+	"compartment_doors": {},
 	"compartment_vertical_links": {}
 }
 const ELEMENTAL_VARIANTS: Array[String] = ["Neutral", "Arc", "Ember", "Frost", "Storm", "Void", "Radiant", "Umbral", "Plasma", "Tidal", "Terra", "Gale", "Crystal", "Solar", "Lunar", "Chrono"]
@@ -629,6 +638,46 @@ func load_profile() -> void:
 	goliath = _sanitize_profile_dictionary(cfg.get_value("profile", "goliath", goliath), goliath)
 	goliath["modules"] = _sanitize_profile_string_array(goliath.get("modules", []), 64)
 	goliath["installed"] = _sanitize_profile_string_array(goliath.get("installed", []), 64)
+	var allowed_interior_objects: Array[String] = []
+	for object_name in GOLIATH_INTERIOR_OBJECT_CATALOG.keys():
+		allowed_interior_objects.append(str(object_name))
+	var clean_interior_objects: Array[String] = []
+	for object_name in _sanitize_profile_string_array(goliath.get("interior_objects", []), 256):
+		if allowed_interior_objects.has(object_name):
+			clean_interior_objects.append(object_name)
+	goliath["interior_objects"] = clean_interior_objects
+	var clean_rotations: Dictionary = {}
+	var stored_rotations: Variant = goliath.get("rotations_90", {})
+	if stored_rotations is Dictionary:
+		for object_name in stored_rotations:
+			if allowed_interior_objects.has(str(object_name)) and typeof(stored_rotations[object_name]) == TYPE_BOOL:
+				clean_rotations[str(object_name)] = stored_rotations[object_name]
+	goliath["rotations_90"] = clean_rotations
+	var clean_placements: Dictionary = {}
+	var stored_placements: Variant = goliath.get("placements", {})
+	if stored_placements is Dictionary:
+		for placement_name in stored_placements:
+			var placement_x: Variant = stored_placements[placement_name]
+			if (typeof(placement_x) == TYPE_INT or typeof(placement_x) == TYPE_FLOAT) and is_finite(float(placement_x)):
+				clean_placements[str(placement_name)] = float(placement_x)
+	goliath["placements"] = clean_placements
+	var clean_placements_2d: Dictionary = {}
+	var stored_placements_2d: Variant = goliath.get("placements_2d", {})
+	if stored_placements_2d is Dictionary:
+		for placement_name in stored_placements_2d:
+			var placement_value: Variant = stored_placements_2d[placement_name]
+			if placement_value is Vector2 and is_finite(placement_value.x) and is_finite(placement_value.y):
+				clean_placements_2d[str(placement_name)] = placement_value
+	goliath["placements_2d"] = clean_placements_2d
+	var clean_integrity: Dictionary = {}
+	var stored_integrity: Variant = goliath.get("installation_integrity", {})
+	if stored_integrity is Dictionary:
+		for installation_name in stored_integrity:
+			if goliath["installed"].has(str(installation_name)):
+				var integrity_value: Variant = stored_integrity[installation_name]
+				if typeof(integrity_value) == TYPE_INT or typeof(integrity_value) == TYPE_FLOAT:
+					clean_integrity[str(installation_name)] = clampi(int(integrity_value), 0, 100)
+	goliath["installation_integrity"] = clean_integrity
 	var allowed_vertical_links: Array[String] = ["DECK ELEVATOR"]
 	for object_name in GOLIATH_INTERIOR_OBJECT_CATALOG.keys():
 		if GOLIATH_INTERIOR_OBJECT_CATALOG[object_name].has("connector_type"):
