@@ -1369,6 +1369,15 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 			var original_hull_state: Dictionary = state.get("goliath").duplicate(true)
+			var contour_clearance_state: Dictionary = original_hull_state.duplicate(true)
+			contour_clearance_state["modules"] = ["Clearance Probe"]
+			contour_clearance_state["module_specs"] = {"Clearance Probe":{"length":460.0,"deck_clearance":3.0,"geometry_contour":[0.0,80.0,0.0],"geometry_contour_x":[0.0,50.0,100.0],"geometry_lower_contour":[0.0,0.0,0.0]}}
+			state.set("goliath", contour_clearance_state)
+			var contour_edge_clearance := float(state.call("goliath_module_clearance_at_local_x", "Clearance Probe", 0.0))
+			var contour_center_clearance := float(state.call("goliath_module_clearance_at_local_x", "Clearance Probe", 230.0))
+			var contour_footprint_clearance := float(state.call("goliath_module_clearance_for_footprint", "Clearance Probe", 110.0, 240.0))
+			var hull_contour_clearance_valid := contour_edge_clearance > 2.9 and contour_center_clearance < 0.01 and contour_footprint_clearance < 0.01
+			state.set("goliath", original_hull_state)
 			var base_clearance := float(state.call("goliath_module_clearance"))
 			var signal_blocked_by_clearance := not bool(state.call("can_install_goliath_system", "Signal Scrambler"))
 			var expanded_hull_state: Dictionary = original_hull_state.duplicate(true)
@@ -1389,8 +1398,8 @@ func _run_scene_smoke() -> void:
 			state.set("goliath", protected_hull_state)
 			var clearance_removal_blocked := not bool(state.call("remove_goliath_module", "Sensor Spine"))
 			state.set("goliath", original_hull_state)
-			if not signal_blocked_by_clearance or not signal_enabled_by_clearance or not clearance_removal_blocked or base_clearance >= 3.25 or expanded_clearance < 3.25:
-				push_error("LOGIC_SMOKE_FAIL // Hull section deck clearance controls installation compatibility")
+			if not signal_blocked_by_clearance or not signal_enabled_by_clearance or not clearance_removal_blocked or base_clearance >= 3.25 or expanded_clearance < 3.25 or not hull_contour_clearance_valid:
+				push_error("LOGIC_SMOKE_FAIL // Hull section and local contour clearance control installation compatibility")
 				quit(1)
 				return
 			var interior_catalog: Dictionary = state.call("goliath_interior_object_catalog")
