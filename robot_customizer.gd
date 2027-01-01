@@ -176,8 +176,18 @@ func _save_loadout() -> void:
 	full_moves[2] = selected_moves[2]
 	full_moves[3] = selected_moves[3]
 	loadout["moves"] = full_moves
-	loadout["move_elements"] = selected_elements.duplicate()
-	loadout["pogo_moves"] = selected_pogo.duplicate()
+	var full_elements := GameState.get_mech_move_elements()
+	full_elements[0] = selected_elements[0]
+	full_elements[4] = selected_elements[1]
+	full_elements[2] = selected_elements[2]
+	full_elements[3] = selected_elements[3]
+	loadout["move_elements"] = full_elements
+	var full_pogo := GameState.get_mech_pogo_moves()
+	full_pogo[0] = selected_pogo[0]
+	full_pogo[4] = selected_pogo[1]
+	full_pogo[2] = selected_pogo[2]
+	full_pogo[3] = selected_pogo[3]
+	loadout["pogo_moves"] = full_pogo
 	loadout["speed"] = 1.12 if body_style == 0 else 0.88 if body_style == 1 else 1.0
 	loadout["weight"] = 0.88 if body_style == 0 else 1.18 if body_style == 1 else 1.0
 	loadout["jump"] = 1.12 if body_style == 0 else 0.9 if body_style == 1 else 1.0
