@@ -281,15 +281,16 @@ func _run_scene_smoke() -> void:
 	var reordered_modules: Array = state.get("goliath").get("modules", [])
 	var reorder_ok := reordered and str(reordered_modules[3]) == "Command Annex" and str(reordered_modules[4]) == "Industrial Wing" and not bool(state.call("reorder_goliath_module", "Command Annex", -1))
 	var custom_hull_original := state.get("goliath").duplicate(true)
-	var custom_hull_credits := int(state.get("credits"))
+	var original_custom_hull_credits := int(state.get("credits"))
 	state.set("credits", 2000)
+	var custom_hull_credits := int(state.get("credits"))
 	var custom_hull_created := bool(state.call("commission_custom_goliath_section", "Aster Survey Wing", "Kestrel Dynamics", "Sensor Composite", 560.0, 340.0, 3.1, 2, "SENSOR"))
 	var custom_hull_spec: Dictionary = state.call("goliath_module_spec", "Aster Survey Wing")
 	var custom_hull_sequence: Array = state.get("goliath").get("modules", [])
 	var custom_hull_valid := custom_hull_created and custom_hull_sequence.has("Aster Survey Wing") and float(custom_hull_spec.get("length", 0.0)) == 560.0 and str(custom_hull_spec.get("profile", "")) == "SENSOR" and custom_hull_spec.get("install_tags", []).has("SENSOR") and int(state.get("credits")) < custom_hull_credits
 	var invalid_custom_hull := not bool(state.call("commission_custom_goliath_section", "Bad Section", "Unknown Manufacturer", "Unknown Alloy", 120.0, 90.0, 1.0, 0, "INVALID"))
 	state.set("goliath", custom_hull_original)
-	state.set("credits", custom_hull_credits)
+	state.set("credits", original_custom_hull_credits)
 	state.set("goliath", original_module_order)
 	if not reorder_ok:
 		push_error("LOGIC_SMOKE_FAIL // Modular Goliath hull section ordering")
