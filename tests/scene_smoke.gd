@@ -481,6 +481,20 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://boarding_defense.tscn":
+			var path_enemy := {"deck":0,"target_deck":1,"target_x":900.0}
+			var lower_waypoint: Vector2 = instance.call("_boarder_waypoint", path_enemy)
+			path_enemy["deck"] = 1
+			var upper_waypoint: Vector2 = instance.call("_boarder_waypoint", path_enemy)
+			var deck_path_valid := absf(lower_waypoint.x - float(instance.call("_elevator_x"))) < 1.0 and absf(upper_waypoint.x - 900.0) < 1.0 and absf(lower_waypoint.y - 535.0) < 1.0 and absf(upper_waypoint.y - 320.0) < 1.0
+			instance.set("player_x", float(instance.call("_elevator_x")))
+			instance.set("player_deck", 0)
+			instance.call("_switch_player_deck")
+			var player_lift_valid := int(instance.get("player_deck")) == 1
+			instance.set("player_deck", 0)
+			if not deck_path_valid or not player_lift_valid:
+				push_error("LOGIC_SMOKE_FAIL // Two-deck boarder elevator routing and Pilot Mech transfer")
+				quit(1)
+				return
 			var original_defense_goliath: Dictionary = state.get("goliath").duplicate(true)
 			var defense_goliath: Dictionary = original_defense_goliath.duplicate(true)
 			var defense_installations: Array = defense_goliath.get("installed", []).duplicate()
