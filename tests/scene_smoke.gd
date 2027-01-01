@@ -535,8 +535,8 @@ func _run_scene_smoke() -> void:
 			instance.set("pilot_position", Vector2(650.0, 445.0))
 			var open_road_lane_change_blocked := not bool(instance.call("_pilot_near_lane_connector"))
 			instance.set("pilot_position", Vector2(430.0, 445.0))
-			if authored_column_library.size() != 12 or authored_column_names.size() != 12 or not authored_column_shapes_valid or selected_columns.size() != 4 or unique_columns.size() != 4 or not connector_layout_valid or not connector_lane_access_valid or not open_road_lane_change_blocked:
-				push_error("LOGIC_SMOKE_FAIL // Twelve authored columns, four distinct selections and restricted varied back-road connectors")
+			if authored_column_library.size() != 16 or authored_column_names.size() != 16 or not authored_column_shapes_valid or selected_columns.size() != 4 or unique_columns.size() != 4 or not connector_layout_valid or not connector_lane_access_valid or not open_road_lane_change_blocked:
+				push_error("LOGIC_SMOKE_FAIL // Sixteen authored columns, four distinct selections and restricted varied back-road connectors")
 				quit(1)
 				return
 			var lane_touch_press := InputEventScreenTouch.new()
