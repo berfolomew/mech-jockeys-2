@@ -201,7 +201,7 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 				if str(seed.get("boss_name", "")) != str(framework["boss"]):
 					violations.append("Boss identity conflicts with the location framework.")
 				var boss_patterns_value: Variant = seed.get("attack_patterns", [])
-				if typeof(boss_patterns_value) != TYPE_ARRAY or boss_patterns_value.is_empty():
+				if typeof(boss_patterns_value) != TYPE_ARRAY or boss_patterns_value.is_empty() or boss_patterns_value.size() > 6:
 					violations.append("Boss encounter must define at least one authored attack pattern.")
 				else:
 					for pattern in boss_patterns_value:
@@ -249,6 +249,80 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 	for movement_name in allowed_movement_array:
 		if not ALLOWED_MOVEMENT.has(str(movement_name)):
 			violations.append("Unsupported movement verb in framework allowance: " + str(movement_name))
+	return {"valid":violations.is_empty(),"violations":violations}
+
+func validate_complete_candidate(candidate: Dictionary) -> Dictionary:
+	var violations: Array[String] = []
+	var location_id := str(candidate.get("location_id", ""))
+	var category := str(candidate.get("category", ""))
+	var candidate_id := str(candidate.get("id", ""))
+	var id_prefix := location_id + "_" + category.to_lower() + "_"
+	if not LOCATION_FRAMEWORKS.has(location_id) or not content_categories().has(category) or not candidate_id.begins_with(id_prefix):
+		return {"valid":false,"violations":["Candidate identity does not match a supported location and category."]}
+	var ordinal_text := candidate_id.substr(id_prefix.length())
+	if not ordinal_text.is_valid_int() or int(ordinal_text) < 0:
+		return {"valid":false,"violations":["Candidate identifier has an invalid ordinal."]}
+	var seed := generate_seed(location_id, category, int(ordinal_text))
+	if not bool(seed.get("valid", false)):
+		return {"valid":false,"violations":["Candidate does not have a valid deterministic framework seed."]}
+	var mutable_fields := ["title", "summary", "new_stats", "new_movement_verbs"]
+	match category:
+		"MISSION":
+			mutable_fields.append_array(["objective", "target", "reward_product", "reward_source", "approaches"])
+		"NPC":
+			mutable_fields.append_array(["name", "role", "motivation", "opportunity", "relationship_anchor", "reward_source"])
+		"MANUFACTURER":
+			mutable_fields.append_array(["product_family", "design_philosophy", "market_constraint", "reward_source"])
+		"STAGE":
+			mutable_fields.append_array(["stage_name", "boss", "hazard_motifs", "progression_node", "authored_layout_reference", "stage_rule", "reward_source"])
+		"BOSS":
+			mutable_fields.append_array(["boss_name", "attack_patterns", "phase_count", "arena_hazards", "reward_product", "reward_source", "encounter_rule"])
+	var allowed_fields: Array = seed.keys()
+	for field_name in mutable_fields:
+		if not allowed_fields.has(field_name):
+			allowed_fields.append(field_name)
+	allowed_fields.append("name")
+	allowed_fields.append("review_status")
+	for field_name in candidate.keys():
+		if not allowed_fields.has(str(field_name)):
+			violations.append("Candidate contains an unsupported field: " + str(field_name))
+	for field_name in seed.keys():
+		if mutable_fields.has(str(field_name)):
+			continue
+		if not candidate.has(field_name) or candidate[field_name] != seed[field_name]:
+			violations.append("Candidate changed protected framework field: " + str(field_name))
+	var validation := validate_seed(candidate)
+	violations.append_array(validation["violations"])
+	for required_field in ["title", "summary"]:
+		var value: Variant = candidate.get(required_field, "")
+		if typeof(value) != TYPE_STRING or str(value).strip_edges().is_empty():
+			violations.append("Candidate is missing required text field: " + required_field)
+		elif str(value).length() > (72 if required_field == "title" else 480):
+			violations.append("Candidate exceeds the length limit for: " + required_field)
+	var required_fields: Array = []
+	match category:
+		"MISSION":
+			required_fields = ["objective", "target", "reward_product"]
+			if str(candidate.get("target", "")).length() > 120:
+				violations.append("Mission target exceeds the 120-character limit.")
+		"NPC":
+			required_fields = ["name", "role", "motivation", "opportunity"]
+			if str(candidate.get("name", "")).length() > 48 or str(candidate.get("motivation", "")).length() > 320 or str(candidate.get("opportunity", "")).length() > 320:
+				violations.append("NPC identity or dialogue exceeds its length limit.")
+		"MANUFACTURER":
+			required_fields = ["product_family", "design_philosophy"]
+			if str(candidate.get("design_philosophy", "")).length() > 320 or str(candidate.get("market_constraint", "")).length() > 320:
+				violations.append("Manufacturer design text exceeds its length limit.")
+		"STAGE":
+			required_fields = ["stage_name", "boss", "progression_node", "authored_layout_reference"]
+		"BOSS":
+			required_fields = ["boss_name", "reward_product"]
+	for required_field in required_fields:
+		var value: Variant = candidate.get(required_field, "")
+		if typeof(value) != TYPE_STRING or str(value).strip_edges().is_empty():
+			violations.append("Candidate is missing required field: " + str(required_field))
+	if candidate.has("review_status") and not ["PENDING OWNER REVIEW", "OWNER APPROVED"].has(str(candidate["review_status"])):
+		violations.append("Candidate review status is not recognized.")
 	return {"valid":violations.is_empty(),"violations":violations}
 
 func validate_generated_payload(seed: Dictionary, generated_payload: Dictionary) -> Dictionary:
