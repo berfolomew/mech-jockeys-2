@@ -112,15 +112,33 @@ func _run_scene_smoke() -> void:
 		quit(1)
 		return
 	var original_pending_content: Array = state.get("pending_generated_content").duplicate(true)
+	var original_approved_content: Array = state.get("approved_generated_content").duplicate(true)
 	var pending_payload: Dictionary = accepted_payload["candidate"].duplicate(true)
 	var pending_queue_ok := bool(state.call("queue_generated_content", pending_payload)) and int(state.get("pending_generated_content").size()) == original_pending_content.size() + 1
 	var duplicate_queue_rejected := not bool(state.call("queue_generated_content", pending_payload))
+	var approval_ok := bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
+	var approved_after_review: Array = state.get("approved_generated_content")
+	var approved_archive_valid := approval_ok and approved_after_review.size() == original_approved_content.size() + 1 and str(approved_after_review[approved_after_review.size() - 1].get("review_status", "")) == "OWNER APPROVED"
+	var duplicate_approval_rejected := not bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
+	var rejected_candidate: Dictionary = pending_payload.duplicate(true)
+	rejected_candidate["id"] = str(rejected_candidate.get("id", "")) + "_reject"
+	var rejection_queue_ok := bool(state.call("queue_generated_content", rejected_candidate))
+	var rejection_ok := bool(state.call("reject_generated_content", str(rejected_candidate.get("id", ""))))
+	var rejection_removed := true
+	for pending_item in state.get("pending_generated_content"):
+		if str(pending_item.get("id", "")) == str(rejected_candidate.get("id", "")):
+			rejection_removed = false
 	var restored_pending_content: Array = state.get("pending_generated_content")
 	restored_pending_content.clear()
 	for pending_item in original_pending_content:
 		restored_pending_content.append((pending_item as Dictionary).duplicate(true))
-	if not pending_queue_ok or not duplicate_queue_rejected:
-		push_error("LOGIC_SMOKE_FAIL // Validated world content enters a persistent deduplicated owner-review queue")
+	var restored_approved_content: Array = state.get("approved_generated_content")
+	restored_approved_content.clear()
+	for approved_item in original_approved_content:
+		restored_approved_content.append((approved_item as Dictionary).duplicate(true))
+	state.call("save_profile")
+	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed:
+		push_error("LOGIC_SMOKE_FAIL // World content owner approval, archive and rejection workflow")
 		quit(1)
 		return
 	var baseline_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1")
