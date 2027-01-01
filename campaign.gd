@@ -323,7 +323,7 @@ func _update_enemies(delta: float) -> void:
 				notice = "%s // PHASE TWO: ATTACK PATTERN ESCALATING" % str(enemy.get("name", "BOSS"))
 			else:
 				boss_phase = current_phase
-		var telegraph_window := (0.9 if boss_phase >= 2 else 0.65) if bool(enemy.get("boss", false)) else 0.42
+		var telegraph_window := ((0.9 if boss_phase >= 2 else 0.65) + (0.15 if GameState.jockey_skill_node_unlocked("predictive_combat_matrix") else 0.0)) if bool(enemy.get("boss", false)) else 0.42
 		enemy["attack_telegraph"] = float(enemy["attack_timer"]) > 0.0 and float(enemy["attack_timer"]) <= telegraph_window
 		if bool(enemy.get("boss", false)):
 			if distance < 720.0 and float(enemy["attack_timer"]) <= 0.0:
