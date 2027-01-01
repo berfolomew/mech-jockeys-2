@@ -75,8 +75,8 @@ func _build() -> void:
 		for variant in ["CONTROLLED", "HIGH-RISK"]:
 			var accept := Button.new()
 			accept.custom_minimum_size = Vector2(150, 70)
-			var active := GameState.active_mission == str(contract["id"]) and GameState.active_mission_variant == variant
-			var slot_used := (GameState.mission_used_today or GameState.active_mission != "") and not active
+			var active: bool = GameState.active_mission == str(contract["id"]) and GameState.active_mission_variant == str(variant)
+			var slot_used: bool = (GameState.mission_used_today or GameState.active_mission != "") and not active
 			var reward := int(contract["reward"]) + (50 if variant == "HIGH-RISK" else 0)
 			accept.text = "RESUME" if active else ("REPEAT" if completed and not slot_used else ("SLOT USED" if slot_used else "%s // %d CR" % [variant, reward]))
 			accept.disabled = slot_used
