@@ -2058,7 +2058,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		return false
 	if not ["Lattice Alloy", "Sensor Composite", "Recovered Rail Alloy", "Reinforced Foundry Steel", "Layered Foundry Plate"].has(material):
 		return false
-	if length < 240.0 or length > 900.0 or height < 220.0 or height > 480.0 or clearance < 2.0 or clearance > 4.0 or hardpoints < 1 or hardpoints > 3:
+	if not is_finite(length) or not is_finite(height) or not is_finite(clearance) or length < 240.0 or length > 900.0 or height < 220.0 or height > 480.0 or clearance < 2.0 or clearance > 4.0 or hardpoints < 1 or hardpoints > 3:
 		return false
 	if not ["LATTICE", "INDUSTRIAL", "COMMAND", "SENSOR", "HANGAR", "CARGO", "BASTION", "RELAY"].has(profile):
 		return false
@@ -2070,7 +2070,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 	var front_angle := float(connector_geometry.get("front_angle", 0.0))
 	var rear_angle := float(connector_geometry.get("rear_angle", 0.0))
 	var passage_width := float(connector_geometry.get("passage_width", 2.4))
-	if absf(front_offset) > 1.0 or absf(rear_offset) > 1.0 or absf(front_angle) > 30.0 or absf(rear_angle) > 30.0 or passage_width < 1.6 or passage_width > 3.2:
+	if not is_finite(front_offset) or not is_finite(rear_offset) or not is_finite(front_angle) or not is_finite(rear_angle) or not is_finite(passage_width) or absf(front_offset) > 1.0 or absf(rear_offset) > 1.0 or absf(front_angle) > 30.0 or absf(rear_angle) > 30.0 or passage_width < 1.6 or passage_width > 3.2:
 		return false
 	var allowed_geometry_parts := ["SIDE POD", "REINFORCED SPINE", "SENSOR MAST", "CARGO RAIL", "DOCKING GANTRY", "DEFENSE BULKHEAD"]
 	if geometry_parts.size() > 6:
@@ -2079,8 +2079,10 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		return false
 	var clean_contour: Array[float] = []
 	for contour_value in geometry_contour:
+		if typeof(contour_value) != TYPE_INT and typeof(contour_value) != TYPE_FLOAT:
+			return false
 		var contour_height := float(contour_value)
-		if contour_height < -120.0 or contour_height > 80.0:
+		if not is_finite(contour_height) or contour_height < -120.0 or contour_height > 80.0:
 			return false
 		clean_contour.append(contour_height)
 	var clean_geometry_parts: Array[String] = []
