@@ -641,6 +641,7 @@ func accept_mission(mission_id: String, location: String, variant: String) -> bo
 	active_mission_variant = variant
 	current_location = location
 	mission_used_today = true
+	record_morrow_event("Mission accepted: " + mission_id.replace("_", " "), 1)
 	save_profile()
 	return true
 
@@ -654,6 +655,7 @@ func complete_mission(mission_id: String, reward: int) -> void:
 		completed_missions.append(mission_id)
 	mission_count += 1
 	credits += reward
+	record_morrow_event("Mission completed: " + mission_id.replace("_", " "), 2)
 	award_jockey_experience("perception", 35)
 	award_jockey_experience("mind", 20)
 	var organization_id := ""
