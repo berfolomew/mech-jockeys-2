@@ -52,3 +52,5 @@ The current branch is an integration build, not a finished release. Public match
 - Persistent compartment doors now affect boarding-defense pathing: closed doors are drawn on both decks, ordinary boarders need three breach actions, and breachers/demolitionists need two; a breached door is saved as open.
 
 - Compartment roles now provide capped operational bonuses: command/power improve energy regeneration, fabrication discounts custom hull commissions, repair/medical/utility improve Pilot Mech repairs, crew improves Jockey XP, cargo improves resource intake, security reduces boarding damage, and sensor improves sensor effectiveness. Each assigned bay contributes 2%, capped at 10% per role.
+
+- Pilot Mech part geometry now affects arena combat: arm assemblies alter visible reach and attack hitbox reach/width; leg assemblies alter gait stride and stance. Host-validated remote loadouts carry the same bounded geometry values.

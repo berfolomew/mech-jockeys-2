@@ -317,3 +317,6 @@ Hull geometry diagnostics: Morrow reports each custom section's contour-vertex c
 
 
 Operational compartment bonuses: each assigned bay contributes 2% to its mapped role effect, capped at 10% per role. Command and Power improve Goliath command-energy regeneration; Fabrication reduces custom hull commission cost; Repair, Medical and Utility improve Pilot Mech repair effectiveness; Crew increases Jockey XP; Cargo increases resource intake; Security reduces boarding-party damage; Sensor improves sensor effectiveness. Morrow's compartment report surfaces the active role counts and bonus percentages.
+
+
+Pilot Mech equipment geometry: equipped arms contribute arm reach and width, while leg assemblies contribute stride and stance. Arena limb articulation uses those values, and the same arm reach/width scales the corresponding attack hitbox and grab/pull distance. Remote loadouts carry these geometry values through the host's bounded profile validation so visuals and collision remain synchronized without accepting unbounded dimensions.

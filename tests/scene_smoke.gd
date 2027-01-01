@@ -846,6 +846,11 @@ func _run_scene_smoke() -> void:
 		if scene_path == "res://arena.tscn":
 			var arena_fighters: Array = instance.get("fighters")
 			var arena_source: Dictionary = arena_fighters[0]
+			var arena_local_geometry_valid := float(arena_source.get("arm_reach", 0.0)) >= 0.9 and float(arena_source.get("arm_width", 0.0)) >= 0.9 and float(arena_source.get("leg_stride", 0.0)) >= 0.85 and float(arena_source.get("leg_stance", 0.0)) >= 0.85
+			var remote_profile_accepted := bool(instance.call("_accept_remote_loadout", {"loadout":{"arm_power":9.0,"arm_reach":2.0,"arm_width":2.0,"leg_stride":2.0,"leg_stance":0.1,"speed":2.0,"jump":0.2,"weight":3.0}}))
+			var remote_fighters: Array = instance.get("fighters")
+			var remote_fighter: Dictionary = remote_fighters[1]
+			var remote_geometry_valid := absf(float(remote_fighter.get("arm_reach", 0.0)) - 1.16) < 0.001 and absf(float(remote_fighter.get("arm_width", 0.0)) - 1.18) < 0.001 and absf(float(remote_fighter.get("leg_stride", 0.0)) - 1.2) < 0.001 and absf(float(remote_fighter.get("leg_stance", 0.0)) - 0.85) < 0.001 and absf(float(remote_fighter.get("speed_mult", 0.0)) - 1.4) < 0.001
 			var nova_data: Dictionary = state.call("move_data", "Charged Nova")
 			var snare_data: Dictionary = state.call("move_data", "Static Snare")
 			instance.call("_spawn_move_projectile", 0, arena_source, nova_data, "Charged Nova")
@@ -863,8 +868,8 @@ func _run_scene_smoke() -> void:
 			instance.call("_receive_network_recovery_snapshot", stale_recovery_snapshot)
 			var recovered_fighters: Array = instance.get("network_current_fighters")
 			var network_recovery_valid := int(instance.get("last_received_snapshot_sequence")) == 17 and recovered_fighters.size() == 2 and int(instance.get("player_round_wins")) == 1 and int(instance.get("rival_round_wins")) == 1 and int(instance.get("bounty_round")) == 2 and Vector2(recovered_fighters[0].get("pos", Vector2.ZERO)) == Vector2(420.0, 380.0)
-			if arena_shots.size() != 1 or arena_traps.size() != 1 or not network_recovery_valid or not snapshot_jitter_smoothing_valid:
-				push_error("SCENE_SMOKE_FAIL // Bounty projectile, trap and reliable reconnect state recovery")
+			if arena_shots.size() != 1 or arena_traps.size() != 1 or not network_recovery_valid or not snapshot_jitter_smoothing_valid or not arena_local_geometry_valid or not remote_profile_accepted or not remote_geometry_valid:
+				push_error("SCENE_SMOKE_FAIL // Bounty projectile/trap/recovery or part geometry local=%s remote=%s accepted=%s" % [str(arena_local_geometry_valid), str(remote_geometry_valid), str(remote_profile_accepted)])
 				quit(1)
 				return
 		if scene_path == "res://campaign.tscn":
