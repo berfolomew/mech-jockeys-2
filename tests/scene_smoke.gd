@@ -397,6 +397,7 @@ func _run_scene_smoke() -> void:
 		return
 	var original_part_credits := int(state.get("credits"))
 	var original_owned_parts: Array = state.get("owned_products").duplicate()
+	var original_part_mastery: Dictionary = state.get("manufacturer_part_mastery").duplicate(true)
 	var original_mech_loadout: Dictionary = state.get("mech").duplicate(true)
 	state.set("credits", 1000)
 	var prism_purchase_ok := bool(state.call("purchase_manufacturer_product", "kestrel_prism_optic"))
@@ -404,6 +405,7 @@ func _run_scene_smoke() -> void:
 	var prism_sensor_equipped := absf(float(state.get("mech").get("sensor_range", 0.0)) - 1.32) < 0.001
 	state.set("credits", original_part_credits)
 	state.set("owned_products", original_owned_parts)
+	state.set("manufacturer_part_mastery", original_part_mastery)
 	state.set("mech", original_mech_loadout)
 	state.call("recalculate_mech_stats")
 	if not prism_purchase_ok or not prism_unlocked_after or not prism_sensor_equipped:
@@ -416,6 +418,12 @@ func _run_scene_smoke() -> void:
 	for product_id in advanced_product_ids:
 		if not bool(state.call("purchase_manufacturer_product", product_id)):
 			all_advanced_parts_purchased = false
+	state.call("award_equipped_manufacturer_mastery", 100)
+	var equipped_mastery_ids := ["ashfall_siege_frame","vanta_mag_anchor_legs","kestrel_echo_optic","ashfall_mk6_core","ashfall_mk6_arms"]
+	var equipped_mastery_valid := true
+	for mastery_id in equipped_mastery_ids:
+		if int(state.call("manufacturer_part_mastery_xp", mastery_id)) != 100 or int(state.call("manufacturer_part_mastery_level", mastery_id)) != 2:
+			equipped_mastery_valid = false
 	var advanced_parts_unlocked := bool(state.call("is_mech_part_unlocked", "core", "MK-7")) and bool(state.call("is_mech_part_unlocked", "arms", "MK-7")) and bool(state.call("is_mech_part_unlocked", "legs", "RAMPART")) and bool(state.call("is_mech_part_unlocked", "frame", "SKYWEAVE")) and bool(state.call("is_mech_part_unlocked", "frame", "PATCHWORK")) and bool(state.call("is_mech_part_unlocked", "frame", "BREACHBREAKER")) and bool(state.call("is_mech_part_unlocked", "frame", "STRIDER")) and bool(state.call("is_mech_part_unlocked", "legs", "AERO")) and bool(state.call("is_mech_part_unlocked", "head", "MOSAIC")) and bool(state.call("is_mech_part_unlocked", "core", "MK-5")) and bool(state.call("is_mech_part_unlocked", "frame", "SIEGE")) and bool(state.call("is_mech_part_unlocked", "arms", "MK-5")) and bool(state.call("is_mech_part_unlocked", "head", "ECHO")) and bool(state.call("is_mech_part_unlocked", "legs", "MAG-LOCK")) and bool(state.call("is_mech_part_unlocked", "core", "MK-6")) and bool(state.call("is_mech_part_unlocked", "arms", "MK-6"))
 	var avatar_preview: Node2D = load("res://robot_customizer.gd").new()
 	get_root().add_child(avatar_preview)
@@ -437,7 +445,7 @@ func _run_scene_smoke() -> void:
 	state.set("owned_products", original_owned_parts)
 	state.set("mech", original_mech_loadout)
 	state.call("recalculate_mech_stats")
-	if expanded_products.size() < 32 or not manufacturer_sections_contiguous or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not new_frame_stats_valid or not cross_category_stats_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
+	if expanded_products.size() < 32 or not manufacturer_sections_contiguous or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not new_frame_stats_valid or not cross_category_stats_valid or not equipped_mastery_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
 		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer catalog products=%d purchased=%s unlocked=%s stats=%s" % [expanded_products.size(), str(all_advanced_parts_purchased), str(advanced_parts_unlocked), str(advanced_stats_valid) + " new_frames=" + str(new_frame_stats_valid)])
 		quit(1)
 		return
