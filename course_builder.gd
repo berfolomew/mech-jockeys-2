@@ -3,7 +3,7 @@ extends Node2D
 class_name CourseBuilder
 
 const CELL: float = 40.0
-const GRID_ORIGIN: Vector2 = Vector2(80.0, 190.0)
+const GRID_ORIGIN: Vector2 = Vector2(80.0, 230.0)
 const GRID_W: int = 28
 const GRID_H: int = 10
 const TOOL_NAMES: Array[String] = ["PLATFORM", "HAZARD", "BOOST", "GOAL", "ERASE"]
@@ -20,6 +20,7 @@ var palette_buttons: Array[Button] = []
 var course_name_input: LineEdit
 var saved_course_list: OptionButton
 var course_status_label: Label
+var course_code_input: LineEdit
 var touch_left := false
 var touch_right := false
 var touch_jump := false
@@ -110,10 +111,31 @@ func _add_ui() -> void:
 	course_status_label.add_theme_font_size_override("font_size", 13)
 	course_status_label.add_theme_color_override("font_color", Color("#93e179"))
 	layer.add_child(course_status_label)
+	course_code_input = LineEdit.new()
+	course_code_input.name = "CourseShareCodeInput"
+	course_code_input.placeholder_text = "PASTE A MECH JOCKEYS COURSE CODE"
+	course_code_input.max_length = 16000
+	course_code_input.position = Vector2(24, 184)
+	course_code_input.size = Vector2(850, 36)
+	layer.add_child(course_code_input)
+	var export_code_button := Button.new()
+	export_code_button.name = "ExportCourseCodeButton"
+	export_code_button.text = "COPY SHARE CODE"
+	export_code_button.position = Vector2(888, 184)
+	export_code_button.size = Vector2(170, 38)
+	export_code_button.pressed.connect(_export_course_code)
+	layer.add_child(export_code_button)
+	var import_code_button := Button.new()
+	import_code_button.name = "ImportCourseCodeButton"
+	import_code_button.text = "IMPORT CODE"
+	import_code_button.position = Vector2(1068, 184)
+	import_code_button.size = Vector2(170, 38)
+	import_code_button.pressed.connect(_import_course_code)
+	layer.add_child(import_code_button)
 	_refresh_saved_courses()
-	touch_left_button = _make_touch_button(layer, "◀", Vector2(900, 625))
-	touch_right_button = _make_touch_button(layer, "▶", Vector2(990, 625))
-	touch_jump_button = _make_touch_button(layer, "JUMP", Vector2(1080, 625))
+	touch_left_button = _make_touch_button(layer, "◀", Vector2(900, 650))
+	touch_right_button = _make_touch_button(layer, "▶", Vector2(990, 650))
+	touch_jump_button = _make_touch_button(layer, "JUMP", Vector2(1080, 650))
 	touch_left_button.button_down.connect(func(): touch_left = true)
 	touch_left_button.button_up.connect(func(): touch_left = false)
 	touch_right_button.button_down.connect(func(): touch_right = true)
@@ -157,6 +179,33 @@ func _save_course() -> void:
 		_refresh_saved_courses()
 	else:
 		course_status_label.text = "SAVE BLOCKED // CHECK NAME OR 12-COURSE LIMIT"
+
+func _export_course_code() -> void:
+	var code := GameState.export_custom_course_code(course_name_input.text, cells)
+	if code.is_empty():
+		course_status_label.text = "EXPORT BLOCKED // CHECK COURSE NAME AND VALIDATION"
+		return
+	course_code_input.text = code
+	DisplayServer.clipboard_set(code)
+	course_status_label.text = "SHARE CODE COPIED // SEND IT TO ANOTHER PLAYER"
+
+func _import_course_code() -> void:
+	var imported := GameState.import_custom_course_code(course_code_input.text)
+	if not bool(imported.get("valid", false)):
+		course_status_label.text = "IMPORT BLOCKED // " + str(imported.get("reason", "INVALID CODE"))
+		return
+	cells = (imported.get("cells", {}) as Dictionary).duplicate(true)
+	course_name_input.text = str(imported.get("name", "Imported Course"))
+	playing = false
+	touch_left = false
+	touch_right = false
+	touch_jump = false
+	touch_left_button.visible = false
+	touch_right_button.visible = false
+	touch_jump_button.visible = false
+	play_message = "Imported %s // edit, test or save your course" % course_name_input.text
+	queue_redraw()
+	course_status_label.text = "COURSE CODE IMPORTED // SAVE TO YOUR LIBRARY"
 
 func _load_course() -> void:
 	if saved_course_list.item_count == 0 or saved_course_list.is_item_disabled(saved_course_list.selected):
