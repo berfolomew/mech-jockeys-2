@@ -20,7 +20,7 @@ Mech Jockeys is a systems-driven mech combat and campaign game built in Godot 4.
 - Side-view direct combat Bounty sets against a local rival opponent.
 - Four-road Goliath strategy battle with randomized premade battlefield columns, terrain effects, resource orbs and Pilot Mech control.
 - Regional platforming campaigns, daily field contracts and a three-stage linear endgame theatre.
-- Persistent regional support relationships, campaign rewards and Bounty records.
+- Persistent Jockey Body/Mind/Perception progression, regional support relationships, campaign rewards and Bounty records.
 - Playable Goliath boarding defense with three escalating waves.
 
 ## Build and verification

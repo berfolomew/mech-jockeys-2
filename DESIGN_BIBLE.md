@@ -44,6 +44,12 @@ Jockey attributes:
 
 These are the operator's own capabilities. Do not conflate them with Pilot Mech or Goliath statistics.
 
+Jockey attributes improve through experience earned by doing:
+- Body improves Repair Gantry efficiency.
+- Mind improves command energy regeneration.
+- Perception improves battlefield reconnaissance range.
+Levels and experience persist. Growth comes from campaign, mission, Bounty and ship-defense experiences rather than a mandatory upkeep routine.
+
 ### Pilot Mech
 Pilot Mech attributes:
 - Speed
@@ -193,7 +199,7 @@ Each currently has an authored platforming operation and a location boss. Comple
 These are external support relationships, not intrinsic permanent stat buffs. Their current prototype effects are active when operating in their associated location.
 
 ### Daily field missions
-Missions are distinct deployments offered by local organizations, not simply the regional campaign itself. The player can select one contract per day. An accepted contract remains resumable until completed.
+Missions are distinct deployments offered by local organizations, not simply the regional campaign itself. The player can select one contract per day. An accepted contract remains resumable until completed. Completed contracts can be repeated on a later daily slot for their listed reward.
 
 Current mission contracts:
 - Kestrel Reach — Signal Intercept: recalibrate three relay nodes.
