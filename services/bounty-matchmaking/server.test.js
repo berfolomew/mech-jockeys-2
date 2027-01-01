@@ -336,3 +336,25 @@ test("allows an authenticated relay role to re-register from a changed UDP endpo
     await relay.close();
   }
 });
+
+
+test("rolls back a match when durable state cannot be written", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "mj-match-state-failure-"));
+  const stateFile = path.join(directory, "matchmaking.json");
+  try {
+    await withService({ host: "203.0.113.8", stateFile }, async (base, service) => {
+      const first = await (await post(base, "/queue", queuePayload(24600))).json();
+      fs.unlinkSync(stateFile);
+      fs.mkdirSync(stateFile);
+      const failedMatch = await post(base, "/queue", queuePayload(24590));
+      assert.equal(failedMatch.status, 503);
+      assert.equal(service.queue.length, 1);
+      assert.deepEqual(service.queue, [first.ticket]);
+      assert.equal(service.tickets.size, 1);
+      assert.equal(service.tickets.get(first.ticket).status, "waiting");
+      assert.equal(service.tickets.has(""), false);
+    });
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
