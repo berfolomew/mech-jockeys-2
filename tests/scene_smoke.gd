@@ -2331,6 +2331,14 @@ func _run_scene_smoke() -> void:
 			var vertical_link_ui_valid := elevator_link_button != null and elevator_link_button.text == "LINK // OPEN"
 			var connectivity_label := planner_test_instance.get("compartment_connectivity_label") as Label
 			var original_planner_goliath: Dictionary = state.get("goliath").duplicate(true)
+			var partition_control := planner_layer.find_child("CompartmentPartition_D1_CommandSpine_01", true, false) as SpinBox if planner_layer != null else null
+			var original_partition_positions: Array[float] = state.call("goliath_compartment_partition_positions", "Command Spine", 0)
+			var original_partition_value := float(original_partition_positions[0]) if not original_partition_positions.is_empty() else -1.0
+			if partition_control != null:
+				partition_control.value = original_partition_value + 20.0
+			var edited_partition_positions: Array[float] = state.call("goliath_compartment_partition_positions", "Command Spine", 0)
+			var editable_partition_ui_valid := partition_control != null and not edited_partition_positions.is_empty() and is_equal_approx(edited_partition_positions[0], original_partition_value + 20.0)
+			var partition_restored := bool(state.call("set_goliath_compartment_partition", "Command Spine", 0, 0, original_partition_value))
 			var initial_connectivity_ui_valid := connectivity_label != null and connectivity_label.text.contains("ALL COMPARTMENTS REACHABLE")
 			var planner_door_close_valid := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, false))
 			planner_test_instance.call("_refresh_compartment_connectivity_label")
@@ -2364,7 +2372,7 @@ func _run_scene_smoke() -> void:
 			state.set("goliath", original_planner_goliath)
 			planner_test_instance.queue_free()
 			await process_frame
-			if not planner_ui_valid or not planner_door_ui_valid or not vertical_link_ui_valid or not initial_connectivity_ui_valid or not planner_door_close_valid or not closed_connectivity_ui_valid or not planner_door_reopen_valid or not reopened_connectivity_ui_valid or not morrow_compartment_valid or not planner_door_close_for_walk or not closed_door_blocks_pilot or not planner_door_reopen_for_walk or not open_door_allows_pilot or not reverse_closed_door_valid or not upper_deck_door_independent or not occupied_threshold_blocks_closure or not clear_threshold_allows_closure or not other_deck_does_not_block_closure:
+			if not planner_ui_valid or not planner_door_ui_valid or not vertical_link_ui_valid or not editable_partition_ui_valid or not partition_restored or not initial_connectivity_ui_valid or not planner_door_close_valid or not closed_connectivity_ui_valid or not planner_door_reopen_valid or not reopened_connectivity_ui_valid or not morrow_compartment_valid or not planner_door_close_for_walk or not closed_door_blocks_pilot or not planner_door_reopen_for_walk or not open_door_allows_pilot or not reverse_closed_door_valid or not upper_deck_door_independent or not occupied_threshold_blocks_closure or not clear_threshold_allows_closure or not other_deck_does_not_block_closure:
 				push_error("LOGIC_SMOKE_FAIL // planner=%s doorui=%s initial=%s close=%s closed=%s reopen=%s reopened=%s morrow=%s walk_block=%s walk_open=%s reverse=%s upper=%s label=%s report=%s" % [str(planner_ui_valid), str(planner_door_ui_valid), str(initial_connectivity_ui_valid), str(planner_door_close_valid), str(closed_connectivity_ui_valid), str(planner_door_reopen_valid), str(reopened_connectivity_ui_valid), str(morrow_compartment_valid), str(planner_door_close_for_walk and closed_door_blocks_pilot), str(open_door_allows_pilot), str(reverse_closed_door_valid), str(upper_deck_door_independent), str(connectivity_label.text if connectivity_label != null else "MISSING"), morrow_compartment_report])
 				quit(1)
 				return
