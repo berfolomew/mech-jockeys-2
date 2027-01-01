@@ -157,7 +157,9 @@ func _run_scene_smoke() -> void:
 			approved_npc_found = true
 	var npc_id_for_opportunity := str(approved_npc_payload.get("id", ""))
 	var npc_org_id := "kestrel_relay_authority"
-	state.get("organization_standing")[npc_org_id] = 4
+	var npc_standing_fixture: Dictionary = (state.get("organization_standing") as Dictionary).duplicate(true)
+	npc_standing_fixture[npc_org_id] = 4
+	state.set("organization_standing", npc_standing_fixture)
 	var npc_standing_before := int(state.call("organization_reputation", npc_org_id))
 	var npc_credits_before := int(state.get("credits"))
 	var npc_support_choice_ok := bool(state.call("resolve_generated_npc_opportunity", npc_id_for_opportunity, "SUPPORT"))
