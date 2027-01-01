@@ -184,11 +184,27 @@ var pilot_integrity: int = 100
 var goliath_integrity: int = 100
 var breach_active: bool = false
 var breach_wave: int = 1
+var morrow_rapport: int = 50
+var morrow_history: Array[String] = []
 
 func _ready() -> void:
 	load_profile()
 	recalculate_mech_stats()
 	_refresh_daily_mission_slot()
+
+func record_morrow_event(event_text: String, rapport_delta: int = 0) -> void:
+	var clean_event := event_text.strip_edges()
+	if clean_event.is_empty():
+		return
+	morrow_rapport = clampi(morrow_rapport + rapport_delta, 0, 100)
+	if morrow_history.is_empty() or morrow_history[morrow_history.size() - 1] != clean_event:
+		morrow_history.append(clean_event)
+	while morrow_history.size() > 8:
+		morrow_history.remove_at(0)
+	save_profile()
+
+func morrow_recent_event() -> String:
+	return morrow_history[morrow_history.size() - 1] if not morrow_history.is_empty() else "No recorded field events yet."
 
 func save_profile() -> void:
 	var cfg := ConfigFile.new()
@@ -218,6 +234,8 @@ func save_profile() -> void:
 	cfg.set_value("profile", "goliath_integrity", goliath_integrity)
 	cfg.set_value("profile", "breach_active", breach_active)
 	cfg.set_value("profile", "breach_wave", breach_wave)
+	cfg.set_value("profile", "morrow_rapport", morrow_rapport)
+	cfg.set_value("profile", "morrow_history", morrow_history)
 	cfg.save(SAVE_PATH)
 
 func load_profile() -> void:
@@ -252,6 +270,10 @@ func load_profile() -> void:
 	goliath_integrity = clampi(int(cfg.get_value("profile", "goliath_integrity", goliath_integrity)), 0, 100)
 	breach_active = bool(cfg.get_value("profile", "breach_active", breach_active))
 	breach_wave = clampi(int(cfg.get_value("profile", "breach_wave", breach_wave)), 1, 3)
+	morrow_rapport = clampi(int(cfg.get_value("profile", "morrow_rapport", morrow_rapport)), 0, 100)
+	morrow_history.clear()
+	for event in cfg.get_value("profile", "morrow_history", []):
+		morrow_history.append(str(event))
 	for stat in ["vision", "fabrication", "resource_intake"]:
 		if not goliath.has(stat):
 			goliath[stat] = 1
@@ -464,6 +486,7 @@ func complete_stage(stage_id: String, reward: int) -> void:
 			"ashfall_operation_01": support_id = "ashfall_foundry_freehold"
 		if support_id != "" and not location_support.has(support_id):
 			location_support.append(support_id)
+		record_morrow_event("Operation completed: " + stage_id.replace("_", " "), 2)
 		save_profile()
 
 func has_location_support(support_id: String) -> bool:
@@ -474,6 +497,7 @@ func has_location_support(support_id: String) -> bool:
 
 func record_bounty_set(player_won: bool) -> void:
 	if player_won:
+		record_morrow_event("Bounty set victory recorded", 1)
 		bounty_wins += 1
 		bounty_streak += 1
 		award_jockey_experience("body", 20)
@@ -481,6 +505,7 @@ func record_bounty_set(player_won: bool) -> void:
 		bounty_best_streak = maxi(bounty_best_streak, bounty_streak)
 		credits += 75
 	else:
+		record_morrow_event("Bounty set loss recorded", -1)
 		bounty_losses += 1
 		bounty_streak = 0
 		award_jockey_experience("mind", 10)
@@ -605,6 +630,7 @@ func begin_goliath_breach() -> void:
 		breach_active = true
 		breach_wave = 1
 		goliath_integrity = maxi(goliath_integrity, 45)
+		record_morrow_event("Hostile boarding breach detected", -1)
 		save_profile()
 
 func set_goliath_integrity(value: int) -> void:
@@ -625,12 +651,14 @@ func repair_goliath_hull() -> int:
 		return 0
 	credits -= restored * 2
 	goliath_integrity += restored
+	record_morrow_event("Goliath hull repaired by %d integrity" % restored, 1)
 	save_profile()
 	return restored
 
 func resolve_goliath_breach() -> void:
 	breach_active = false
 	breach_wave = 1
+	record_morrow_event("Boarding breach contained", 2)
 	award_jockey_experience("body", 35)
 	award_jockey_experience("mind", 20)
 	goliath_integrity = maxi(goliath_integrity, 60)
@@ -649,6 +677,7 @@ func repair_pilot_mech() -> int:
 	var cost := int(ceil(float(restored) / repair_efficiency))
 	credits -= cost
 	pilot_integrity += restored
+	record_morrow_event("Pilot Mech repaired by %d integrity" % restored, 1)
 	save_profile()
 	return restored
 
@@ -898,5 +927,6 @@ func build_goliath_installation(installation: String, cost: int) -> bool:
 	integrity[installation] = 100
 	goliath["installation_integrity"] = integrity
 	credits -= cost
+	record_morrow_event("Goliath installation commissioned: " + installation, 1)
 	save_profile()
 	return true
