@@ -323,6 +323,10 @@ func _open_build_menu() -> void:
 		later.disabled = module_index >= attached_modules.size() - 1
 		later.pressed.connect(_reorder_module.bind(attached_name, 1))
 		module_row.add_child(later)
+		var remove_module := Button.new()
+		remove_module.text = "REMOVE // %d CR" % int(floor(float(GameState.goliath_module_spec(attached_name).get("cost", 0)) * 0.5))
+		remove_module.pressed.connect(_remove_module.bind(attached_name))
+		module_row.add_child(remove_module)
 	var object_heading := Label.new()
 	object_heading.text = "INTERIOR CONSTRUCTION OBJECTS // PHYSICAL DECK FURNISHINGS"
 	object_heading.add_theme_font_size_override("font_size", 16)
@@ -464,6 +468,17 @@ func _repair_goliath_hull() -> void:
 		notice = "GOLIATH HULL REPAIRED // +%d%% // CURRENT %d%%" % [restored, GameState.goliath_integrity]
 	else:
 		notice = "HULL REPAIR UNAVAILABLE // CHECK CREDITS OR HULL CONDITION"
+	var menu := get_node_or_null("BuildMenuLayer")
+	if menu != null:
+		menu.queue_free()
+	queue_redraw()
+
+func _remove_module(module_name: String) -> void:
+	var removed := GameState.remove_goliath_module(module_name)
+	if removed:
+		notice = "%s REMOVED // 50%% REFUND // DECK GEOMETRY RECALCULATED" % module_name.to_upper()
+	else:
+		notice = "MODULE REMOVAL BLOCKED // INSTALLED SYSTEMS OR DECK OBJECTS REQUIRE THIS HULL SECTION"
 	var menu := get_node_or_null("BuildMenuLayer")
 	if menu != null:
 		menu.queue_free()
