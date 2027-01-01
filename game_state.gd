@@ -1206,9 +1206,9 @@ func manufacturer_product_for_part(category: String, part_name: String) -> Dicti
 
 func calculate_mech_stats(frame_name: String, legs_name: String, core_name: String, arms_name: String, head_name: String = "VISOR") -> Dictionary:
 	var frame_data := {"SCOUT":{"speed":1.0,"weight":1.0,"jump":1.0},"TANK":{"speed":0.86,"weight":1.2,"jump":0.86},"NOVA":{"speed":1.0,"weight":1.0,"jump":1.05},"RANGER":{"speed":1.08,"weight":0.94,"jump":1.08},"STRIDER":{"speed":1.12,"weight":0.92,"jump":1.15},"SIEGE":{"speed":0.78,"weight":1.34,"jump":0.82},"SKYWEAVE":{"speed":1.16,"weight":0.88,"jump":1.2},"PATCHWORK":{"speed":0.96,"weight":1.08,"jump":1.03},"BREACHBREAKER":{"speed":0.82,"weight":1.42,"jump":0.78}}
-	var leg_data := {"STANDARD":{"speed":1.0,"weight":1.0,"jump":1.0},"VECTOR":{"speed":1.08,"weight":0.98,"jump":1.05},"ANCHOR":{"speed":0.9,"weight":1.15,"jump":0.9},"HOVER":{"speed":1.0,"weight":0.92,"jump":1.18},"CRAWLER":{"speed":0.94,"weight":1.12,"jump":0.9},"AERO":{"speed":1.12,"weight":0.9,"jump":1.22},"MAG-LOCK":{"speed":0.88,"weight":1.35,"jump":0.82},"RAMPART":{"speed":0.9,"weight":1.22,"jump":0.94}}
+	var leg_data := {"STANDARD":{"speed":1.0,"weight":1.0,"jump":1.0,"stride":1.0,"stance":1.0},"VECTOR":{"speed":1.08,"weight":0.98,"jump":1.05,"stride":1.08,"stance":0.96},"ANCHOR":{"speed":0.9,"weight":1.15,"jump":0.9,"stride":0.88,"stance":1.18},"HOVER":{"speed":1.0,"weight":0.92,"jump":1.18,"stride":1.02,"stance":0.9},"CRAWLER":{"speed":0.94,"weight":1.12,"jump":0.9,"stride":0.92,"stance":1.22},"AERO":{"speed":1.12,"weight":0.9,"jump":1.22,"stride":1.14,"stance":0.9},"MAG-LOCK":{"speed":0.88,"weight":1.35,"jump":0.82,"stride":0.9,"stance":1.28},"RAMPART":{"speed":0.9,"weight":1.22,"jump":0.94,"stride":0.94,"stance":1.2}}
 	var core_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.05,"power":1.08},"MK-3":{"weight":1.12,"power":1.18},"MK-4":{"weight":1.16,"power":1.28},"MK-5":{"weight":1.02,"power":1.34},"MK-6":{"weight":1.2,"power":1.52},"MK-7":{"weight":0.94,"power":1.42}}
-	var arm_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.04,"power":1.15},"MK-3":{"weight":1.1,"power":1.3},"MK-4":{"weight":1.14,"power":1.42},"MK-5":{"weight":1.18,"power":1.55},"MK-6":{"weight":1.35,"power":1.78},"MK-7":{"weight":1.08,"power":1.48}}
+	var arm_data := {"MK-1":{"weight":1.0,"power":1.0,"reach":1.0,"width":1.0},"MK-2":{"weight":1.04,"power":1.15,"reach":1.03,"width":1.04},"MK-3":{"weight":1.1,"power":1.3,"reach":1.05,"width":1.08},"MK-4":{"weight":1.14,"power":1.42,"reach":1.08,"width":1.1},"MK-5":{"weight":1.18,"power":1.55,"reach":1.10,"width":1.12},"MK-6":{"weight":1.35,"power":1.78,"reach":1.14,"width":1.18},"MK-7":{"weight":1.08,"power":1.48,"reach":1.11,"width":1.15}}
 	var head_data := {"VISOR":{"sensor_range":1.0},"CREST":{"sensor_range":0.96},"ANTENNA":{"sensor_range":1.08},"DUAL FIN":{"sensor_range":1.0},"LATTICE":{"sensor_range":1.15},"SURVEYOR":{"sensor_range":1.22},"PRISM":{"sensor_range":1.32},"MOSAIC":{"sensor_range":1.4},"ECHO":{"sensor_range":1.52}}
 	var frame: Dictionary = frame_data.get(frame_name, frame_data["NOVA"])
 	var legs: Dictionary = leg_data.get(legs_name, leg_data["STANDARD"])
@@ -1223,6 +1223,10 @@ func calculate_mech_stats(frame_name: String, legs_name: String, core_name: Stri
 		"jump":float(frame["jump"]) * float(legs["jump"]) * mobility_mastery,
 		"weight":float(frame["weight"]) * float(legs["weight"]) * float(core["weight"]) * float(arms["weight"]),
 		"arm_power":float(core["power"]) * float(arms["power"]) * power_mastery,
+		"arm_reach":float(arms["reach"]),
+		"arm_width":float(arms["width"]),
+		"leg_stride":float(legs["stride"]),
+		"leg_stance":float(legs["stance"]),
 		"sensor_range":float(head["sensor_range"]) * sensor_mastery
 	}
 

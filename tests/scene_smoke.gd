@@ -569,13 +569,15 @@ func _run_scene_smoke() -> void:
 	var cross_category_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "RAMPART", "MK-7", "MK-7", "VISOR")
 	var cross_category_stats_valid := absf(float(cross_category_stats.get("speed", 0.0)) - 0.9) < 0.001 and absf(float(cross_category_stats.get("jump", 0.0)) - 0.987) < 0.001 and absf(float(cross_category_stats.get("arm_power", 0.0)) - 2.1016) < 0.001
 	var advanced_stats_valid := float(advanced_parts_stats.get("speed", 0.0)) < 0.8 and float(advanced_parts_stats.get("weight", 0.0)) > 2.8 and float(advanced_parts_stats.get("sensor_range", 0.0)) > 1.5 and float(advanced_parts_stats.get("arm_power", 0.0)) > 2.6
+	var articulated_part_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "AERO", "MK-1", "MK-6", "VISOR")
+	var articulated_part_stats_valid := absf(float(articulated_part_stats.get("arm_reach", 0.0)) - 1.14) < 0.001 and absf(float(articulated_part_stats.get("arm_width", 0.0)) - 1.18) < 0.001 and absf(float(articulated_part_stats.get("leg_stride", 0.0)) - 1.14) < 0.001 and absf(float(articulated_part_stats.get("leg_stance", 0.0)) - 0.9) < 0.001
 	state.set("credits", original_part_credits)
 	state.set("owned_products", original_owned_parts)
 	state.set("manufacturer_part_mastery", original_part_mastery)
 	state.set("mech", original_mech_loadout)
 	state.call("recalculate_mech_stats")
 	state.call("save_profile")
-	if expanded_products.size() < 32 or not manufacturer_sections_contiguous or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not new_frame_stats_valid or not cross_category_stats_valid or not equipped_mastery_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
+	if expanded_products.size() < 32 or not manufacturer_sections_contiguous or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not articulated_part_stats_valid or not new_frame_stats_valid or not cross_category_stats_valid or not equipped_mastery_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
 		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer catalog products=%d purchased=%s unlocked=%s stats=%s new_frames=%s cross=%s mastery=%s avatar=%s animated=%s articulated=%s speed=%.4f jump=%.4f" % [expanded_products.size(), str(all_advanced_parts_purchased), str(advanced_parts_unlocked), str(advanced_stats_valid), str(new_frame_stats_valid), str(cross_category_stats_valid), str(equipped_mastery_valid), str(avatar_exposes_all_purchased_parts), str(avatar_preview_animates), str(avatar_has_articulated_assembly), float(new_frame_stats.get("speed", 0.0)), float(new_frame_stats.get("jump", 0.0))])
 		quit(1)
 		return
