@@ -217,7 +217,7 @@ func _resolve_investigation_case(mission_id: String) -> void:
 	var contract := _contract_by_id(mission_id)
 	if contract.is_empty():
 		return
-	contact_dialogue.text += "\\n\\nCASE SYNTHESIS // Three independent evidence paths agree. The organization has accepted the verified conclusion. +25 CR // STANDING +1 // MORROW LOG UPDATED."
+	contact_dialogue.text += "\n\nCASE SYNTHESIS // Three independent evidence paths agree. The organization has accepted the verified conclusion. +25 CR // STANDING +1 // MORROW LOG UPDATED."
 	contact_heading.text = str(contact_heading.text) + "  //  CASE RESOLVED"
 	_refresh_investigation_choices(contract)
 
