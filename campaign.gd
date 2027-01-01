@@ -573,7 +573,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_SPEED * float(GameState.mech.get("jump", 1.0))
 	jump_requested = false
 	player_grounded = grounded
-	elif Input.is_key_pressed(KEY_F) and strike_cooldown_timer <= 0.0:
+	if Input.is_key_pressed(KEY_F) and strike_cooldown_timer <= 0.0:
 		var key_slot := 0
 		if not grounded:
 			key_slot = 10
