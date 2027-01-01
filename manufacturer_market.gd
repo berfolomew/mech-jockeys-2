@@ -87,6 +87,7 @@ func _populate() -> void:
 		name.add_theme_font_size_override("font_size", 16)
 		name.add_theme_color_override("font_color", Color("#eaf4ff"))
 		details.add_child(name)
+		var owned := GameState.has_manufacturer_product(str(product["id"]))
 		var description := Label.new()
 		description.text = str(product["description"])
 		if owned:
@@ -96,7 +97,6 @@ func _populate() -> void:
 		details.add_child(description)
 		var buy := Button.new()
 		buy.custom_minimum_size = Vector2(210, 60)
-		var owned := GameState.has_manufacturer_product(str(product["id"]))
 		buy.text = "OWNED // EQUIPPED" if owned and _is_equipped(product) else ("OWNED // EQUIP" if owned else "PURCHASE // %d CR" % int(product["price"]))
 		buy.disabled = (owned and _is_equipped(product)) or (not owned and GameState.credits < int(product["price"]))
 		buy.pressed.connect(_purchase.bind(str(product["id"])))
