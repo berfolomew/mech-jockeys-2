@@ -3,6 +3,7 @@
 const http = require("node:http");
 const crypto = require("node:crypto");
 const { createRelayCredential } = require("./relay");
+const { loadMatchState, saveMatchState } = require("./state_store");
 
 const DEFAULT_PORT = 8080;
 const DEFAULT_GAME = "MECH_JOCKEYS_BOUNTY";
@@ -28,6 +29,14 @@ function createService(options = {}) {
   const relaySecret = String(options.relaySecret ?? process.env.RELAY_SHARED_SECRET ?? "");
   const relayEnabled = Boolean(relayHost && Number.isInteger(relayPort) && relayPort > 0 && relayPort <= 65535 && relaySecret.length >= 24);
   const now = options.now ?? Date.now;
+  const stateFile = options.stateFile ?? process.env.MATCH_STATE_FILE ?? "";
+  const restoredState = loadMatchState(stateFile, { now, ttlMs });
+  for (const ticket of restoredState.tickets) tickets.set(ticket.id, ticket);
+  queue.push(...restoredState.queue);
+
+  function persistState() {
+    saveMatchState(stateFile, tickets, queue);
+  }
 
   function cleanExpired() {
     const currentTime = now();
@@ -122,9 +131,12 @@ function createService(options = {}) {
         const relaySession = crypto.randomUUID();
         waiting.relay = { relay_host: relayHost, relay_port: relayPort, relay_session: relaySession, relay_token: createRelayCredential(relaySecret, relaySession, "host") };
       }
+      const waitingIndex = queue.indexOf(waitingId);
+      const waitingSnapshot = { ...waiting };
       const client = {
         id,
         createdAt: now(),
+        lastPollAt: now(),
         status: "matched",
         address: waiting.address,
         port: waiting.port,
@@ -134,11 +146,27 @@ function createService(options = {}) {
         client.relay = { relay_host: relayHost, relay_port: relayPort, relay_session: waiting.relay.relay_session, relay_token: createRelayCredential(relaySecret, waiting.relay.relay_session, "client") };
       }
       tickets.set(id, client);
-      queue.splice(queue.indexOf(waitingId), 1);
+      queue.splice(waitingIndex, 1);
+      try {
+        persistState();
+      } catch {
+        tickets.delete(id);
+        Object.keys(waiting).forEach((key) => delete waiting[key]);
+        Object.assign(waiting, waitingSnapshot);
+        queue.splice(waitingIndex, 0, waitingId);
+        return send(res, 503, { error: "matchmaking_state_unavailable" });
+      }
       return send(res, 200, { status: "waiting", ticket: id });
     }
     tickets.set(id, ticket);
     queue.push(id);
+    try {
+      persistState();
+    } catch {
+      queue.pop();
+      tickets.delete(id);
+      return send(res, 503, { error: "matchmaking_state_unavailable" });
+    }
     return send(res, 200, { status: "waiting", ticket: id });
   }
 
@@ -163,7 +191,14 @@ function createService(options = {}) {
       const ticket = tickets.get(match[1]);
       if (!ticket) return send(res, 404, { error: "ticket_not_found_or_expired" });
       if (ticket.status === "waiting") {
+        const previousPollAt = ticket.lastPollAt;
         ticket.lastPollAt = now();
+        try {
+          persistState();
+        } catch {
+          ticket.lastPollAt = previousPollAt;
+          return send(res, 503, { error: "matchmaking_state_unavailable" });
+        }
         return send(res, 200, { status: "waiting", ticket: ticket.id });
       }
       return send(res, 200, { status: "matched", ticket: ticket.id, address: ticket.address, port: ticket.port, role: ticket.role, ...(ticket.relay || {}) });
@@ -173,9 +208,16 @@ function createService(options = {}) {
         const payload = await readBody(req);
         const ticket = tickets.get(String(payload.ticket || ""));
         if (ticket) {
-          tickets.delete(ticket.id);
           const index = queue.indexOf(ticket.id);
+          tickets.delete(ticket.id);
           if (index >= 0) queue.splice(index, 1);
+          try {
+            persistState();
+          } catch {
+            tickets.set(ticket.id, ticket);
+            if (index >= 0) queue.splice(index, 0, ticket.id);
+            return send(res, 503, { error: "matchmaking_state_unavailable" });
+          }
         }
         return send(res, 200, { status: "cancelled" });
       } catch {
