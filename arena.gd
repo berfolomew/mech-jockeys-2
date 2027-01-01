@@ -711,6 +711,8 @@ func _check_ringouts() -> void:
 			fighters[i] = f
 
 func _draw() -> void:
+	if NetworkSession.is_online:
+		draw_string(ThemeDB.fallback_font, Vector2(820, 38), "NETWORK // %s" % NetworkSession.status_text, HORIZONTAL_ALIGNMENT_LEFT, 390, 13, Color("#7de4d8"))
 	if network_client_mode and not NetworkSession.client_connected():
 		draw_rect(Rect2(280, 250, 720, 180), Color(0.02, 0.06, 0.11, 0.92))
 		draw_string(ThemeDB.fallback_font, Vector2(330, 330), NetworkSession.status_text, HORIZONTAL_ALIGNMENT_LEFT, 620, 24, Color("#ffc66d"))
