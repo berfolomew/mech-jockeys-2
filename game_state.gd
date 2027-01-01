@@ -305,6 +305,8 @@ func complete_final_campaign_stage(stage_index: int, reward: int) -> void:
 		return
 	final_completed_stages.append("null_meridian_stage_%02d" % (stage_index + 1))
 	credits += reward
+	award_jockey_experience("mind", 30)
+	award_jockey_experience("perception", 30)
 	final_campaign_stage = mini(3, stage_index + 1)
 	save_profile()
 

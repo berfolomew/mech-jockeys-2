@@ -45,7 +45,7 @@ func _build_interface() -> void:
 	subtitle.add_theme_color_override("font_color", MUTED)
 	root.add_child(subtitle)
 	var jockey_status := Label.new()
-	jockey_status.text = "JOCKEY  //  BODY %d  •  MIND %d  •  PERCEPTION %d" % [GameState.jockey_level("body"), GameState.jockey_level("mind"), GameState.jockey_level("perception")]
+	jockey_status.text = "JOCKEY  //  BODY %d (%d XP)  •  MIND %d (%d XP)  •  PERCEPTION %d (%d XP)" % [GameState.jockey_level("body"), GameState.jockey_experience("body"), GameState.jockey_level("mind"), GameState.jockey_experience("mind"), GameState.jockey_level("perception"), GameState.jockey_experience("perception")]
 	jockey_status.add_theme_font_size_override("font_size", 14)
 	jockey_status.add_theme_color_override("font_color", Color("#69d7c6"))
 	root.add_child(jockey_status)
