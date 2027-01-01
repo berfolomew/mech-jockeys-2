@@ -40,6 +40,18 @@ var network_snapshot_timer := 0.0
 var network_client_mode := false
 var network_status_label: Label
 var reconnect_button: Button
+var network_previous_fighters: Array = []
+var network_current_fighters: Array = []
+var network_previous_projectiles: Array = []
+var network_current_projectiles: Array = []
+var network_previous_traps: Array = []
+var network_current_traps: Array = []
+var network_snapshot_received_ms := 0
+var network_snapshot_interval_ms := 33.0
+var network_snapshot_sequence := 0
+var last_received_snapshot_sequence := -1
+var last_remote_input_sequence := 0
+var last_acknowledged_input_sequence := 0
 
 func _ready() -> void:
 	fighters = [
@@ -235,6 +247,10 @@ func _build_network_input() -> Dictionary:
 func _submit_remote_input(packet: Dictionary) -> void:
 	if not NetworkSession.is_host or multiplayer.get_remote_sender_id() != 2:
 		return
+	var incoming_sequence := int(packet.get("sequence", 0))
+	if incoming_sequence <= last_remote_input_sequence:
+		return
+	last_remote_input_sequence = incoming_sequence
 	remote_input = packet
 	remote_loadout = packet.get("loadout", {})
 	var stats: Dictionary = remote_loadout.get("stats", {})
@@ -251,15 +267,26 @@ func _submit_remote_input(packet: Dictionary) -> void:
 func _receive_network_snapshot(snapshot: Dictionary) -> void:
 	if NetworkSession.is_host:
 		return
-	fighters.clear()
-	for fighter in snapshot.get("fighters", []):
-		fighters.append(fighter)
-	arena_projectiles.clear()
-	for shot in snapshot.get("projectiles", []):
-		arena_projectiles.append(shot)
-	arena_traps.clear()
-	for trap in snapshot.get("traps", []):
-		arena_traps.append(trap)
+	var incoming_sequence := int(snapshot.get("sequence", 0))
+	if incoming_sequence <= last_received_snapshot_sequence:
+		return
+	last_received_snapshot_sequence = incoming_sequence
+	last_acknowledged_input_sequence = int(snapshot.get("ack_input_sequence", 0))
+	var now_ms := Time.get_ticks_msec()
+	if network_snapshot_received_ms > 0:
+		network_snapshot_interval_ms = clampf(float(now_ms - network_snapshot_received_ms), 16.0, 100.0)
+	if not network_current_fighters.is_empty():
+		network_previous_fighters = network_current_fighters.duplicate(true)
+		network_previous_projectiles = network_current_projectiles.duplicate(true)
+		network_previous_traps = network_current_traps.duplicate(true)
+	else:
+		network_previous_fighters = snapshot.get("fighters", []).duplicate(true)
+		network_previous_projectiles = snapshot.get("projectiles", []).duplicate(true)
+		network_previous_traps = snapshot.get("traps", []).duplicate(true)
+	network_current_fighters = snapshot.get("fighters", []).duplicate(true)
+	network_current_projectiles = snapshot.get("projectiles", []).duplicate(true)
+	network_current_traps = snapshot.get("traps", []).duplicate(true)
+	network_snapshot_received_ms = now_ms
 	round_over = bool(snapshot.get("round_over", false))
 	winner = int(snapshot.get("winner", -1))
 	player_round_wins = int(snapshot.get("player_round_wins", 0))
@@ -273,6 +300,29 @@ func _receive_network_snapshot(snapshot: Dictionary) -> void:
 			GameState.record_bounty_set(rival_round_wins >= 2)
 			result_recorded = true
 
+func _interpolate_network_entities(previous: Array, current: Array, alpha: float) -> Array:
+	var output: Array = []
+	for index in range(current.size()):
+		var entity: Dictionary = current[index].duplicate(true)
+		if index < previous.size() and previous[index] is Dictionary:
+			var prior: Dictionary = previous[index]
+			var position_key := "pos" if entity.has("pos") else ("position" if entity.has("position") else "")
+			if not position_key.is_empty():
+				var prior_position: Vector2 = prior.get(position_key, entity.get(position_key, Vector2.ZERO))
+				var current_position: Vector2 = entity.get(position_key, prior_position)
+				entity[position_key] = prior_position.lerp(current_position, alpha)
+		output.append(entity)
+	return output
+
+func _interpolate_network_snapshot() -> void:
+	if network_current_fighters.is_empty():
+		return
+	var elapsed_ms := float(Time.get_ticks_msec() - network_snapshot_received_ms)
+	var alpha := clampf(elapsed_ms / maxf(16.0, network_snapshot_interval_ms), 0.0, 1.0)
+	fighters = _interpolate_network_entities(network_previous_fighters, network_current_fighters, alpha)
+	arena_projectiles = _interpolate_network_entities(network_previous_projectiles, network_current_projectiles, alpha)
+	arena_traps = _interpolate_network_entities(network_previous_traps, network_current_traps, alpha)
+
 func _broadcast_network_snapshot() -> void:
 	if not NetworkSession.has_remote_peer():
 		return
@@ -280,7 +330,8 @@ func _broadcast_network_snapshot() -> void:
 	if network_snapshot_timer > 0.0:
 		return
 	network_snapshot_timer = 1.0 / 30.0
-	var snapshot := {"fighters":fighters,"projectiles":arena_projectiles,"traps":arena_traps,"round_over":round_over,"winner":winner,"player_round_wins":player_round_wins,"rival_round_wins":rival_round_wins,"set_over":set_over,"bounty_round":bounty_round,"round_transition_timer":round_transition_timer}
+	network_snapshot_sequence += 1
+	var snapshot := {"sequence":network_snapshot_sequence,"ack_input_sequence":last_remote_input_sequence,"fighters":fighters,"projectiles":arena_projectiles,"traps":arena_traps,"round_over":round_over,"winner":winner,"player_round_wins":player_round_wins,"rival_round_wins":rival_round_wins,"set_over":set_over,"bounty_round":bounty_round,"round_transition_timer":round_transition_timer}
 	rpc("_receive_network_snapshot", snapshot)
 
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
@@ -293,7 +344,10 @@ func _physics_process(delta: float) -> void:
 		reconnect_button.visible = network_client_mode and not NetworkSession.client_connected() and not NetworkSession.last_address.is_empty()
 	if network_client_mode:
 		if NetworkSession.client_connected():
-			rpc_id(1, "_submit_remote_input", _build_network_input())
+			var input_packet := _build_network_input()
+			input_packet["sequence"] = Time.get_ticks_msec()
+			rpc_id(1, "_submit_remote_input", input_packet)
+		_interpolate_network_snapshot()
 		if set_over and (Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_R)):
 			NetworkSession.close_session()
 			get_tree().change_scene_to_file("res://hub.tscn")
