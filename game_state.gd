@@ -38,11 +38,23 @@ const GOLIATH_INSTALLATION_CLEARANCE := {
 }
 
 const GOLIATH_INTERIOR_OBJECT_CATALOG := {
-	"Modular Storage Locker":{"cost":60,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","size":Vector2(82,104),"function":"A compact lockable locker for field equipment and personal mission supplies.","color":"#72b8c6"},
-	"Telemetry Workstation":{"cost":110,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","size":Vector2(132,96),"function":"A physical console for reviewing relay, navigation and deployment telemetry.","color":"#62d9d1"},
-	"Salvage Cargo Rack":{"cost":85,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Rail Alloy","size":Vector2(148,108),"function":"A reinforced rack for securing recovered components and cargo containers.","color":"#b58cff"},
-	"Armorer Tool Bench":{"cost":125,"manufacturer":"Ashfall Forgeworks","material":"Foundry Steel","size":Vector2(142,96),"function":"A heavy workbench for field repairs, actuator checks and equipment preparation.","color":"#ff9868"}
+	"Modular Storage Locker":{"cost":60,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","size":Vector2(82,104),"function":"A compact lockable locker for field equipment and mission supplies.","color":"#72b8c6","model":"KD-MSL/01","category":"LOGISTICS","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.2},
+	"Telemetry Workstation":{"cost":110,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","size":Vector2(132,96),"function":"A physical console for reviewing relay, navigation and deployment telemetry.","color":"#62d9d1","model":"KD-TW/02","category":"COMMAND","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.4},
+	"Salvage Cargo Rack":{"cost":85,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Rail Alloy","size":Vector2(148,108),"function":"A reinforced rack for securing recovered components and cargo containers.","color":"#b58cff","model":"VSC-SCR/01","category":"LOGISTICS","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.5},
+	"Armorer Tool Bench":{"cost":125,"manufacturer":"Ashfall Forgeworks","material":"Foundry Steel","size":Vector2(142,96),"function":"A heavy workbench for field repairs, actuator checks and equipment preparation.","color":"#ff9868","model":"AF-ATB/03","category":"MAINTENANCE","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.3},
+	"Mission Briefing Table":{"cost":150,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","size":Vector2(180,100),"function":"A tactical projection table for reviewing mission routes, objectives and allied support windows.","color":"#6edbd2","model":"KD-MBT/04","category":"COMMAND","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.5},
+	"Field Medical Station":{"cost":210,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","size":Vector2(126,132),"function":"A compact medical support station for stabilizing a damaged Pilot Mech interface and preparing field supplies.","color":"#84d8bc","model":"KD-FMS/02","category":"MEDICAL","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.6},
+	"Signal Relay Console":{"cost":165,"manufacturer":"Kestrel Dynamics","material":"Photonic Mesh Composite","size":Vector2(104,126),"function":"A dedicated communications terminal for monitoring external relay links and support channels.","color":"#63c9ed","model":"KD-SRC/05","category":"SENSOR","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.8},
+	"Cargo Pallet Stack":{"cost":75,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Carbon Frame","size":Vector2(168,112),"function":"A secured stack of recovered cargo pallets for staging mission materials and salvage loads.","color":"#b58cff","model":"VSC-CPS/02","category":"LOGISTICS","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.2},
+	"Recovery Drone Rack":{"cost":185,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Rail Alloy","size":Vector2(154,138),"function":"A service rack for charging, storing and preparing small recovery drones between salvage operations.","color":"#a58be8","model":"VSC-RDR/06","category":"SALVAGE","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.7},
+	"Bulkhead Control Panel":{"cost":120,"manufacturer":"Ashfall Forgeworks","material":"Layered Foundry Plate","size":Vector2(94,112),"function":"A local control station for sealing deck bulkheads and monitoring structural compartments.","color":"#ff9868","model":"AF-BCP/01","category":"DEFENSE","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.4},
+	"Navigation Plotter":{"cost":140,"manufacturer":"Kestrel Dynamics","material":"Signal Glass Composite","size":Vector2(128,98),"function":"A route-planning console for comparing location corridors, mission paths and known hazards.","color":"#6cbde3","model":"KD-NP/03","category":"NAVIGATION","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.4},
+	"Weapon Calibration Stand":{"cost":170,"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","size":Vector2(146,110),"function":"A heavy calibration fixture for testing Pilot Mech actuator alignment and mounted equipment tolerances.","color":"#ed9a67","model":"AF-WCS/07","category":"MAINTENANCE","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.5},
+	"Power Distribution Cabinet":{"cost":195,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","size":Vector2(102,144),"function":"A protected power-routing cabinet for isolating deck circuits and monitoring installation load.","color":"#78c9e0","model":"KD-PDC/08","category":"POWER","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.7},
+	"Emergency Supply Locker":{"cost":95,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Carbon Frame","size":Vector2(86,108),"function":"A sealed reserve locker for emergency repair components, field packs and mission consumables.","color":"#a98de2","model":"VSC-ESL/04","category":"LOGISTICS","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.2},
+	"Pilot Mech Service Gantry":{"cost":280,"manufacturer":"Ashfall Forgeworks","material":"Layered Foundry Plate","size":Vector2(236,164),"function":"A full-height maintenance gantry for inspecting Pilot Mech frame alignment, actuators and armor interfaces.","color":"#f0a06a","model":"AF-PMG/10","category":"MAINTENANCE","mounting":"FLOOR","occupancy":"BLOCKING","clearance":3.0}
 }
+
 var credits: int = 250
 var current_location: String = "Kestrel Reach"
 var campaign_stage: int = 0
@@ -877,6 +889,9 @@ func reorder_goliath_module(module_name: String, direction: int) -> bool:
 	goliath["modules"] = modules
 	save_profile()
 	return true
+
+func goliath_interior_object_catalog() -> Dictionary:
+	return GOLIATH_INTERIOR_OBJECT_CATALOG.duplicate(true)
 
 func goliath_interior_object_spec(object_name: String) -> Dictionary:
 	return GOLIATH_INTERIOR_OBJECT_CATALOG.get(object_name, {})
