@@ -1026,9 +1026,9 @@ func goliath_compatible_module_position(installation: String, footprint_width: f
 		return Vector2(float(section["start"]) + (float(section["length"]) - footprint_width) * 0.5, 400.0)
 	return Vector2(-1.0, -1.0)
 
-func can_place_goliath_installation(installation: String, position: Vector2) -> bool:
+func can_place_goliath_installation(installation: String, position: Vector2, footprint_width: float = 120.0) -> bool:
 	var section := goliath_module_section_at_x(position.x)
-	if section.is_empty():
+	if section.is_empty() or position.x + footprint_width > float(section["end"]):
 		return false
 	var spec: Dictionary = section["spec"]
 	var requirement := goliath_installation_requirement(installation)
