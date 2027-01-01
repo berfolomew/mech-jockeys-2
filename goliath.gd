@@ -106,6 +106,16 @@ func _add_ui() -> void:
 	back.size = Vector2(190, 48)
 	back.pressed.connect(func(): get_tree().change_scene_to_file("res://hub.tscn"))
 	layer.add_child(back)
+	var ambient := Label.new()
+	ambient.name = "MorrowAmbientGuidance"
+	ambient.position = Vector2(230, 16)
+	ambient.size = Vector2(790, 48)
+	ambient.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ambient.add_theme_font_size_override("font_size", 13)
+	ambient.add_theme_color_override("font_color", Color("#a9c9dc"))
+	ambient.text = "MORROW // SHIPWIDE GUIDANCE INITIALIZING"
+	morrow_ambient_label = ambient
+	layer.add_child(ambient)
 	var morrow_call := Button.new()
 	morrow_call.name = "MorrowShipwideCallButton"
 	morrow_call.text = "CALL MORROW"
@@ -155,7 +165,40 @@ func _physics_process(delta: float) -> void:
 	camera_x = clampf(player.x - 400.0, 0.0, _ship_length() - 1280.0)
 	if Input.is_key_pressed(KEY_W) and player.y >= active_floor_y - 1.0:
 		velocity.y = JUMP_SPEED
+	morrow_ambient_timer -= delta
+	if morrow_ambient_timer <= 0.0:
+		morrow_ambient_timer = 1.0
+		if is_instance_valid(morrow_ambient_label):
+			morrow_ambient_label.text = _morrow_contextual_line()
 	queue_redraw()
+
+func _morrow_contextual_line() -> String:
+	if GameState.breach_active:
+		return "MORROW // BOARDING ALERT: protect the core and intercept active boarders."
+	if GameState.goliath_integrity <= 30:
+		return "MORROW // HULL INTEGRITY CRITICAL: Construction Bay repair is the immediate priority."
+	if GameState.pilot_integrity <= 30:
+		return "MORROW // PILOT INTEGRITY CRITICAL: use the Repair Gantry before redeployment."
+	var active_floor := 320.0 if player_deck == 1 else 500.0
+	var nearest_name := ""
+	var nearest_distance := 285.0
+	var nearest_detail := ""
+	for item in interactables:
+		var item_rect: Rect2 = item["rect"]
+		var item_center := item_rect.get_center()
+		if absf(item_center.y - active_floor) > 110.0:
+			continue
+		var distance := player.distance_to(item_center)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_name = str(item["name"])
+			nearest_detail = str(item.get("detail", ""))
+	if nearest_name != "":
+		var object_spec := GameState.goliath_interior_object_spec(nearest_name)
+		if not object_spec.is_empty():
+			nearest_detail = str(object_spec.get("function", nearest_detail))
+		return "MORROW // %s: %s" % [nearest_name.to_upper(), nearest_detail]
+	return "MORROW // " + GameState.morrow_shipwide_status()
 
 func _ship_length() -> float:
 	return GameState.goliath_ship_length()
