@@ -1912,7 +1912,9 @@ func _run_scene_smoke() -> void:
 			var stairwell_access_valid := bool(stairwell_access.get("available", false)) and str(stairwell_access.get("lower_compartment", "")).begins_with("Command Spine") and str(stairwell_access.get("upper_compartment", "")).begins_with("Command Spine")
 			var remote_connector_rejected: Dictionary = state.call("goliath_deck_connector_access", 700.0, 32.0)
 			var remote_connector_blocked := remote_connector_rejected.is_empty()
-			var safe_connector_landing := float(planner_test_instance.call("_safe_connector_landing_x", 435.0, 1, "DECK ELEVATOR"))
+			var connector_landing_test: Node2D = load("res://goliath.tscn").instantiate() as Node2D
+			var safe_connector_landing := float(connector_landing_test.call("_safe_connector_landing_x", 435.0, 1, "DECK ELEVATOR"))
+			connector_landing_test.free()
 			var safe_connector_landing_valid := safe_connector_landing >= 100.0 and safe_connector_landing <= float(state.call("goliath_ship_length")) - 100.0
 			state.set("goliath", original_connector_goliath)
 			var original_compartment_door_state: Dictionary = state.get("goliath").duplicate(true)
