@@ -1210,6 +1210,24 @@ func _run_scene_smoke() -> void:
 			var specialist_roles_valid := str(saboteur_profile.get("role", "")) == "SABOTEUR" and int(saboteur_profile.get("damage", 0)) == 8 and str(demolitionist_profile.get("role", "")) == "DEMOLITIONIST" and int(demolitionist_profile.get("damage", 0)) == 12 and str(coordinator_profile.get("role", "")) == "COORDINATOR"
 			var medic_profile: Dictionary = instance.call("_boarder_profile", 5, false)
 			var jammer_profile: Dictionary = instance.call("_boarder_profile", 6, false)
+			var marksman_profile: Dictionary = instance.call("_boarder_profile", 7, false)
+			var saved_projectiles: Array[Dictionary] = instance.get("boarding_projectiles").duplicate(true)
+			var saved_marksman_enemies: Array[Dictionary] = instance.get("enemies").duplicate(true)
+			var saved_marksman_player_x := float(instance.get("player_x"))
+			var saved_marksman_player_deck := int(instance.get("player_deck"))
+			var saved_marksman_integrity := int(instance.get("player_integrity"))
+			instance.set("boarding_projectiles", [])
+			instance.set("enemies", [{"role":"MARKSMAN","name":"DECK MARKSMAN","x":760.0,"deck":0,"hp":38.0,"max_hp":38.0,"speed":0.0,"damage":9,"attack":0.0,"target_x":118.0,"target_deck":0,"target_installation":""}])
+			instance.set("player_x", 500.0)
+			instance.set("player_deck", 0)
+			instance.set("player_hit_timer", 0.0)
+			instance.call("_update_boarders", 0.016)
+			var marksman_fired := not (instance.get("boarding_projectiles") as Array).is_empty() and bool((instance.get("boarding_projectiles") as Array)[0].get("hostile", false))
+			instance.set("boarding_projectiles", saved_projectiles)
+			instance.set("enemies", saved_marksman_enemies)
+			instance.set("player_x", saved_marksman_player_x)
+			instance.set("player_deck", saved_marksman_player_deck)
+			instance.set("player_integrity", saved_marksman_integrity)
 			var saved_jammer_enemies: Array[Dictionary] = instance.get("enemies").duplicate(true)
 			var saved_jammer_player_x := float(instance.get("player_x"))
 			var saved_jammer_player_deck := int(instance.get("player_deck"))
@@ -1236,10 +1254,10 @@ func _run_scene_smoke() -> void:
 			var healed_boarders: Array = instance.get("enemies")
 			var medic_healing_valid := medic_heal_triggered and absf(float(healed_boarders[1].get("hp", 0.0)) - 21.0) < 0.001 and absf(float(healed_boarders[2].get("hp", 0.0)) - 39.0) < 0.001 and absf(float(healed_boarders[3].get("hp", 0.0)) - 10.0) < 0.001 and absf(float(healed_boarders[4].get("hp", 0.0)) - 10.0) < 0.001
 			instance.set("enemies", original_medic_enemies)
-			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and medic_healing_valid and jammer_pressure_active and jammer_pressure_deck_local
+			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and str(marksman_profile.get("role", "")) == "MARKSMAN" and marksman_fired and medic_healing_valid and jammer_pressure_active and jammer_pressure_deck_local
 			var saboteur_tint: Color = instance.call("_boarder_tint", "SABOTEUR")
 			var demolitionist_tint: Color = instance.call("_boarder_tint", "DEMOLITIONIST")
-			var specialist_visuals_valid := not saboteur_tint.is_equal_approx(demolitionist_tint) and not demolitionist_tint.is_equal_approx(instance.call("_boarder_tint", "HEAVY"))
+			var specialist_visuals_valid := not saboteur_tint.is_equal_approx(demolitionist_tint) and not demolitionist_tint.is_equal_approx(instance.call("_boarder_tint", "HEAVY")) and not instance.call("_boarder_tint", "MARKSMAN").is_equal_approx(instance.call("_boarder_tint", "JAMMER"))
 			if not specialist_roles_valid or not new_specialist_roles_valid or not specialist_visuals_valid:
 				push_error("LOGIC_SMOKE_FAIL // Distinct saboteur, demolitionist and coordinator boarding roles")
 				quit(1)
