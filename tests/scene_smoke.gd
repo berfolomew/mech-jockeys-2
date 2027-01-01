@@ -285,6 +285,7 @@ func _run_scene_smoke() -> void:
 	var reordered := bool(state.call("reorder_goliath_module", "Command Annex", -1))
 	var reordered_modules: Array = state.get("goliath").get("modules", [])
 	var reorder_ok := reordered and str(reordered_modules[3]) == "Command Annex" and str(reordered_modules[4]) == "Industrial Wing" and not bool(state.call("reorder_goliath_module", "Command Annex", -1))
+	state.set("goliath", original_goliath)
 	var custom_hull_original: Dictionary = state.get("goliath").duplicate(true)
 	var original_custom_hull_credits := int(state.get("credits"))
 	state.set("credits", 2000)
