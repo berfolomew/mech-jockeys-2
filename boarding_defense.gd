@@ -264,6 +264,7 @@ func _boarder_tint(role: String) -> Color:
 		"MEDIC": return Color("#75e6b5")
 		"JAMMER": return Color("#65b9f2")
 		"MARKSMAN": return Color("#f28fda")
+		"SHIELD_BEARER": return Color("#66d6b4")
 	return Color("#ff8069")
 
 func _boarder_profile(type_roll: int, is_coordinator: bool = false) -> Dictionary:
@@ -283,14 +284,16 @@ func _boarder_profile(type_roll: int, is_coordinator: bool = false) -> Dictionar
 			profile = {"hp":42.0,"speed":52.0,"damage":5,"name":"FIELD MEDIC","role":"MEDIC"}
 		6:
 			profile = {"hp":54.0,"speed":61.0,"damage":6,"name":"SIGNAL JAMMER","role":"JAMMER"}
-		_:
+		7:
 			profile = {"hp":38.0,"speed":43.0,"damage":9,"name":"DECK MARKSMAN","role":"MARKSMAN"}
+		_:
+			profile = {"hp":78.0,"speed":46.0,"damage":5,"name":"SHIELD BEARER","role":"SHIELD_BEARER"}
 	if is_coordinator:
 		profile = {"hp":86.0,"speed":46.0,"damage":10,"name":"BREACH COORDINATOR","role":"COORDINATOR"}
 	return profile
 
 func _spawn_boarder() -> void:
-	var type_roll := randi_range(0, 7)
+	var type_roll := randi_range(0, 8)
 	var is_coordinator := spawned > 0 and posmod(spawned, 4) == 0
 	var profile := _boarder_profile(type_roll, is_coordinator)
 	var hp := float(profile["hp"])
@@ -332,6 +335,8 @@ func _preferred_installation_target(role: String) -> String:
 			preferences = ["Command Uplink", "Recon Array", "Signal Scrambler"]
 		"MARKSMAN":
 			preferences = ["Recon Array", "Automated Sentry", "Command Uplink"]
+		"SHIELD_BEARER":
+			preferences = ["Shield Projector", "Bulkhead Grid", "Command Uplink"]
 		_:
 			preferences = ["Resource Reclaimer", "Salvage Processor", "Fabrication Bay"]
 	for candidate in preferences:
@@ -397,6 +402,14 @@ func _medic_support_step(medic_index: int, delta: float) -> bool:
 		notice = "FIELD MEDIC // RESTORING %d SQUADMATE(S)" % healed_count
 	return healed_count > 0
 
+func _shield_bearer_is_covering(enemy: Dictionary) -> bool:
+	if str(enemy.get("role", "")) == "SHIELD_BEARER":
+		return false
+	for squadmate in enemies:
+		if str(squadmate.get("role", "")) == "SHIELD_BEARER" and int(squadmate.get("squad_id", -1)) == int(enemy.get("squad_id", -2)) and int(squadmate.get("deck", -1)) == int(enemy.get("deck", -2)) and absf(float(squadmate.get("x", 0.0)) - float(enemy.get("x", 0.0))) <= 190.0:
+			return true
+	return false
+
 func _fire_marksman_shot(enemy: Dictionary) -> bool:
 	var enemy_x := float(enemy.get("x", 0.0))
 	var deck := int(enemy.get("deck", 0))
@@ -430,6 +443,8 @@ func _update_boarders(delta: float) -> void:
 					squad_speed_multiplier = 1.18
 					squad_damage_multiplier = 1.12
 					break
+		if _shield_bearer_is_covering(enemy):
+			squad_damage_multiplier *= 0.7
 		if current_deck == player_deck and str(enemy.get("role", "")) == "MARKSMAN" and absf(x - player_x) >= 120.0 and absf(x - player_x) <= 360.0:
 			var ranged_timer := maxf(0.0, float(enemy.get("attack", 0.0)) - delta)
 			if ranged_timer <= 0.0 and player_hit_timer <= 0.0:
@@ -814,6 +829,9 @@ func _draw() -> void:
 		elif str(enemy.get("role", "")) == "MARKSMAN":
 			draw_line(Vector2(ex - 18.0, enemy_floor - 52.0), Vector2(ex + 24.0, enemy_floor - 62.0), Color("#ffe3f5"), 4.0)
 			draw_circle(Vector2(ex + 24.0, enemy_floor - 62.0), 5.0, Color("#f28fda"))
+		elif str(enemy.get("role", "")) == "SHIELD_BEARER":
+			draw_arc(Vector2(ex, enemy_floor - 40.0), 34.0, -1.2, 1.2, 24, Color("#66d6b4", 0.85), 4.0)
+			draw_arc(Vector2(ex, enemy_floor - 40.0), 43.0, -1.0, 1.0, 24, Color("#66d6b4", 0.35), 3.0)
 		draw_rect(Rect2(ex - 18, enemy_floor - 62, 36, 62), tint.darkened(0.35))
 		draw_rect(Rect2(ex - 13, enemy_floor - 55, 26, 50), tint)
 		draw_rect(Rect2(ex - 20, enemy_floor - 72, 40.0 * hp_ratio, 5), Color("#f4f6ff"))
