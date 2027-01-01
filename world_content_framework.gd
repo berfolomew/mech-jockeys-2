@@ -210,7 +210,8 @@ func validate_generated_payload(seed: Dictionary, generated_payload: Dictionary)
 			for required_field in ["stage_name", "boss", "progression_node", "authored_layout_reference"]:
 				if str(candidate.get(required_field, "")).strip_edges().is_empty():
 					violations.append("Stage payload is missing required field: " + required_field)
-			if not candidate.get("hazard_motifs", []) is Array or candidate.get("hazard_motifs", []).is_empty():
+			var hazard_motifs_value: Variant = candidate.get("hazard_motifs", [])
+			if typeof(hazard_motifs_value) != TYPE_ARRAY or hazard_motifs_value.is_empty():
 				violations.append("Stage payload must retain authored location hazard motifs.")
 	return {"accepted":violations.is_empty(),"violations":violations,"candidate":candidate}
 
