@@ -75,6 +75,18 @@ func join(address: String, port: int = DEFAULT_PORT) -> bool:
 	last_port = port
 	return _start_client_connection(false)
 
+func get_local_ipv4_addresses() -> PackedStringArray:
+	var addresses := PackedStringArray()
+	for value in IP.get_local_addresses():
+		var address := str(value).strip_edges()
+		if not _is_valid_ipv4_address(address):
+			continue
+		if address.begins_with("127.") or address.begins_with("169.254."):
+			continue
+		if not addresses.has(address):
+			addresses.append(address)
+	return addresses
+
 func _valid_port(port: int) -> bool:
 	return port >= 1 and port <= 65535
 
