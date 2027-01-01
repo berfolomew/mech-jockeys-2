@@ -53,22 +53,32 @@ func _sync_installation_positions() -> void:
 			var default_x := 1900.0 + float(i) * 220.0 if i < 3 else 3100.0 + float(i - 3) * 200.0
 			interactables.append({"rect":Rect2(GameState.goliath_placement(str(system["name"]), default_x), 400, 120, 110), "name":str(system["name"]), "detail":str(system["detail"])})
 	var interior_objects: Array = GameState.goliath.get("interior_objects", [])
-	var object_cursor_x := 180.0
-	var object_row := 0
 	for i in range(interior_objects.size()):
 		var object_name := str(interior_objects[i])
 		if _has_interactable(object_name):
 			continue
 		var object_spec := GameState.goliath_interior_object_spec(object_name)
 		var object_size: Vector2 = object_spec.get("size", Vector2(100, 90))
-		if object_cursor_x + object_size.x > GameState.goliath_ship_length() - 100.0:
-			object_cursor_x = 180.0
-			object_row += 1
-		var floor_y := 320.0 if object_row % 2 == 0 else 505.0
-		var default_position := Vector2(object_cursor_x, floor_y - object_size.y)
+		var default_position := _find_default_object_position(object_size)
 		var object_position := GameState.goliath_placement_2d(object_name, default_position)
 		interactables.append({"rect":Rect2(object_position, object_size),"name":object_name,"detail":str(object_spec.get("function", "")),"interior_object":true})
-		object_cursor_x += object_size.x + 32.0
+
+func _find_default_object_position(object_size: Vector2) -> Vector2:
+	var max_x := maxf(180.0, GameState.goliath_ship_length() - object_size.x - 100.0)
+	for floor_y in [320.0, 505.0]:
+		var x := 180.0
+		while x <= max_x:
+			var candidate := Rect2(Vector2(x, float(floor_y) - object_size.y), object_size)
+			var blocked := false
+			for item in interactables:
+				var existing_rect: Rect2 = item["rect"]
+				if candidate.intersects(existing_rect.grow(18.0)):
+					blocked = true
+					break
+			if not blocked:
+				return candidate.position
+			x += 40.0
+	return Vector2(180.0, 320.0 - object_size.y)
 
 func _has_interactable(item_name: String) -> bool:
 	for item in interactables:
