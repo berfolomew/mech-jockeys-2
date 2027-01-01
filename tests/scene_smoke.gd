@@ -119,6 +119,15 @@ func _run_scene_smoke() -> void:
 	for approved_npc in approved_npcs:
 		if str(approved_npc.get("id", "")) == str(approved_npc_payload.get("id", "")):
 			approved_npc_found = true
+	var manufacturer_seed: Dictionary = world_framework.generate_seed("vanta_reach", "MANUFACTURER", 0)
+	var manufacturer_payload_validation: Dictionary = world_framework.validate_generated_payload(manufacturer_seed, {"title":"Recovered Frame Initiative","summary":"A salvage-derived frame family built around adaptable industrial components.","product_family":str(manufacturer_seed.get("product_family", "")),"design_philosophy":"Modular recovered hardware with field-serviceable assemblies."})
+	var approved_manufacturer_payload: Dictionary = manufacturer_payload_validation.get("candidate", {}).duplicate(true)
+	var approved_manufacturer_ok := bool(manufacturer_payload_validation.get("accepted", false)) and bool(state.call("queue_generated_content", approved_manufacturer_payload)) and bool(state.call("approve_generated_content", str(approved_manufacturer_payload.get("id", ""))))
+	var approved_manufacturers: Array = state.call("approved_generated_manufacturers")
+	var approved_manufacturer_found := false
+	for approved_manufacturer in approved_manufacturers:
+		if str(approved_manufacturer.get("id", "")) == str(approved_manufacturer_payload.get("id", "")):
+			approved_manufacturer_found = true
 	var campaign_probe: Node = load("res://campaign.gd").new()
 	var generated_boss_flag := bool(campaign_probe.call("_spawn_approved_boss", approved_boss_payload, false))
 	var generated_boss_found := false
@@ -204,7 +213,7 @@ func _run_scene_smoke() -> void:
 	for approved_item in original_approved_content:
 		restored_approved_content.append((approved_item as Dictionary).duplicate(true))
 	state.call("save_profile")
-	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found or not approved_boss_ok or not approved_boss_found or not approved_boss_reward_valid or not generated_boss_spawned or not approved_npc_ok or not approved_npc_found:
+	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found or not approved_boss_ok or not approved_boss_found or not approved_boss_reward_valid or not generated_boss_spawned or not approved_npc_ok or not approved_npc_found or not approved_manufacturer_ok or not approved_manufacturer_found:
 		push_error("LOGIC_SMOKE_FAIL // Foundry pending=%s duplicate=%s archive=%s duplicate_approval=%s requeue=%s reject_queue=%s reject=%s removed=%s mission=%s reward=%s contract=%s boss_ok=%s boss_found=%s boss_reward=%s boss_spawn=%s" % [str(pending_queue_ok),str(duplicate_queue_rejected),str(approved_archive_valid),str(duplicate_approval_rejected),str(approved_content_requeue_rejected),str(rejection_queue_ok),str(rejection_ok),str(rejection_removed),str(approved_mission_found),str(generated_reward_grounded),str(approved_contract_found),str(approved_boss_ok),str(approved_boss_found),str(approved_boss_reward_valid),str(generated_boss_spawned)] + " boss_flag=" + str(generated_boss_flag) + " boss_found=" + str(generated_boss_found) + " mission=" + str(state.get("active_mission")) + " stage_boss=" + str(campaign_probe.get("mission_boss_required")) + " stage_enemies=" + str(campaign_probe.get("enemies")))
 		quit(1)
 		return
