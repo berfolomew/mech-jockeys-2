@@ -394,7 +394,6 @@ func _run_scene_smoke() -> void:
 			instance.set("enemies", [{"x":float(instance.get("player").x) + 38.0,"y":float(instance.get("player").y),"hp":120.0,"name":"SMOKE PATROL","boss":false}])
 			instance.call("_begin_touch_action", 0)
 			instance.call("_update_touch_action_context", 0.3)
-			var campaign_grab_enemies: Array = instance.get("enemies")
 			var campaign_grab_valid: bool = bool(instance.get("touch_grab"))
 			instance.call("_release_touch_action", 0)
 			instance.call("_begin_touch_action", 1)
