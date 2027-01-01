@@ -28,7 +28,7 @@ function createService(options = {}) {
     const currentTime = now();
     const cutoff = currentTime - ttlMs;
     for (const [id, ticket] of tickets) {
-      if (ticket.createdAt < cutoff || (ticket.status === "waiting" && currentTime - int(ticket.lastPollAt || ticket.createdAt) > WAITING_TICKET_IDLE_MS)) {
+      if (ticket.createdAt < cutoff || (ticket.status === "waiting" && currentTime - Number(ticket.lastPollAt || ticket.createdAt) > WAITING_TICKET_IDLE_MS)) {
         tickets.delete(id);
         const index = queue.indexOf(id);
         if (index >= 0) queue.splice(index, 1);
