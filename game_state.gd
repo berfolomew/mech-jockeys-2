@@ -2046,19 +2046,57 @@ func goliath_compartment_plan_connected() -> bool:
 func goliath_interior_object_catalog() -> Dictionary:
 	return GOLIATH_INTERIOR_OBJECT_CATALOG.duplicate(true)
 
-func goliath_deck_connector_positions() -> Array[Vector2]:
-	var positions: Array[Vector2] = [goliath_placement_2d("DECK ELEVATOR", Vector2(265.0, 390.0))]
+func goliath_deck_connector_records() -> Array[Dictionary]:
+	var records: Array[Dictionary] = [{"name":"DECK ELEVATOR","position":goliath_placement_2d("DECK ELEVATOR", Vector2(265.0, 390.0)),"open":goliath_deck_connector_is_open("DECK ELEVATOR")}]
 	for object_name in goliath.get("interior_objects", []):
-		var spec := goliath_interior_object_spec(str(object_name))
+		var clean_name := str(object_name)
+		var spec := goliath_interior_object_spec(clean_name)
 		if spec.has("connector_type"):
-			positions.append(goliath_placement_2d(str(object_name), Vector2.ZERO))
+			records.append({"name":clean_name,"position":goliath_placement_2d(clean_name, Vector2.ZERO),"open":goliath_deck_connector_is_open(clean_name)})
+	return records
+
+func goliath_deck_connector_is_open(connector_name: String) -> bool:
+	var links: Variant = goliath.get("compartment_vertical_links", {})
+	if typeof(links) != TYPE_DICTIONARY:
+		return true
+	return bool(links.get(connector_name, true))
+
+func set_goliath_deck_connector_open(connector_name: String, is_open: bool) -> bool:
+	var clean_name := connector_name.strip_edges()
+	var found := clean_name == "DECK ELEVATOR"
+	if not found:
+		for object_name in goliath.get("interior_objects", []):
+			var spec := goliath_interior_object_spec(str(object_name))
+			if str(object_name) == clean_name and spec.has("connector_type"):
+				found = true
+				break
+	if not found:
+		return false
+	var links: Dictionary = goliath.get("compartment_vertical_links", {}).duplicate(true)
+	if bool(links.get(clean_name, true)) == is_open:
+		return true
+	links[clean_name] = is_open
+	goliath["compartment_vertical_links"] = links
+	save_profile()
+	return true
+
+func goliath_deck_connector_positions() -> Array[Vector2]:
+	var positions: Array[Vector2] = []
+	for record in goliath_deck_connector_records():
+		if bool(record.get("open", true)):
+			positions.append(record["position"])
 	return positions
 
-func goliath_deck_connector_access(world_x: float, max_distance: float = 100.0) -> Dictionary:
+func goliath_deck_connector_access(world_x: float, max_distance: float = 100.0, connector_name: String = "") -> Dictionary:
 	var layout := goliath_compartment_layout()
 	var nearest_position := Vector2.ZERO
 	var nearest_distance := INF
-	for connector_position in goliath_deck_connector_positions():
+	for record in goliath_deck_connector_records():
+		if not bool(record.get("open", true)):
+			continue
+		if not connector_name.is_empty() and str(record.get("name", "")) != connector_name:
+			continue
+		var connector_position: Vector2 = record["position"]
 		var distance := absf(connector_position.x - world_x)
 		if distance < nearest_distance:
 			nearest_distance = distance
