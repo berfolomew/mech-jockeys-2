@@ -174,6 +174,13 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 			"MISSION":
 				if not ["collect", "interact", "defeat", "sabotage"].has(str(seed.get("objective", ""))):
 					violations.append("Mission objective is not supported by the current gameplay framework.")
+				var approaches_value: Variant = seed.get("approaches", ["CONTROLLED", "HIGH-RISK"])
+				if typeof(approaches_value) != TYPE_ARRAY or approaches_value.is_empty() or approaches_value.size() > 2:
+					violations.append("Mission approaches must be a one- or two-item array.")
+				else:
+					for approach in approaches_value:
+						if not ["CONTROLLED", "HIGH-RISK"].has(str(approach)):
+							violations.append("Mission approach is not supported: " + str(approach))
 			"NPC":
 				if not framework["npc_roles"].has(str(seed.get("role", ""))):
 					violations.append("NPC role is not grounded in the location framework.")
@@ -183,6 +190,13 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 			"STAGE":
 				if str(seed.get("stage_name", "")) != str(framework["campaign_stage"]) or str(seed.get("boss", "")) != str(framework["boss"]) or str(seed.get("progression_node", "")) != str(framework["progression_node"]) or str(seed.get("authored_layout_reference", "")) != str(framework["campaign_stage"]):
 					violations.append("Stage identity, boss, progression node or authored layout reference conflicts with the location framework.")
+				var stage_hazards_value: Variant = seed.get("hazard_motifs", [])
+				if typeof(stage_hazards_value) != TYPE_ARRAY or stage_hazards_value.is_empty() or stage_hazards_value.size() > 8:
+					violations.append("Stage hazard motifs must be a one- to eight-item array.")
+				else:
+					for hazard in stage_hazards_value:
+						if not framework["hazards"].has(str(hazard)):
+							violations.append("Stage hazard motif is not approved for this location: " + str(hazard))
 			"BOSS":
 				if str(seed.get("boss_name", "")) != str(framework["boss"]):
 					violations.append("Boss identity conflicts with the location framework.")
@@ -193,9 +207,19 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 					for pattern in boss_patterns_value:
 						if not framework["boss_patterns"].has(str(pattern)):
 							violations.append("Boss attack pattern is not approved for this location: " + str(pattern))
-				var phase_count := int(seed.get("phase_count", 0))
+				var phase_count_value: Variant = seed.get("phase_count", 0)
+				if typeof(phase_count_value) != TYPE_INT:
+					violations.append("Boss phase count must be an integer.")
+				var phase_count := int(phase_count_value)
 				if phase_count < 1 or phase_count > 3:
 					violations.append("Boss phase count must remain between one and three.")
+				var boss_hazards_value: Variant = seed.get("arena_hazards", framework["hazards"])
+				if typeof(boss_hazards_value) != TYPE_ARRAY or boss_hazards_value.is_empty() or boss_hazards_value.size() > 8:
+					violations.append("Boss arena hazards must be a one- to eight-item array.")
+				else:
+					for hazard in boss_hazards_value:
+						if not framework["hazards"].has(str(hazard)):
+							violations.append("Boss arena hazard is not approved for this location: " + str(hazard))
 	if not content_categories().has(str(seed.get("category", ""))):
 		violations.append("Content category is unsupported.")
 	if str(seed.get("authored_map_policy", "")) != "FIXED_AUTHORED_LAYOUT_ONLY" or bool(seed.get("procedural_map_generation", true)):
