@@ -1015,10 +1015,10 @@ func _run_scene_smoke() -> void:
 				return
 		if scene_path == "res://mission_board.tscn":
 			var contracts: Array = instance.call("contract_catalog")
-			var contract_catalog_valid := contracts.size() == 9
+			var contract_catalog_valid := contracts.size() == 12
 			var contract_ids: Dictionary = {}
 			var mission_test_failures: Array[String] = []
-			if contracts.size() != 9:
+			if contracts.size() != 12:
 				mission_test_failures.append("catalog size %d" % contracts.size())
 			for contract in contracts:
 				var mission_id := str(contract.get("id", ""))
@@ -1087,7 +1087,7 @@ func _run_scene_smoke() -> void:
 			var original_active_variant := str(state.get("active_mission_variant"))
 			var original_location := str(state.get("current_location"))
 			var all_contracts_playable := true
-			var expected_mission_layouts := {"kestrel_deadband_mapping":"kestrel_deadband_cartography","kestrel_civic_relay_escort":"kestrel_civic_relay","vanta_drone_recovery":"vanta_drone_blackbox_recovery","vanta_towline_breaker":"vanta_towline_breaker","ashfall_shift_evacuation":"ashfall_shift_evacuation","ashfall_forge_audit":"ashfall_forge_material_audit"}
+			var expected_mission_layouts := {"kestrel_deadband_mapping":"kestrel_deadband_cartography","kestrel_civic_relay_escort":"kestrel_civic_relay","vanta_drone_recovery":"vanta_drone_blackbox_recovery","vanta_towline_breaker":"vanta_towline_breaker","ashfall_shift_evacuation":"ashfall_shift_evacuation","ashfall_forge_audit":"ashfall_forge_material_audit","kestrel_warden_hunt":"kestrel_warden_hunt","vanta_harvester_hunt":"vanta_harvester_hunt","ashfall_colossus_hunt":"ashfall_colossus_hunt"}
 			for contract in contracts:
 				state.set("active_mission", str(contract["id"]))
 				state.set("current_location", str(contract["location"]))
@@ -1099,7 +1099,9 @@ func _run_scene_smoke() -> void:
 					var objectives: Array = mission_instance.get("mission_objectives")
 					var layout_id := str(mission_instance.get("stage_layout_id"))
 					var stage_platforms: Array = mission_instance.get("platforms")
-					if objectives.size() != 3 or not bool(mission_instance.get("mission_mode")) or layout_id.is_empty() or stage_platforms.size() < 7:
+					var requires_boss := ["kestrel_warden_hunt", "vanta_harvester_hunt", "ashfall_colossus_hunt"].has(str(contract["id"]))
+					var boss_requirement_valid := bool(mission_instance.get("mission_boss_required")) == requires_boss and (not requires_boss or bool(mission_instance.call("_boss_is_alive")))
+					if objectives.size() != 3 or not bool(mission_instance.get("mission_mode")) or layout_id.is_empty() or stage_platforms.size() < 7 or not boss_requirement_valid:
 						all_contracts_playable = false
 						mission_test_failures.append("%s/%s objectives=%d mission=%s layout=%s platforms=%d" % [str(contract["id"]), str(variant), objectives.size(), str(mission_instance.get("mission_mode")), layout_id, stage_platforms.size()])
 					if expected_mission_layouts.has(str(contract["id"])) and layout_id != str(expected_mission_layouts[str(contract["id"])]):
