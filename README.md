@@ -45,7 +45,7 @@ The host is authoritative for fighter simulation and round results. The client s
 
 ## Self-hosted public matchmaking
 
-The public matchmaking API and UDP relay are in [`services/bounty-matchmaking`](services/bounty-matchmaking/README.md). Deploy `node start.js` or the provided Docker container with `RELAY_HOST`, `RELAY_PORT`, and a shared `RELAY_SHARED_SECRET` of at least 24 characters; optionally configure `SERVICE_TOKEN` for API bearer authentication. Expose the HTTPS API through a reverse proxy and expose the relay UDP port (default `24591`). Players make outbound relay connections; their routers do not need inbound game-port forwarding. Queue and relay state are in memory, so one service instance is required for this prototype.
+The public matchmaking API and UDP relay are in [`services/bounty-matchmaking`](services/bounty-matchmaking/README.md). Deploy `node start.js` or the provided Docker container with `RELAY_HOST`, `RELAY_PORT`, and a shared `RELAY_SHARED_SECRET` of at least 24 characters; configure `SERVICE_TOKEN` for API bearer authentication. Expose the HTTPS API through a reverse proxy and expose the relay UDP port (default `24591`). Players make outbound relay connections; their routers do not need inbound game-port forwarding. Configure `MATCH_STATE_FILE` on persistent storage to recover validated waiting and matched tickets after an API restart; the provided Compose deployment mounts a named data volume. Both game clients refresh authenticated relay registration every five seconds, allowing the relay to rebuild its endpoint map after a relay restart while both clients remain connected. The service remains a single-instance prototype rather than a distributed matchmaking cluster.
 
 ## Build and verification
 
