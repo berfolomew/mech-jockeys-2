@@ -1777,7 +1777,7 @@ func _run_scene_smoke() -> void:
 				add_contour_vertex.emit_signal("pressed")
 				var extra_field := extra_contour_control.get_parent() as Control
 				var expanded_contour_ui := extra_field != null and extra_field.visible and contour_count_label.text == "8 / 15 TOP VERTICES"
-				var expanded_horizontal_vertex_ui := contour_x_control.get_parent().visible
+				var expanded_horizontal_vertex_ui := (contour_x_control.get_parent() as Control).visible
 				remove_contour_vertex.emit_signal("pressed")
 				connector_controls_valid = expanded_contour_ui and expanded_horizontal_vertex_ui and extra_field != null and not extra_field.visible and contour_count_label.text == "7 / 15 TOP VERTICES"
 			if not connector_controls_valid:
