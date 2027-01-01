@@ -216,7 +216,7 @@ func _run_scene_smoke() -> void:
 	var avatar_preview: Node2D = load("res://robot_customizer.gd").new()
 	get_root().add_child(avatar_preview)
 	await process_frame
-	var avatar_exposes_all_purchased_parts := avatar_preview.available_body_names.has("STRIDER") and avatar_preview.available_body_names.has("SIEGE") and avatar_preview.available_leg_names.has("AERO") and avatar_preview.available_core_names.has("MK-5") and avatar_preview.available_head_names.has("MOSAIC") and avatar_preview.available_arm_levels.has(4)
+	var avatar_exposes_all_purchased_parts: bool = avatar_preview.available_body_names.has("STRIDER") and avatar_preview.available_body_names.has("SIEGE") and avatar_preview.available_leg_names.has("AERO") and avatar_preview.available_core_names.has("MK-5") and avatar_preview.available_head_names.has("MOSAIC") and avatar_preview.available_arm_levels.has(4)
 	avatar_preview.queue_free()
 	await process_frame
 	var advanced_parts_stats: Dictionary = state.call("calculate_mech_stats", "STRIDER", "AERO", "MK-5", "MK-5", "MOSAIC")
