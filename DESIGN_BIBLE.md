@@ -146,7 +146,7 @@ The battlefield has four parallel roads with two connecting alley/back-road corr
 
 The current prototype has:
 - Four lane roads.
-- Four distinct randomly selected authored terrain columns per match from an eight-column environment library.
+- Four distinct randomly selected authored terrain columns per match from a twelve-column environment library.
 - Cover, hazard, boost and open terrain effects.
 - Resource orbs.
 - Support-unit deployment.
@@ -154,7 +154,7 @@ The current prototype has:
 - Pilot Mech direct control uses a left virtual joystick and two configurable A/B move buttons; joystick direction selects directional move slots, and road changes remain restricted to connector corridors.
 - Final enemy Pilot Mech phase after enemy core destruction.
 
-The current battle is a playable local prototype, not an online authoritative PvP implementation. The four-road connector rules are now active; a wider authored environment library, more varied alley geometry and online synchronization remain future work.
+The current battle is a playable local prototype, not an online authoritative PvP implementation. The four-road connector rules are now active; more varied alley geometry and online synchronization remain future work.
 
 ## 6. Competitive Bounty combat
 
@@ -283,7 +283,7 @@ The connected prototype is not the complete game. Current accounting of the majo
 4. **Partially implemented — Pilot Mech combat.** All 19 loadout slots and 40 individually authored move frame/hitbox profiles are connected to local Bounty combat, with specialized projectile, barrage, trap, counter, dash and pull behaviors also implemented in regional campaign and boarding defense. Precise part-specific animation/hitbox synchronization, broader balance and production online combat remain.
 5. **Partially implemented — modular Pilot Mech.** Frame, head, arms, legs and reactor customization plus manufacturer products and derived Speed/Weight/Jump stats are present. A larger part library, animated part-specific attachment previews and deeper part-specific progression remain.
 6. **Partially implemented — online Bounty.** Direct-IP ENet host/join, remote input, host-authoritative fighter simulation and 30 Hz state snapshots are present. A reliable authoritative state snapshot now restores fighters, projectiles, traps, round score and set progression after a client reconnects. Public matchmaking, relay services, latency compensation, anti-cheat and production live-service operations remain.
-7. **Partially implemented — four-road battlefield.** Eight authored map columns are available and four distinct columns are selected per match; road changes are restricted to connector alleys, and both sides field Pilot Mechs with core-dependent replacement. Signal Saboteurs can disable external support links for 12 seconds, suppressing recon, salvage or fabrication bonuses. More road columns, alley geometry and authored environmental challenges remain.
+7. **Partially implemented — four-road battlefield.** Twelve authored map columns are available and four distinct columns are selected per match; road changes are restricted to connector alleys, and both sides field Pilot Mechs with core-dependent replacement. Signal Saboteurs can disable external support links for 12 seconds, suppressing recon, salvage or fabrication bonuses. More road columns, alley geometry and authored environmental challenges remain.
 8. **Partially implemented — regional progression.** Three nonlinear regular locations, a final linear campaign, nine named NPC contacts across three regional organizations and nine distinct mission contracts are present. Six additional contracts have authored location-specific stage layouts, reachable three-objective routes, controlled/high-risk variants and distinct manufacturer-part rewards; controlled routes build standing while high-risk routes trade some standing for immediate equipment. More stages, deeper branching outcomes and consequential opportunities remain.
 9. **Partially implemented — manufacturer ecosystem.** Three manufacturers supply Pilot Mech products and Goliath hull/furnishing families. Specialized military equipment and a broader cross-category product economy remain.
 10. **Partially implemented — Jockey skill tree.** Body, Mind and Perception gain experience; three stage-linked nodes unlock from Kestrel, Vanta and Ashfall operations, with three tiers of field-experience nodes for each attribute. Level three unlocks the established repair, command-regeneration and threat-detection specialization; levels four and five unlock advanced and expert nodes that further improve the same branch capability. The full twelve-node tree has persistent unlocks and cumulative effects: Body improves Repair Gantry efficiency and damage resilience, Mind improves command energy regeneration, and Perception improves threat-detection range. Further stage-specific experiences and broader progression content remain.
