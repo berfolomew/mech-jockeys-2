@@ -92,6 +92,7 @@ func _run_scene_smoke() -> void:
 	var network_rate_limit_valid := ping_first_allowed and ping_burst_rejected and ping_after_interval_allowed and ping_invalid_peer_rejected
 	var valid_ipv4_host := bool(network_session.call("_valid_host_address", "192.168.1.25"))
 	var valid_ipv6_host := bool(network_session.call("_valid_host_address", "2001:db8::25"))
+	var invalid_ipv6_host := not bool(network_session.call("_valid_host_address", "2001:db8:::25")) and not bool(network_session.call("_valid_host_address", "2001:db8::zz"))
 	var valid_hostname := bool(network_session.call("_valid_host_address", "bounty-host.local"))
 	var valid_localhost := bool(network_session.call("_valid_host_address", "localhost"))
 	var invalid_host_empty := not bool(network_session.call("_valid_host_address", ""))
@@ -105,7 +106,7 @@ func _run_scene_smoke() -> void:
 	var invalid_host_preserves_session := not bool(network_session.call("host", 0)) and bool(network_session.get("is_online")) and bool(network_session.get("is_host"))
 	network_session.set("is_online", false)
 	network_session.set("is_host", false)
-	var endpoint_validation_valid := valid_ipv4_host and valid_ipv6_host and valid_hostname and valid_localhost and invalid_host_empty and invalid_host_path and invalid_host_whitespace and valid_port_range and invalid_port_range and invalid_join_preserves_session and invalid_host_preserves_session
+	var endpoint_validation_valid := valid_ipv4_host and valid_ipv6_host and invalid_ipv6_host and valid_hostname and valid_localhost and invalid_host_empty and invalid_host_path and invalid_host_whitespace and valid_port_range and invalid_port_range and invalid_join_preserves_session and invalid_host_preserves_session
 	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid:
 		push_error("LOGIC_SMOKE_FAIL // LAN discovery, ping rate limiting or network endpoint validation")
 		quit(1)
