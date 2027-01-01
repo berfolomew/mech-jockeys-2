@@ -94,7 +94,7 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // World content framework deterministic seeds and lore constraints")
 		quit(1)
 		return
-	var arena_validator := MechArena.new()
+	var arena_validator: Node = load("res://arena.gd").new()
 	var valid_network_packet := {"sequence":7,"axis":1.4,"vertical":-0.4,"jump":true,"attack":false,"move_slot":18,"shield":false,"grab":false,"crouch":false,"throw_direction":2,"loadout":{"stats":{"arm_power":8.0,"speed":1.2,"jump":0.9,"weight":1.0},"primary":"#22ccaa"}}
 	var sanitized_network_packet: Dictionary = arena_validator.call("_validate_remote_input_packet", valid_network_packet)
 	var invalid_sequence_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":"8"}) as Dictionary).is_empty()
