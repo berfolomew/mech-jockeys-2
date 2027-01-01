@@ -44,6 +44,7 @@ var boss_defeated := false
 var boss_notice_shown := false
 var mission_objectives: Array[Dictionary] = []
 var mission_mode := false
+var investigation_intel_active := false
 var stage_layout_id := ""
 var pending_strike := false
 var pending_strike_timer := 0.0
@@ -196,6 +197,15 @@ func _build_stage() -> void:
 		for i in range(enemies.size() - 1, -1, -1):
 			if bool(enemies[i].get("boss", false)):
 				enemies.remove_at(i)
+	if mission_mode and GameState.investigation_case_resolved(GameState.active_mission):
+		investigation_intel_active = true
+		operation_reward += 35
+		operation_brief += " VERIFIED CASE INTEL: patrol routes and attack windows supplied by the regional contact. Hostile units are less prepared. Intel completion bonus +35 credits."
+		for enemy_index in range(enemies.size()):
+			var intel_enemy: Dictionary = enemies[enemy_index]
+			intel_enemy["hp"] = maxf(1.0, float(intel_enemy.get("hp", 50.0)) * 0.88)
+			intel_enemy["damage"] = maxf(1.0, float(intel_enemy.get("damage", 10.0)) * 0.9)
+			enemies[enemy_index] = intel_enemy
 	for i in range(enemies.size()):
 		var enemy: Dictionary = enemies[i]
 		enemy["origin_x"] = float(enemy["x"])
@@ -827,6 +837,8 @@ func _draw() -> void:
 		var active_center := pp + Vector2(facing * strike_flash_offset.x, strike_flash_offset.y)
 		draw_rect(Rect2(active_center - Vector2(strike_flash_width * 0.5, strike_flash_height * 0.5), Vector2(strike_flash_width, strike_flash_height)), Color(strike_flash_color, 0.12), true)
 		draw_rect(Rect2(active_center - Vector2(strike_flash_width * 0.5, strike_flash_height * 0.5), Vector2(strike_flash_width, strike_flash_height)), strike_flash_color, false, 2.0)
+	if investigation_intel_active:
+		draw_string(ThemeDB.fallback_font, Vector2(980, 138), "VERIFIED CASE INTEL // ACTIVE", HORIZONTAL_ALIGNMENT_LEFT, 280, 12, Color("#75e6df"))
 	draw_rect(Rect2(20, 125, 220, 13), Color("#263b4f"))
 	draw_rect(Rect2(20, 125, 220.0 * float(health) / 100.0, 13), Color("#67e5a3"))
 	draw_string(ThemeDB.fallback_font, Vector2(20, 115), "PILOT INTEGRITY  %d/100" % health, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
