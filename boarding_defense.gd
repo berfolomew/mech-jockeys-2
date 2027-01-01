@@ -263,6 +263,7 @@ func _boarder_tint(role: String) -> Color:
 		"COORDINATOR": return Color("#ffc66d")
 		"MEDIC": return Color("#75e6b5")
 		"JAMMER": return Color("#65b9f2")
+		"MARKSMAN": return Color("#f28fda")
 	return Color("#ff8069")
 
 func _boarder_profile(type_roll: int, is_coordinator: bool = false) -> Dictionary:
@@ -280,14 +281,16 @@ func _boarder_profile(type_roll: int, is_coordinator: bool = false) -> Dictionar
 			profile = {"hp":72.0,"speed":48.0,"damage":12,"name":"DEMOLITIONIST","role":"DEMOLITIONIST"}
 		5:
 			profile = {"hp":42.0,"speed":52.0,"damage":5,"name":"FIELD MEDIC","role":"MEDIC"}
-		_:
+		6:
 			profile = {"hp":54.0,"speed":61.0,"damage":6,"name":"SIGNAL JAMMER","role":"JAMMER"}
+		_:
+			profile = {"hp":38.0,"speed":43.0,"damage":9,"name":"DECK MARKSMAN","role":"MARKSMAN"}
 	if is_coordinator:
 		profile = {"hp":86.0,"speed":46.0,"damage":10,"name":"BREACH COORDINATOR","role":"COORDINATOR"}
 	return profile
 
 func _spawn_boarder() -> void:
-	var type_roll := randi_range(0, 6)
+	var type_roll := randi_range(0, 7)
 	var is_coordinator := spawned > 0 and posmod(spawned, 4) == 0
 	var profile := _boarder_profile(type_roll, is_coordinator)
 	var hp := float(profile["hp"])
@@ -327,6 +330,8 @@ func _preferred_installation_target(role: String) -> String:
 			preferences = []
 		"JAMMER":
 			preferences = ["Command Uplink", "Recon Array", "Signal Scrambler"]
+		"MARKSMAN":
+			preferences = ["Recon Array", "Automated Sentry", "Command Uplink"]
 		_:
 			preferences = ["Resource Reclaimer", "Salvage Processor", "Fabrication Bay"]
 	for candidate in preferences:
@@ -415,6 +420,16 @@ func _update_boarders(delta: float) -> void:
 					squad_speed_multiplier = 1.18
 					squad_damage_multiplier = 1.12
 					break
+		if current_deck == player_deck and str(enemy.get("role", "")) == "MARKSMAN" and absf(x - player_x) >= 120.0 and absf(x - player_x) <= 360.0:
+			var ranged_timer := maxf(0.0, float(enemy.get("attack", 0.0)) - delta)
+			if ranged_timer <= 0.0 and player_hit_timer <= 0.0:
+				var shot_direction := signf(player_x - x)
+				boarding_projectiles.append({"x":x + shot_direction * 22.0,"y":_floor_y(current_deck) - 46.0,"vx":shot_direction * 430.0,"vy":0.0,"radius":8.0,"damage":float(enemy.get("damage", 9)),"life":2.0,"deck":current_deck,"hostile":true})
+				ranged_timer = 1.55
+				notice = "DECK MARKSMAN // RANGED SHOT INBOUND"
+			enemy["attack"] = ranged_timer
+			enemies[i] = enemy
+			continue
 		if current_deck == player_deck and absf(x - player_x) < 56.0:
 			var timer := maxf(0.0, float(enemy["attack"]) - delta)
 			if timer <= 0.0 and player_hit_timer <= 0.0:
@@ -574,6 +589,21 @@ func _update_boarding_projectiles(delta: float) -> void:
 		shot["x"] = float(shot.get("x", 0.0)) + float(shot.get("vx", 0.0)) * delta
 		shot["y"] = float(shot.get("y", _floor_y(int(shot.get("deck", 0))) - 42.0)) + float(shot.get("vy", 0.0)) * delta
 		shot["life"] = float(shot.get("life", 0.0)) - delta
+		if bool(shot.get("hostile", false)):
+			if int(shot.get("deck", -1)) == player_deck and absf(player_x - float(shot["x"])) < float(shot.get("radius", 8.0)) + 20.0 and player_hit_timer <= 0.0:
+				var ranged_damage := maxi(1, roundi(float(shot.get("damage", 8.0)) * GameState.jockey_damage_multiplier() * (0.35 if guard_active else 1.0)))
+				player_integrity = maxi(0, player_integrity - ranged_damage)
+				GameState.set_pilot_integrity(player_integrity)
+				player_hit_timer = 0.65
+				notice = "MARKSMAN SHOT CONNECTED // PILOT INTEGRITY %d/100" % player_integrity
+				boarding_projectiles.remove_at(i)
+				if player_integrity <= 0:
+					_fail_defense("PILOT MECH DISABLED // BOARDERS STILL ACTIVE")
+			elif float(shot["life"]) <= 0.0 or float(shot["x"]) < 120.0 or float(shot["x"]) > 1240.0:
+				boarding_projectiles.remove_at(i)
+			else:
+				boarding_projectiles[i] = shot
+			continue
 		var hit_index := -1
 		for enemy_index in range(enemies.size()):
 			if int(enemies[enemy_index].get("deck", 0)) == int(shot.get("deck", 0)) and absf(float(enemies[enemy_index].get("x", 0.0)) - float(shot["x"])) < float(shot.get("radius", 10.0)) + 18.0 and absf(_floor_y(int(shot.get("deck", 0))) - 42.0 - float(shot["y"])) < 38.0:
