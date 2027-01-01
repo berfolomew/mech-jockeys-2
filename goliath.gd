@@ -11,6 +11,7 @@ var notice := "GOLIATH DECKS // Move with A/D or arrows. Tap stations to interac
 var interactables := [
 	{"rect": Rect2(360, 420, 100, 90), "name": "FABRICATION BAY", "detail": "Fabrication level improves the durability and effectiveness of deployed support units."},
 	{"rect": Rect2(760, 390, 120, 120), "name": "RECON ARRAY", "detail": "Vision upgrades improve battlefield intelligence and target acquisition."},
+	{"rect": Rect2(1010, 420, 110, 90), "name": "RESOURCE RECLAIMER", "detail": "Resource Intake improves the yield from battlefield material orbs."},
 	{"rect": Rect2(1210, 420, 110, 90), "name": "DEPLOYMENT CONSOLE", "detail": "Launch the live four-road Goliath battle. Fabrication and resource intake upgrades apply."},
 	{"rect": Rect2(1640, 390, 130, 120), "name": "COCKPIT", "detail": "The cockpit is your travel gateway. Choose a destination and deploy on a mission."}
 ]
@@ -81,6 +82,8 @@ func _interact() -> void:
 					_upgrade_station("fabrication", 120)
 				"RECON ARRAY":
 					_upgrade_station("vision", 100)
+				"RESOURCE RECLAIMER":
+					_upgrade_station("resource_intake", 140)
 				"DEPLOYMENT CONSOLE":
 					get_tree().change_scene_to_file("res://lane_battler.tscn")
 				"COCKPIT":
@@ -92,12 +95,13 @@ func _interact() -> void:
 
 func _upgrade_station(stat: String, cost: int) -> void:
 	var current := GameState.goliath_level(stat)
+	var upgrade_cost := cost * current
 	if current >= 5:
 		notice = "%s // MAXIMUM LEVEL 5" % stat.to_upper()
-	elif GameState.upgrade_goliath_stat(stat, cost):
-		notice = "%s UPGRADED TO LEVEL %d // -%d CREDITS" % [stat.to_upper(), current + 1, cost]
+	elif GameState.upgrade_goliath_stat(stat, upgrade_cost):
+		notice = "%s UPGRADED TO LEVEL %d // -%d CREDITS" % [stat.to_upper(), current + 1, upgrade_cost]
 	else:
-		notice = "UPGRADE REQUIRES %d CREDITS // CURRENT %d" % [cost, GameState.credits]
+		notice = "UPGRADE REQUIRES %d CREDITS // CURRENT %d" % [upgrade_cost, GameState.credits]
 	queue_redraw()
 
 func _draw() -> void:
