@@ -5,6 +5,9 @@ const assert = require("node:assert/strict");
 const { createService, DEFAULT_GAME, DEFAULT_PROTOCOL } = require("./server");
 const dgram = require("node:dgram");
 const { createRelay, createRelayCredential } = require("./relay");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 
 async function withService(options, run) {
   const service = createService(options);
@@ -212,5 +215,58 @@ test("UDP relay rejects incorrect role credentials", async () => {
   } finally {
     socket.close();
     await relay.close();
+  }
+});
+
+
+test("restores a waiting ticket after restart and persists the completed match", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "mj-match-state-"));
+  const stateFile = path.join(directory, "state", "matchmaking.json");
+  try {
+    let waitingTicket = "";
+    await withService({ host: "203.0.113.8", stateFile }, async (base) => {
+      const created = await (await post(base, "/queue", queuePayload(24600))).json();
+      waitingTicket = created.ticket;
+      assert.ok(fs.existsSync(stateFile));
+      const stored = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+      assert.equal(stored.version, 1);
+      assert.deepEqual(stored.queue, [waitingTicket]);
+      assert.equal(stored.tickets[0].status, "waiting");
+    });
+
+    await withService({ host: "203.0.113.8", stateFile }, async (base, service) => {
+      assert.ok(service.tickets.has(waitingTicket));
+      assert.deepEqual(service.queue, [waitingTicket]);
+      const restored = await (await get(base, `/queue/${waitingTicket}`)).json();
+      assert.equal(restored.status, "waiting");
+
+      const second = await (await post(base, "/queue", queuePayload(24590))).json();
+      const host = await (await get(base, `/queue/${waitingTicket}`)).json();
+      const client = await (await get(base, `/queue/${second.ticket}`)).json();
+      assert.equal(host.status, "matched");
+      assert.equal(host.role, "host");
+      assert.equal(host.port, 24600);
+      assert.equal(client.status, "matched");
+      assert.equal(client.role, "client");
+      assert.equal(service.queue.length, 0);
+
+      const stored = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+      assert.deepEqual(stored.queue, []);
+      assert.equal(stored.tickets.length, 2);
+      assert.ok(stored.tickets.every((ticket) => ticket.status === "matched"));
+    });
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("refuses to silently replace a malformed matchmaking state file", () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "mj-match-state-invalid-"));
+  const stateFile = path.join(directory, "state.json");
+  try {
+    fs.writeFileSync(stateFile, "{not-json", "utf8");
+    assert.throws(() => createService({ stateFile }), /Unable to load matchmaking state/);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
   }
 });
