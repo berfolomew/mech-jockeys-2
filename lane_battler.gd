@@ -21,6 +21,10 @@ var notice: String = "Choose a card then a lane"
 var pilot_controlled := true
 var pilot_position := Vector2(430, 395)
 var pilot_attack_cooldown := 0.0
+var pilot_pending_strike := false
+var pilot_pending_timer := 0.0
+var pilot_pending_pogo := false
+var pilot_move_name := "Driving Palm"
 var orb_timer := 2.0
 var resource_orbs: Array[Vector2] = []
 var touch_axis := 0.0
@@ -184,6 +188,11 @@ func _toggle_pilot_control() -> void:
 
 func _pilot_update(delta: float) -> void:
 	pilot_attack_cooldown = maxf(0.0, pilot_attack_cooldown - delta)
+	if pilot_pending_strike:
+		pilot_pending_timer -= delta
+		if pilot_pending_timer <= 0.0:
+			pilot_pending_strike = false
+			_resolve_pilot_strike(pilot_move_name, pilot_pending_pogo)
 	if pilot_controlled:
 		var axis := touch_axis if touch_axis != 0.0 else Input.get_axis("ui_left", "ui_right")
 		if Input.is_key_pressed(KEY_A): axis = -1.0
@@ -195,7 +204,6 @@ func _pilot_update(delta: float) -> void:
 		pilot_position.y = clampf(pilot_position.y + vertical * 220.0 * delta, 250.0, 535.0)
 		if Input.is_key_pressed(KEY_F) and pilot_attack_cooldown <= 0.0:
 			_pilot_strike()
-			pilot_attack_cooldown = 0.55
 	else:
 		var target_x := 1030.0
 		for unit in units:
@@ -204,17 +212,32 @@ func _pilot_update(delta: float) -> void:
 		pilot_position.x = move_toward(pilot_position.x, target_x - 75.0, 125.0 * delta)
 		if pilot_attack_cooldown <= 0.0 and absf(target_x - pilot_position.x) < 120.0:
 			_pilot_strike()
-			pilot_attack_cooldown = 1.0
 
 func _pilot_strike() -> void:
+	if pilot_attack_cooldown > 0.0 or pilot_pending_strike:
+		return
+	pilot_move_name = GameState.get_mech_moves()[0]
+	pilot_pending_pogo = GameState.get_mech_pogo_moves()[0] and GameState.move_is_pogo_eligible(pilot_move_name)
+	var move := GameState.move_data(pilot_move_name)
+	pilot_attack_cooldown = float(move["cooldown"]) + (10.0 / 60.0 if pilot_pending_pogo else 0.0)
+	if pilot_pending_pogo:
+		pilot_pending_strike = true
+		pilot_pending_timer = 10.0 / 60.0
+		notice = "%s // POGO ANTICIPATION" % pilot_move_name.to_upper()
+	else:
+		_resolve_pilot_strike(pilot_move_name, false)
+
+func _resolve_pilot_strike(move_name: String, pogo: bool) -> void:
+	var move := GameState.move_data(move_name)
+	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * (1.5 if pogo else 1.0)
 	for i in range(units.size() - 1, -1, -1):
-		if int(units[i]["team"]) == 1 and absf(float(units[i]["x"]) - pilot_position.x) < 100.0 and absf(float(LANE_Y[int(units[i]["lane"])]) - pilot_position.y) < 115.0:
-			units[i]["hp"] = float(units[i]["hp"]) - 28.0
+		if int(units[i]["team"]) == 1 and absf(float(units[i]["x"]) - pilot_position.x) < float(move["reach"]) and absf(float(LANE_Y[int(units[i]["lane"])]) - pilot_position.y) < 115.0:
+			units[i]["hp"] = float(units[i]["hp"]) - damage
 			if float(units[i]["hp"]) <= 0.0:
 				units.remove_at(i)
-			notice = "PILOT MECH HIT // enemy unit damaged"
+			notice = "PILOT MECH // %s CONNECTED // %.0f DAMAGE" % [move_name.to_upper(), damage]
 			return
-	notice = "Pilot strike missed"
+	notice = "PILOT STRIKE MISSED // " + move_name.to_upper()
 
 func _update_orb_collection() -> void:
 	if not pilot_controlled:
@@ -346,7 +369,12 @@ func _draw() -> void:
 	draw_rect(Rect2(pilot_position - Vector2(17, 28), Vector2(34, 48)), mech_color)
 	draw_rect(Rect2(pilot_position - Vector2(12, 39), Vector2(24, 15)), Color("#eaf5ff"))
 	draw_circle(pilot_position + Vector2(0, -30), 12, mech_color.lightened(0.25))
-	draw_arc(pilot_position, 34, -1.1, 1.1, 18, Color("#fff0a8"), 3.0)
+	var pilot_reach := float(GameState.move_data(GameState.get_mech_moves()[0])["reach"]) * 0.55
+	var pilot_effect_color := GameState.move_element_color(GameState.get_mech_move_elements()[0])
+	if pilot_pending_strike:
+		draw_arc(pilot_position + Vector2(75, -4), 38, -1.5, 1.5, 24, pilot_effect_color, 5.0)
+	else:
+		draw_arc(pilot_position + Vector2(pilot_reach, -4), 23, -1.1, 1.1, 18, pilot_effect_color, 3.0)
 	var tracked_hostiles := 0
 	for unit in units:
 		var p: Vector2 = Vector2(unit["x"], LANE_Y[int(unit["lane"])])
