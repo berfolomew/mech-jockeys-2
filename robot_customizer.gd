@@ -283,3 +283,6 @@ func _draw_robot(center: Vector2) -> void:
 		draw_colored_polygon(PackedVector2Array([center + Vector2(-70, -120), center + Vector2(-38, -172), center + Vector2(0, -188), center + Vector2(38, -172), center + Vector2(70, -120), center + Vector2(0, -132)]), accent_color)
 		draw_line(center + Vector2(0, -182), center + Vector2(0, -132), Color("#e8fbff"), 3.0)
 	draw_line(Vector2(center.x - 210, center.y + 274), Vector2(center.x + 210, center.y + 274), Color("#6783a2"), 3.0)
+	var preview_stats: Dictionary = GameState.calculate_mech_stats(BODY_NAMES[body_style], LEG_NAMES[leg_style], CORE_NAMES[core_style], "MK-%d" % (arm_level + 1), HELMET_NAMES[helmet_style])
+	var stat_text := "SPEED %.2f  //  WEIGHT %.2f  //  JUMP %.2f  //  SENSOR %.2fx" % [float(preview_stats["speed"]), float(preview_stats["weight"]), float(preview_stats["jump"]), float(preview_stats["sensor_range"])]
+	draw_string(ThemeDB.fallback_font, center + Vector2(-220, 304), stat_text, HORIZONTAL_ALIGNMENT_LEFT, 440, 14, Color("#b5e9ed"))
