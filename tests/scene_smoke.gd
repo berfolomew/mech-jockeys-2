@@ -218,7 +218,7 @@ func _run_scene_smoke() -> void:
 	var invalid_boss_rejected := not bool(world_framework.validate_seed(invalid_boss_seed)["valid"])
 	var stage_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "STAGE", 0)
 	var invalid_layout_payload := world_framework.validate_generated_payload(stage_seed, {"title":"Relay Restoration","summary":"Restore the relay.","authored_layout_reference":"procedural_new_map"})
-	if not bool(boss_seed.get("valid", false)) or not bool(boss_payload["accepted"]) or not invalid_boss_rejected or not bool(world_validation["valid"]) or not all_expanded_content_seeds_valid or not invalid_reward_rejected or not bool(accepted_payload["accepted"]) or bool(rejected_payload["accepted"]) or bool(invalid_layout_payload["accepted"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
+	if not npc_opportunity_branch_valid or not bool(boss_seed.get("valid", false)) or not bool(boss_payload["accepted"]) or not invalid_boss_rejected or not bool(world_validation["valid"]) or not all_expanded_content_seeds_valid or not invalid_reward_rejected or not bool(accepted_payload["accepted"]) or bool(rejected_payload["accepted"]) or bool(invalid_layout_payload["accepted"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
 		push_error("LOGIC_SMOKE_FAIL // World content framework expanded regional seed libraries and lore constraints")
 		quit(1)
 		return
