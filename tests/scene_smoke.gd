@@ -700,7 +700,8 @@ func _run_scene_smoke() -> void:
 			var deployment_report := str(instance.call("_morrow_response", "DEPLOYMENT ASSESSMENT"))
 			var priority_report := str(instance.call("_morrow_response", "SYSTEM PRIORITY"))
 			var case_intelligence_report := str(instance.call("_morrow_response", "VERIFIED CASE INTELLIGENCE"))
-			if not morrow_memory_recorded or ship_report.is_empty() or pilot_report.is_empty() or deployment_report.is_empty() or priority_report.is_empty() or case_intelligence_report.is_empty() or not case_intelligence_report.contains("persistent evidence notes") or not ship_report.contains("Operational rapport") or not deployment_report.contains("Most recent event"):
+			var hull_joint_report := str(instance.call("_morrow_response", "HULL JOINT DIAGNOSTICS"))
+			if not morrow_memory_recorded or ship_report.is_empty() or pilot_report.is_empty() or deployment_report.is_empty() or priority_report.is_empty() or case_intelligence_report.is_empty() or not case_intelligence_report.contains("persistent evidence notes") or hull_joint_report.is_empty() or not hull_joint_report.contains("physical sections") or not ship_report.contains("Operational rapport") or not deployment_report.contains("Most recent event"):
 				push_error("SCENE_SMOKE_FAIL // Morrow status dialogue")
 				quit(1)
 				return
