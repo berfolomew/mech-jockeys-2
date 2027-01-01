@@ -186,7 +186,7 @@ func _open_morrow_dialogue() -> void:
 	dialogue.custom_minimum_size = Vector2(0, 115)
 	dialogue.add_theme_font_size_override("font_size", 17)
 	box.add_child(dialogue)
-	for topic in ["SHIP STATUS", "PILOT STATUS", "DEPLOYMENT ASSESSMENT"]:
+	for topic in ["SHIP STATUS", "PILOT STATUS", "DEPLOYMENT ASSESSMENT", "SYSTEM PRIORITY"]:
 		var topic_button := Button.new()
 		topic_button.text = topic
 		topic_button.custom_minimum_size = Vector2(0, 48)
