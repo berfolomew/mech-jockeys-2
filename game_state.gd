@@ -411,7 +411,8 @@ func load_profile() -> void:
 	for content in cfg.get_value("profile", "approved_generated_content", []):
 		if typeof(content) == TYPE_DICTIONARY:
 			approved_generated_content.append((content as Dictionary).duplicate(true))
-	generated_npc_outcomes = cfg.get_value("profile", "generated_npc_outcomes", {}).duplicate(true)
+	var stored_npc_outcomes: Variant = cfg.get_value("profile", "generated_npc_outcomes", {})
+	generated_npc_outcomes = stored_npc_outcomes.duplicate(true) if typeof(stored_npc_outcomes) == TYPE_DICTIONARY else {}
 	investigation_notes.clear()
 	resolved_investigation_cases.clear()
 	for case_id in cfg.get_value("profile", "resolved_investigation_cases", []):
