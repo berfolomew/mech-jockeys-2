@@ -547,10 +547,30 @@ func resolve_generated_npc_opportunity(npc_id: String, choice: String) -> bool:
 		if not organization_standing.has(organization_id):
 			return false
 		var summary := ""
+		var support_id := ""
+		var standing_product := ""
+		match organization_id:
+			"kestrel_relay_authority":
+				support_id = "kestrel_relay_authority"
+				standing_product = "kestrel_wisp_frame"
+			"vanta_salvage_cooperative":
+				support_id = "vanta_salvage_cooperative"
+				standing_product = "vanta_surveyor_head"
+			"ashfall_freehold":
+				support_id = "ashfall_foundry_freehold"
+				standing_product = "ashfall_bastion_frame"
 		if choice == "SUPPORT":
-			organization_standing[organization_id] = mini(20, organization_reputation(organization_id) + 2)
+			var standing_before := organization_reputation(organization_id)
+			organization_standing[organization_id] = mini(20, standing_before + 2)
+			var standing_gain := organization_reputation(organization_id) - standing_before
 			credits += 25
-			summary = "You committed resources to the local organization. Standing increased by two and 25 credits were issued for the field work."
+			summary = "You committed resources to the local organization. Standing increased by %d and 25 credits were issued for the field work." % standing_gain
+			if organization_reputation(organization_id) >= 5:
+				if support_id != "" and not location_support.has(support_id):
+					location_support.append(support_id)
+				if standing_product != "" and not owned_products.has(standing_product):
+					owned_products.append(standing_product)
+				summary += " Standing threshold met: regional support is available and %s was added to your equipment inventory." % standing_product.replace("_", " ").to_upper()
 		else:
 			credits += 70
 			summary = "You accepted the recoverable salvage instead of making a standing commitment. 70 credits were issued."
