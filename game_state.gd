@@ -2023,6 +2023,42 @@ func remove_goliath_module(module_name: String) -> bool:
 	save_profile()
 	return true
 
+func _goliath_layout_section_at_x(module_names: Array, world_x: float) -> Dictionary:
+	if not is_finite(world_x) or world_x < 0.0:
+		return {}
+	var cursor := 0.0
+	for module_index in range(module_names.size()):
+		var name := str(module_names[module_index])
+		var spec := goliath_module_spec(name)
+		var section_length := 1000.0 if module_index < 3 else float(spec.get("length", 420.0))
+		if world_x >= cursor and world_x < cursor + section_length:
+			return {"name":name,"start":cursor,"end":cursor + section_length,"length":section_length,"spec":spec}
+		cursor += section_length
+	return {}
+
+func _goliath_layout_footprint_clearance(module_names: Array, world_x: float, footprint_width: float) -> float:
+	if not is_finite(world_x) or not is_finite(footprint_width) or world_x < 0.0 or footprint_width <= 0.0:
+		return 0.0
+	var minimum_clearance := INF
+	var covered_width := 0.0
+	var cursor := 0.0
+	var footprint_end := world_x + footprint_width
+	for module_index in range(module_names.size()):
+		var name := str(module_names[module_index])
+		var spec := goliath_module_spec(name)
+		var section_length := 1000.0 if module_index < 3 else float(spec.get("length", 420.0))
+		var section_end := cursor + section_length
+		var overlap_start := maxf(world_x, cursor)
+		var overlap_end := minf(footprint_end, section_end)
+		if overlap_end > overlap_start:
+			var clearance := goliath_module_clearance_for_footprint(name, overlap_start - cursor, overlap_end - overlap_start)
+			minimum_clearance = minf(minimum_clearance, clearance)
+			covered_width += overlap_end - overlap_start
+		cursor = section_end
+	if not is_equal_approx(covered_width, footprint_width) or not is_finite(minimum_clearance):
+		return 0.0
+	return minimum_clearance
+
 func reorder_goliath_module(module_name: String, direction: int) -> bool:
 	var modules: Array = goliath.get("modules", []).duplicate()
 	var index := modules.find(module_name)
@@ -2035,6 +2071,47 @@ func reorder_goliath_module(module_name: String, direction: int) -> bool:
 	modules.insert(destination, moved)
 	if not goliath_module_connections_valid(modules):
 		return false
+	var next_length := 0.0
+	for module_index in range(modules.size()):
+		var next_name := str(modules[module_index])
+		var next_spec := goliath_module_spec(next_name)
+		next_length += 1000.0 if module_index < 3 else float(next_spec.get("length", 420.0))
+	var default_positions := {
+		"DEPLOYMENT CONSOLE":1210.0,"REPAIR GANTRY":560.0,"RECON ARRAY":760.0,
+		"SHIELD PROJECTOR":1900.0,"COMMAND UPLINK":2120.0,"SALVAGE PROCESSOR":2340.0,
+		"BULKHEAD GRID":2560.0,"AUTOMATED SENTRY":2780.0,"SIGNAL SCRAMBLER":3000.0
+	}
+	var hardpoints_by_section: Dictionary = {}
+	for installation in goliath.get("installed", []):
+		var key := str(installation).to_upper()
+		var fallback_x := float(default_positions.get(key, -10000.0))
+		var position := goliath_placement_2d(key, Vector2(fallback_x, 0.0))
+		var section := _goliath_layout_section_at_x(modules, position.x)
+		if section.is_empty() or position.x + 145.0 > float(section.get("end", 0.0)):
+			return false
+		var section_spec: Dictionary = section.get("spec", {})
+		var requirement := goliath_installation_requirement(str(installation))
+		var tags: Array = section_spec.get("install_tags", [])
+		if requirement != "GENERAL" and not tags.has(requirement):
+			return false
+		if _goliath_layout_footprint_clearance(modules, position.x, 145.0) < goliath_installation_min_clearance(str(installation)):
+			return false
+		var section_name := str(section.get("name", ""))
+		var used := int(hardpoints_by_section.get(section_name, 0)) + goliath_installation_hardpoint_cost(str(installation))
+		if used > int(section_spec.get("hardpoints", section_spec.get("slots", 1))):
+			return false
+		hardpoints_by_section[section_name] = used
+	var interior_objects: Array = goliath.get("interior_objects", [])
+	for object_index in range(interior_objects.size()):
+		var object_name := str(interior_objects[object_index])
+		var object_spec := goliath_interior_object_spec(object_name)
+		var object_size: Vector2 = object_spec.get("size", Vector2(120.0, 100.0))
+		var fallback_position := Vector2(1600.0 + float(object_index) * 190.0, 500.0)
+		var object_position := goliath_placement_2d(object_name, Vector2(goliath_placement(object_name, fallback_position.x), fallback_position.y))
+		if object_position.x < 220.0 or object_position.x + object_size.x > next_length - 40.0:
+			return false
+		if _goliath_layout_footprint_clearance(modules, object_position.x, object_size.x) < float(object_spec.get("clearance", 2.1)):
+			return false
 	goliath["modules"] = modules
 	save_profile()
 	return true
