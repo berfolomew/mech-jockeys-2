@@ -38,6 +38,8 @@ var remote_input: Dictionary = {}
 var remote_loadout: Dictionary = {}
 var network_snapshot_timer := 0.0
 var network_client_mode := false
+var network_status_label: Label
+var reconnect_button: Button
 
 func _ready() -> void:
 	fighters = [
@@ -59,6 +61,20 @@ func _add_game_switch_button() -> void:
 		NetworkSession.close_session()
 		get_tree().change_scene_to_file("res://hub.tscn"))
 	layer.add_child(home_button)
+	network_status_label = Label.new()
+	network_status_label.position = Vector2(24, 72)
+	network_status_label.size = Vector2(620, 34)
+	network_status_label.text = NetworkSession.connection_quality_text()
+	network_status_label.add_theme_font_size_override("font_size", 13)
+	network_status_label.add_theme_color_override("font_color", Color("#8fe4df"))
+	layer.add_child(network_status_label)
+	reconnect_button = Button.new()
+	reconnect_button.text = "RETRY NETWORK LINK"
+	reconnect_button.position = Vector2(24, 108)
+	reconnect_button.size = Vector2(190, 42)
+	reconnect_button.visible = false
+	reconnect_button.pressed.connect(func(): NetworkSession.retry_connection())
+	layer.add_child(reconnect_button)
 	var move_a := Button.new()
 	move_a.text = "A"
 	move_a.position = Vector2(1010, 605)
@@ -271,6 +287,10 @@ func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dicti
 	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_elapsed": 0.0, "attack_startup": 0.08, "attack_active": 0.06, "attack_cooldown": 0.0, "attack_fired": false, "counter_timer": 0.0, "counter_damage": 18.0, "counter_knockback": 470.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6, "arm_power":float(GameState.mech.get("arm_power", 1.0)) if id == 0 else 1.0, "speed_mult":float(GameState.mech.get("speed", 1.0)) if id == 0 else 1.0, "jump_mult":float(GameState.mech.get("jump", 1.0)) if id == 0 else 1.0, "weight_mult":float(GameState.mech.get("weight", 1.0)) if id == 0 else 1.0}
 
 func _physics_process(delta: float) -> void:
+	if network_status_label != null:
+		network_status_label.text = NetworkSession.connection_quality_text()
+	if reconnect_button != null:
+		reconnect_button.visible = network_client_mode and not NetworkSession.client_connected() and not NetworkSession.last_address.is_empty()
 	if network_client_mode:
 		if NetworkSession.client_connected():
 			rpc_id(1, "_submit_remote_input", _build_network_input())
