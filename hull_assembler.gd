@@ -358,7 +358,9 @@ func _commission_custom(section_name: LineEdit, maker: OptionButton, material: O
 func _change_contour_vertices(delta: int, controls: Array[SpinBox], count_label: Label) -> void:
 	contour_vertex_count = clampi(contour_vertex_count + delta, 3, 15)
 	for index in range(controls.size()):
-		controls[index].get_parent().visible = index < contour_vertex_count
+		var contour_field := controls[index].get_parent() as Control
+		if contour_field != null:
+			contour_field.visible = index < contour_vertex_count
 	count_label.text = "%d / 15 TOP VERTICES" % contour_vertex_count
 
 func _heading(value: String) -> Label:
