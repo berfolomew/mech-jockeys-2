@@ -239,7 +239,7 @@ func _refresh_part_brief() -> void:
 	if product.is_empty():
 		part_brief_label.text = "%s // %s // BASELINE ASSEMBLY" % [selected_part_category, part_name]
 	else:
-		part_brief_label.text = "%s // %s\n%s" % [str(product.get("manufacturer", "UNKNOWN MANUFACTURER")), str(product.get("name", part_name)), str(product.get("description", ""))]
+		part_brief_label.text = "%s // %s\n%s\nMASTERY RANK %d // %d XP" % [str(product.get("manufacturer", "UNKNOWN MANUFACTURER")), str(product.get("name", part_name)), str(product.get("description", "")), GameState.manufacturer_part_mastery_level(str(product.get("id", ""))), GameState.manufacturer_part_mastery_xp(str(product.get("id", "")))]
 
 func _save_loadout() -> void:
 	var loadout := GameState.mech.duplicate(true)
