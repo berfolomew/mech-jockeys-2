@@ -96,7 +96,10 @@ func _run_scene_smoke() -> void:
 	var pending_payload: Dictionary = accepted_payload["candidate"].duplicate(true)
 	var pending_queue_ok := bool(state.call("queue_generated_content", pending_payload)) and int(state.get("pending_generated_content").size()) == original_pending_content.size() + 1
 	var duplicate_queue_rejected := not bool(state.call("queue_generated_content", pending_payload))
-	state.set("pending_generated_content", original_pending_content)
+	var restored_pending_content: Array = state.get("pending_generated_content")
+	restored_pending_content.clear()
+	for pending_item in original_pending_content:
+		restored_pending_content.append((pending_item as Dictionary).duplicate(true))
 	if not pending_queue_ok or not duplicate_queue_rejected:
 		push_error("LOGIC_SMOKE_FAIL // Validated world content enters a persistent deduplicated owner-review queue")
 		quit(1)
