@@ -11,22 +11,31 @@ const GOLIATH_INSTALLATION_REQUIREMENTS := {
 	"Signal Scrambler":"COMMAND"
 }
 const GOLIATH_MODULE_CATALOG := {
-	"Auxiliary Deck":{"cost":300,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","length":420,"width":420,"height":280,"deck_clearance":2.8,"slots":1,"structural_class":"GENERAL EXPANSION","model":"KD-AD/01","geometry":"Open lattice-frame extension with continuous deck plating.","profile":"LATTICE","function":"Lightweight lattice-frame expansion for flexible installation placement.","install_tags":["GENERAL"]},
-	"Industrial Wing":{"cost":420,"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":420,"width":420,"height":340,"deck_clearance":2.5,"slots":1,"structural_class":"INDUSTRIAL / DEFENSE","model":"AF-IW/04","geometry":"Reinforced load-bearing bay with paired vertical support frames.","profile":"INDUSTRIAL","function":"Heavy fabrication and logistics section with reinforced load-bearing frames.","install_tags":["DEFENSE","FABRICATION"]},
-	"Command Annex":{"cost":500,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":420,"width":420,"height":330,"deck_clearance":2.9,"slots":1,"structural_class":"COMMAND / SENSOR","model":"KD-CA/02","geometry":"Raised command gallery with protected cable runs and a central bridge spine.","profile":"COMMAND","function":"Tactical planning and sensor coordination extension.","install_tags":["COMMAND","SENSOR"]},
-	"Hangar Extension":{"cost":600,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Carbon Frame","length":600,"width":600,"height":390,"deck_clearance":3.4,"slots":1,"structural_class":"LAUNCH / SALVAGE","model":"VSC-HE/07","geometry":"Wide open cradle bay with exposed gantry rails and a tall launch aperture.","profile":"HANGAR","function":"Adaptable launch cradle and maintenance section assembled from recovered hull stock.","install_tags":["SALVAGE","LAUNCH"]},
-	"Sensor Spine":{"cost":480,"manufacturer":"Kestrel Dynamics","material":"Photonic Mesh Composite","length":320,"width":320,"height":360,"deck_clearance":3.3,"slots":1,"structural_class":"SENSOR / COMMAND","model":"KD-SS/05","geometry":"Narrow high-clearance corridor with an elevated sensor trunk and side conduits.","profile":"SENSOR","function":"Narrow, high-clearance sensor corridor that extends long-range tracking and sensor installation compatibility.","install_tags":["SENSOR","COMMAND"]},
-	"Cargo Cradle":{"cost":360,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Rail Alloy","length":500,"width":500,"height":310,"deck_clearance":2.7,"slots":1,"structural_class":"SALVAGE / LAUNCH","model":"VSC-CC/03","geometry":"Wide cargo bay with parallel reinforced recovery rails and cross-bracing.","profile":"CARGO","function":"Wide salvage-handling bay with reinforced cargo rails and recovery-system compatibility.","install_tags":["SALVAGE","LAUNCH"]},
-	"Armored Bastion":{"cost":700,"manufacturer":"Ashfall Forgeworks","material":"Layered Foundry Plate","length":360,"width":360,"height":380,"deck_clearance":2.4,"slots":2,"structural_class":"HEAVY DEFENSE","model":"AF-AB/09","geometry":"Compact armored block with layered bulkheads and two heavy hardpoint housings.","profile":"BASTION","function":"Compact reinforced hull block with two heavy installation hardpoints and defensive-system compatibility.","install_tags":["DEFENSE","FABRICATION"]},
-	"Relay Gallery":{"cost":450,"manufacturer":"Kestrel Dynamics","material":"Lattice Signal Ceramic","length":460,"width":460,"height":300,"deck_clearance":2.8,"slots":1,"structural_class":"COMMUNICATIONS / SENSOR","model":"KD-RG/06","geometry":"Long communications gallery with spaced signal nodes and ceramic waveguides.","profile":"RELAY","function":"Long-form communications gallery that supports command and sensor equipment.","install_tags":["COMMAND","SENSOR"]}
+	"Auxiliary Deck":{"cost":300,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","length":420,"width":420,"height":280,"deck_clearance":2.8,"slots":1,"hardpoints":1,"structural_class":"GENERAL EXPANSION","model":"KD-AD/01","geometry":"Open lattice-frame extension with continuous deck plating.","profile":"LATTICE","function":"Lightweight lattice-frame expansion for flexible installation placement.","install_tags":["GENERAL"]},
+	"Industrial Wing":{"cost":420,"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":420,"width":420,"height":340,"deck_clearance":2.5,"slots":1,"hardpoints":3,"structural_class":"INDUSTRIAL / DEFENSE","model":"AF-IW/04","geometry":"Reinforced load-bearing bay with paired vertical support frames.","profile":"INDUSTRIAL","function":"Heavy fabrication and logistics section with reinforced load-bearing frames.","install_tags":["DEFENSE","FABRICATION"]},
+	"Command Annex":{"cost":500,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":420,"width":420,"height":330,"deck_clearance":2.9,"slots":1,"hardpoints":2,"structural_class":"COMMAND / SENSOR","model":"KD-CA/02","geometry":"Raised command gallery with protected cable runs and a central bridge spine.","profile":"COMMAND","function":"Tactical planning and sensor coordination extension.","install_tags":["COMMAND","SENSOR"]},
+	"Hangar Extension":{"cost":600,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Carbon Frame","length":600,"width":600,"height":390,"deck_clearance":3.4,"slots":1,"hardpoints":3,"structural_class":"LAUNCH / SALVAGE","model":"VSC-HE/07","geometry":"Wide open cradle bay with exposed gantry rails and a tall launch aperture.","profile":"HANGAR","function":"Adaptable launch cradle and maintenance section assembled from recovered hull stock.","install_tags":["SALVAGE","LAUNCH"]},
+	"Sensor Spine":{"cost":480,"manufacturer":"Kestrel Dynamics","material":"Photonic Mesh Composite","length":320,"width":320,"height":360,"deck_clearance":3.3,"slots":1,"hardpoints":2,"structural_class":"SENSOR / COMMAND","model":"KD-SS/05","geometry":"Narrow high-clearance corridor with an elevated sensor trunk and side conduits.","profile":"SENSOR","function":"Narrow, high-clearance sensor corridor that extends long-range tracking and sensor installation compatibility.","install_tags":["SENSOR","COMMAND"]},
+	"Cargo Cradle":{"cost":360,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Rail Alloy","length":500,"width":500,"height":310,"deck_clearance":2.7,"slots":1,"hardpoints":2,"structural_class":"SALVAGE / LAUNCH","model":"VSC-CC/03","geometry":"Wide cargo bay with parallel reinforced recovery rails and cross-bracing.","profile":"CARGO","function":"Wide salvage-handling bay with reinforced cargo rails and recovery-system compatibility.","install_tags":["SALVAGE","LAUNCH"]},
+	"Armored Bastion":{"cost":700,"manufacturer":"Ashfall Forgeworks","material":"Layered Foundry Plate","length":360,"width":360,"height":380,"deck_clearance":2.4,"slots":2,"hardpoints":3,"structural_class":"HEAVY DEFENSE","model":"AF-AB/09","geometry":"Compact armored block with layered bulkheads and two heavy hardpoint housings.","profile":"BASTION","function":"Compact reinforced hull block with two heavy installation hardpoints and defensive-system compatibility.","install_tags":["DEFENSE","FABRICATION"]},
+	"Relay Gallery":{"cost":450,"manufacturer":"Kestrel Dynamics","material":"Lattice Signal Ceramic","length":460,"width":460,"height":300,"deck_clearance":2.8,"slots":1,"hardpoints":2,"structural_class":"COMMUNICATIONS / SENSOR","model":"KD-RG/06","geometry":"Long communications gallery with spaced signal nodes and ceramic waveguides.","profile":"RELAY","function":"Long-form communications gallery that supports command and sensor equipment.","install_tags":["COMMAND","SENSOR"]}
 }
 
 const GOLIATH_BASE_MODULE_SPECS := {
-	"Command Spine":{"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":1000,"width":1000,"height":330,"deck_clearance":2.9,"slots":1,"structural_class":"COMMAND / SENSOR","model":"KD-CS/01","geometry":"Central command spine with a raised bridge housing and protected signal trunk.","profile":"COMMAND","install_tags":["COMMAND","SENSOR"]},
-	"Fabrication Bay":{"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":1000,"width":1000,"height":340,"deck_clearance":2.6,"slots":1,"structural_class":"INDUSTRIAL / FABRICATION","model":"AF-FB/02","geometry":"Industrial hull block with paired load-bearing frames and a reinforced service gantry.","profile":"INDUSTRIAL","install_tags":["FABRICATION"]},
-	"Sensor Mast":{"manufacturer":"Kestrel Dynamics","material":"Photonic Mesh Composite","length":1000,"width":1000,"height":360,"deck_clearance":3.2,"slots":1,"structural_class":"SENSOR / COMMAND","model":"KD-SM/03","geometry":"Tapered sensor section with a raised mast and shielded photonic conduit.","profile":"SENSOR","install_tags":["SENSOR","COMMAND"]}
+	"Command Spine":{"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":1000,"width":1000,"height":330,"deck_clearance":2.9,"slots":1,"hardpoints":4,"structural_class":"COMMAND / SENSOR","model":"KD-CS/01","geometry":"Central command spine with a raised bridge housing and protected signal trunk.","profile":"COMMAND","install_tags":["COMMAND","SENSOR"]},
+	"Fabrication Bay":{"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":1000,"width":1000,"height":340,"deck_clearance":2.6,"slots":1,"hardpoints":4,"structural_class":"INDUSTRIAL / FABRICATION","model":"AF-FB/02","geometry":"Industrial hull block with paired load-bearing frames and a reinforced service gantry.","profile":"INDUSTRIAL","install_tags":["FABRICATION","LOGISTICS"]},
+	"Sensor Mast":{"manufacturer":"Kestrel Dynamics","material":"Photonic Mesh Composite","length":1000,"width":1000,"height":360,"deck_clearance":3.2,"slots":1,"hardpoints":4,"structural_class":"SENSOR / COMMAND","model":"KD-SM/03","geometry":"Tapered sensor section with a raised mast and shielded photonic conduit.","profile":"SENSOR","install_tags":["SENSOR","COMMAND"]}
 }
 
+
+const GOLIATH_INSTALLATION_HARDPOINT_COST := {
+	"Shield Projector":2,
+	"Command Uplink":1,
+	"Salvage Processor":1,
+	"Bulkhead Grid":2,
+	"Automated Sentry":1,
+	"Signal Scrambler":1
+}
 
 const GOLIATH_INSTALLATION_CLEARANCE := {
 	"Shield Projector":2.4,
@@ -827,6 +836,15 @@ func remove_goliath_module(module_name: String) -> bool:
 	if module_index < 3:
 		return false
 	var module_spec := goliath_module_spec(module_name)
+	var removed_start := 0.0
+	for i in range(module_index):
+		var previous_length := 1000.0 if i < 3 else float(goliath_module_spec(str(modules[i])).get("length", 420))
+		removed_start += previous_length
+	var removed_end := removed_start + float(module_spec.get("length", 420))
+	for installation_name in goliath.get("installed", []):
+		var installed_position := goliath_placement_2d(str(installation_name), Vector2(-10000.0, 0.0))
+		if installed_position.x >= removed_start and installed_position.x < removed_end:
+			return false
 	var next_capacity := 6
 	for i in range(3, modules.size()):
 		if i == module_index:
@@ -836,7 +854,7 @@ func remove_goliath_module(module_name: String) -> bool:
 	var installed: Array = goliath.get("installed", [])
 	if installed.size() > next_capacity:
 		return false
-	var remaining_tags: Array[String] = ["COMMAND", "FABRICATION", "SENSOR"]
+	var remaining_tags: Array[String] = ["COMMAND", "FABRICATION", "SENSOR", "LOGISTICS"]
 	var remaining_clearance := 0.0
 	for i in range(modules.size()):
 		if i == module_index:
@@ -936,7 +954,7 @@ func goliath_module_spec(module_name: String) -> Dictionary:
 	return GOLIATH_BASE_MODULE_SPECS.get(module_name, {}).duplicate(true)
 
 func goliath_module_tags() -> Array[String]:
-	var tags: Array[String] = ["COMMAND", "FABRICATION", "SENSOR"]
+	var tags: Array[String] = ["COMMAND", "FABRICATION", "SENSOR", "LOGISTICS"]
 	var modules: Array = goliath.get("modules", [])
 	for i in range(3, modules.size()):
 		var spec := goliath_module_spec(str(modules[i]))
@@ -958,10 +976,72 @@ func goliath_module_clearance() -> float:
 func goliath_installation_min_clearance(installation: String) -> float:
 	return float(GOLIATH_INSTALLATION_CLEARANCE.get(installation, 0.0))
 
-func can_install_goliath_system(installation: String) -> bool:
+func goliath_module_sections() -> Array[Dictionary]:
+	var sections: Array[Dictionary] = []
+	var modules: Array = goliath.get("modules", [])
+	var cursor := 0.0
+	for index in range(modules.size()):
+		var module_name := str(modules[index])
+		var spec := goliath_module_spec(module_name)
+		var section_length := 1000.0 if index < 3 else float(spec.get("length", 420))
+		sections.append({"name":module_name,"start":cursor,"end":cursor + section_length,"length":section_length,"spec":spec})
+		cursor += section_length
+	return sections
+
+func goliath_module_section_at_x(position_x: float) -> Dictionary:
+	for section in goliath_module_sections():
+		if position_x >= float(section["start"]) and position_x < float(section["end"]):
+			return section
+	return {}
+
+func goliath_installation_hardpoint_cost(installation: String) -> int:
+	return int(GOLIATH_INSTALLATION_HARDPOINT_COST.get(installation, 1))
+
+func _goliath_section_hardpoints_used(section_name: String, excluded_installation: String = "") -> int:
+	var used := 0
+	for installed_name in goliath.get("installed", []):
+		var name := str(installed_name)
+		if name == excluded_installation:
+			continue
+		var position := goliath_placement_2d(name, Vector2(-10000.0, 0.0))
+		var other_section := goliath_module_section_at_x(position.x)
+		if not other_section.is_empty() and str(other_section["name"]) == section_name:
+			used += goliath_installation_hardpoint_cost(name)
+	return used
+
+func goliath_compatible_module_position(installation: String, footprint_width: float = 120.0) -> Vector2:
 	var requirement := goliath_installation_requirement(installation)
-	var tags_ok := requirement == "GENERAL" or goliath_module_tags().has(requirement)
-	return tags_ok and goliath_module_clearance() >= goliath_installation_min_clearance(installation)
+	var required_clearance := goliath_installation_min_clearance(installation)
+	var required_hardpoints := goliath_installation_hardpoint_cost(installation)
+	for section in goliath_module_sections():
+		var spec: Dictionary = section["spec"]
+		var tags: Array = spec.get("install_tags", [])
+		if requirement != "GENERAL" and not tags.has(requirement):
+			continue
+		if float(spec.get("deck_clearance", 2.4)) < required_clearance:
+			continue
+		var capacity := int(spec.get("hardpoints", spec.get("slots", 1)))
+		if _goliath_section_hardpoints_used(str(section["name"]), installation) + required_hardpoints > capacity:
+			continue
+		return Vector2(float(section["start"]) + (float(section["length"]) - footprint_width) * 0.5, 400.0)
+	return Vector2(-1.0, -1.0)
+
+func can_place_goliath_installation(installation: String, position: Vector2) -> bool:
+	var section := goliath_module_section_at_x(position.x)
+	if section.is_empty():
+		return false
+	var spec: Dictionary = section["spec"]
+	var requirement := goliath_installation_requirement(installation)
+	var tags: Array = spec.get("install_tags", [])
+	if requirement != "GENERAL" and not tags.has(requirement):
+		return false
+	if float(spec.get("deck_clearance", 2.4)) < goliath_installation_min_clearance(installation):
+		return false
+	var capacity := int(spec.get("hardpoints", spec.get("slots", 1)))
+	return _goliath_section_hardpoints_used(str(section["name"]), installation) + goliath_installation_hardpoint_cost(installation) <= capacity
+
+func can_install_goliath_system(installation: String) -> bool:
+	return goliath_compatible_module_position(installation).x >= 0.0
 
 func is_goliath_installation_built(installation: String) -> bool:
 	return goliath.get("installed", []).has(installation)
