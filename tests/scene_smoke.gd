@@ -114,6 +114,19 @@ func _run_scene_smoke() -> void:
 			return
 		get_root().add_child(instance)
 		await process_frame
+		if scene_path == "res://arena.tscn":
+			var arena_fighters: Array = instance.get("fighters")
+			var arena_source: Dictionary = arena_fighters[0]
+			var nova_data: Dictionary = state.call("move_data", "Charged Nova")
+			var snare_data: Dictionary = state.call("move_data", "Static Snare")
+			instance.call("_spawn_move_projectile", 0, arena_source, nova_data, "Charged Nova")
+			instance.call("_spawn_move_trap", 0, arena_source, snare_data, "Static Snare")
+			var arena_shots: Array = instance.get("arena_projectiles")
+			var arena_traps: Array = instance.get("arena_traps")
+			if arena_shots.size() != 1 or arena_traps.size() != 1:
+				push_error("SCENE_SMOKE_FAIL // Bounty projectile and trap behaviors")
+				quit(1)
+				return
 		if scene_path == "res://campaign.tscn":
 			instance.call("_resolve_campaign_strike", "Charged Nova", false)
 			instance.call("_resolve_campaign_strike", "Starfall Barrage", false)
