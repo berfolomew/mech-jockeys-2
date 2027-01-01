@@ -225,7 +225,11 @@ const MANUFACTURER_PRODUCTS := [
 	,{"id":"vanta_mosaic_optic","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Mosaic Survey Crown","category":"HEAD","price":285,"description":"A salvaged multi-spectrum sensor crown with the broadest passive threat-detection envelope.","equip":{"head":"MOSAIC"}}
 	,{"id":"vanta_reclaimer_core","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Reclaimer Mk-V Reactor","category":"CORE","price":325,"description":"A rebuilt high-efficiency reactor that improves actuator output without the full mass of a heavy forge core.","equip":{"core":"MK-5"}}
 	,{"id":"ashfall_siege_frame","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Siegebreaker Frame","category":"FRAME","price":360,"description":"A reinforced assault chassis with exceptional mass and a deliberately compact mobility profile.","equip":{"frame":"SIEGE"}}
-	,{"id":"ashfall_mk5_arms","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Anvil Mk-V Actuators","category":"ARMS","price":390,"description":"A precision-forged high-torque actuator pair built for decisive close-range engagements.","equip":{"arms":"MK-5"}}
+	,{"id":"ashfall_mk5_arms","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Anvil Mk-V Actuators","category":"ARMS","price":390,"description":"A precision-forged high-torque actuator pair built for decisive close-range engagements.","equip":{"arms":"MK-5"}},
+	{"id":"kestrel_echo_optic","manufacturer":"KESTREL DYNAMICS","philosophy":"Precision mobility systems built for long-range reconnaissance and rapid repositioning.","name":"Echo Spectrum Optic","category":"HEAD","price":360,"description":"An active-spectrum sensor crown that combines long-range passive detection with a short-cycle threat echo.","equip":{"head":"ECHO"}},
+	{"id":"vanta_mag_anchor_legs","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Mag-Anchor Leg Assemblies","category":"LEGS","price":340,"description":"Recovered magnetic traction anchors designed to resist displacement and hold position under heavy impact.","equip":{"legs":"MAG-LOCK"}},
+	{"id":"ashfall_mk6_core","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Forgeheart Mk-VI Reactor","category":"CORE","price":450,"description":"A high-output industrial reactor built for sustained heavy actuator loads and reinforced armor systems.","equip":{"core":"MK-6"}},
+	{"id":"ashfall_mk6_arms","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Anvil Mk-VI Actuators","category":"ARMS","price":480,"description":"A reinforced high-torque actuator pair designed for extreme close-range force and heavy frame compatibility.","equip":{"arms":"MK-6"}}
 ]
 
 var owned_products: Array[String] = []
@@ -741,6 +745,7 @@ func is_mech_part_unlocked(slot: String, part: String) -> bool:
 		"head":
 			if part == "PRISM": product_id = "kestrel_prism_optic"
 			elif part == "MOSAIC": product_id = "vanta_mosaic_optic"
+			elif part == "ECHO": product_id = "kestrel_echo_optic"
 			else: return true
 		"arms":
 			if part == "MK-1": return true
@@ -748,6 +753,7 @@ func is_mech_part_unlocked(slot: String, part: String) -> bool:
 			elif part == "MK-3": product_id = "ashfall_hammer_arms"
 			elif part == "MK-4": product_id = "ashfall_mk4_arms"
 			elif part == "MK-5": product_id = "ashfall_mk5_arms"
+			elif part == "MK-6": product_id = "ashfall_mk6_arms"
 		"legs":
 			if part == "STANDARD": return true
 			if part == "VECTOR": product_id = "kestrel_vector_legs"
@@ -755,22 +761,24 @@ func is_mech_part_unlocked(slot: String, part: String) -> bool:
 			elif part == "ANCHOR": product_id = "ashfall_anchor_legs"
 			elif part == "CRAWLER": product_id = "vanta_crawler_legs"
 			elif part == "AERO": product_id = "kestrel_aero_legs"
+			elif part == "MAG-LOCK": product_id = "vanta_mag_anchor_legs"
 		"core":
 			if part == "MK-1": return true
 			if part == "MK-2": product_id = "vanta_surveyor_core"
 			elif part == "MK-3": product_id = "ashfall_forge_core"
 			elif part == "MK-4": product_id = "ashfall_mk4_core"
 			elif part == "MK-5": product_id = "vanta_reclaimer_core"
+			elif part == "MK-6": product_id = "ashfall_mk6_core"
 		_:
 			return true
 	return product_id != "" and owned_products.has(product_id)
 
 func calculate_mech_stats(frame_name: String, legs_name: String, core_name: String, arms_name: String, head_name: String = "VISOR") -> Dictionary:
 	var frame_data := {"SCOUT":{"speed":1.0,"weight":1.0,"jump":1.0},"TANK":{"speed":0.86,"weight":1.2,"jump":0.86},"NOVA":{"speed":1.0,"weight":1.0,"jump":1.05},"RANGER":{"speed":1.08,"weight":0.94,"jump":1.08},"STRIDER":{"speed":1.12,"weight":0.92,"jump":1.15},"SIEGE":{"speed":0.78,"weight":1.34,"jump":0.82}}
-	var leg_data := {"STANDARD":{"speed":1.0,"weight":1.0,"jump":1.0},"VECTOR":{"speed":1.08,"weight":0.98,"jump":1.05},"ANCHOR":{"speed":0.9,"weight":1.15,"jump":0.9},"HOVER":{"speed":1.0,"weight":0.92,"jump":1.18},"CRAWLER":{"speed":0.94,"weight":1.12,"jump":0.9},"AERO":{"speed":1.12,"weight":0.9,"jump":1.22}}
-	var core_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.05,"power":1.08},"MK-3":{"weight":1.12,"power":1.18},"MK-4":{"weight":1.16,"power":1.28},"MK-5":{"weight":1.02,"power":1.34}}
-	var arm_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.04,"power":1.15},"MK-3":{"weight":1.1,"power":1.3},"MK-4":{"weight":1.14,"power":1.42},"MK-5":{"weight":1.18,"power":1.55}}
-	var head_data := {"VISOR":{"sensor_range":1.0},"CREST":{"sensor_range":0.96},"ANTENNA":{"sensor_range":1.08},"DUAL FIN":{"sensor_range":1.0},"LATTICE":{"sensor_range":1.15},"SURVEYOR":{"sensor_range":1.22},"PRISM":{"sensor_range":1.32},"MOSAIC":{"sensor_range":1.4}}
+	var leg_data := {"STANDARD":{"speed":1.0,"weight":1.0,"jump":1.0},"VECTOR":{"speed":1.08,"weight":0.98,"jump":1.05},"ANCHOR":{"speed":0.9,"weight":1.15,"jump":0.9},"HOVER":{"speed":1.0,"weight":0.92,"jump":1.18},"CRAWLER":{"speed":0.94,"weight":1.12,"jump":0.9},"AERO":{"speed":1.12,"weight":0.9,"jump":1.22},"MAG-LOCK":{"speed":0.88,"weight":1.35,"jump":0.82}}
+	var core_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.05,"power":1.08},"MK-3":{"weight":1.12,"power":1.18},"MK-4":{"weight":1.16,"power":1.28},"MK-5":{"weight":1.02,"power":1.34},"MK-6":{"weight":1.2,"power":1.52}}
+	var arm_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.04,"power":1.15},"MK-3":{"weight":1.1,"power":1.3},"MK-4":{"weight":1.14,"power":1.42},"MK-5":{"weight":1.18,"power":1.55},"MK-6":{"weight":1.35,"power":1.78}}
+	var head_data := {"VISOR":{"sensor_range":1.0},"CREST":{"sensor_range":0.96},"ANTENNA":{"sensor_range":1.08},"DUAL FIN":{"sensor_range":1.0},"LATTICE":{"sensor_range":1.15},"SURVEYOR":{"sensor_range":1.22},"PRISM":{"sensor_range":1.32},"MOSAIC":{"sensor_range":1.4},"ECHO":{"sensor_range":1.52}}
 	var frame: Dictionary = frame_data.get(frame_name, frame_data["NOVA"])
 	var legs: Dictionary = leg_data.get(legs_name, leg_data["STANDARD"])
 	var core: Dictionary = core_data.get(core_name, core_data["MK-1"])
