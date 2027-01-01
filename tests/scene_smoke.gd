@@ -651,6 +651,19 @@ func _run_scene_smoke() -> void:
 				push_error("SCENE_SMOKE_FAIL // Morrow native voice controls")
 				quit(1)
 				return
+			var original_breach_state := bool(state.get("breach_active"))
+			var original_hull_integrity := int(state.get("goliath_integrity"))
+			state.set("breach_active", true)
+			var morrow_breach_priority := str(state.call("morrow_shipwide_status")).contains("INTERNAL BREACH")
+			state.set("breach_active", false)
+			state.set("goliath_integrity", 20)
+			var morrow_hull_priority := str(state.call("morrow_shipwide_status")).contains("HULL INTEGRITY CRITICAL")
+			state.set("goliath_integrity", original_hull_integrity)
+			state.set("breach_active", original_breach_state)
+			if not morrow_breach_priority or not morrow_hull_priority:
+				push_error("LOGIC_SMOKE_FAIL // Morrow contextual shipwide priority assessment")
+				quit(1)
+				return
 			var ship_report := str(instance.call("_morrow_response", "SHIP STATUS"))
 			var pilot_report := str(instance.call("_morrow_response", "PILOT STATUS"))
 			var deployment_report := str(instance.call("_morrow_response", "DEPLOYMENT ASSESSMENT"))
