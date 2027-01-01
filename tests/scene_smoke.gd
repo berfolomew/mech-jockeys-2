@@ -65,8 +65,16 @@ func _run_scene_smoke() -> void:
 	var custom_course_saved := bool(state.call("save_custom_course", "Smoke Test Course", course_cells))
 	var custom_course_loaded: Dictionary = state.call("load_custom_course", "smoke_test_course")
 	var course_roundtrip_valid := custom_course_saved and str(custom_course_loaded.get("name", "")) == "Smoke Test Course" and (custom_course_loaded.get("cells", {}) as Dictionary).size() == course_cells.size()
+	var course_share_code := str(state.call("export_custom_course_code", "Smoke Test Course", course_cells))
+	var imported_course: Dictionary = state.call("import_custom_course_code", course_share_code)
+	var course_share_roundtrip := course_share_code.begins_with("MJCF1:") and bool(imported_course.get("valid", false)) and str(imported_course.get("name", "")) == "Smoke Test Course" and (imported_course.get("cells", {}) as Dictionary) == course_cells
+	var malformed_course_code_rejected := not bool((state.call("import_custom_course_code", "MJCF1:not-valid-base64!") as Dictionary).get("valid", false))
+	var unsupported_course_payload := {"format":"MECH_JOCKEYS_COURSE","version":2,"name":"Smoke Test Course","cells":[{"x":0,"y":9,"tile":0},{"x":25,"y":8,"tile":3}]}
+	var unsupported_course_code := "MJCF1:" + Marshalls.raw_to_base64(JSON.stringify(unsupported_course_payload).to_utf8_buffer())
+	var unsupported_course_version_rejected := not bool((state.call("import_custom_course_code", unsupported_course_code) as Dictionary).get("valid", false))
+
 	var custom_course_deleted := bool(state.call("delete_custom_course", "smoke_test_course"))
-	var course_forge_valid := bool(course_validation.get("valid", false)) and int(course_validation.get("platforms", 0)) == 2 and int(course_validation.get("hazards", 0)) == 1 and int(course_validation.get("boosts", 0)) == 1 and missing_goal_rejected and out_of_bounds_rejected and invalid_tile_rejected and corrupt_course_data_rejected and course_roundtrip_valid and custom_course_deleted
+	var course_forge_valid := bool(course_validation.get("valid", false)) and int(course_validation.get("platforms", 0)) == 2 and int(course_validation.get("hazards", 0)) == 1 and int(course_validation.get("boosts", 0)) == 1 and missing_goal_rejected and out_of_bounds_rejected and invalid_tile_rejected and corrupt_course_data_rejected and course_roundtrip_valid and course_share_roundtrip and malformed_course_code_rejected and unsupported_course_version_rejected and custom_course_deleted
 	if not course_forge_valid:
 		push_error("LOGIC_SMOKE_FAIL // Course Forge validation and persistent save/load")
 		quit(1)
@@ -727,17 +735,20 @@ func _run_scene_smoke() -> void:
 			var touch_left_control := instance.find_child("TouchControl_Left", true, false) as Button
 			var touch_right_control := instance.find_child("TouchControl_Right", true, false) as Button
 			var touch_jump_control := instance.find_child("TouchControl_Jump", true, false) as Button
+			var course_share_input := instance.find_child("CourseShareCodeInput", true, false) as LineEdit
+			var export_course_code_button := instance.find_child("ExportCourseCodeButton", true, false) as Button
+			var import_course_code_button := instance.find_child("ImportCourseCodeButton", true, false) as Button
 			var course_builder := instance as Node2D
 			course_builder.call("_clear_course")
 			course_builder.call("_choose_tool", 0)
 			var screen_tap := InputEventScreenTouch.new()
-			screen_tap.position = Vector2(100, 190 + 9 * 40 + 20)
+			screen_tap.position = Vector2(100, 230 + 9 * 40 + 20)
 			screen_tap.pressed = true
 			course_builder.call("_unhandled_input", screen_tap)
 			var touch_edit_registered := int(course_builder.get("cells").get(Vector2i(0, 9), -1)) == 0
 			course_builder.call("_choose_tool", 2)
 			var screen_drag := InputEventScreenDrag.new()
-			screen_drag.position = Vector2(80 + 2 * 40 + 20, 190 + 8 * 40 + 20)
+			screen_drag.position = Vector2(80 + 2 * 40 + 20, 230 + 8 * 40 + 20)
 			course_builder.call("_unhandled_input", screen_drag)
 			course_builder.set("runner_x", 80 + 2 * 40 + 20)
 			course_builder.set("runner_y", 190 + 8 * 40 + 20 - 14)
@@ -748,7 +759,7 @@ func _run_scene_smoke() -> void:
 				push_error("SCENE_SMOKE_FAIL // Course Forge touch editing and reusable boost behavior")
 				quit(1)
 				return
-			if course_name_control == null or save_course_button == null or saved_course_control == null or load_course_button == null or delete_course_button == null or touch_left_control == null or touch_right_control == null or touch_jump_control == null:
+			if course_name_control == null or save_course_button == null or saved_course_control == null or load_course_button == null or delete_course_button == null or touch_left_control == null or touch_right_control == null or touch_jump_control == null or course_share_input == null or export_course_code_button == null or import_course_code_button == null:
 				push_error("SCENE_SMOKE_FAIL // Course Forge persistent library controls")
 				quit(1)
 				return
