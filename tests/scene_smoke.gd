@@ -79,7 +79,11 @@ func _run_scene_smoke() -> void:
 	var final_location_seed: Dictionary = world_framework.generate_seed("null_meridian", "STAGE", 0)
 	var final_location_rejected := not bool(final_location_seed.get("valid", false))
 	var world_brief := world_framework.generate_agent_brief(world_seed)
-	if not bool(world_validation["valid"]) or not all_npc_seeds_valid or not invalid_reward_rejected or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
+	var accepted_payload := world_framework.validate_generated_payload(world_seed, {"summary":"A relay telemetry recovery contract with a controlled route and a high-risk interception option."})
+	var rejected_payload := world_framework.validate_generated_payload(world_seed, {"summary":"A new mobility power is introduced.","new_movement_verbs":["wall jump"]})
+	var stage_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "STAGE", 0)
+	var invalid_layout_payload := world_framework.validate_generated_payload(stage_seed, {"title":"Relay Restoration","summary":"Restore the relay.","authored_layout_reference":"procedural_new_map"})
+	if not bool(world_validation["valid"]) or not all_npc_seeds_valid or not invalid_reward_rejected or not bool(accepted_payload["accepted"]) or bool(rejected_payload["accepted"]) or bool(invalid_layout_payload["accepted"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
 		push_error("LOGIC_SMOKE_FAIL // World content framework deterministic seeds and lore constraints")
 		quit(1)
 		return
