@@ -32,7 +32,7 @@ The Command Deck exposes a **WORLD FOUNDRY** workbench for selecting a regular l
 
 `world_content_framework.gd` provides deterministic, location-grounded seeds for mission, NPC, manufacturer, stage and boss encounter content. Each seed carries the local organization, manufacturer, resource, conflict, playstyle identity and progression-node basis. The validator rejects foreign reward products, unsupported objective types and mission approaches, regional boss/stage hazards that do not belong to the selected location, malformed phase/list types, new stats or movement verbs, procedural room/map generation and random furnishing spawns.
 
-This is an agent-facing framework rather than an in-game AI service: it produces structured briefs for an external content agent, while the project owner retains creative direction and approval. It deliberately does not generate map geometry; stages remain fixed authored layouts and furnishing randomization may only rearrange or transform authored objects.
+This is an agent-facing integration rather than a bundled AI service: the workbench can submit briefs to a configured OpenAI-compatible chat-completions endpoint, parse direct JSON or message-content responses, and automatically route returned payloads through the same framework validation and owner-review queue as manually pasted JSON. Endpoint, model and bearer token are configurable at runtime; the token is not persisted. The project owner retains creative direction and approval. It deliberately does not generate map geometry; stages remain fixed authored layouts and furnishing randomization may only rearrange or transform authored objects.
 
 ## Direct-IP Bounty prototype
 
