@@ -634,6 +634,7 @@ func _run_scene_smoke() -> void:
 			var original_active_variant := str(state.get("active_mission_variant"))
 			var original_location := str(state.get("current_location"))
 			var all_contracts_playable := true
+			var expected_mission_layouts := {"kestrel_deadband_mapping":"kestrel_deadband_cartography","kestrel_civic_relay_escort":"kestrel_civic_relay","vanta_drone_recovery":"vanta_drone_blackbox_recovery","vanta_towline_breaker":"vanta_towline_breaker","ashfall_shift_evacuation":"ashfall_shift_evacuation","ashfall_forge_audit":"ashfall_forge_material_audit"}
 			for contract in contracts:
 				state.set("active_mission", str(contract["id"]))
 				state.set("active_mission_variant", "HIGH-RISK")
@@ -643,7 +644,11 @@ func _run_scene_smoke() -> void:
 				get_root().add_child(mission_instance)
 				await process_frame
 				var objectives: Array = mission_instance.get("mission_objectives")
-				if objectives.size() != 3 or not bool(mission_instance.get("mission_mode")):
+				var layout_id := str(mission_instance.get("stage_layout_id"))
+				var stage_platforms: Array = mission_instance.get("platforms")
+				if objectives.size() != 3 or not bool(mission_instance.get("mission_mode")) or layout_id.is_empty() or stage_platforms.size() < 7:
+					all_contracts_playable = false
+				if expected_mission_layouts.has(str(contract["id"])) and layout_id != str(expected_mission_layouts[str(contract["id"])]):
 					all_contracts_playable = false
 				mission_instance.queue_free()
 				await process_frame
