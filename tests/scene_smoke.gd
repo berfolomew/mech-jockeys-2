@@ -998,6 +998,17 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Nine regional NPC contracts, evidence synthesis and campaign objective wiring // " + str(mission_test_failures))
 				quit(1)
 				return
+		if scene_path == "res://hull_assembler.tscn":
+			var front_offset_control := instance.find_child("CustomHullFrontPortOffset", true, false) as SpinBox
+			var rear_offset_control := instance.find_child("CustomHullRearPortOffset", true, false) as SpinBox
+			var front_angle_control := instance.find_child("CustomHullFrontPortAngle", true, false) as SpinBox
+			var rear_angle_control := instance.find_child("CustomHullRearPortAngle", true, false) as SpinBox
+			var passage_width_control := instance.find_child("CustomHullPassageWidth", true, false) as SpinBox
+			var connector_controls_valid := front_offset_control != null and rear_offset_control != null and front_angle_control != null and rear_angle_control != null and passage_width_control != null
+			if not connector_controls_valid:
+				push_error("SCENE_SMOKE_FAIL // Hull Assembly Bay dimensional connector joint editor")
+				quit(1)
+				return
 		if scene_path == "res://boarding_defense.tscn":
 			var boarding_touch := InputEventScreenTouch.new()
 			boarding_touch.index = 3
