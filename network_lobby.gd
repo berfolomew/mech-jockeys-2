@@ -284,14 +284,16 @@ func _parse_matchmaking_payload(body: PackedByteArray) -> Dictionary:
 			var relay_port := int(payload.get("relay_port", 0))
 			var relay_session := str(payload.get("relay_session", ""))
 			var relay_token := str(payload.get("relay_token", ""))
+			var transport_key := str(payload.get("transport_key", ""))
 			if not bool(NetworkSession.call("_valid_host_address", relay_host)) or not bool(NetworkSession.call("_valid_port", relay_port)):
 				return {}
-			if relay_session.length() != 36 or relay_token.length() != 64:
+			if relay_session.length() != 36 or relay_token.length() != 64 or not _is_hex_string(transport_key, 64):
 				return {}
 			result["relay_host"] = relay_host
 			result["relay_port"] = relay_port
 			result["relay_session"] = relay_session
 			result["relay_token"] = relay_token
+			result["transport_key"] = transport_key
 		return result
 	return {}
 
@@ -348,7 +350,8 @@ func _on_matchmaking_request_completed(result: int, response_code: int, _headers
 		var relay_port := int(payload.get("relay_port", 0))
 		var relay_session := str(payload.get("relay_session", ""))
 		var relay_token := str(payload.get("relay_token", ""))
-		connection_started = NetworkSession.start_relayed_host(port, relay_host, relay_port, relay_session, relay_token) if role == "host" else NetworkSession.start_relayed_client(relay_host, relay_port, relay_session, relay_token)
+		var transport_key := str(payload.get("transport_key", ""))
+		connection_started = NetworkSession.start_relayed_host(port, relay_host, relay_port, relay_session, relay_token, transport_key) if role == "host" else NetworkSession.start_relayed_client(relay_host, relay_port, relay_session, relay_token, transport_key)
 	else:
 		connection_started = NetworkSession.host(port) if role == "host" else NetworkSession.join(address, port)
 	if connection_started:
@@ -415,3 +418,13 @@ func _join_match() -> void:
 		get_tree().change_scene_to_file("res://arena.tscn")
 	else:
 		status_label.text = NetworkSession.status_text
+
+
+func _is_hex_string(value: String, expected_length: int) -> bool:
+	if value.length() != expected_length:
+		return false
+	for index in range(value.length()):
+		var code := value.to_lower().unicode_at(index)
+		if not ((code >= 48 and code <= 57) or (code >= 97 and code <= 102)):
+			return false
+	return true
