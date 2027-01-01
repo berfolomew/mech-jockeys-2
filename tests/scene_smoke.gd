@@ -1,5 +1,20 @@
 extends SceneTree
 
+const SCRIPTS := [
+	"res://game_state.gd",
+	"res://hub.gd",
+	"res://goliath.gd",
+	"res://arena.gd",
+	"res://lane_battler.gd",
+	"res://campaign.gd",
+	"res://boarding_defense.gd",
+	"res://mission_board.gd",
+	"res://manufacturer_market.gd",
+	"res://move_lab.gd",
+	"res://robot_customizer.gd",
+	"res://course_builder.gd"
+]
+
 const SCENES := [
 	"res://hub.tscn",
 	"res://goliath.tscn",
@@ -18,6 +33,13 @@ func _initialize() -> void:
 	call_deferred("_run_scene_smoke")
 
 func _run_scene_smoke() -> void:
+	for script_path in SCRIPTS:
+		var script_resource := load(script_path) as Script
+		if script_resource == null or not script_resource.can_instantiate():
+			push_error("SCRIPT_SMOKE_FAIL // " + script_path)
+			quit(1)
+			return
+		print("SCRIPT_SMOKE_PASS // " + script_path)
 	for scene_path in SCENES:
 		var packed := load(scene_path) as PackedScene
 		if packed == null:
