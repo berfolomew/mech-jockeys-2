@@ -231,7 +231,7 @@ func _open_morrow_dialogue() -> void:
 	dialogue.custom_minimum_size = Vector2(0, 115)
 	dialogue.add_theme_font_size_override("font_size", 17)
 	box.add_child(dialogue)
-	for topic in ["SHIP STATUS", "PILOT STATUS", "DEPLOYMENT ASSESSMENT", "SYSTEM PRIORITY"]:
+	for topic in ["SHIP STATUS", "PILOT STATUS", "DEPLOYMENT ASSESSMENT", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG"]:
 		var topic_button := Button.new()
 		topic_button.text = topic
 		topic_button.custom_minimum_size = Vector2(0, 48)
@@ -280,6 +280,14 @@ func _morrow_response(topic: String) -> String:
 			if GameState.active_mission != "":
 				assignment = "Active contract: " + GameState.active_mission.replace("_", " ").to_upper()
 			return "MORROW: We are operating near %s. %s Regional campaign progress: %d of 3 locations. Final theatre progress: %d of 3 operations. Regional support relationships secured: %d. Organization standing: Kestrel %d, Vanta %d, Ashfall %d. %s %s I will keep the ship ready while you decide our next deployment." % [GameState.current_location, assignment, GameState.completed_stages.size(), GameState.final_campaign_stage, GameState.location_support.size(), GameState.organization_reputation("kestrel_relay_authority"), GameState.organization_reputation("vanta_salvage_cooperative"), GameState.organization_reputation("ashfall_foundry_freehold"), rapport_line, recent_line]
+		"MORROW // OPERATIONAL LOG":
+			var history_lines: Array[String] = []
+			var history: Array = GameState.morrow_history
+			var start_index := maxi(0, history.size() - 5)
+			for index in range(start_index, history.size()):
+				history_lines.append("• " + str(history[index]))
+			var log_text := "No field events have been recorded." if history_lines.is_empty() else "\n".join(history_lines)
+			return "MORROW // DEVELOPMENT: %s\n%s\n\nMORROW: %s\n\n%s" % [GameState.morrow_development_stage_name(), GameState.morrow_development_statement(), log_text, rapport_line]
 		"SYSTEM PRIORITY":
 			if GameState.breach_active:
 				return "MORROW: Priority one is containing the boarding party before it reaches the core. Priority two is preserving the Repair Gantry and defensive systems. I will keep the breach route marked. " + rapport_line
