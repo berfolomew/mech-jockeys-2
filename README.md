@@ -29,7 +29,7 @@ The regional mission board now offers **nine contracts** from nine named contact
 
 The Command Deck exposes a **WORLD FOUNDRY** workbench for selecting a regular location and content category, generating the next deterministic seed, validating it, and copying an agent brief to the clipboard. Returned JSON can be validated against the selected seed and queued persistently for owner review; generated content is not automatically published into gameplay.
 
-`world_content_framework.gd` provides deterministic, location-grounded seeds for mission, NPC, manufacturer and stage content. Each seed carries the local organization, manufacturer, resource, conflict, playstyle identity and progression-node basis. The validator rejects foreign reward products, unsupported objective types, new stats or movement verbs, procedural room/map generation and random furnishing spawns.
+`world_content_framework.gd` provides deterministic, location-grounded seeds for mission, NPC, manufacturer, stage and boss encounter content. Each seed carries the local organization, manufacturer, resource, conflict, playstyle identity and progression-node basis. The validator rejects foreign reward products, unsupported objective types, new stats or movement verbs, procedural room/map generation and random furnishing spawns.
 
 This is an agent-facing framework rather than an in-game AI service: it produces structured briefs for an external content agent, while the project owner retains creative direction and approval. It deliberately does not generate map geometry; stages remain fixed authored layouts and furnishing randomization may only rearrange or transform authored objects.
 
