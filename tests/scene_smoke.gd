@@ -618,6 +618,8 @@ func _run_scene_smoke() -> void:
 			var contracts: Array = instance.call("contract_catalog")
 			var contract_catalog_valid := contracts.size() == 9
 			var contract_ids: Dictionary = {}
+			if contracts.size() != 9:
+				mission_test_failures.append("catalog size %d" % contracts.size())
 			var mission_test_failures: Array[String] = []
 			for contract in contracts:
 				var mission_id := str(contract.get("id", ""))
