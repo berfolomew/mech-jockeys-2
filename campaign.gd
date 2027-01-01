@@ -122,7 +122,41 @@ func _build_stage() -> void:
 				operation_brief = "Disable three production relays before the foundry can reinforce its perimeter."
 				operation_reward = 145
 				mission_objectives = [{"x":(420.0 if high_risk else 250.0),"name":("FORGE BLUEPRINT" if high_risk else "FEED LINE"),"done":false},{"x":(1850.0 if high_risk else 1740.0),"name":("CONTROL SCHEMA" if high_risk else "ASSEMBLY RELAY"),"done":false},{"x":(2600.0 if high_risk else 2750.0),"name":("PRODUCTION LEDGER" if high_risk else "CORE REGULATOR"),"done":false}]
-		var organization_id := "kestrel_relay_authority" if GameState.active_mission == "kestrel_signal_intercept" else ("vanta_salvage_cooperative" if GameState.active_mission == "vanta_wreck_recovery" else "ashfall_freehold")
+			"kestrel_deadband_mapping":
+				operation_name = "DEADBAND CARTOGRAPHY"
+				operation_brief = "Map three unstable signal pockets before the next relay cycle shifts the interference."
+				operation_reward = 110
+				mission_objectives = [{"x":(450.0 if high_risk else 700.0),"name":("PATROL TRACE" if high_risk else "FRINGE BEACON"),"done":false},{"x":(1800.0 if high_risk else 1500.0),"name":("RELAY BLACK BOX" if high_risk else "PHASE MARKER"),"done":false},{"x":(2850.0 if high_risk else 2600.0),"name":("INTERFERENCE RECORD" if high_risk else "DEADBAND TRACE"),"done":false}]
+			"kestrel_civic_relay_escort":
+				operation_name = "CIVIC RELAY RESTORATION"
+				operation_brief = "Restore three civic relay checkpoints so local infrastructure can reconnect to the Authority."
+				operation_reward = 120
+				mission_objectives = [{"x":(600.0 if high_risk else 350.0),"name":("DISTRICT LOG" if high_risk else "CIVIC NODE A"),"done":false},{"x":(1750.0 if high_risk else 1300.0),"name":("SECURITY KEY" if high_risk else "CIVIC NODE B"),"done":false},{"x":(2800.0 if high_risk else 2550.0),"name":("CIVIC LEDGER" if high_risk else "CIVIC NODE C"),"done":false}]
+			"vanta_drone_recovery":
+				operation_name = "RECOVERY DRONE BLACKBOXES"
+				operation_brief = "Recover three drone blackboxes before their stored flight data degrades."
+				operation_reward = 135
+				mission_objectives = [{"x":(650.0 if high_risk else 400.0),"name":("SALVAGE MANIFEST" if high_risk else "DRONE CORE ALPHA"),"done":false},{"x":(1850.0 if high_risk else 1500.0),"name":("NAV DATA" if high_risk else "DRONE CORE BETA"),"done":false},{"x":(2850.0 if high_risk else 2700.0),"name":("FLIGHT RECORDER" if high_risk else "DRONE CORE GAMMA"),"done":false}]
+			"vanta_towline_breaker":
+				operation_name = "TOWLINE BREAKER"
+				operation_brief = "Disable three seized towline anchors and reopen the cooperative salvage corridor."
+				operation_reward = 145
+				mission_objectives = [{"x":(550.0 if high_risk else 300.0),"name":("TETHER LOG" if high_risk else "TOW CLAMP A"),"done":false},{"x":(1700.0 if high_risk else 1400.0),"name":("WINCH CORE" if high_risk else "TOW CLAMP B"),"done":false},{"x":(2850.0 if high_risk else 2600.0),"name":("TOW RECORD" if high_risk else "TOW CLAMP C"),"done":false}]
+			"ashfall_shift_evacuation":
+				operation_name = "SHIFT EVACUATION"
+				operation_brief = "Recover three worker transponder records to coordinate a safe foundry evacuation."
+				operation_reward = 155
+				mission_objectives = [{"x":(600.0 if high_risk else 350.0),"name":("SHIFT ROSTER" if high_risk else "WORKER TRANSPONDER A"),"done":false},{"x":(1800.0 if high_risk else 1450.0),"name":("EVAC ROUTE" if high_risk else "WORKER TRANSPONDER B"),"done":false},{"x":(2850.0 if high_risk else 2650.0),"name":("FOREMAN RECORD" if high_risk else "WORKER TRANSPONDER C"),"done":false}]
+			"ashfall_forge_audit":
+				operation_name = "FORGE MATERIAL AUDIT"
+				operation_brief = "Secure three production records to trace missing alloy stock and expose the source of the foundry shortage."
+				operation_reward = 165
+				mission_objectives = [{"x":(600.0 if high_risk else 300.0),"name":("FORGE LEDGER" if high_risk else "MATERIAL SAMPLE A"),"done":false},{"x":(1800.0 if high_risk else 1450.0),"name":("ALLOY SCHEMA" if high_risk else "MATERIAL SAMPLE B"),"done":false},{"x":(2850.0 if high_risk else 2650.0),"name":("CONTROL REGISTER" if high_risk else "MATERIAL SAMPLE C"),"done":false}]
+		var organization_id := "kestrel_relay_authority"
+		if GameState.current_location == "Vanta Reach":
+			organization_id = "vanta_salvage_cooperative"
+		elif GameState.current_location == "Ashfall":
+			organization_id = "ashfall_freehold"
 		var standing_bonus := GameState.organization_reputation(organization_id) * 5
 		operation_reward += standing_bonus
 		if standing_bonus > 0:
