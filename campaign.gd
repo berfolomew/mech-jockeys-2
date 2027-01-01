@@ -44,6 +44,7 @@ var boss_defeated := false
 var boss_notice_shown := false
 var mission_objectives: Array[Dictionary] = []
 var mission_mode := false
+var mission_boss_required := false
 var investigation_intel_active := false
 var stage_layout_id := ""
 var pending_strike := false
@@ -72,6 +73,7 @@ func _ready() -> void:
 	queue_redraw()
 
 func _build_stage() -> void:
+	mission_boss_required = false
 	match GameState.current_location:
 		"Null Meridian":
 			stage_layout_id = "null_meridian_%d" % GameState.final_campaign_stage
@@ -175,6 +177,21 @@ func _build_stage() -> void:
 				operation_brief = "Secure three production records to trace missing alloy stock and expose the source of the foundry shortage."
 				operation_reward = 165
 				mission_objectives = [{"x":(600.0 if high_risk else 300.0),"name":("FORGE LEDGER" if high_risk else "MATERIAL SAMPLE A"),"done":false},{"x":(1800.0 if high_risk else 1450.0),"name":("ALLOY SCHEMA" if high_risk else "MATERIAL SAMPLE B"),"done":false},{"x":(2850.0 if high_risk else 2650.0),"name":("CONTROL REGISTER" if high_risk else "MATERIAL SAMPLE C"),"done":false}]
+			"kestrel_warden_hunt":
+				operation_name = "WARDEN HUNT // DEADBand ASSAULT"
+				operation_brief = "Re-enter the unstable relay deadband, recalibrate three anchors and destroy the upgraded Relay Warden."
+				operation_reward = 185
+				mission_objectives = [{"x":(650.0 if high_risk else 500.0),"name":("OUTER SIGNAL KEY" if high_risk else "RELAY ANCHOR A"),"done":false},{"x":(1650.0 if high_risk else 1500.0),"name":("PHASE LOCK RECORD" if high_risk else "RELAY ANCHOR B"),"done":false},{"x":(2750.0 if high_risk else 2600.0),"name":("WARDEN ACCESS CODE" if high_risk else "RELAY ANCHOR C"),"done":false}]
+			"vanta_harvester_hunt":
+				operation_name = "HARVESTER HUNT // WRECK FIELD"
+				operation_brief = "Secure three salvage tethers and defeat the upgraded autonomous Harvester before it strips the wreck corridor."
+				operation_reward = 210
+				mission_objectives = [{"x":(650.0 if high_risk else 520.0),"name":("TOW DATA ALPHA" if high_risk else "SALVAGE TETHER A"),"done":false},{"x":(1650.0 if high_risk else 1500.0),"name":("WINCH DATA BETA" if high_risk else "SALVAGE TETHER B"),"done":false},{"x":(2750.0 if high_risk else 2600.0),"name":("HARVESTER BLACKBOX" if high_risk else "SALVAGE TETHER C"),"done":false}]
+			"ashfall_colossus_hunt":
+				operation_name = "COLOSSUS HUNT // FOUNDRY CORE"
+				operation_brief = "Stabilize three furnace regulators and destroy the overdriven Foundry Colossus guarding the production core."
+				operation_reward = 240
+				mission_objectives = [{"x":(650.0 if high_risk else 520.0),"name":("PRESSURE SCHEMA" if high_risk else "FURNACE REGULATOR A"),"done":false},{"x":(1650.0 if high_risk else 1500.0),"name":("COOLANT RECORD" if high_risk else "FURNACE REGULATOR B"),"done":false},{"x":(2750.0 if high_risk else 2600.0),"name":("CORE SHUTDOWN KEY" if high_risk else "FURNACE REGULATOR C"),"done":false}]
 		_apply_mission_stage_layout(GameState.active_mission, high_risk)
 		var organization_id := "kestrel_relay_authority"
 		if GameState.current_location == "Vanta Reach":
@@ -197,6 +214,16 @@ func _build_stage() -> void:
 		for i in range(enemies.size() - 1, -1, -1):
 			if bool(enemies[i].get("boss", false)):
 				enemies.remove_at(i)
+		match GameState.active_mission:
+			"kestrel_warden_hunt":
+				mission_boss_required = true
+				enemies.append({"x":3070.0,"y":478.0,"hp":(270.0 if high_risk else 225.0),"max_hp":(270.0 if high_risk else 225.0),"dir":-1.0,"boss":true,"name":"RELAY WARDEN PRIME","damage":(27 if high_risk else 23)})
+			"vanta_harvester_hunt":
+				mission_boss_required = true
+				enemies.append({"x":3070.0,"y":478.0,"hp":(320.0 if high_risk else 265.0),"max_hp":(320.0 if high_risk else 265.0),"dir":1.0,"boss":true,"name":"SALVAGE HARVESTER MK-II","damage":(30 if high_risk else 26)})
+			"ashfall_colossus_hunt":
+				mission_boss_required = true
+				enemies.append({"x":3070.0,"y":478.0,"hp":(365.0 if high_risk else 305.0),"max_hp":(365.0 if high_risk else 305.0),"dir":-1.0,"boss":true,"name":"FOUNDRY COLOSSUS OVERDRIVE","damage":(34 if high_risk else 30)})
 	if mission_mode and GameState.regional_investigation_intel_active(GameState.current_location):
 		investigation_intel_active = true
 		if GameState.investigation_case_resolved(GameState.active_mission):
@@ -421,6 +448,30 @@ func _apply_mission_stage_layout(mission_id: String, high_risk: bool) -> void:
 			if high_risk:
 				hazards.append(Rect2(1000, 465, 80, 55))
 				hazards.append(Rect2(2390, 465, 80, 55))
+		"kestrel_warden_hunt":
+			stage_layout_id = "kestrel_warden_hunt"
+			platforms = [Rect2(0, 520, 460, 50), Rect2(540, 450, 240, 35), Rect2(850, 360, 220, 35), Rect2(1150, 500, 320, 45), Rect2(1540, 420, 250, 35), Rect2(1860, 340, 230, 35), Rect2(2190, 480, 260, 40), Rect2(2520, 520, 780, 50)]
+			hazards = [Rect2(460, 520, 80, 50), Rect2(780, 520, 70, 50), Rect2(1070, 520, 80, 50), Rect2(1470, 520, 70, 50), Rect2(1790, 520, 70, 50), Rect2(2090, 520, 100, 50), Rect2(2450, 520, 70, 50)]
+			enemies = [{"x":350.0,"y":478.0,"hp":72.0,"dir":-1.0},{"x":650.0,"y":413.0,"hp":78.0,"dir":1.0},{"x":960.0,"y":318.0,"hp":82.0,"dir":-1.0},{"x":1300.0,"y":458.0,"hp":86.0,"dir":1.0},{"x":1660.0,"y":378.0,"hp":90.0,"dir":-1.0},{"x":1980.0,"y":298.0,"hp":96.0,"dir":1.0},{"x":2300.0,"y":438.0,"hp":100.0,"dir":-1.0}]
+			if high_risk:
+				hazards.append(Rect2(1070, 465, 80, 55))
+				enemies.append({"x":2520.0,"y":478.0,"hp":115.0,"dir":1.0})
+		"vanta_harvester_hunt":
+			stage_layout_id = "vanta_harvester_hunt"
+			platforms = [Rect2(0, 500, 420, 45), Rect2(500, 420, 240, 35), Rect2(820, 340, 220, 35), Rect2(1120, 470, 300, 40), Rect2(1490, 390, 240, 35), Rect2(1810, 310, 240, 35), Rect2(2140, 460, 280, 40), Rect2(2500, 520, 800, 50)]
+			hazards = [Rect2(420, 500, 80, 45), Rect2(740, 500, 80, 45), Rect2(1040, 500, 80, 45), Rect2(1420, 500, 70, 45), Rect2(1730, 500, 80, 45), Rect2(2050, 500, 90, 45), Rect2(2420, 500, 80, 45)]
+			enemies = [{"x":320.0,"y":458.0,"hp":78.0,"dir":1.0},{"x":620.0,"y":378.0,"hp":82.0,"dir":-1.0},{"x":930.0,"y":298.0,"hp":86.0,"dir":1.0},{"x":1280.0,"y":428.0,"hp":90.0,"dir":-1.0},{"x":1620.0,"y":348.0,"hp":94.0,"dir":1.0},{"x":1940.0,"y":268.0,"hp":100.0,"dir":-1.0},{"x":2250.0,"y":418.0,"hp":105.0,"dir":1.0}]
+			if high_risk:
+				hazards.append(Rect2(1040, 455, 80, 55))
+				enemies.append({"x":2450.0,"y":478.0,"hp":120.0,"dir":-1.0})
+		"ashfall_colossus_hunt":
+			stage_layout_id = "ashfall_colossus_hunt"
+			platforms = [Rect2(0, 520, 400, 50), Rect2(480, 450, 220, 35), Rect2(780, 360, 220, 35), Rect2(1080, 500, 320, 50), Rect2(1420, 420, 280, 35), Rect2(1780, 340, 240, 35), Rect2(2100, 500, 300, 50), Rect2(2460, 420, 240, 35), Rect2(2760, 520, 540, 50)]
+			hazards = [Rect2(400, 520, 80, 50), Rect2(700, 520, 80, 50), Rect2(1000, 520, 80, 50), Rect2(1400, 520, 80, 50), Rect2(1700, 520, 80, 50), Rect2(2020, 520, 80, 50), Rect2(2400, 520, 60, 50), Rect2(2700, 520, 60, 50)]
+			enemies = [{"x":320.0,"y":478.0,"hp":84.0,"dir":-1.0},{"x":580.0,"y":413.0,"hp":90.0,"dir":1.0},{"x":880.0,"y":318.0,"hp":96.0,"dir":-1.0},{"x":1230.0,"y":458.0,"hp":100.0,"dir":1.0},{"x":1600.0,"y":378.0,"hp":105.0,"dir":-1.0},{"x":1900.0,"y":298.0,"hp":110.0,"dir":1.0},{"x":2250.0,"y":458.0,"hp":118.0,"dir":-1.0},{"x":2580.0,"y":398.0,"hp":122.0,"dir":1.0}]
+			if high_risk:
+				hazards.append(Rect2(1000, 465, 80, 55))
+				hazards.append(Rect2(2400, 465, 80, 55))
 
 func _add_controls() -> void:
 	var layer := CanvasLayer.new()
@@ -653,10 +704,13 @@ func _physics_process(delta: float) -> void:
 			damage_cooldown = 0.8
 	camera_x = clampf(player.x - 400.0, 0.0, STAGE_LENGTH - 1280.0)
 	if player.x >= STAGE_LENGTH - 110.0:
-		if mission_mode and _mission_objectives_remaining() > 0:
+		if mission_mode and (_mission_objectives_remaining() > 0 or (mission_boss_required and _boss_is_alive())):
 			player.x = STAGE_LENGTH - 180.0
 			velocity.x = 0.0
-			notice = "EXTRACTION LOCKED // %d OBJECTIVES REMAIN" % _mission_objectives_remaining()
+			if _mission_objectives_remaining() > 0:
+				notice = "EXTRACTION LOCKED // %d OBJECTIVES REMAIN" % _mission_objectives_remaining()
+			else:
+				notice = "EXTRACTION LOCKED // DEFEAT THE CONTRACT BOSS"
 		elif not mission_mode and _boss_is_alive():
 			player.x = STAGE_LENGTH - 180.0
 			velocity.x = 0.0
