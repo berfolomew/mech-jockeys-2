@@ -484,8 +484,8 @@ func _update_boarders(delta: float) -> void:
 			enemy["attack"] = timer
 		else:
 			var waypoint := _boarder_waypoint(enemy)
-			var closed_door := _blocking_compartment_door(current_deck, x, waypoint.x) if current_deck == target_deck else {}
-			var barrier_index := _blocking_bulkhead(current_deck, x, waypoint.x) if current_deck == target_deck else -1
+			var closed_door := _blocking_compartment_door(current_deck, x, waypoint.x)
+			var barrier_index := _blocking_bulkhead(current_deck, x, waypoint.x)
 			var bulkhead_is_nearer := barrier_index >= 0 and (closed_door.is_empty() or absf(x - float(bulkheads[barrier_index].get("x", waypoint.x))) <= absf(x - float(closed_door.get("x", waypoint.x))))
 			if not closed_door.is_empty() and not bulkhead_is_nearer:
 				waypoint.x = float(closed_door["x"])

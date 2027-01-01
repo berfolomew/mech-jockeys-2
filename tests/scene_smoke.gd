@@ -1944,6 +1944,10 @@ func _run_scene_smoke() -> void:
 			path_enemy["deck"] = 1
 			var upper_waypoint: Vector2 = instance.call("_boarder_waypoint", path_enemy)
 			var deck_path_valid := absf(lower_waypoint.x - float(instance.call("_elevator_x"))) < 1.0 and absf(upper_waypoint.x - 900.0) < 1.0 and absf(lower_waypoint.y - 535.0) < 1.0 and absf(upper_waypoint.y - 320.0) < 1.0
+			var cross_deck_door_closed := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, false))
+			var cross_deck_door_route: Dictionary = instance.call("_blocking_compartment_door", 0, lower_waypoint.x + 80.0, lower_waypoint.x - 80.0)
+			var cross_deck_door_blocks_transfer := cross_deck_door_closed and not cross_deck_door_route.is_empty()
+			state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, true)
 			instance.set("player_x", float(instance.call("_elevator_x")))
 			instance.set("player_deck", 0)
 			instance.call("_switch_player_deck")
@@ -2000,8 +2004,8 @@ func _run_scene_smoke() -> void:
 			arrange_test_instance.set("interactables", original_arrange_items)
 			arrange_test_instance.queue_free()
 			await process_frame
-			if not extra_connector_valid or not compartment_door_boarding_valid or not deck_path_valid or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not blocked_rotation_valid or not reloaded_rotation_valid or not default_furnishing_valid:
-				push_error("LOGIC_SMOKE_FAIL // Two-deck=%s lift=%s cancel=%s rotate=%s overlap_reject=%s reload=%s default_place=%s door_set=%s door_route=%s door_breached=%s door_x=%.1f" % [str(extra_connector_valid and deck_path_valid), str(player_lift_valid), str(arrange_cancel_valid), str(furnishing_rotation_valid), str(blocked_rotation_valid), str(reloaded_rotation_valid), str(default_furnishing_valid), str(door_closed_for_boarding), str(closed_door_detected), str(compartment_door_breached), door_screen_x])
+			if not extra_connector_valid or not compartment_door_boarding_valid or not deck_path_valid or not cross_deck_door_blocks_transfer or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not blocked_rotation_valid or not reloaded_rotation_valid or not default_furnishing_valid:
+				push_error("LOGIC_SMOKE_FAIL // Two-deck=%s lift=%s cancel=%s rotate=%s overlap_reject=%s reload=%s default_place=%s door_set=%s door_route=%s door_breached=%s cross_deck_door=%s door_x=%.1f" % [str(extra_connector_valid and deck_path_valid), str(cross_deck_door_blocks_transfer), str(player_lift_valid), str(arrange_cancel_valid), str(furnishing_rotation_valid), str(blocked_rotation_valid), str(reloaded_rotation_valid), str(default_furnishing_valid), str(door_closed_for_boarding), str(closed_door_detected), str(compartment_door_breached), door_screen_x])
 				quit(1)
 				return
 			var original_compartment_goliath: Dictionary = state.get("goliath").duplicate(true)
