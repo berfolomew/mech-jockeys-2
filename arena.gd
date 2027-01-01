@@ -56,6 +56,10 @@ var last_received_snapshot_sequence := -1
 var last_remote_input_sequence := 0
 var last_remote_input_received_ms := -1000
 var last_acknowledged_input_sequence := 0
+var network_prediction_input_sequence := 0
+var network_prediction_inputs: Array[Dictionary] = []
+var network_predicted_fighter: Dictionary = {}
+const NETWORK_PREDICTION_BUFFER_LIMIT := 180
 
 func _ready() -> void:
 	fighters = [
@@ -63,6 +67,9 @@ func _ready() -> void:
 		_make_fighter(1, Vector2(750, 390), Color("#ff705f"), "P2")
 	]
 	network_client_mode = NetworkSession.is_online and not NetworkSession.is_host
+	if network_client_mode:
+		remote_loadout = _build_network_input().get("loadout", {}).duplicate(true)
+		_apply_remote_loadout_to_fighter()
 	if not multiplayer.peer_connected.is_connected(_on_arena_peer_connected):
 		multiplayer.peer_connected.connect(_on_arena_peer_connected)
 	set_process(true)
@@ -447,6 +454,7 @@ func _receive_network_recovery_snapshot(snapshot: Dictionary) -> void:
 	network_current_traps = snapshot.get("traps", []).duplicate(true)
 	network_snapshot_received_ms = Time.get_ticks_msec()
 	network_snapshot_interval_ms = 33.0
+	_reconcile_network_prediction(network_current_fighters, last_acknowledged_input_sequence)
 	_apply_network_round_state(snapshot)
 
 @rpc("authority", "call_remote", "unreliable")
@@ -477,6 +485,7 @@ func _receive_network_snapshot(snapshot: Dictionary) -> void:
 	network_current_projectiles = snapshot.get("projectiles", []).duplicate(true)
 	network_current_traps = snapshot.get("traps", []).duplicate(true)
 	network_snapshot_received_ms = now_ms
+	_reconcile_network_prediction(network_current_fighters, last_acknowledged_input_sequence)
 	_apply_network_round_state(snapshot)
 
 func _apply_network_round_state(snapshot: Dictionary) -> void:
@@ -513,8 +522,44 @@ func _interpolate_network_snapshot() -> void:
 	var elapsed_ms := float(Time.get_ticks_msec() - network_snapshot_received_ms)
 	var alpha := clampf(elapsed_ms / maxf(16.0, network_snapshot_interval_ms), 0.0, 1.0)
 	fighters = _interpolate_network_entities(network_previous_fighters, network_current_fighters, alpha)
+	if not network_predicted_fighter.is_empty() and fighters.size() > 1:
+		fighters[1] = network_predicted_fighter.duplicate(true)
 	arena_projectiles = _interpolate_network_entities(network_previous_projectiles, network_current_projectiles, alpha)
 	arena_traps = _interpolate_network_entities(network_previous_traps, network_current_traps, alpha)
+
+func _prediction_buffer_pending_after_ack(buffer: Array, acknowledged_sequence: int) -> Array[Dictionary]:
+	var pending: Array[Dictionary] = []
+	for entry in buffer:
+		if not entry is Dictionary:
+			continue
+		if int(entry.get("sequence", 0)) > acknowledged_sequence:
+			pending.append(entry.duplicate(true))
+	return pending
+
+func _reconcile_network_prediction(authoritative_fighters: Array, acknowledged_sequence: int) -> void:
+	if not network_client_mode or authoritative_fighters.size() <= 1:
+		return
+	fighters = authoritative_fighters.duplicate(true)
+	network_prediction_inputs = _prediction_buffer_pending_after_ack(network_prediction_inputs, acknowledged_sequence)
+	for entry in network_prediction_inputs:
+		var packet: Dictionary = entry.get("packet", {})
+		var step_delta := clampf(float(entry.get("delta", 1.0 / 60.0)), 1.0 / 120.0, 1.0 / 20.0)
+		remote_input = packet
+		_update_fighter(1, step_delta)
+	network_predicted_fighter = fighters[1].duplicate(true)
+
+func _predict_network_client_step(packet: Dictionary, delta: float) -> void:
+	if not network_client_mode or fighters.size() <= 1:
+		return
+	network_prediction_input_sequence += 1
+	packet["sequence"] = network_prediction_input_sequence
+	remote_input = packet.duplicate(true)
+	network_prediction_inputs.append({"sequence":network_prediction_input_sequence,"packet":packet.duplicate(true),"delta":delta})
+	if network_prediction_inputs.size() > NETWORK_PREDICTION_BUFFER_LIMIT:
+		network_prediction_inputs.pop_front()
+	_update_fighter(1, delta)
+	network_predicted_fighter = fighters[1].duplicate(true)
+	rpc_id(1, "_submit_remote_input", packet)
 
 func _build_network_snapshot() -> Dictionary:
 	network_snapshot_sequence += 1
@@ -548,8 +593,7 @@ func _physics_process(delta: float) -> void:
 	if network_client_mode:
 		if NetworkSession.client_connected():
 			var input_packet := _build_network_input()
-			input_packet["sequence"] = Time.get_ticks_msec()
-			rpc_id(1, "_submit_remote_input", input_packet)
+			_predict_network_client_step(input_packet, delta)
 		_interpolate_network_snapshot()
 		if set_over and (Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_R)):
 			NetworkSession.close_session()
@@ -613,7 +657,7 @@ func _update_fighter(i: int, delta: float) -> void:
 	var f: Dictionary = fighters[i]
 	var p: Vector2 = f["pos"]
 	var v: Vector2 = f["vel"]
-	var remote_controlled := i == 1 and NetworkSession.has_remote_peer()
+	var remote_controlled := i == 1 and (NetworkSession.has_remote_peer() or network_client_mode)
 	var remote_axis := float(remote_input.get("axis", 0.0)) if remote_controlled else 0.0
 	var remote_vertical := float(remote_input.get("vertical", 0.0)) if remote_controlled else 0.0
 	var left: bool = (Input.is_key_pressed(KEY_A) or touch_axis < 0.0) if i == 0 else (remote_axis < -0.1 if remote_controlled else Input.is_key_pressed(KEY_LEFT))
