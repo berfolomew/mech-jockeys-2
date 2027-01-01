@@ -653,8 +653,10 @@ func _run_scene_smoke() -> void:
 					var stage_platforms: Array = mission_instance.get("platforms")
 					if objectives.size() != 3 or not bool(mission_instance.get("mission_mode")) or layout_id.is_empty() or stage_platforms.size() < 7:
 						all_contracts_playable = false
+						mission_test_failures.append("%s/%s objectives=%d mission=%s layout=%s platforms=%d" % [str(contract["id"]), str(variant), objectives.size(), str(mission_instance.get("mission_mode")), layout_id, stage_platforms.size()])
 					if expected_mission_layouts.has(str(contract["id"])) and layout_id != str(expected_mission_layouts[str(contract["id"])]):
 						all_contracts_playable = false
+						mission_test_failures.append("%s/%s layout expected %s got %s" % [str(contract["id"]), str(variant), str(expected_mission_layouts[str(contract["id"])]), layout_id])
 					for objective in objectives:
 						var objective_x := float(objective.get("x", -1.0))
 						var objective_on_platform := false
@@ -664,6 +666,7 @@ func _run_scene_smoke() -> void:
 								break
 						if not objective_on_platform:
 							all_contracts_playable = false
+							mission_test_failures.append("%s/%s objective %.0f has no platform" % [str(contract["id"]), str(variant), objective_x])
 					mission_instance.queue_free()
 					await process_frame
 			state.set("active_mission", original_active_mission)
