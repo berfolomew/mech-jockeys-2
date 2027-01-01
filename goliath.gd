@@ -106,7 +106,8 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _ship_length() -> float:
-	return 3420.0 if GameState.goliath.get("modules", []).has("Auxiliary Deck") else 3000.0
+	var modules: Array = GameState.goliath.get("modules", [])
+	return 3000.0 + float(maxi(0, modules.size() - 3)) * 420.0
 
 func _interact() -> void:
 	for item in interactables:
@@ -224,9 +225,13 @@ func _open_build_menu() -> void:
 	panel.position = Vector2(365, 80)
 	panel.size = Vector2(620, 600)
 	layer.add_child(panel)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(scroll)
 	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 12)
-	panel.add_child(box)
+	scroll.add_child(box)
 	var heading := Label.new()
 	heading.text = "GOLIATH CONSTRUCTION // INSTALLATION CATALOG"
 	heading.add_theme_font_size_override("font_size", 19)
@@ -248,11 +253,15 @@ func _open_build_menu() -> void:
 		button.disabled = GameState.has_goliath_installation(name) or GameState.goliath.get("installed", []).size() >= GameState.goliath_installation_capacity() or GameState.credits < int(item["cost"])
 		button.pressed.connect(_build_installation.bind(name, int(item["cost"])))
 		box.add_child(button)
-	var module_button := Button.new()
-	module_button.text = "INSTALL AUXILIARY DECK // 300 CREDITS // +1 SYSTEM CAPACITY"
-	module_button.disabled = GameState.goliath.get("modules", []).has("Auxiliary Deck") or GameState.credits < 300 or GameState.goliath_installation_capacity() >= 10
-	module_button.pressed.connect(_build_module)
-	box.add_child(module_button)
+	for module in [{"name":"Auxiliary Deck","cost":300,"desc":"Adds a walkable 420-unit installation bay."},{"name":"Industrial Wing","cost":420,"desc":"Adds a heavy fabrication and logistics section."},{"name":"Command Annex","cost":500,"desc":"Adds a command planning and sensor coordination section."},{"name":"Hangar Extension","cost":600,"desc":"Adds a dedicated launch and maintenance section."}]:
+		var module_name := str(module["name"])
+		var module_cost := int(module["cost"])
+		var module_button := Button.new()
+		module_button.text = "INSTALL %s // %d CREDITS // +420 DECK LENGTH // +1 CAPACITY\n%s" % [module_name.to_upper(), module_cost, str(module["desc"])]
+		module_button.custom_minimum_size = Vector2(0, 58)
+		module_button.disabled = GameState.goliath.get("modules", []).has(module_name) or GameState.credits < module_cost or GameState.goliath_installation_capacity() >= 10
+		module_button.pressed.connect(_build_module.bind(module_name, module_cost))
+		box.add_child(module_button)
 	var installed_label := Label.new()
 	installed_label.text = "INSTALLED SYSTEMS: " + ", ".join(GameState.goliath.get("installed", []))
 	installed_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -370,9 +379,9 @@ func _repair_goliath_hull() -> void:
 		menu.queue_free()
 	queue_redraw()
 
-func _build_module() -> void:
-	if GameState.install_goliath_module("Auxiliary Deck", 300):
-		notice = "AUXILIARY DECK INSTALLED // SYSTEM CAPACITY INCREASED"
+func _build_module(module_name: String, cost: int) -> void:
+	if GameState.install_goliath_module(module_name, cost):
+		notice = "%s INSTALLED // DECK LENGTH AND SYSTEM CAPACITY INCREASED" % module_name.to_upper()
 	else:
 		notice = "DECK INSTALLATION FAILED // CHECK CREDITS OR CAPACITY"
 	var menu := get_node_or_null("BuildMenuLayer")
@@ -428,12 +437,15 @@ func _draw() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(235, 62), "GOLIATH  /  DECK 01  /  WALKABLE OPERATIONS SPINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#d9f5ff"))
 	draw_string(ThemeDB.fallback_font, Vector2(235, 91), "VISION %d   FABRICATION %d   RESOURCE INTAKE %d   /   PILOT %d%%   /   SYSTEMS %d/%d   /   CREDITS %d" % [GameState.goliath_level("vision"), GameState.goliath_level("fabrication"), GameState.goliath_level("resource_intake"), GameState.pilot_integrity, GameState.goliath.get("installed", []).size(), GameState.goliath_installation_capacity(), GameState.credits], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffc66d"))
 	draw_rect(Rect2(-camera_x, 505, _ship_length(), 215), Color("#1b3042"))
-	if GameState.goliath.get("modules", []).has("Auxiliary Deck"):
-		var deck_x := 3000.0 - camera_x
+	var modules: Array = GameState.goliath.get("modules", [])
+	for module_index in range(3, modules.size()):
+		var deck_x := 3000.0 + float(module_index - 3) * 420.0 - camera_x
+		var module_name := str(modules[module_index]).to_upper()
+		var module_color := [Color("#f3c66f"), Color("#73d6a4"), Color("#9fafff"), Color("#ff9876")][module_index - 3]
 		draw_rect(Rect2(deck_x, 505, 420, 215), Color("#203b50"))
-		draw_line(Vector2(deck_x, 505), Vector2(deck_x + 420, 505), Color("#f3c66f"), 4)
-		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 90, 565), "AUXILIARY DECK", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#f3c66f"))
-		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 90, 590), "EXPANDED INSTALLATION BAY", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#a9c4d8"))
+		draw_line(Vector2(deck_x, 505), Vector2(deck_x + 420, 505), module_color, 4)
+		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 70, 565), module_name, HORIZONTAL_ALIGNMENT_LEFT, 300, 18, module_color)
+		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 70, 590), "EXPANDED WALKABLE SHIP SECTION", HORIZONTAL_ALIGNMENT_LEFT, 300, 12, Color("#a9c4d8"))
 	draw_line(Vector2(0, 505), Vector2(1280, 505), Color("#4fd6d0"), 4)
 	for i in range(9):
 		var x := float(i * 210) - fposmod(camera_x, 210.0)

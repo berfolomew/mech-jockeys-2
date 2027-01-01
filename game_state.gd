@@ -357,7 +357,7 @@ func has_goliath_installation(installation: String) -> bool:
 	return goliath.get("installed", []).has(installation)
 
 func install_goliath_module(module_name: String, cost: int) -> bool:
-	if module_name != "Auxiliary Deck" or goliath.get("modules", []).has(module_name):
+	if not ["Auxiliary Deck", "Industrial Wing", "Command Annex", "Hangar Extension"].has(module_name) or goliath.get("modules", []).has(module_name):
 		return false
 	if credits < cost or goliath_installation_capacity() >= 10:
 		return false
