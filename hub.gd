@@ -170,6 +170,9 @@ func _build_interface() -> void:
 	battle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	battle.pressed.connect(func(): get_tree().change_scene_to_file("res://lane_battler.tscn"))
 	travel_row.add_child(battle)
+	var hull_assembly := _make_button("GOLIATH HULL ASSEMBLY BAY", "Visualize the physical hull sequence, manufacturer modules, hardpoints and compatibility")
+	hull_assembly.pressed.connect(func(): get_tree().change_scene_to_file("res://hull_assembler.tscn"))
+	bottom_box.add_child(hull_assembly)
 	var final_campaign := _make_button("FINAL THEATRE // NULL MERIDIAN", "Linear endgame campaign — unlock by completing all three regular locations")
 	final_campaign.disabled = not GameState.regular_campaign_complete() or GameState.final_campaign_stage >= 3
 	final_campaign.pressed.connect(_enter_final_campaign)
