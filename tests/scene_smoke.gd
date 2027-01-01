@@ -72,9 +72,12 @@ func _run_scene_smoke() -> void:
 	var unsupported_course_payload := {"format":"MECH_JOCKEYS_COURSE","version":2,"name":"Smoke Test Course","cells":[{"x":0,"y":9,"tile":0},{"x":25,"y":8,"tile":3}]}
 	var unsupported_course_code := "MJCF1:" + Marshalls.raw_to_base64(JSON.stringify(unsupported_course_payload).to_utf8_buffer())
 	var unsupported_course_version_rejected := not bool((state.call("import_custom_course_code", unsupported_course_code) as Dictionary).get("valid", false))
+	var duplicate_course_payload := {"format":"MECH_JOCKEYS_COURSE","version":1,"name":"Duplicate Course","cells":[{"x":0,"y":9,"tile":0},{"x":0,"y":9,"tile":0},{"x":25,"y":8,"tile":3}]}
+	var duplicate_course_code := "MJCF1:" + Marshalls.raw_to_base64(JSON.stringify(duplicate_course_payload).to_utf8_buffer())
+	var duplicate_course_cells_rejected := not bool((state.call("import_custom_course_code", duplicate_course_code) as Dictionary).get("valid", false))
 
 	var custom_course_deleted := bool(state.call("delete_custom_course", "smoke_test_course"))
-	var course_forge_valid := bool(course_validation.get("valid", false)) and int(course_validation.get("platforms", 0)) == 2 and int(course_validation.get("hazards", 0)) == 1 and int(course_validation.get("boosts", 0)) == 1 and missing_goal_rejected and out_of_bounds_rejected and invalid_tile_rejected and corrupt_course_data_rejected and course_roundtrip_valid and course_share_roundtrip and malformed_course_code_rejected and unsupported_course_version_rejected and custom_course_deleted
+	var course_forge_valid := bool(course_validation.get("valid", false)) and int(course_validation.get("platforms", 0)) == 2 and int(course_validation.get("hazards", 0)) == 1 and int(course_validation.get("boosts", 0)) == 1 and missing_goal_rejected and out_of_bounds_rejected and invalid_tile_rejected and corrupt_course_data_rejected and course_roundtrip_valid and course_share_roundtrip and malformed_course_code_rejected and unsupported_course_version_rejected and duplicate_course_cells_rejected and custom_course_deleted
 	if not course_forge_valid:
 		push_error("LOGIC_SMOKE_FAIL // Course Forge validation and persistent save/load")
 		quit(1)
