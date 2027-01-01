@@ -213,13 +213,19 @@ func _run_scene_smoke() -> void:
 		if not bool(state.call("purchase_manufacturer_product", product_id)):
 			all_advanced_parts_purchased = false
 	var advanced_parts_unlocked := bool(state.call("is_mech_part_unlocked", "frame", "STRIDER")) and bool(state.call("is_mech_part_unlocked", "legs", "AERO")) and bool(state.call("is_mech_part_unlocked", "head", "MOSAIC")) and bool(state.call("is_mech_part_unlocked", "core", "MK-5")) and bool(state.call("is_mech_part_unlocked", "frame", "SIEGE")) and bool(state.call("is_mech_part_unlocked", "arms", "MK-5"))
+	var avatar_preview: Node2D = load("res://robot_customizer.gd").new()
+	get_root().add_child(avatar_preview)
+	await process_frame
+	var avatar_exposes_all_purchased_parts := avatar_preview.available_body_names.has("STRIDER") and avatar_preview.available_body_names.has("SIEGE") and avatar_preview.available_leg_names.has("AERO") and avatar_preview.available_core_names.has("MK-5") and avatar_preview.available_head_names.has("MOSAIC") and avatar_preview.available_arm_levels.has(4)
+	avatar_preview.queue_free()
+	await process_frame
 	var advanced_parts_stats: Dictionary = state.call("calculate_mech_stats", "STRIDER", "AERO", "MK-5", "MK-5", "MOSAIC")
 	var advanced_stats_valid := float(advanced_parts_stats.get("speed", 0.0)) > 1.2 and float(advanced_parts_stats.get("jump", 0.0)) > 1.3 and float(advanced_parts_stats.get("sensor_range", 0.0)) > 1.35 and float(advanced_parts_stats.get("arm_power", 0.0)) > 2.0
 	state.set("credits", original_part_credits)
 	state.set("owned_products", original_owned_parts)
 	state.set("mech", original_mech_loadout)
 	state.call("recalculate_mech_stats")
-	if expanded_products.size() < 22 or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid:
+	if expanded_products.size() < 22 or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not avatar_exposes_all_purchased_parts:
 		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer catalog products=%d purchased=%s unlocked=%s stats=%s" % [expanded_products.size(), str(all_advanced_parts_purchased), str(advanced_parts_unlocked), str(advanced_stats_valid)])
 		quit(1)
 		return
