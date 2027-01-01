@@ -968,19 +968,62 @@ func _draw_platform(rect: Rect2, color: Color) -> void:
 func _draw_fighter(f: Dictionary) -> void:
 	var p: Vector2 = f["pos"]
 	var tint: Color = f["color"]
-	var facing: int = f["facing"]
+	var accent: Color = Color(str(GameState.mech.get("accent", "#f3c956"))) if int(f["id"]) == 0 else tint.lightened(0.42)
+	var facing: int = int(f["facing"])
 	var invuln: bool = float(f["invuln"]) > 0.0 and int(Time.get_ticks_msec() / 90.0) % 2 == 0
 	if invuln:
 		tint = Color.WHITE
-	var torso_height := 24.0 if bool(f.get("crouching", false)) else 38.0
-	draw_rect(Rect2(p.x - 17.0, p.y - torso_height, 34.0, torso_height), tint.darkened(0.18))
-	draw_circle(p + Vector2(0, -8), 24, tint.darkened(0.24))
-	draw_circle(p + Vector2(0, -8), 19, tint)
-	draw_circle(p + Vector2(facing * 7, -14), 3.5, Color("#101b32"))
-	draw_line(p + Vector2(-11, 15), p + Vector2(-18, 30), tint, 8.0)
-	draw_line(p + Vector2(11, 15), p + Vector2(18, 30), tint, 8.0)
-	if bool(f.get("guarding", false)):
-		draw_arc(p + Vector2(0, -6), 42.0, -1.7, 1.7, 24, Color("#8bd8ff"), 4.0)
+	var crouching := bool(f.get("crouching", false))
+	var guarding := bool(f.get("guarding", false))
+	var torso_height := 29.0 if crouching else 38.0
+	var torso_top := p + Vector2(0, -torso_height)
+	var torso_bottom := p + Vector2(0, -7)
+	var head_center := p + Vector2(0, -torso_height - 15.0)
+	var gait := sin(float(Time.get_ticks_msec()) * 0.012 * signf(float(f.get("vel", Vector2.ZERO).x)))
+	var gait_amount := clampf(absf(float(f.get("vel", Vector2.ZERO).x)) / 280.0, 0.0, 1.0) * 8.0 if bool(f.get("grounded", false)) else 0.0
+	var strike := 0.0
+	if float(f.get("attack", 0.0)) > 0.0:
+		var attack_duration := maxf(0.05, float(f.get("attack_startup", 0.08)) + float(f.get("attack_active", 0.06)))
+		var attack_progress := clampf(float(f.get("attack_elapsed", 0.0)) / attack_duration, 0.0, 1.0)
+		strike = sin(attack_progress * PI)
+	var dodge_lean := 13.0 if float(f.get("dodge_timer", 0.0)) > 0.0 else 0.0
+	var chest_center := (torso_top + torso_bottom) * 0.5
+	draw_line(torso_top, torso_bottom, Color("#101b32"), 30.0)
+	draw_line(torso_top, torso_bottom, tint.darkened(0.18), 23.0)
+	draw_rect(Rect2(chest_center + Vector2(-10, -7), Vector2(20, 15)), tint.lightened(0.12))
+	draw_rect(Rect2(chest_center + Vector2(-8, -4), Vector2(16, 3)), accent)
+	draw_circle(head_center, 15.0, Color("#101b32"))
+	draw_circle(head_center, 12.0, tint)
+	draw_line(head_center + Vector2(facing * -7, 1), head_center + Vector2(facing * 8, 1), accent, 3.0)
+	var shoulder_front := p + Vector2(facing * 11.0, -torso_height + 7.0)
+	var elbow_front := shoulder_front + Vector2(facing * (13.0 + strike * 17.0), 9.0 - strike * 5.0)
+	var wrist_front := elbow_front + Vector2(facing * (11.0 + strike * 18.0), 4.0 - strike * 6.0)
+	if guarding:
+		elbow_front = shoulder_front + Vector2(facing * 17.0, -8.0)
+		wrist_front = elbow_front + Vector2(facing * 8.0, -12.0)
+	var shoulder_back := p + Vector2(-facing * 11.0, -torso_height + 8.0)
+	var elbow_back := shoulder_back + Vector2(-facing * 11.0, 12.0 + strike * 3.0)
+	var wrist_back := elbow_back + Vector2(-facing * 8.0, 5.0)
+	_draw_mech_segment(shoulder_back, elbow_back, tint, accent, 8.0)
+	_draw_mech_segment(elbow_back, wrist_back, tint, accent, 7.0)
+	_draw_mech_segment(shoulder_front, elbow_front, tint, accent, 10.0)
+	_draw_mech_segment(elbow_front, wrist_front, tint, accent, 9.0)
+	var hip_left := p + Vector2(-8.0, -8.0)
+	var hip_right := p + Vector2(8.0, -8.0)
+	var knee_left := p + Vector2(-13.0 - gait * gait_amount, 10.0 if not crouching else 15.0)
+	var knee_right := p + Vector2(13.0 + gait * gait_amount, 10.0 if not crouching else 15.0)
+	var foot_left := knee_left + Vector2(-5.0 - gait * gait_amount * 0.55, 17.0)
+	var foot_right := knee_right + Vector2(5.0 + gait * gait_amount * 0.55, 17.0)
+	_draw_mech_segment(hip_left, knee_left, tint, accent, 11.0)
+	_draw_mech_segment(knee_left, foot_left, tint, accent, 9.0)
+	_draw_mech_segment(hip_right, knee_right, tint, accent, 11.0)
+	_draw_mech_segment(knee_right, foot_right, tint, accent, 9.0)
+	draw_circle(shoulder_front, 6.0, accent)
+	draw_circle(shoulder_back, 5.0, accent)
+	draw_circle(hip_left, 5.0, Color("#101b32"))
+	draw_circle(hip_right, 5.0, Color("#101b32"))
+	if guarding:
+		draw_arc(p + Vector2(facing * 24.0, -torso_height * 0.55), 38.0, -1.8, 1.8, 24, Color("#8bd8ff"), 4.0)
 	if float(f.get("grab_timer", 0.0)) > 0.0:
 		var grab_slot := int(f.get("grab_move_slot", 15))
 		var grab_color := GameState.move_element_color(GameState.get_mech_move_elements()[grab_slot]) if int(f["id"]) == 0 else Color("#fff1a6")
@@ -994,8 +1037,16 @@ func _draw_fighter(f: Dictionary) -> void:
 		else:
 			draw_circle(p + Vector2(facing * reach, -6), 22, Color(element_color.r, element_color.g, element_color.b, 0.42))
 			draw_arc(p + Vector2(facing * reach, -6), 23, -1.2, 1.2, 20, element_color, 4.0)
-	draw_string(ThemeDB.fallback_font, p + Vector2(-28, -44), "%s  %.0f HP" % [f["label"], f["health"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+	draw_string(ThemeDB.fallback_font, p + Vector2(-28, -torso_height - 29.0), "%s  %.0f HP" % [f["label"], f["health"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 	var bar_x: float = p.x - 28.0
 	draw_rect(Rect2(bar_x, p.y - 39, 56, 5), Color(0.12, 0.15, 0.2))
 	draw_rect(Rect2(bar_x, p.y - 39, clampf(float(f["health"]) / 100.0, 0.0, 1.0) * 56, 5), Color("#ff8e59"))
 	draw_string(ThemeDB.fallback_font, p + Vector2(-18, 58), "◆ %d" % int(f["stocks"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#fff0b8"))
+
+func _draw_mech_segment(start: Vector2, finish: Vector2, base_color: Color, accent_color: Color, width: float) -> void:
+	draw_line(start, finish, Color("#101b32"), width + 4.0)
+	draw_line(start, finish, base_color.darkened(0.22), width)
+	var midpoint := (start + finish) * 0.5
+	draw_circle(midpoint, width * 0.28, accent_color)
+	draw_circle(finish, width * 0.42, Color("#101b32"))
+	draw_circle(finish, width * 0.27, accent_color)
