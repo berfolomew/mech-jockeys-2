@@ -231,6 +231,17 @@ func _combat_update(delta: float) -> void:
 		if float(units[j]["hp"]) <= 0.0:
 			units.remove_at(j)
 
+func _hostile_is_revealed(hostile_position: Vector2) -> bool:
+	var vision_range := 300.0 + float(GameState.goliath_level("vision")) * 110.0
+	if pilot_position.distance_to(hostile_position) <= vision_range:
+		return true
+	for unit in units:
+		if int(unit["team"]) == 0:
+			var friendly_position := Vector2(float(unit["x"]), LANE_Y[int(unit["lane"])])
+			if friendly_position.distance_to(hostile_position) <= vision_range:
+				return true
+	return false
+
 func _return_to_arena() -> void:
 	get_tree().change_scene_to_file("res://hub.tscn")
 
@@ -258,12 +269,18 @@ func _draw() -> void:
 	draw_rect(Rect2(pilot_position - Vector2(12, 39), Vector2(24, 15)), Color("#eaf5ff"))
 	draw_circle(pilot_position + Vector2(0, -30), 12, mech_color.lightened(0.25))
 	draw_arc(pilot_position, 34, -1.1, 1.1, 18, Color("#fff0a8"), 3.0)
+	var tracked_hostiles := 0
 	for unit in units:
-		var p: Vector2 = Vector2(unit["x"], LANE_Y[unit["lane"]])
+		var p: Vector2 = Vector2(unit["x"], LANE_Y[int(unit["lane"])])
+		if int(unit["team"]) == 1 and not _hostile_is_revealed(p):
+			continue
+		if int(unit["team"]) == 1:
+			tracked_hostiles += 1
 		var tint: Color = Color("#36d6d1") if unit["team"] == 0 else Color("#ff8069")
 		draw_circle(p, 19, tint.darkened(0.3))
 		draw_circle(p, 14, tint)
 		draw_rect(Rect2(p.x - 18, p.y - 27, 36.0 * clampf(float(unit["hp"]) / 140.0, 0.0, 1.0), 4), Color("#b0ffd5"))
+	draw_string(ThemeDB.fallback_font, Vector2(800, 83), "RECON TRACKING  %d HOSTILES" % tracked_hostiles, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#a9d7ff"))
 	draw_string(ThemeDB.fallback_font, Vector2(330, 48), "SCRAP CIRCUIT  /  PILOT + GOLIATH BATTLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#f1e8d4"))
 	draw_string(ThemeDB.fallback_font, Vector2(980, 48), "TIME %02d:%02d" % [int(match_time / 60.0), int(match_time) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, Vector2(500, 600), "ENERGY %.1f / 10     •     %s" % [energy, CARD_NAMES[selected_card]], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#ffdf8a"))
