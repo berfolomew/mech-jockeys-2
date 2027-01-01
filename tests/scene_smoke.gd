@@ -122,6 +122,28 @@ func _run_scene_smoke() -> void:
 				push_error("SCENE_SMOKE_FAIL // Morrow status dialogue")
 				quit(1)
 				return
+		if scene_path == "res://boarding_defense.tscn":
+			var original_defense_goliath: Dictionary = state.get("goliath").duplicate(true)
+			var defense_goliath: Dictionary = original_defense_goliath.duplicate(true)
+			var defense_installations: Array = defense_goliath.get("installed", []).duplicate()
+			for installation in ["Bulkhead Grid", "Shield Projector", "Command Uplink", "Signal Scrambler", "Automated Sentry", "Salvage Processor"]:
+				if not defense_installations.has(installation):
+					defense_installations.append(installation)
+			defense_goliath["installed"] = defense_installations
+			defense_goliath["fabrication"] = 3
+			defense_goliath["installation_integrity"] = {"Bulkhead Grid":100,"Shield Projector":100,"Command Uplink":100,"Signal Scrambler":100,"Automated Sentry":100,"Salvage Processor":100}
+			state.set("goliath", defense_goliath)
+			var raider_target := str(instance.call("_preferred_installation_target", 0))
+			var breacher_target := str(instance.call("_preferred_installation_target", 1))
+			var heavy_target := str(instance.call("_preferred_installation_target", 2))
+			var reinforcement_interval := float(instance.call("_reinforcement_interval"))
+			var defense_damage := float(instance.call("_defense_strike_damage"))
+			var core_damage_multiplier := float(instance.call("_core_damage_multiplier"))
+			state.set("goliath", original_defense_goliath)
+			if raider_target != "Recon Array" or breacher_target != "Bulkhead Grid" or heavy_target != "Salvage Processor" or reinforcement_interval <= 1.23 or absf(defense_damage - 1.44) > 0.001 or absf(core_damage_multiplier - 0.525) > 0.001:
+				push_error("LOGIC_SMOKE_FAIL // Goliath boarding target selection and defensive system effects")
+				quit(1)
+				return
 		instance.queue_free()
 		await process_frame
 		print("SCENE_SMOKE_PASS // " + scene_path)
