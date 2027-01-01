@@ -1393,8 +1393,10 @@ func _run_scene_smoke() -> void:
 			var original_morrow_rapport := int(state.get("morrow_rapport"))
 			var original_morrow_arc_stage := int(state.get("morrow_arc_stage"))
 			var original_morrow_history: Array = state.get("morrow_history").duplicate()
+			state.set("morrow_rapport", mini(original_morrow_rapport, 97))
+			var morrow_rapport_before_event := int(state.get("morrow_rapport"))
 			state.call("record_morrow_event", "Smoke test event", 3)
-			var morrow_memory_recorded := int(state.get("morrow_rapport")) == original_morrow_rapport + 3 and str(state.call("morrow_recent_event")) == "Smoke test event"
+			var morrow_memory_recorded := int(state.get("morrow_rapport")) == morrow_rapport_before_event + 3 and str(state.call("morrow_recent_event")) == "Smoke test event"
 			state.set("morrow_rapport", original_morrow_rapport)
 			var restored_morrow_history: Array = state.get("morrow_history")
 			restored_morrow_history.clear()
