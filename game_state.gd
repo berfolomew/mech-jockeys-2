@@ -1021,6 +1021,8 @@ func reorder_goliath_module(module_name: String, direction: int) -> bool:
 		return false
 	var moved = modules.pop_at(index)
 	modules.insert(destination, moved)
+	if not goliath_module_connections_valid(modules):
+		return false
 	goliath["modules"] = modules
 	save_profile()
 	return true
@@ -1053,6 +1055,18 @@ func build_goliath_interior_object(object_name: String, cost: int) -> bool:
 	objects.append(object_name)
 	goliath["interior_objects"] = objects
 	save_profile()
+	return true
+
+func goliath_module_connections_valid(module_names: Array, override_specs: Dictionary = {}) -> bool:
+	for index in range(1, module_names.size()):
+		var left_name := str(module_names[index - 1])
+		var right_name := str(module_names[index])
+		var left_spec: Dictionary = override_specs.get(left_name, goliath_module_spec(left_name))
+		var right_spec: Dictionary = override_specs.get(right_name, goliath_module_spec(right_name))
+		var rear := str(left_spec.get("rear_connector", "UNIVERSAL"))
+		var front := str(right_spec.get("front_connector", "UNIVERSAL"))
+		if rear != "UNIVERSAL" and front != "UNIVERSAL" and rear != front:
+			return false
 	return true
 
 func goliath_module_spec(module_name: String) -> Dictionary:
@@ -1206,7 +1220,7 @@ func install_goliath_module(module_name: String, cost: int) -> bool:
 	save_profile()
 	return true
 
-func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String) -> bool:
+func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL") -> bool:
 	var clean_name := section_name.strip_edges()
 	if clean_name.length() < 4 or clean_name.length() > 28 or not clean_name.replace(" ", "").replace("-", "").replace("_", "").is_valid_identifier():
 		return false
@@ -1217,6 +1231,9 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 	if length < 240.0 or length > 900.0 or height < 220.0 or height > 480.0 or clearance < 2.0 or clearance > 4.0 or hardpoints < 1 or hardpoints > 3:
 		return false
 	if not ["LATTICE", "INDUSTRIAL", "COMMAND", "SENSOR", "HANGAR", "CARGO", "BASTION", "RELAY"].has(profile):
+		return false
+	var connector_types := ["UNIVERSAL", "COMMAND", "INDUSTRIAL", "SENSOR", "SALVAGE", "DEFENSE"]
+	if not connector_types.has(front_connector) or not connector_types.has(rear_connector):
 		return false
 	var modules: Array = goliath.get("modules", []).duplicate()
 	var module_specs: Dictionary = goliath.get("module_specs", {}).duplicate(true)
@@ -1238,10 +1255,12 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		"hardpoints":hardpoints, "structural_class":"CUSTOM / " + profile,
 		"model":model_prefix + "-CUSTOM/" + str(modules.size() + 1).pad_zeros(2),
 		"geometry":"Owner-authored modular section: " + profile + " structural profile.",
-		"profile":profile, "function":"Custom-built hull section with owner-selected dimensions and compatible hardpoints.",
+		"profile":profile, "front_connector":front_connector, "rear_connector":rear_connector, "function":"Custom-built hull section with owner-selected dimensions and compatible hardpoints.",
 		"install_tags":tags_by_profile[profile].duplicate()
 	}
 	modules.append(clean_name)
+	if not goliath_module_connections_valid(modules, module_specs):
+		return false
 	module_specs[clean_name] = spec
 	goliath["modules"] = modules
 	goliath["module_specs"] = module_specs
