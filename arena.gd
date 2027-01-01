@@ -237,12 +237,14 @@ func _update_fighter(i: int, delta: float) -> void:
 			var base_slot := 0 if touch_attack_button == 0 else 4
 			if touch_crouch and f["grounded"]:
 				move_slot = 8 if touch_attack_button == 0 else 9
-			elif not f["grounded"]:
+			elif not f["grounded"] and touch_attack_button == 0:
 				move_slot = 10
 				if touch_axis > 0.0: move_slot = 11
 				elif touch_axis < 0.0: move_slot = 12
 				elif touch_attack_direction > 0: move_slot = 13
 				elif touch_attack_direction < 0: move_slot = 14
+			elif not f["grounded"]:
+				move_slot = 4
 			else:
 				move_slot = base_slot
 				if touch_axis > 0.0: move_slot = 1 if touch_attack_button == 0 else 5
