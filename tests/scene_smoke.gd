@@ -400,8 +400,12 @@ func _run_scene_smoke() -> void:
 			instance.call("_spawn_move_trap", 0, arena_source, snare_data, "Static Snare")
 			var arena_shots: Array = instance.get("arena_projectiles")
 			var arena_traps: Array = instance.get("arena_traps")
-			if arena_shots.size() != 1 or arena_traps.size() != 1:
-				push_error("SCENE_SMOKE_FAIL // Bounty projectile and trap behaviors")
+			var recovery_snapshot := {"sequence":17,"ack_input_sequence":12,"fighters":[{"id":0,"pos":Vector2(420.0, 380.0)},{"id":1,"pos":Vector2(760.0, 380.0)}],"projectiles":[],"traps":[],"round_over":false,"winner":-1,"player_round_wins":1,"rival_round_wins":1,"set_over":false,"bounty_round":2,"round_transition_timer":0.75}
+			instance.call("_receive_network_recovery_snapshot", recovery_snapshot)
+			var recovered_fighters: Array = instance.get("network_current_fighters")
+			var network_recovery_valid := int(instance.get("last_received_snapshot_sequence")) == 17 and recovered_fighters.size() == 2 and int(instance.get("player_round_wins")) == 1 and int(instance.get("rival_round_wins")) == 1 and int(instance.get("bounty_round")) == 2
+			if arena_shots.size() != 1 or arena_traps.size() != 1 or not network_recovery_valid:
+				push_error("SCENE_SMOKE_FAIL // Bounty projectile, trap and reliable reconnect state recovery")
 				quit(1)
 				return
 		if scene_path == "res://campaign.tscn":
