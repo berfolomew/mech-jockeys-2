@@ -1685,7 +1685,11 @@ func _run_scene_smoke() -> void:
 			var contour_count_label := instance.find_child("CustomHullContourVertexCount", true, false) as Label
 			var extra_contour_control := instance.find_child("CustomHullContourExtra08", true, false) as SpinBox
 			var geometry_picker_f := instance.find_child("CustomHullGeometryPartF", true, false) as OptionButton
-			var connector_controls_valid := front_offset_control != null and rear_offset_control != null and front_angle_control != null and rear_angle_control != null and passage_width_control != null and contour_front_control != null and contour_front_quarter_control != null and contour_center_control != null and contour_rear_quarter_control != null and contour_front_sixth_control != null and contour_rear_sixth_control != null and contour_rear_control != null and add_contour_vertex != null and remove_contour_vertex != null and contour_count_label != null and extra_contour_control != null and geometry_picker_f != null
+			var geometry_picker_count := 0
+			for component_letter in ["A", "B", "C", "D", "E", "F"]:
+				if instance.find_child("CustomHullGeometryPart" + component_letter, true, false) is OptionButton:
+					geometry_picker_count += 1
+			var connector_controls_valid := front_offset_control != null and rear_offset_control != null and front_angle_control != null and rear_angle_control != null and passage_width_control != null and contour_front_control != null and contour_front_quarter_control != null and contour_center_control != null and contour_rear_quarter_control != null and contour_front_sixth_control != null and contour_rear_sixth_control != null and contour_rear_control != null and add_contour_vertex != null and remove_contour_vertex != null and contour_count_label != null and extra_contour_control != null and geometry_picker_f != null and geometry_picker_count == 6
 			if connector_controls_valid:
 				add_contour_vertex.emit_signal("pressed")
 				var extra_field := extra_contour_control.get_parent() as Control
