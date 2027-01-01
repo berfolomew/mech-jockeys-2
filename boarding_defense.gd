@@ -84,7 +84,7 @@ func _process(delta: float) -> void:
 	spawn_timer -= delta
 	if spawned < spawn_limit and spawn_timer <= 0.0:
 		_spawn_boarder()
-		spawn_timer = maxf(0.55, 1.35 - float(wave) * 0.12)
+		spawn_timer = _reinforcement_interval()
 	defense_timer += delta
 	if defense_timer >= 1.0:
 		defense_timer = 0.0
@@ -111,22 +111,46 @@ func _spawn_boarder() -> void:
 		speed *= 0.75
 	var damage := 7 if type_roll == 0 else (11 if type_roll == 1 else 17)
 	var title := "RAIDER" if type_roll == 0 else ("BREACHER" if type_roll == 1 else "HEAVY")
-	var target_name := ""
-	if type_roll == 0 and GameState.is_goliath_installation_built("Recon Array") and GameState.goliath_installation_integrity("Recon Array") > 0:
-		target_name = "Recon Array"
-	elif type_roll == 1:
-		for candidate in ["Bulkhead Grid", "Shield Projector", "Command Uplink"]:
-			if GameState.is_goliath_installation_built(candidate) and GameState.goliath_installation_integrity(candidate) > 0:
-				target_name = candidate
-				break
+	var target_name := _preferred_installation_target(type_roll)
 	var target_x := 0.0
 	if target_name != "":
 		var hull_length := maxf(1.0, GameState.goliath_ship_length())
-		var fallback_x := 760.0 if target_name == "Recon Array" else 1900.0
+		var fallback_x := 1900.0
 		target_x = clampf(180.0 + GameState.goliath_placement(target_name, fallback_x) / hull_length * 850.0, 250.0, 1030.0)
 	enemies.append({"x":1190.0,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"attack":0.0,"target_installation":target_name,"target_x":target_x})
 	spawned += 1
 	notice = "HOSTILE %s DETECTED // INTERCEPT" % title
+
+func _preferred_installation_target(type_roll: int) -> String:
+	var preferences: Array = []
+	match type_roll:
+		0:
+			preferences = ["Recon Array", "Automated Sentry", "Signal Scrambler"]
+		1:
+			preferences = ["Bulkhead Grid", "Shield Projector", "Command Uplink"]
+		_:
+			preferences = ["Resource Reclaimer", "Salvage Processor", "Fabrication Bay"]
+	for candidate in preferences:
+		if GameState.is_goliath_installation_built(str(candidate)) and GameState.goliath_installation_integrity(str(candidate)) > 0:
+			return str(candidate)
+	return ""
+
+func _reinforcement_interval() -> float:
+	var interval := maxf(0.55, 1.35 - float(wave) * 0.12)
+	if GameState.has_goliath_installation("Signal Scrambler"):
+		interval *= 1.35
+	return interval
+
+func _defense_strike_damage() -> float:
+	var fabrication_bonus := 1.0 + float(GameState.goliath_level("fabrication") - 1) * 0.12
+	var command_bonus := 1.0 + (0.2 if GameState.has_goliath_installation("Command Uplink") else 0.0)
+	return fabrication_bonus * command_bonus
+
+func _core_damage_multiplier() -> float:
+	var multiplier := 0.7 if GameState.has_goliath_installation("Bulkhead Grid") else 1.0
+	if GameState.has_goliath_installation("Shield Projector"):
+		multiplier *= 0.75
+	return multiplier
 
 func _update_boarders(delta: float) -> void:
 	for i in range(enemies.size() - 1, -1, -1):
@@ -159,7 +183,7 @@ func _update_boarders(delta: float) -> void:
 		elif x > SHIP_CORE_X + 34.0:
 			enemy["x"] = x - float(enemy["speed"]) * delta
 		else:
-			GameState.damage_goliath_core(int(float(int(enemy["damage"]) * 2) * (0.7 if GameState.has_goliath_installation("Bulkhead Grid") else 1.0)))
+			GameState.damage_goliath_core(maxi(1, roundi(float(int(enemy["damage"]) * 2) * _core_damage_multiplier())))
 			notice = "CORE IMPACT // GOLIATH HULL %d%%" % GameState.goliath_integrity
 			enemies.remove_at(i)
 			if GameState.goliath_integrity <= 0:
@@ -180,7 +204,7 @@ func _ship_defenses() -> void:
 			target_x = x
 			target_index = i
 	var target: Dictionary = enemies[target_index]
-	var turret_damage := 9.0 + float(GameState.goliath_level("vision")) * 2.0
+	var turret_damage := (9.0 + float(GameState.goliath_level("vision")) * 2.0) * _defense_strike_damage()
 	if GameState.has_goliath_installation("Automated Sentry"):
 		turret_damage += 16.0
 	target["hp"] = float(target["hp"]) - turret_damage
@@ -206,7 +230,7 @@ func _strike() -> void:
 
 func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 	var move := GameState.move_data(move_name)
-	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * (1.5 if pogo else 1.0)
+	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * _defense_strike_damage() * (1.5 if pogo else 1.0)
 	var target_index := -1
 	var nearest := INF
 	for i in range(enemies.size()):
