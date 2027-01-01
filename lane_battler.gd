@@ -39,6 +39,9 @@ var touch_vertical := 0.0
 var enemy_core_destroyed := false
 var initial_player_core_hp := 320.0
 var enemy_final_pilot_spawned := false
+var enemy_pilot_respawn_timer := 0.0
+var enemy_pilot_respawn_pending := false
+var enemy_pilot_respawns := 0
 var breach_transition_pending := false
 var breach_transition_timer := 0.0
 var terrain_features: Array[Dictionary] = []
@@ -58,6 +61,7 @@ func _ready() -> void:
 		towers.append({"x":330.0,"y":LANE_Y[lane],"hp":145.0,"team":0,"name":"SENTRY"})
 	for lane in range(4):
 		towers.append({"x":950.0,"y":LANE_Y[lane],"hp":145.0,"team":1,"name":"SENTRY"})
+	units.append({"team":1,"lane":2,"x":850.0,"hp":100.0,"max_hp":100.0,"speed":54.0,"range":82.0,"damage":12.0,"cooldown":0.8,"card":2,"enemy_pilot":true,"name":"ENEMY PILOT"})
 	_build_battlefield_columns()
 	_add_ui()
 
@@ -195,6 +199,7 @@ func _process(delta: float) -> void:
 	_ai_update(delta)
 	_combat_update(delta)
 	_update_pilot_respawn(delta)
+	_update_enemy_pilot_respawn(delta)
 	_update_pilot_projectiles(delta)
 	_update_pilot_traps(delta)
 	if towers[0]["hp"] > 0.0:
@@ -374,14 +379,44 @@ func _spawn_final_pilot() -> void:
 	if enemy_final_pilot_spawned:
 		return
 	enemy_final_pilot_spawned = true
-	var lane := randi_range(0, 3)
-	units.append({"team":1,"lane":lane,"x":1055.0,"hp":260.0,"speed":54.0,"range":125.0,"damage":24.0,"cooldown":0.0,"card":2,"final_pilot":true,"name":"FINAL PILOT"})
+	for i in range(units.size()):
+		var unit: Dictionary = units[i]
+		if bool(unit.get("enemy_pilot", false)) and float(unit["hp"]) > 0.0:
+			unit["final_pilot"] = true
+			unit["name"] = "FINAL PILOT"
+			unit["damage"] = 18.0
+			unit["range"] = 96.0
+			units[i] = unit
+			return
 
 func _enemy_final_pilot_alive() -> bool:
 	for unit in units:
-		if bool(unit.get("final_pilot", false)):
+		if bool(unit.get("final_pilot", false)) and float(unit["hp"]) > 0.0:
 			return true
 	return false
+
+func _update_enemy_pilot_respawn(delta: float) -> void:
+	if enemy_core_destroyed or towers.size() < 2 or float(towers[1]["hp"]) <= 0.0:
+		return
+	var enemy_pilot_exists := false
+	for unit in units:
+		if bool(unit.get("enemy_pilot", false)) and float(unit["hp"]) > 0.0:
+			enemy_pilot_exists = true
+			break
+	if enemy_pilot_exists:
+		enemy_pilot_respawn_pending = false
+		enemy_pilot_respawn_timer = 0.0
+		return
+	if not enemy_pilot_respawn_pending:
+		enemy_pilot_respawn_pending = true
+		enemy_pilot_respawn_timer = 3.0
+		return
+	enemy_pilot_respawn_timer = maxf(0.0, enemy_pilot_respawn_timer - delta)
+	if enemy_pilot_respawn_timer <= 0.0:
+		units.append({"team":1,"lane":randi_range(0, 3),"x":850.0,"hp":100.0,"max_hp":100.0,"speed":54.0,"range":82.0,"damage":12.0,"cooldown":0.8,"card":2,"enemy_pilot":true,"name":"ENEMY PILOT"})
+		enemy_pilot_respawn_pending = false
+		enemy_pilot_respawns += 1
+		notice = "ENEMY GOLIATH CORE // REPLACEMENT PILOT DEPLOYED"
 
 func _ai_update(delta: float) -> void:
 	if enemy_core_destroyed:

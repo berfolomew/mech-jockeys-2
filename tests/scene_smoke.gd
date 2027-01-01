@@ -306,6 +306,34 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Pilot Mech destruction, core replacement and core-loss lockout")
 				quit(1)
 				return
+		if scene_path == "res://lane_battler.tscn":
+			var enemy_units: Array = instance.get("units").duplicate(true)
+			var enemy_pilot_index := -1
+			for unit_index in range(enemy_units.size()):
+				if bool(enemy_units[unit_index].get("enemy_pilot", false)):
+					enemy_pilot_index = unit_index
+					break
+			if enemy_pilot_index >= 0:
+				enemy_units.remove_at(enemy_pilot_index)
+			instance.set("units", enemy_units)
+			instance.call("_update_enemy_pilot_respawn", 0.1)
+			instance.call("_update_enemy_pilot_respawn", 3.1)
+			var replacement_pilot_count := 0
+			for unit in instance.get("units"):
+				if bool(unit.get("enemy_pilot", false)):
+					replacement_pilot_count += 1
+			var enemy_core_state: Array = instance.get("towers").duplicate(true)
+			var enemy_core_record: Dictionary = enemy_core_state[1]
+			enemy_core_record["hp"] = 0.0
+			enemy_core_state[1] = enemy_core_record
+			instance.set("towers", enemy_core_state)
+			instance.set("units", [])
+			instance.call("_update_enemy_pilot_respawn", 5.0)
+			var replacement_blocked := instance.get("units").is_empty()
+			if enemy_pilot_index < 0 or replacement_pilot_count != 1 or not replacement_blocked:
+				push_error("LOGIC_SMOKE_FAIL // Opposing Pilot Mech replacement and core-loss lockout")
+				quit(1)
+				return
 		if scene_path == "res://mission_board.tscn":
 			var kestrel_contact: Dictionary = instance.call("_contact_briefing", "kestrel_signal_intercept")
 			var vanta_contact: Dictionary = instance.call("_contact_briefing", "vanta_wreck_recovery")
