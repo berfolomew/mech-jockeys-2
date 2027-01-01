@@ -31,6 +31,8 @@ var interactables := [
 ]
 var touch_axis := 0.0
 var arrange_mode := false
+var cutaway_enabled := false
+var cutaway_toggle_button: Button
 var dragging_index := -1
 var drag_offset := Vector2.ZERO
 var drag_start_position := Vector2.ZERO
@@ -148,6 +150,14 @@ func _add_ui() -> void:
 	morrow_call.size = Vector2(190, 48)
 	morrow_call.pressed.connect(_open_morrow_dialogue)
 	layer.add_child(morrow_call)
+	cutaway_toggle_button = Button.new()
+	cutaway_toggle_button.name = "GoliathCutawayToggle"
+	cutaway_toggle_button.text = "CUTAWAY // OFF"
+	cutaway_toggle_button.position = Vector2(1040, 72)
+	cutaway_toggle_button.size = Vector2(190, 38)
+	cutaway_toggle_button.add_theme_font_size_override("font_size", 10)
+	cutaway_toggle_button.pressed.connect(_toggle_cutaway)
+	layer.add_child(cutaway_toggle_button)
 	var interact := Button.new()
 	interact.text = "INTERACT"
 	interact.position = Vector2(1040, 630)
@@ -197,6 +207,67 @@ func _physics_process(delta: float) -> void:
 			morrow_ambient_label.text = _morrow_contextual_line()
 	_monitor_morrow_events(delta)
 	queue_redraw()
+
+func _toggle_cutaway() -> void:
+	cutaway_enabled = not cutaway_enabled
+	if is_instance_valid(cutaway_toggle_button):
+		cutaway_toggle_button.text = "CUTAWAY // ON" if cutaway_enabled else "CUTAWAY // OFF"
+	notice = "CUTAWAY PLANNER // MODULE BAYS, DECK PASSAGES AND CONNECTORS VISIBLE" if cutaway_enabled else "CUTAWAY PLANNER // STANDARD WALKABLE VIEW"
+	queue_redraw()
+
+func _cutaway_compartment_layout() -> Array[Dictionary]:
+	var layout: Array[Dictionary] = []
+	var modules: Array = GameState.goliath.get("modules", [])
+	var section_x := 0.0
+	for module_index in range(modules.size()):
+		var module_name := str(modules[module_index])
+		var module_spec := GameState.goliath_module_spec(module_name)
+		var module_length := 1000.0 if module_index < 3 else float(module_spec.get("length", 420.0))
+		var bay_count := clampi(int(ceil(module_length / 520.0)), 1, 3)
+		for deck in range(2):
+			for bay_index in range(bay_count):
+				var bay_width := module_length / float(bay_count)
+				layout.append({
+					"module":module_name,
+					"module_index":module_index,
+					"deck":deck,
+					"bay":bay_index,
+					"x":section_x + bay_width * float(bay_index),
+					"width":bay_width
+				})
+		section_x += module_length
+	return layout
+
+func _draw_cutaway_overlay() -> void:
+	var layout := _cutaway_compartment_layout()
+	for compartment in layout:
+		var deck := int(compartment["deck"])
+		var bay_x := float(compartment["x"]) - camera_x
+		var bay_width := float(compartment["width"])
+		if bay_x + bay_width < 0.0 or bay_x > 1280.0:
+			continue
+		var bay_top := 132.0 if deck == 1 else 510.0
+		var bay_bottom := 315.0 if deck == 1 else 710.0
+		var bay_rect := Rect2(bay_x, bay_top, bay_width, bay_bottom - bay_top)
+		var tint := Color(0.12, 0.48, 0.58, 0.055) if int(compartment["bay"]) % 2 == 0 else Color(0.65, 0.43, 0.18, 0.045)
+		draw_rect(bay_rect, tint)
+		draw_rect(bay_rect, Color(0.42, 0.76, 0.82, 0.48), false, 1.0)
+		var module_label := str(compartment["module"]).to_upper()
+		var bay_label := "%s // BAY %02d" % [module_label, int(compartment["bay"]) + 1]
+		draw_string(ThemeDB.fallback_font, Vector2(bay_x + 12.0, bay_top + 20.0), bay_label, HORIZONTAL_ALIGNMENT_LEFT, maxf(40.0, bay_width - 24.0), 10, Color("#9bdce2"))
+		draw_line(Vector2(bay_x + 12.0, bay_bottom - 24.0), Vector2(bay_x + bay_width - 12.0, bay_bottom - 24.0), Color(0.45, 0.86, 0.82, 0.5), 2.0)
+		draw_string(ThemeDB.fallback_font, Vector2(bay_x + 14.0, bay_bottom - 31.0), "WALKABLE SPINE", HORIZONTAL_ALIGNMENT_LEFT, maxf(40.0, bay_width - 28.0), 9, Color("#72c9c7"))
+	for item in interactables:
+		if not bool(item.get("deck_connector", false)) and str(item.get("name", "")) != "DECK ELEVATOR":
+			continue
+		var connector_rect: Rect2 = item["rect"]
+		var connector_x := connector_rect.get_center().x - camera_x
+		if connector_x < -40.0 or connector_x > 1320.0:
+			continue
+		draw_line(Vector2(connector_x, 300.0), Vector2(connector_x, 535.0), Color("#f4c66e"), 3.0)
+		draw_circle(Vector2(connector_x, 320.0), 7.0, Color("#f4c66e"))
+		draw_circle(Vector2(connector_x, 505.0), 7.0, Color("#f4c66e"))
+		draw_string(ThemeDB.fallback_font, Vector2(connector_x + 10.0, 420.0), "DECK LINK", HORIZONTAL_ALIGNMENT_LEFT, 100.0, 9, Color("#f4c66e"))
 
 func _toggle_morrow_auto_voice() -> void:
 	morrow_auto_voice_enabled = not morrow_auto_voice_enabled
@@ -1100,6 +1171,8 @@ func _draw() -> void:
 	for i in range(9):
 		var x := float(i * 210) - fposmod(camera_x, 210.0)
 		draw_rect(Rect2(x, 535, 120, 7), Color("#35546b"))
+	if cutaway_enabled:
+		_draw_cutaway_overlay()
 	for i in range(interactables.size()):
 		var item: Dictionary = interactables[i]
 		var r: Rect2 = item["rect"]
