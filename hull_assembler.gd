@@ -1,6 +1,7 @@
 extends Control
 class_name GoliathHullAssembler
 
+const MAX_CONTOUR_VERTICES := 64
 const MODULE_NAMES: Array[String] = ["Auxiliary Deck", "Industrial Wing", "Command Annex", "Hangar Extension", "Sensor Spine", "Cargo Cradle", "Armored Bastion", "Relay Gallery"]
 const COLORS := {"Kestrel Dynamics":Color("#6edbd2"),"Vanta Salvage Cooperative":Color("#b58cff"),"Ashfall Forgeworks":Color("#ff9876")}
 
@@ -113,7 +114,7 @@ func _refresh() -> void:
 		connector_profile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		details.add_child(connector_profile)
 		var contour_values: Array = spec.get("geometry_contour", [])
-		if contour_values.size() >= 3 and contour_values.size() <= 15:
+		if contour_values.size() >= 3 and contour_values.size() <= MAX_CONTOUR_VERTICES:
 			var contour_profile := Label.new()
 			var contour_offsets: Array[String] = []
 			for contour_index in range(contour_values.size()):
@@ -227,7 +228,7 @@ func _refresh() -> void:
 	custom_grid.add_child(_field("CONNECTOR PASSAGE WIDTH", passage_width))
 	var contour_controls: Array[SpinBox] = []
 	var contour_names := ["CustomHullContourFront", "CustomHullContourFrontSixth", "CustomHullContourFrontQuarter", "CustomHullContourCenter", "CustomHullContourRearQuarter", "CustomHullContourRearSixth", "CustomHullContourRear"]
-	for contour_index in range(15):
+	for contour_index in range(MAX_CONTOUR_VERTICES):
 		var contour_control := _spin(-120, 80, 0, 5)
 		contour_control.name = contour_names[contour_index] if contour_index < contour_names.size() else "CustomHullContourExtra%02d" % (contour_index + 1)
 		var contour_field := _field("TOP CONTOUR VERTEX %02d" % (contour_index + 1), contour_control)
@@ -235,7 +236,7 @@ func _refresh() -> void:
 		custom_grid.add_child(contour_field)
 		contour_controls.append(contour_control)
 	var contour_x_controls: Array[SpinBox] = []
-	for contour_index in range(15):
+	for contour_index in range(MAX_CONTOUR_VERTICES):
 		var contour_x_control := _spin(0, 100, 100.0 * float(contour_index) / 6.0 if contour_index < 7 else 100.0, 1)
 		contour_x_control.name = "CustomHullContourX%02d" % (contour_index + 1)
 		var contour_x_field := _field("VERTEX %02d HORIZONTAL POSITION (%%)" % (contour_index + 1), contour_x_control)
@@ -244,7 +245,7 @@ func _refresh() -> void:
 		contour_x_controls.append(contour_x_control)
 	var contour_count_label := Label.new()
 	contour_count_label.name = "CustomHullContourVertexCount"
-	contour_count_label.text = "7 / 15 TOP VERTICES"
+	contour_count_label.text = "7 / 64 TOP VERTICES"
 	var contour_controls_row := HBoxContainer.new()
 	var add_contour_vertex := Button.new()
 	add_contour_vertex.name = "CustomHullAddContourVertex"
@@ -371,7 +372,7 @@ func _commission_custom(section_name: LineEdit, maker: OptionButton, material: O
 
 func _change_contour_vertices(delta: int, controls: Array[SpinBox], x_controls: Array[SpinBox], count_label: Label) -> void:
 	var previous_count := contour_vertex_count
-	var next_count := clampi(contour_vertex_count + delta, 3, 15)
+	var next_count := clampi(contour_vertex_count + delta, 3, MAX_CONTOUR_VERTICES)
 	if next_count > previous_count:
 		var previous_endpoint_x := x_controls[previous_count - 1].value
 		var prior_x := x_controls[previous_count - 2].value
@@ -388,7 +389,7 @@ func _change_contour_vertices(delta: int, controls: Array[SpinBox], x_controls: 
 		var contour_x_field := x_controls[index].get_parent() as Control
 		if contour_x_field != null:
 			contour_x_field.visible = index < contour_vertex_count
-	count_label.text = "%d / 15 TOP VERTICES" % contour_vertex_count
+	count_label.text = "%d / %d TOP VERTICES" % [contour_vertex_count, MAX_CONTOUR_VERTICES]
 
 func _heading(value: String) -> Label:
 	var label := Label.new()
