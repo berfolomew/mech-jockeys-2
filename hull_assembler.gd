@@ -234,6 +234,14 @@ func _refresh() -> void:
 		contour_field.visible = contour_index < contour_vertex_count
 		custom_grid.add_child(contour_field)
 		contour_controls.append(contour_control)
+	var contour_x_controls: Array[SpinBox] = []
+	for contour_index in range(15):
+		var contour_x_control := _spin(0, 100, 100.0 * float(contour_index) / 6.0, 1)
+		contour_x_control.name = "CustomHullContourX%02d" % (contour_index + 1)
+		var contour_x_field := _field("VERTEX %02d HORIZONTAL POSITION (%%)" % (contour_index + 1), contour_x_control)
+		contour_x_field.visible = contour_index < contour_vertex_count
+		custom_grid.add_child(contour_x_field)
+		contour_x_controls.append(contour_x_control)
 	var contour_count_label := Label.new()
 	contour_count_label.name = "CustomHullContourVertexCount"
 	contour_count_label.text = "7 / 15 TOP VERTICES"
@@ -275,7 +283,7 @@ func _refresh() -> void:
 	fabricate.name = "CommissionCustomHullButton"
 	fabricate.text = "FABRICATE AND ATTACH CUSTOM SECTION"
 	fabricate.custom_minimum_size = Vector2(0, 54)
-	fabricate.pressed.connect(_commission_custom.bind(name_input, maker, material, profile, length_input, height_input, clearance_input, hardpoints_input, front_connector, rear_connector, geometry_part_pickers, front_offset, rear_offset, front_angle, rear_angle, passage_width, contour_controls))
+	fabricate.pressed.connect(_commission_custom.bind(name_input, maker, material, profile, length_input, height_input, clearance_input, hardpoints_input, front_connector, rear_connector, geometry_part_pickers, front_offset, rear_offset, front_angle, rear_angle, passage_width, contour_controls, contour_x_controls))
 	body.add_child(fabricate)
 	body.add_child(_heading("AVAILABLE EXPANSION SECTIONS"))
 	var catalog := GridContainer.new()
@@ -343,16 +351,18 @@ func _connector_picker(control_name: String) -> OptionButton:
 		picker.add_item(connector)
 	return picker
 
-func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton, geometry_part_pickers: Array[OptionButton], front_offset: SpinBox, rear_offset: SpinBox, front_angle: SpinBox, rear_angle: SpinBox, passage_width: SpinBox, contour_controls: Array[SpinBox]) -> void:
+func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton, geometry_part_pickers: Array[OptionButton], front_offset: SpinBox, rear_offset: SpinBox, front_angle: SpinBox, rear_angle: SpinBox, passage_width: SpinBox, contour_controls: Array[SpinBox], contour_x_controls: Array[SpinBox]) -> void:
 	var geometry_parts: Array[String] = []
 	for picker in geometry_part_pickers:
 		var part_name: String = picker.get_item_text(picker.selected)
 		if part_name != "NONE":
 			geometry_parts.append(part_name)
 	var geometry_contour: Array[float] = []
+	var geometry_contour_x: Array[float] = []
 	for contour_index in range(mini(contour_vertex_count, contour_controls.size())):
 		geometry_contour.append(contour_controls[contour_index].value)
-	var success := GameState.commission_custom_goliath_section(section_name.text, maker.get_item_text(maker.selected), material.get_item_text(material.selected), length_input.value, height_input.value, clearance_input.value, int(hardpoints_input.value), profile.get_item_text(profile.selected), front_connector.get_item_text(front_connector.selected), rear_connector.get_item_text(rear_connector.selected), geometry_parts, {"front_offset":front_offset.value,"rear_offset":rear_offset.value,"front_angle":front_angle.value,"rear_angle":rear_angle.value,"passage_width":passage_width.value}, geometry_contour)
+		geometry_contour_x.append(contour_x_controls[contour_index].value)
+	var success := GameState.commission_custom_goliath_section(section_name.text, maker.get_item_text(maker.selected), material.get_item_text(material.selected), length_input.value, height_input.value, clearance_input.value, int(hardpoints_input.value), profile.get_item_text(profile.selected), front_connector.get_item_text(front_connector.selected), rear_connector.get_item_text(rear_connector.selected), geometry_parts, {"front_offset":front_offset.value,"rear_offset":rear_offset.value,"front_angle":front_angle.value,"rear_angle":rear_angle.value,"passage_width":passage_width.value}, geometry_contour, geometry_contour_x)
 	if success:
 		status.text = "CUSTOM SECTION COMMISSIONED // " + section_name.text.strip_edges().to_upper()
 		_refresh()
@@ -365,6 +375,9 @@ func _change_contour_vertices(delta: int, controls: Array[SpinBox], count_label:
 		var contour_field := controls[index].get_parent() as Control
 		if contour_field != null:
 			contour_field.visible = index < contour_vertex_count
+		var contour_x_field := controls[index].get_parent() as Control
+		if contour_x_field != null:
+			contour_x_field.visible = index < contour_vertex_count
 	count_label.text = "%d / 15 TOP VERTICES" % contour_vertex_count
 
 func _heading(value: String) -> Label:
