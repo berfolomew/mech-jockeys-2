@@ -135,6 +135,9 @@ func _run_scene_smoke() -> void:
 	await process_frame
 	prediction_probe.set("network_client_mode", true)
 	prediction_probe.set("remote_loadout", {"moves":state.call("get_full_mech_moves"),"pogo":state.call("get_mech_pogo_moves"),"stats":state.get("mech").duplicate(true)})
+	var prediction_fighters: Array = prediction_probe.get("fighters")
+	prediction_fighters[1] = prediction_probe.call("_make_fighter", 1, Vector2(750.0, 390.0), Color("#ff705f"), "P2")
+	prediction_probe.set("fighters", prediction_fighters)
 	var pending_prediction_inputs: Array = [
 		{"sequence":4,"packet":{"axis":1.0},"delta":1.0/60.0},
 		{"sequence":5,"packet":{"axis":1.0},"delta":1.0/60.0},
