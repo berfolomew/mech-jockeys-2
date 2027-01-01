@@ -18,6 +18,7 @@ var action_button := -1
 var action_hold_time := 0.0
 var action_context_triggered := false
 var guard_active := false
+var player_jammed := false
 var player_grounded := true
 const ACTION_CONTEXT_HOLD := 0.28
 var player_attack_timer := 0.0
@@ -209,14 +210,19 @@ func _process(delta: float) -> void:
 	player_counter_timer = maxf(0.0, player_counter_timer - delta)
 	_update_boarding_projectiles(delta)
 	_update_boarding_traps(delta)
-	player_x = clampf(player_x + move_axis * 310.0 * float(GameState.mech.get("speed", 1.0)) * delta, 155.0, 1125.0)
+	var jammed_now := _jammer_is_nearby()
+	if jammed_now != player_jammed:
+		notice = "SIGNAL JAMMED // PILOT MOVEMENT DISRUPTED" if jammed_now else "SIGNAL LINK RESTORED // MOVEMENT NORMAL"
+	player_jammed = jammed_now
+	var movement_multiplier := 0.68 if player_jammed else 1.0
+	player_x = clampf(player_x + move_axis * 310.0 * float(GameState.mech.get("speed", 1.0)) * movement_multiplier * delta, 155.0, 1125.0)
 	if absf(move_axis) > 0.15:
 		player_facing = signf(move_axis)
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		player_x = maxf(155.0, player_x - 310.0 * float(GameState.mech.get("speed", 1.0)) * delta)
+		player_x = maxf(155.0, player_x - 310.0 * float(GameState.mech.get("speed", 1.0)) * movement_multiplier * delta)
 		player_facing = -1.0
 	elif Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		player_x = minf(1125.0, player_x + 310.0 * float(GameState.mech.get("speed", 1.0)) * delta)
+		player_x = minf(1125.0, player_x + 310.0 * float(GameState.mech.get("speed", 1.0)) * movement_multiplier * delta)
 		player_facing = 1.0
 	if Input.is_key_pressed(KEY_F) and player_attack_timer <= 0.0:
 		_strike(0)
@@ -344,6 +350,14 @@ func _core_damage_multiplier() -> float:
 	if GameState.has_goliath_installation("Shield Projector"):
 		multiplier *= 0.75
 	return multiplier
+
+func _jammer_is_nearby() -> bool:
+	for enemy in enemies:
+		if str(enemy.get("role", "")) != "JAMMER" or int(enemy.get("deck", -1)) != player_deck:
+			continue
+		if absf(float(enemy.get("x", 0.0)) - player_x) <= 240.0:
+			return true
+	return false
 
 func _medic_support_step(medic_index: int, delta: float) -> bool:
 	if medic_index < 0 or medic_index >= enemies.size():
@@ -730,6 +744,9 @@ func _draw() -> void:
 	draw_rect(Rect2(player_x - 20, player_floor - 75, 40, 75), Color(str(GameState.mech.get("primary", "#23d8cf"))))
 	draw_rect(Rect2(player_x - 15, player_floor - 65, 30, 18), Color("#e8f4ff"))
 	draw_circle(Vector2(player_x, player_floor - 85), 18, Color("#dcecff"))
+	if player_jammed:
+		draw_arc(Vector2(player_x, player_floor - 42.0), 38.0, 0.0, TAU, 32, Color("#65b9f2", 0.9), 3.0)
+		draw_string(ThemeDB.fallback_font, Vector2(player_x - 54.0, player_floor - 94.0), "SIGNAL JAMMED", HORIZONTAL_ALIGNMENT_LEFT, 110.0, 9, Color("#8ed3ff"))
 	if player_pending_strike:
 		var startup_progress := 1.0 - clampf(pending_strike_timer / maxf(0.01, pending_strike_duration), 0.0, 1.0)
 		draw_arc(Vector2(player_x + player_facing * 70.0, player_floor - 40), 24.0 + startup_progress * 14.0, -1.5, 1.5, 24, Color(GameState.move_element_color(GameState.get_mech_move_elements()[0]), 0.35 + startup_progress * 0.5), 4.0)
