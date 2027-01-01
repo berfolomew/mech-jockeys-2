@@ -3,10 +3,10 @@ extends Node2D
 class_name RobotCustomizer
 
 const PALETTES: Array[Color] = [Color("#23d8cf"), Color("#ff7968"), Color("#b58cff"), Color("#f3c956"), Color("#e7edf7"), Color("#75e68d")]
-const HELMET_NAMES: Array[String] = ["VISOR", "CREST", "ANTENNA", "DUAL FIN", "LATTICE", "SURVEYOR", "PRISM", "MOSAIC"]
+const HELMET_NAMES: Array[String] = ["VISOR", "CREST", "ANTENNA", "DUAL FIN", "LATTICE", "SURVEYOR", "PRISM", "MOSAIC", "ECHO"]
 const BODY_NAMES: Array[String] = ["SCOUT", "TANK", "NOVA", "RANGER", "STRIDER", "SIEGE"]
-const LEG_NAMES: Array[String] = ["STANDARD", "VECTOR", "ANCHOR", "HOVER", "CRAWLER", "AERO"]
-const CORE_NAMES: Array[String] = ["MK-1", "MK-2", "MK-3", "MK-4", "MK-5"]
+const LEG_NAMES: Array[String] = ["STANDARD", "VECTOR", "ANCHOR", "HOVER", "CRAWLER", "AERO", "MAG-LOCK"]
+const CORE_NAMES: Array[String] = ["MK-1", "MK-2", "MK-3", "MK-4", "MK-5", "MK-6"]
 
 var primary_color: Color = PALETTES[0]
 var accent_color: Color = Color("#f3c956")
@@ -50,13 +50,13 @@ func _ready() -> void:
 	for part in CORE_NAMES:
 		if GameState.is_mech_part_unlocked("core", part) or part == str(GameState.mech.get("core", "MK-1")):
 			available_core_names.append(part)
-	for level in range(5):
+	for level in range(6):
 		var arm_name := "MK-%d" % (level + 1)
 		if GameState.is_mech_part_unlocked("arms", arm_name) or arm_name == str(GameState.mech.get("arms", "MK-1")):
 			available_arm_levels.append(level)
-	arm_level = clampi(int(str(GameState.mech.get("arms", "MK-1")).trim_prefix("MK-")) - 1, 0, 4)
+	arm_level = clampi(int(str(GameState.mech.get("arms", "MK-1")).trim_prefix("MK-")) - 1, 0, 5)
 	leg_style = maxi(0, LEG_NAMES.find(str(GameState.mech.get("legs", "STANDARD"))))
-	core_style = clampi(int(str(GameState.mech.get("core", "MK-1")).trim_prefix("MK-")) - 1, 0, 4)
+	core_style = clampi(int(str(GameState.mech.get("core", "MK-1")).trim_prefix("MK-")) - 1, 0, 5)
 	selected_moves = GameState.get_mech_moves()
 	selected_elements = GameState.get_mech_move_elements()
 	selected_pogo = GameState.get_mech_pogo_moves()
@@ -265,8 +265,8 @@ func _draw_robot(center: Vector2) -> void:
 	if arm_level >= 3:
 		draw_line(left_shoulder + Vector2(-arm_width * 0.5, 70.0), left_shoulder + Vector2(arm_width * 0.5, 70.0), Color("#e8f5ff"), 4.0)
 		draw_line(right_shoulder + Vector2(-arm_width * 0.5, 70.0), right_shoulder + Vector2(arm_width * 0.5, 70.0), Color("#e8f5ff"), 4.0)
-	var leg_width := 56.0 if leg_style == 4 else (30.0 if leg_style == 5 else (50.0 if leg_style == 2 else (38.0 if leg_style == 3 else 34.0)))
-	var leg_height := 82.0 if leg_style == 3 else (112.0 if leg_style == 4 else (116.0 if leg_style == 5 else 100.0))
+	var leg_width := 62.0 if leg_style == 6 else (56.0 if leg_style == 4 else (30.0 if leg_style == 5 else (50.0 if leg_style == 2 else (38.0 if leg_style == 3 else 34.0))))
+	var leg_height := 82.0 if leg_style == 3 else (118.0 if leg_style == 6 else (112.0 if leg_style == 4 else (116.0 if leg_style == 5 else 100.0)))
 	draw_rect(Rect2(center + Vector2(-leg_width - 14.0, 148), Vector2(leg_width, leg_height)), primary_color.darkened(0.25))
 	draw_rect(Rect2(center + Vector2(14.0, 148), Vector2(leg_width, leg_height)), primary_color.darkened(0.25))
 	if leg_style == 3:
@@ -278,8 +278,13 @@ func _draw_robot(center: Vector2) -> void:
 	elif leg_style == 4:
 		draw_line(center + Vector2(-leg_width * 0.5 - 14.0, 165), center + Vector2(-leg_width * 0.5 - 14.0, 252), accent_color, 5.0)
 		draw_line(center + Vector2(leg_width * 0.5 + 14.0, 165), center + Vector2(leg_width * 0.5 + 14.0, 252), accent_color, 5.0)
+	elif leg_style == 6:
+		draw_rect(Rect2(center + Vector2(-leg_width - 8.0, 226.0), Vector2(leg_width + 16.0, 20.0)), accent_color.darkened(0.2))
+		draw_rect(Rect2(center + Vector2(leg_width * 0.5 - 8.0, 226.0), Vector2(leg_width + 16.0, 20.0)), accent_color.darkened(0.2))
+		draw_arc(center + Vector2(-leg_width * 0.5, 240.0), 16.0, 0.0, TAU, 24, Color("#8edcff"), 4.0)
+		draw_arc(center + Vector2(leg_width * 0.5, 240.0), 16.0, 0.0, TAU, 24, Color("#8edcff"), 4.0)
 	draw_rect(Rect2(center + Vector2(-38, 18), Vector2(76, 40)), Color("#203247"))
-	var core_base_color: Color = [Color("#9fb9ca"), Color("#8bc9e8"), Color("#ff9876"), Color("#73e7d1"), Color("#c2a5ff")][core_style]
+	var core_base_color: Color = [Color("#9fb9ca"), Color("#8bc9e8"), Color("#ff9876"), Color("#73e7d1"), Color("#c2a5ff"), Color("#f4d16a")][core_style]
 	var core_pulse := 0.78 + 0.22 * (0.5 + 0.5 * sin(preview_time * 2.8))
 	var core_glow := core_base_color.lerp(Color("#ffffff"), core_pulse * 0.32)
 	draw_rect(Rect2(center + Vector2(-26, 25), Vector2(52, 26)), core_glow)
@@ -314,6 +319,11 @@ func _draw_robot(center: Vector2) -> void:
 	elif helmet_style == 6:
 		draw_colored_polygon(PackedVector2Array([center + Vector2(-70, -120), center + Vector2(-38, -172), center + Vector2(0, -188), center + Vector2(38, -172), center + Vector2(70, -120), center + Vector2(0, -132)]), accent_color)
 		draw_line(center + Vector2(0, -182), center + Vector2(0, -132), Color("#e8fbff"), 3.0)
+	elif helmet_style == 8:
+		draw_arc(center + Vector2(0, -116), 42.0, PI, TAU, 28, accent_color, 4.0)
+		draw_line(center + Vector2(-38, -110), center + Vector2(38, -110), Color("#e6f7ff"), 3.0)
+		draw_circle(center + Vector2(0, -118), 10.0, Color("#a5e8ff"))
+		draw_circle(center + Vector2(0, -118), 4.0, Color("#ffffff"))
 	draw_line(Vector2(center.x - 210, center.y + 274), Vector2(center.x + 210, center.y + 274), Color("#6783a2"), 3.0)
 	var preview_stats: Dictionary = GameState.calculate_mech_stats(BODY_NAMES[body_style], LEG_NAMES[leg_style], CORE_NAMES[core_style], "MK-%d" % (arm_level + 1), HELMET_NAMES[helmet_style])
 	var stat_text := "SPEED %.2f  //  WEIGHT %.2f  //  JUMP %.2f  //  SENSOR %.2fx" % [float(preview_stats["speed"]), float(preview_stats["weight"]), float(preview_stats["jump"]), float(preview_stats["sensor_range"])]
