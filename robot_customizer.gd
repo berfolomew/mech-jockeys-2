@@ -349,6 +349,14 @@ func _draw_mech_leg(hip: Vector2, knee: Vector2, ankle: Vector2, width: float, s
 		_:
 			draw_colored_polygon(PackedVector2Array([ankle + Vector2(-width * 0.52, -2.0), ankle + Vector2(-width * 0.78, 17.0), ankle + Vector2(width * 0.78, 17.0), ankle + Vector2(width * 0.52, -2.0)]), primary_color.darkened(0.15))
 
+func _preview_geometry_scales() -> Dictionary:
+	return {
+		"arm_reach":clampf(float(GameState.mech.get("arm_reach", 1.0)), 0.9, 1.16),
+		"arm_width":clampf(float(GameState.mech.get("arm_width", 1.0)), 0.9, 1.18),
+		"leg_stride":clampf(float(GameState.mech.get("leg_stride", 1.0)), 0.85, 1.2),
+		"leg_stance":clampf(float(GameState.mech.get("leg_stance", 1.0)), 0.85, 1.3)
+	}
+
 func _draw_robot(center: Vector2) -> void:
 	var body_size: Vector2 = Vector2(148, 176) if body_style == 0 else Vector2(198, 206) if body_style == 1 or body_style == 5 or body_style == 8 else (Vector2(154, 192) if body_style == 4 or body_style == 6 else (Vector2(168, 185) if body_style == 3 or body_style == 7 else Vector2(162, 185)))
 	var body_rect: Rect2 = Rect2(center + Vector2(-body_size.x * 0.5, -20), body_size)
@@ -362,13 +370,15 @@ func _draw_robot(center: Vector2) -> void:
 	draw_rect(Rect2(center + Vector2(-58, -6), Vector2(116, 45)), accent_color.darkened(0.1))
 	draw_circle(center + Vector2(0, 16), 12, Color("#f5fbff"))
 	var servo_phase := sin(preview_time * 1.7) * 2.5
-	var arm_width: float = 34.0 + arm_level * 10.0
+	var geometry := _preview_geometry_scales()
+	var arm_reach_scale := float(geometry["arm_reach"])
+	var arm_width: float = (34.0 + arm_level * 10.0) * float(geometry["arm_width"])
 	var left_shoulder := center + Vector2(-body_size.x * 0.5 - 12.0, 18.0)
 	var right_shoulder := center + Vector2(body_size.x * 0.5 + 12.0, 18.0)
-	var left_elbow := left_shoulder + Vector2(-3.0, 58.0 + servo_phase)
-	var right_elbow := right_shoulder + Vector2(3.0, 58.0 - servo_phase)
-	var left_wrist := left_elbow + Vector2(-2.0, 39.0)
-	var right_wrist := right_elbow + Vector2(2.0, 39.0)
+	var left_elbow := left_shoulder + Vector2(-3.0 - 16.0 * (arm_reach_scale - 1.0), 58.0 + servo_phase)
+	var right_elbow := right_shoulder + Vector2(3.0 + 16.0 * (arm_reach_scale - 1.0), 58.0 - servo_phase)
+	var left_wrist := left_elbow + Vector2(-2.0 - 12.0 * (arm_reach_scale - 1.0), 39.0)
+	var right_wrist := right_elbow + Vector2(2.0 + 12.0 * (arm_reach_scale - 1.0), 39.0)
 	_draw_mech_limb(left_shoulder, left_elbow, left_wrist, arm_width, arm_level)
 	_draw_mech_limb(right_shoulder, right_elbow, right_wrist, arm_width, arm_level)
 	_draw_mech_joint(left_shoulder, 17.0 + arm_level * 1.5)
@@ -378,15 +388,17 @@ func _draw_robot(center: Vector2) -> void:
 	if arm_level >= 3:
 		draw_line(left_wrist + Vector2(-arm_width * 0.45, 0), left_wrist + Vector2(arm_width * 0.45, 0), Color("#e8f5ff"), 4.0)
 		draw_line(right_wrist + Vector2(-arm_width * 0.45, 0), right_wrist + Vector2(arm_width * 0.45, 0), Color("#e8f5ff"), 4.0)
-	var leg_width := 74.0 if leg_style == 7 else (62.0 if leg_style == 6 else (56.0 if leg_style == 4 else (30.0 if leg_style == 5 else (50.0 if leg_style == 2 else (38.0 if leg_style == 3 else 34.0)))))
+	var leg_width := (74.0 if leg_style == 7 else (62.0 if leg_style == 6 else (56.0 if leg_style == 4 else (30.0 if leg_style == 5 else (50.0 if leg_style == 2 else (38.0 if leg_style == 3 else 34.0))))) * float(geometry["leg_stance"])
 	var leg_height := 118.0 if leg_style == 7 else (82.0 if leg_style == 3 else (118.0 if leg_style == 6 else (112.0 if leg_style == 4 else (116.0 if leg_style == 5 else 100.0))))
-	var left_hip := center + Vector2(-leg_width * 0.5 - 14.0, 148.0)
-	var right_hip := center + Vector2(leg_width * 0.5 + 14.0, 148.0)
+	var stance_offset := 14.0 * float(geometry["leg_stance"])
+	var stride_swing := sin(preview_time * 3.2) * 6.0 * float(geometry["leg_stride"])
+	var left_hip := center + Vector2(-leg_width * 0.5 - stance_offset, 148.0)
+	var right_hip := center + Vector2(leg_width * 0.5 + stance_offset, 148.0)
 	var knee_drop := 48.0 if leg_style == 3 else 62.0
-	var left_knee := left_hip + Vector2(-2.0, knee_drop)
-	var right_knee := right_hip + Vector2(2.0, knee_drop)
-	var left_ankle := left_hip + Vector2(0.0, leg_height)
-	var right_ankle := right_hip + Vector2(0.0, leg_height)
+	var left_knee := left_hip + Vector2(-2.0 - stride_swing, knee_drop)
+	var right_knee := right_hip + Vector2(2.0 + stride_swing, knee_drop)
+	var left_ankle := left_hip + Vector2(-stride_swing * 0.55, leg_height)
+	var right_ankle := right_hip + Vector2(stride_swing * 0.55, leg_height)
 	_draw_mech_leg(left_hip, left_knee, left_ankle, leg_width, leg_style)
 	_draw_mech_leg(right_hip, right_knee, right_ankle, leg_width, leg_style)
 	_draw_mech_joint(left_hip, 13.0)
