@@ -128,7 +128,8 @@ var goliath := {
 	"rooms_unlocked": 3,
 	"vision": 1,
 	"fabrication": 1,
-	"resource_intake": 1
+	"resource_intake": 1,
+	"compartment_vertical_links": {}
 }
 const ELEMENTAL_VARIANTS: Array[String] = ["Neutral", "Arc", "Ember", "Frost", "Storm", "Void", "Radiant", "Umbral", "Plasma", "Tidal", "Terra", "Gale", "Crystal", "Solar", "Lunar", "Chrono"]
 const POGO_ELIGIBLE: Array[String] = ["Charged Nova", "Meteor Drop", "Groundbreaker", "Rail Lance", "Iron Verdict", "Overload Crash", "Falling Star", "Quake Driver", "Starfall Barrage", "Breaker Line"]
