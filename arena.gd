@@ -292,7 +292,8 @@ func _update_fighter(i: int, delta: float) -> void:
 	f["hitstun"] = maxf(0.0, float(f["hitstun"]) - delta)
 	f["invuln"] = maxf(0.0, float(f["invuln"]) - delta)
 	f["cpu_cooldown"] = maxf(0.0, float(f["cpu_cooldown"]) - delta)
-	if i == 1 and not left and not right:
+	var p2_manual := Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_SLASH) or Input.is_key_pressed(KEY_PERIOD) or Input.is_key_pressed(KEY_ENTER)
+	if i == 1 and not p2_manual:
 		var target: Vector2 = fighters[0]["pos"]
 		axis = signf(target.x - p.x)
 		if absf(target.x - p.x) < 100.0:
