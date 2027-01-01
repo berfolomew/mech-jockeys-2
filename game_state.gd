@@ -501,7 +501,7 @@ func set_goliath_placement_2d(installation: String, position: Vector2) -> void:
 	set_goliath_placement(installation, position.x)
 
 func set_goliath_placement(installation: String, x_position: float) -> void:
-	var allowed := ["FABRICATION BAY", "REPAIR GANTRY", "RECON ARRAY", "SECURITY CONSOLE", "RESOURCE RECLAIMER", "DEPLOYMENT CONSOLE", "COCKPIT", "CONSTRUCTION BAY", "SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR", "MORROW // SHIP INTELLIGENCE", "BULKHEAD GRID", "AUTOMATED SENTRY", "SIGNAL SCRAMBLER"]
+	var allowed := ["DECK ELEVATOR", "FABRICATION BAY", "REPAIR GANTRY", "RECON ARRAY", "SECURITY CONSOLE", "RESOURCE RECLAIMER", "DEPLOYMENT CONSOLE", "COCKPIT", "CONSTRUCTION BAY", "SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR", "MORROW // SHIP INTELLIGENCE", "BULKHEAD GRID", "AUTOMATED SENTRY", "SIGNAL SCRAMBLER"]
 	if not allowed.has(installation):
 		return
 	var placements: Dictionary = goliath.get("placements", {})

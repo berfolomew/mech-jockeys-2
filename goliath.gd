@@ -5,10 +5,12 @@ const GRAVITY := 1500.0
 const WALK_SPEED := 280.0
 const JUMP_SPEED := -560.0
 var player := Vector2(180, 500)
+var player_deck := 0
 var velocity := Vector2.ZERO
 var camera_x := 0.0
 var notice := "GOLIATH DECKS // Move with A/D or arrows. Tap stations to interact."
 var interactables := [
+	{"rect": Rect2(220, 390, 90, 100), "name": "DECK ELEVATOR", "detail": "Transfers the Pilot Jockey between the lower and upper service decks."},
 	{"rect": Rect2(360, 420, 100, 90), "name": "FABRICATION BAY", "detail": "Fabrication level improves the durability and effectiveness of deployed support units."},
 	{"rect": Rect2(560, 420, 110, 90), "name": "REPAIR GANTRY", "detail": "Restores Pilot Mech integrity before the next deployment."},
 	{"rect": Rect2(760, 390, 120, 120), "name": "RECON ARRAY", "detail": "Vision upgrades improve battlefield intelligence and target acquisition."},
@@ -101,11 +103,12 @@ func _physics_process(delta: float) -> void:
 	velocity.y += GRAVITY * delta
 	player += velocity * delta
 	player.x = clampf(player.x, 100.0, _ship_length() - 100.0)
-	if player.y >= 500.0:
-		player.y = 500.0
+	var active_floor_y := 320.0 if player_deck == 1 else 500.0
+	if player.y >= active_floor_y:
+		player.y = active_floor_y
 		velocity.y = 0.0
 	camera_x = clampf(player.x - 400.0, 0.0, _ship_length() - 1280.0)
-	if Input.is_key_pressed(KEY_W) and player.y >= 499.0:
+	if Input.is_key_pressed(KEY_W) and player.y >= active_floor_y - 1.0:
 		velocity.y = JUMP_SPEED
 	queue_redraw()
 
@@ -119,6 +122,11 @@ func _interact() -> void:
 		if player.distance_to(r.get_center()) < 155.0:
 			notice = str(item["name"]) + " // " + str(item["detail"])
 			match str(item["name"]):
+				"DECK ELEVATOR":
+					player_deck = 1 - player_deck
+					player.y = 320.0 if player_deck == 1 else 500.0
+					velocity = Vector2.ZERO
+					notice = "UPPER SERVICE DECK" if player_deck == 1 else "LOWER OPERATIONS DECK"
 				"FABRICATION BAY":
 					_upgrade_station("fabrication", 120)
 				"REPAIR GANTRY":
