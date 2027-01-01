@@ -1041,16 +1041,7 @@ func _resolve_attacks() -> void:
 				a["vel"] = Vector2(float(a["facing"]) * 620.0, float(a["vel"].y))
 				a["attack_fired"] = true
 				fighters[i] = a
-			var hitbox: Dictionary = move["hitbox"]
-			var arm_reach_scale := clampf(float(a.get("arm_reach", 1.0)), 0.9, 1.16)
-			var arm_width_scale := clampf(float(a.get("arm_width", 1.0)), 0.9, 1.18)
-			var strike_part := str(move.get("strike_part", "ARM"))
-			var hitbox_width_scale := arm_width_scale if strike_part == "ARM" else clampf(float(a.get("leg_stride", 1.0)), 0.85, 1.2)
-			var hitbox_height_scale := arm_width_scale if strike_part == "ARM" else clampf(float(a.get("leg_stance", 1.0)), 0.85, 1.3)
-			var hitbox_center := _fighter_attack_hitbox_center(a, move)
-			var delta_pos: Vector2 = hit_target["pos"] - hitbox_center
-			var target_height := 48.0 if bool(hit_target.get("crouching", false)) else 64.0
-			if absf(delta_pos.x) < float(hitbox["width"]) * hitbox_width_scale * 0.5 + 18.0 and absf(delta_pos.y) < (float(hitbox["height"]) * hitbox_height_scale + target_height) * 0.5:
+			if _fighter_attack_hits_target(a, move, hit_target):
 				var arm_power := float(a.get("arm_power", 1.0 + float(bounty_round - 1) * 0.12))
 				var pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
 				_apply_arena_hit(j, float(move["damage"]) * arm_power * pogo_bonus, float(move["knockback"]), float(a["facing"]), i, true, bool(hit_target.get("guarding", false)), i == 1 and NetworkSession.has_remote_peer())
@@ -1203,6 +1194,42 @@ func _fighter_leg_pose(f: Dictionary, move: Dictionary = {}) -> Dictionary:
 		front_knee += Vector2(facing * 18.0 * extension, (-10.0 if not low_strike else 4.0) * extension)
 		front_foot += Vector2(facing * 36.0 * extension, (-22.0 if not low_strike else 5.0) * extension)
 	return {"front_hip":front_hip,"front_knee":front_knee,"front_foot":front_foot,"rear_hip":rear_hip,"rear_knee":rear_knee,"rear_foot":rear_foot}
+
+func _fighter_attack_hitbox_basis(f: Dictionary, move: Dictionary) -> Dictionary:
+	var strike_part := str(move.get("strike_part", "ARM"))
+	var start_point := Vector2.ZERO
+	var end_point := Vector2.ZERO
+	if strike_part == "LEG":
+		var leg_pose := _fighter_leg_pose(f, move)
+		start_point = leg_pose.get("front_knee", Vector2.ZERO)
+		end_point = leg_pose.get("front_foot", Vector2.ZERO)
+	else:
+		var arm_pose := _fighter_front_arm_pose(f)
+		start_point = arm_pose.get("elbow", Vector2.ZERO)
+		end_point = arm_pose.get("wrist", Vector2.ZERO)
+	var axis := (end_point - start_point).normalized()
+	if axis.length_squared() < 0.001:
+		axis = Vector2(-1.0 if float(f.get("facing", 1.0)) < 0.0 else 1.0, 0.0)
+	return {"center":_fighter_attack_hitbox_center(f, move),"axis":axis,"normal":Vector2(-axis.y, axis.x),"start":start_point,"end":end_point}
+
+func _fighter_attack_hits_target(f: Dictionary, move: Dictionary, target: Dictionary) -> bool:
+	var hitbox: Dictionary = move.get("hitbox", {})
+	if hitbox.is_empty() or not target.has("pos"):
+		return false
+	var basis := _fighter_attack_hitbox_basis(f, move)
+	var axis: Vector2 = basis["axis"]
+	var normal: Vector2 = basis["normal"]
+	var target_height := 48.0 if bool(target.get("crouching", false)) else 64.0
+	var target_center: Vector2 = target["pos"] + Vector2(0.0, -target_height * 0.5)
+	var delta_pos: Vector2 = target_center - Vector2(basis["center"])
+	var strike_part := str(move.get("strike_part", "ARM"))
+	var width_scale := clampf(float(f.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(f.get("leg_stride", 1.0)), 0.85, 1.2)
+	var height_scale := clampf(float(f.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(f.get("leg_stance", 1.0)), 0.85, 1.3)
+	var target_half_along := absf(axis.x) * 18.0 + absf(axis.y) * target_height * 0.5
+	var target_half_across := absf(normal.x) * 18.0 + absf(normal.y) * target_height * 0.5
+	var along_distance := absf(delta_pos.dot(axis))
+	var across_distance := absf(delta_pos.dot(normal))
+	return along_distance <= float(hitbox.get("width", 0.0)) * width_scale * 0.5 + target_half_along and across_distance <= float(hitbox.get("height", 0.0)) * height_scale * 0.5 + target_half_across
 
 func _fighter_attack_hitbox_center(f: Dictionary, move: Dictionary) -> Vector2:
 	var facing := -1.0 if float(f.get("facing", 1.0)) < 0.0 else 1.0
