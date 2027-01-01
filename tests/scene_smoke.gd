@@ -905,7 +905,14 @@ func _run_scene_smoke() -> void:
 	state.set("goliath", removal_probe)
 	var later_section_removal_succeeded := bool(state.call("remove_goliath_module", "Auxiliary Deck"))
 	var shifted_object_position: Vector2 = state.get("goliath").get("placements_2d", {}).get("Modular Storage Locker", Vector2.ZERO)
-	var hull_removal_placement_valid := occupied_section_removal_blocked and later_section_removal_succeeded and is_equal_approx(shifted_object_position.x, 3080.0)
+	var clearance_removal_probe: Dictionary = original_goliath.duplicate(true)
+	clearance_removal_probe["modules"] = ["Command Spine", "Fabrication Bay", "Sensor Mast", "Auxiliary Deck", "Clearance Probe"]
+	clearance_removal_probe["module_specs"] = {"Clearance Probe":{"length":420.0,"deck_clearance":2.0,"slots":1,"hardpoints":1,"install_tags":["GENERAL"]}}
+	clearance_removal_probe["interior_objects"] = ["Modular Storage Locker"]
+	clearance_removal_probe["placements_2d"] = {"Modular Storage Locker":Vector2(3500.0, 400.0)}
+	state.set("goliath", clearance_removal_probe)
+	var unsafe_hull_removal_blocked := not bool(state.call("remove_goliath_module", "Auxiliary Deck"))
+	var hull_removal_placement_valid := occupied_section_removal_blocked and later_section_removal_succeeded and is_equal_approx(shifted_object_position.x, 3080.0) and unsafe_hull_removal_blocked
 	state.set("goliath", original_goliath)
 	if not hull_removal_placement_valid:
 		push_error("LOGIC_SMOKE_FAIL // Hull removal preserves and translates interior object footprints")
