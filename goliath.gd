@@ -753,6 +753,14 @@ func _toggle_arrange_mode() -> void:
 func _input(event: InputEvent) -> void:
 	if not arrange_mode:
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		_cancel_drag()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		_cancel_drag()
+		get_viewport().set_input_as_handled()
+		return
 	var pointer := Vector2.ZERO
 	var pressed := false
 	var released := false
@@ -799,6 +807,17 @@ func _input(event: InputEvent) -> void:
 		_commit_installation_position(dragging_index)
 		dragging_index = -1
 		get_viewport().set_input_as_handled()
+
+func _cancel_drag() -> void:
+	if dragging_index >= 0 and dragging_index < interactables.size():
+		var item: Dictionary = interactables[dragging_index]
+		var r: Rect2 = item["rect"]
+		r.position = drag_start_position
+		item["rect"] = r
+		interactables[dragging_index] = item
+	dragging_index = -1
+	notice = "PLACEMENT CANCELLED // ORIGINAL POSITION RESTORED"
+	queue_redraw()
 
 func _clamp_interior_object_y(desired_y: float, interior_object: bool, object_height: float = 100.0) -> float:
 	if not interior_object:
@@ -1194,5 +1213,11 @@ func _draw() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(340, 652), notice, HORIZONTAL_ALIGNMENT_LEFT, 560, 15, Color("#f1f6ff"))
 	draw_string(ThemeDB.fallback_font, Vector2(340, 678), "Explore the ship physically. Stations provide real strategic functions.", HORIZONTAL_ALIGNMENT_LEFT, 560, 13, Color("#8eacc7"))
 	if arrange_mode:
+		for grid_x in range(220, int(_ship_length()) - 220, 30):
+			var screen_x := float(grid_x) - camera_x
+			if screen_x >= 0.0 and screen_x <= 1280.0:
+				draw_line(Vector2(screen_x, 120), Vector2(screen_x, 720), Color(0.35, 0.72, 0.82, 0.12), 1.0)
+		for grid_y in range(140, 721, 20):
+			draw_line(Vector2(0, float(grid_y)), Vector2(1280, float(grid_y)), Color(0.35, 0.72, 0.82, 0.10), 1.0)
 		draw_rect(Rect2(850, 15, 410, 48), Color(0.02, 0.08, 0.12, 0.92))
-		draw_string(ThemeDB.fallback_font, Vector2(865, 45), "DECK EDIT MODE // DRAG + RELEASE TO PLACE", HORIZONTAL_ALIGNMENT_LEFT, 390, 14, Color("#f3c66f"))
+		draw_string(ThemeDB.fallback_font, Vector2(865, 45), "DECK EDIT // DRAG TO MOVE // ESC / RIGHT-CLICK CANCEL", HORIZONTAL_ALIGNMENT_LEFT, 390, 12, Color("#f3c66f"))
