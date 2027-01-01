@@ -28,6 +28,10 @@ var pending_move_name := "Driving Palm"
 var pending_pogo := false
 var player_integrity := 100
 var enemies: Array[Dictionary] = []
+var boarding_projectiles: Array[Dictionary] = []
+var boarding_traps: Array[Dictionary] = []
+var player_counter_timer := 0.0
+var player_counter_damage := 24.0
 var wave := 1
 var spawned := 0
 var spawn_limit := 5
@@ -191,6 +195,9 @@ func _process(delta: float) -> void:
 			player_pending_strike = false
 			_resolve_boarding_strike(pending_move_name, pending_pogo)
 	player_hit_timer = maxf(0.0, player_hit_timer - delta)
+	player_counter_timer = maxf(0.0, player_counter_timer - delta)
+	_update_boarding_projectiles(delta)
+	_update_boarding_traps(delta)
 	player_x = clampf(player_x + move_axis * 310.0 * float(GameState.mech.get("speed", 1.0)) * delta, 155.0, 1125.0)
 	if absf(move_axis) > 0.15:
 		player_facing = signf(move_axis)
@@ -296,13 +303,19 @@ func _update_boarders(delta: float) -> void:
 		if current_deck == player_deck and absf(x - player_x) < 56.0:
 			var timer := maxf(0.0, float(enemy["attack"]) - delta)
 			if timer <= 0.0 and player_hit_timer <= 0.0:
-				var guard_multiplier := 0.35 if guard_active else 1.0
-				var adjusted_damage := maxi(1, roundi(float(enemy["damage"]) * GameState.jockey_damage_multiplier() * guard_multiplier))
-				player_integrity = maxi(0, player_integrity - adjusted_damage)
-				GameState.set_pilot_integrity(player_integrity)
-				player_hit_timer = 0.85
+				if player_counter_timer > 0.0:
+					enemy["hp"] = float(enemy.get("hp", 0.0)) - player_counter_damage
+					enemy["x"] = clampf(x + player_facing * 82.0, 155.0, 1125.0)
+					player_counter_timer = 0.0
+					notice = "COUNTER CONNECTED // BOARDER INTERCEPTED"
+				else:
+					var guard_multiplier := 0.35 if guard_active else 1.0
+					var adjusted_damage := maxi(1, roundi(float(enemy["damage"]) * GameState.jockey_damage_multiplier() * guard_multiplier))
+					player_integrity = maxi(0, player_integrity - adjusted_damage)
+					GameState.set_pilot_integrity(player_integrity)
+					player_hit_timer = 0.85
+					notice = "PILOT MECH HIT // DECK %d // INTEGRITY %d/100" % [player_deck + 1, player_integrity]
 				timer = 1.0
-				notice = "PILOT MECH HIT // DECK %d // INTEGRITY %d/100" % [player_deck + 1, player_integrity]
 			enemy["attack"] = timer
 		else:
 			var waypoint := _boarder_waypoint(enemy)
@@ -408,9 +421,91 @@ func _strike(move_slot: int = 0) -> void:
 	else:
 		_resolve_boarding_strike(pending_move_name, false)
 
+func _update_boarding_projectiles(delta: float) -> void:
+	for i in range(boarding_projectiles.size() - 1, -1, -1):
+		var shot: Dictionary = boarding_projectiles[i]
+		shot["x"] = float(shot.get("x", 0.0)) + float(shot.get("vx", 0.0)) * delta
+		shot["life"] = float(shot.get("life", 0.0)) - delta
+		var hit_index := -1
+		for enemy_index in range(enemies.size()):
+			if int(enemies[enemy_index].get("deck", 0)) == int(shot.get("deck", 0)) and absf(float(enemies[enemy_index].get("x", 0.0)) - float(shot["x"])) < float(shot.get("radius", 10.0)) + 18.0:
+				hit_index = enemy_index
+				break
+		if hit_index >= 0:
+			var target: Dictionary = enemies[hit_index]
+			target["hp"] = float(target.get("hp", 0.0)) - float(shot.get("damage", 0.0))
+			if float(target["hp"]) <= 0.0:
+				enemies.remove_at(hit_index)
+			else:
+				enemies[hit_index] = target
+			boarding_projectiles.remove_at(i)
+		elif float(shot["life"]) <= 0.0 or float(shot["x"]) < 120.0 or float(shot["x"]) > 1240.0:
+			boarding_projectiles.remove_at(i)
+		else:
+			boarding_projectiles[i] = shot
+
+func _update_boarding_traps(delta: float) -> void:
+	for i in range(boarding_traps.size() - 1, -1, -1):
+		var trap: Dictionary = boarding_traps[i]
+		trap["life"] = float(trap.get("life", 0.0)) - delta
+		var triggered := false
+		for enemy_index in range(enemies.size() - 1, -1, -1):
+			var target: Dictionary = enemies[enemy_index]
+			if int(target.get("deck", 0)) != int(trap.get("deck", 0)):
+				continue
+			if absf(float(target.get("x", 0.0)) - float(trap.get("x", 0.0))) <= float(trap.get("radius", 40.0)):
+				target["hp"] = float(target.get("hp", 0.0)) - float(trap.get("damage", 0.0))
+				if float(target["hp"]) <= 0.0:
+					enemies.remove_at(enemy_index)
+				else:
+					enemies[enemy_index] = target
+				triggered = true
+				break
+		if triggered or float(trap["life"]) <= 0.0:
+			boarding_traps.remove_at(i)
+		else:
+			boarding_traps[i] = trap
+
 func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 	var move := GameState.move_data(move_name)
 	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * _defense_strike_damage() * (1.5 if pogo else 1.0)
+	var kind := str(move.get("kind", "MELEE"))
+	if kind == "PROJECTILE" or kind == "BARRAGE":
+		var spreads: Array = [-1.0, 0.0, 1.0] if kind == "BARRAGE" else [0.0]
+		for spread in spreads:
+			boarding_projectiles.append({"x":player_x + player_facing * 38.0,"vx":player_facing * float(move.get("projectile_speed", 480.0)),"radius":float(move.get("projectile_radius", 10.0)),"damage":damage,"life":3.0,"deck":player_deck,"spread":spread})
+		notice = "%s // PROJECTILE RELEASED" % move_name.to_upper()
+		return
+	if kind == "TRAP":
+		boarding_traps.append({"x":player_x + player_facing * float(move.get("reach", 80.0)) * 0.7,"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":damage,"deck":player_deck})
+		notice = "%s // DECK FIELD DEPLOYED" % move_name.to_upper()
+		return
+	if kind == "COUNTER":
+		player_counter_timer = 0.42
+		player_counter_damage = damage
+		notice = "%s // COUNTER WINDOW ACTIVE" % move_name.to_upper()
+		return
+	if kind == "DASH":
+		var movement: Vector2 = move.get("movement", Vector2(90.0, 0.0))
+		player_x = clampf(player_x + player_facing * movement.x, 155.0, 1125.0)
+	if kind == "PULL":
+		var pulled := false
+		for enemy_index in range(enemies.size() - 1, -1, -1):
+			var target: Dictionary = enemies[enemy_index]
+			if int(target.get("deck", 0)) != player_deck:
+				continue
+			var distance := absf(float(target.get("x", 0.0)) - player_x)
+			if distance <= float(move.get("reach", 100.0)) + 35.0:
+				target["hp"] = float(target.get("hp", 0.0)) - damage
+				target["x"] = move_toward(float(target.get("x", 0.0)), player_x + player_facing * 42.0, 120.0)
+				if float(target["hp"]) <= 0.0:
+					enemies.remove_at(enemy_index)
+				else:
+					enemies[enemy_index] = target
+				pulled = true
+		if pulled:
+			notice = "%s // HOSTILE FORMATION PULLED" % move_name.to_upper()
+			return
 	var target_index := -1
 	var nearest := INF
 	for i in range(enemies.size()):
@@ -478,6 +573,10 @@ func _draw() -> void:
 		var move_name := GameState.get_mech_moves()[0]
 		var reach := float(GameState.move_data(move_name)["reach"]) * 0.55
 		draw_arc(Vector2(player_x + player_facing * reach, player_floor - 40), 26.0, -1.3, 1.3, 24, GameState.move_element_color(GameState.get_mech_move_elements()[0]), 4.0)
+	for shot in boarding_projectiles:
+		draw_circle(Vector2(float(shot.get("x", 0.0)), _floor_y(int(shot.get("deck", 0))) - 42.0), float(shot.get("radius", 10.0)), Color("#70e7f0"))
+	for trap in boarding_traps:
+		draw_arc(Vector2(float(trap.get("x", 0.0)), _floor_y(int(trap.get("deck", 0))) - 4.0), float(trap.get("radius", 40.0)), 0.0, TAU, 24, Color("#b98cff"), 3.0)
 	for enemy in enemies:
 		var ex := float(enemy["x"])
 		var enemy_floor := _floor_y(int(enemy.get("deck", 0)))
