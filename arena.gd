@@ -54,6 +54,7 @@ var network_snapshot_interval_ms := 33.0
 var network_snapshot_sequence := 0
 var last_received_snapshot_sequence := -1
 var last_remote_input_sequence := 0
+var last_remote_input_received_ms := -1000
 var last_acknowledged_input_sequence := 0
 
 func _ready() -> void:
@@ -276,12 +277,21 @@ func _validate_remote_input_packet(packet: Dictionary) -> Dictionary:
 	var vertical := float(vertical_value)
 	if not is_finite(axis) or not is_finite(vertical):
 		return {}
-	var slot := int(packet.get("move_slot", 0))
+	var slot_value: Variant = packet.get("move_slot", 0)
+	if typeof(slot_value) != TYPE_INT:
+		return {}
+	var slot := int(slot_value)
 	if slot < 0 or slot > 18:
 		return {}
-	var throw_direction := int(packet.get("throw_direction", 0))
+	var throw_direction_value: Variant = packet.get("throw_direction", 0)
+	if typeof(throw_direction_value) != TYPE_INT:
+		return {}
+	var throw_direction := int(throw_direction_value)
 	if throw_direction < -1 or throw_direction > 2:
 		return {}
+	for boolean_field in ["jump", "attack", "shield", "grab", "crouch"]:
+		if packet.has(boolean_field) and typeof(packet[boolean_field]) != TYPE_BOOL:
+			return {}
 	var clean_loadout: Dictionary = {}
 	var incoming_loadout: Variant = packet.get("loadout", {})
 	if incoming_loadout is Dictionary:
@@ -340,6 +350,9 @@ func _validate_remote_input_packet(packet: Dictionary) -> Dictionary:
 func _submit_remote_input(packet: Dictionary) -> void:
 	if not NetworkSession.is_host or multiplayer.get_remote_sender_id() != 2:
 		return
+	var now_ms := Time.get_ticks_msec()
+	if not _remote_input_rate_allowed(now_ms):
+		return
 	var validated_packet := _validate_remote_input_packet(packet)
 	if validated_packet.is_empty():
 		return
@@ -359,10 +372,19 @@ func _submit_remote_input(packet: Dictionary) -> void:
 		remote_fighter["color"] = Color(str(remote_loadout.get("primary", "#ff705f")))
 		fighters[1] = remote_fighter
 
+
+func _remote_input_rate_allowed(now_ms: int) -> bool:
+	if now_ms < 0 or now_ms - last_remote_input_received_ms < 8:
+		return false
+	last_remote_input_received_ms = now_ms
+	return true
+
 func _on_arena_peer_connected(peer_id: int) -> void:
 	if not NetworkSession.is_host:
 		return
 	remote_input.clear()
+	last_remote_input_received_ms = -1000
+	last_remote_input_sequence = 0
 	rpc_id(peer_id, "_receive_network_recovery_snapshot", _build_network_snapshot())
 
 @rpc("authority", "call_remote", "reliable")
