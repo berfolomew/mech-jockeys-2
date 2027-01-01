@@ -167,7 +167,7 @@ The current prototype provides a local rival opponent and a best-of-three Bounty
 - Set wins/losses, current streak, best streak and credits persist.
 - Touchscreen controls use a left virtual joystick for movement, jumping and crouching, plus only two configurable A/B action buttons. Direction and stance contextualize the selected move; holding A invokes grab/throw and holding B invokes guard/dodge, with joystick direction selecting the contextual direction. Grab, throw, block and dodge are not separate touchscreen buttons.
 
-The current rival is a local CPU-controlled opponent. Online matchmaking, network synchronization, server authority, anti-cheat and live PvP services are not implemented yet.
+The regional platforming campaign now uses the same two-button touchscreen combat language: a left virtual joystick handles movement and jump, while A/B select the configured move slots with directional context. Pressing either action near an active mission objective interacts with it, so no separate objective button is required. The current rival is a local CPU-controlled opponent. Online matchmaking, network synchronization, server authority, anti-cheat and live PvP services are not implemented yet.
 
 ## 7. Moves and combat variants
 
