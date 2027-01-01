@@ -69,7 +69,7 @@ The relay enforces a maximum datagram size, role-specific HMAC credentials, one 
 - `GET /queue/:ticket` — returns waiting or matched state. Relay-enabled matches include relay host, UDP port, session ID and the caller's role-specific credential.
 - `POST /cancel` — accepts `{ticket:"..."}` and removes that ticket.
 
-Optional HTTP authentication uses `Authorization: Bearer <SERVICE_TOKEN>`. Tickets expire after 90 seconds; waiting tickets expire after 15 seconds without polling. Queue capacity is bounded and each source address is limited to 12 queue requests per minute by default. Ticket and queue state can be persisted with `MATCH_STATE_FILE`; relay endpoint registrations remain in memory. Deploy one service instance for this single-process prototype.
+When configured, HTTP authentication uses `Authorization: Bearer <SERVICE_TOKEN>`. Tickets expire after 90 seconds; waiting tickets expire after 15 seconds without polling. Queue capacity is bounded and each source address is limited to 12 queue requests per minute by default. Ticket and queue state can be persisted with `MATCH_STATE_FILE`; relay endpoint registrations remain in memory. Deploy one service instance for this single-process prototype.
 
 ## Verification
 
