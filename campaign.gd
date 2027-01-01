@@ -106,17 +106,17 @@ func _build_stage() -> void:
 				operation_name = "SIGNAL INTERCEPT"
 				operation_brief = "Recalibrate three relay nodes while hostile patrols contest the network."
 				operation_reward = 95
-				mission_objectives = [{"x":300.0,"name":("PATROL LOG" if high_risk else "NORTH RELAY"),"done":false},{"x":1500.0,"name":("COMMAND RELAY" if high_risk else "CROSSROADS RELAY"),"done":false},{"x":2800.0,"name":("BLACK BOX" if high_risk else "BEACON RELAY"),"done":false}]
+				mission_objectives = [{"x":(520.0 if high_risk else 300.0),"name":("PATROL LOG" if high_risk else "NORTH RELAY"),"done":false},{"x":(1740.0 if high_risk else 1500.0),"name":("COMMAND RELAY" if high_risk else "CROSSROADS RELAY"),"done":false},{"x":(2620.0 if high_risk else 2800.0),"name":("BLACK BOX" if high_risk else "BEACON RELAY"),"done":false}]
 			"vanta_wreck_recovery":
 				operation_name = "WRECK RECOVERY"
 				operation_brief = "Recover three navigation-core fragments from the salvage field."
 				operation_reward = 125
-				mission_objectives = [{"x":250.0,"name":("SALVAGE MANIFEST" if high_risk else "FRAGMENT ALPHA"),"done":false},{"x":1680.0,"name":("CORE SHARD" if high_risk else "FRAGMENT BETA"),"done":false},{"x":2780.0,"name":("DRIVE RECORD" if high_risk else "FRAGMENT GAMMA"),"done":false}]
+				mission_objectives = [{"x":(450.0 if high_risk else 250.0),"name":("SALVAGE MANIFEST" if high_risk else "FRAGMENT ALPHA"),"done":false},{"x":(1820.0 if high_risk else 1680.0),"name":("CORE SHARD" if high_risk else "FRAGMENT BETA"),"done":false},{"x":(2600.0 if high_risk else 2780.0),"name":("DRIVE RECORD" if high_risk else "FRAGMENT GAMMA"),"done":false}]
 			"ashfall_foundry_sabotage":
 				operation_name = "FOUNDRY SABOTAGE"
 				operation_brief = "Disable three production relays before the foundry can reinforce its perimeter."
 				operation_reward = 145
-				mission_objectives = [{"x":250.0,"name":("FORGE BLUEPRINT" if high_risk else "FEED LINE"),"done":false},{"x":1740.0,"name":("CONTROL SCHEMA" if high_risk else "ASSEMBLY RELAY"),"done":false},{"x":2750.0,"name":("PRODUCTION LEDGER" if high_risk else "CORE REGULATOR"),"done":false}]
+				mission_objectives = [{"x":(420.0 if high_risk else 250.0),"name":("FORGE BLUEPRINT" if high_risk else "FEED LINE"),"done":false},{"x":(1850.0 if high_risk else 1740.0),"name":("CONTROL SCHEMA" if high_risk else "ASSEMBLY RELAY"),"done":false},{"x":(2600.0 if high_risk else 2750.0),"name":("PRODUCTION LEDGER" if high_risk else "CORE REGULATOR"),"done":false}]
 		if high_risk:
 			operation_reward += 50
 			operation_brief += " High-risk route: additional hostile patrols guard the objectives."
