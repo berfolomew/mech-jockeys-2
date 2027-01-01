@@ -20,6 +20,7 @@ var agent_key_input: LineEdit
 var agent_request_button: Button
 var agent_request_status: Label
 var agent_request: HTTPRequest
+var agent_request_seed: Dictionary = {}
 
 func _ready() -> void:
 	agent_request = HTTPRequest.new()
@@ -216,12 +217,17 @@ func _build_interface() -> void:
 	root.add_child(review_status)
 	_refresh_review_queue()
 
-func _generate_seed() -> void:
+func _selected_seed() -> Dictionary:
 	var location_ids := framework.location_ids()
 	var categories := framework.content_categories()
+	if location_ids.is_empty() or categories.is_empty():
+		return {}
 	var location_index := clampi(location_select.selected, 0, location_ids.size() - 1)
 	var category_index := clampi(category_select.selected, 0, categories.size() - 1)
-	var seed := framework.generate_seed(location_ids[location_index], categories[category_index], int(ordinal_input.value))
+	return framework.generate_seed(location_ids[location_index], categories[category_index], int(ordinal_input.value))
+
+func _generate_seed() -> void:
+	var seed := _selected_seed()
 	var validation := framework.validate_seed(seed)
 	current_brief = framework.generate_agent_brief(seed)
 	output.text = current_brief
@@ -255,6 +261,11 @@ func _request_agent_generation() -> void:
 		agent_request_status.text = "CONFIGURATION REQUIRED // ENTER A VALID HTTP(S) ENDPOINT AND MODEL, THEN GENERATE A VALID SEED"
 		agent_request_status.add_theme_color_override("font_color", Color("#ff8069"))
 		return
+	agent_request_seed = _selected_seed().duplicate(true)
+	if agent_request_seed.is_empty() or not bool(framework.validate_seed(agent_request_seed).get("valid", false)):
+		agent_request_status.text = "REQUEST BLOCKED // CURRENT SEED FAILED FRAMEWORK VALIDATION"
+		agent_request_status.add_theme_color_override("font_color", Color("#ff8069"))
+		return
 	var system_prompt := "You are the Mech Jockeys World Foundry content agent. Follow the supplied framework exactly. Return one JSON object only, with no markdown fences or surrounding commentary. Include only fields permitted for the supplied category. Preserve all seeded identity, location, organization, manufacturer, resource, reward, gameplay and map constraints. Do not add stats, movement verbs, procedural maps, rooms or spawned furnishing objects."
 	var user_prompt := current_brief + "\n\nReturn a JSON object containing the completed payload fields only. Required fields include title and summary, plus the required fields for this category. Do not repeat immutable seed fields unless the framework explicitly requires them."
 	var request_body := {"model":model,"temperature":0.35,"messages":[{"role":"system","content":system_prompt},{"role":"user","content":user_prompt}]}
@@ -268,6 +279,7 @@ func _request_agent_generation() -> void:
 		headers.append("Authorization: Bearer " + token)
 	var request_error := agent_request.request(endpoint, headers, HTTPClient.METHOD_POST, JSON.stringify(request_body))
 	if request_error != OK:
+		agent_request_seed.clear()
 		agent_request_status.text = "REQUEST NOT STARTED // ERROR %d" % request_error
 		agent_request_status.add_theme_color_override("font_color", Color("#ff8069"))
 		return
@@ -278,21 +290,26 @@ func _request_agent_generation() -> void:
 func _on_agent_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	agent_request_button.disabled = false
 	if result != HTTPRequest.RESULT_SUCCESS:
+		agent_request_seed.clear()
 		agent_request_status.text = "AGENT TRANSPORT FAILED // RESULT %d" % result
 		agent_request_status.add_theme_color_override("font_color", Color("#ff8069"))
 		return
 	if response_code < 200 or response_code >= 300:
+		agent_request_seed.clear()
 		agent_request_status.text = "AGENT HTTP FAILURE // STATUS %d" % response_code
 		agent_request_status.add_theme_color_override("font_color", Color("#ff8069"))
 		return
 	var payload := _extract_agent_payload(body)
 	if payload.is_empty():
+		agent_request_seed.clear()
 		agent_request_status.text = "AGENT RESPONSE REJECTED // EXPECTED A JSON PAYLOAD OR OPENAI-COMPATIBLE MESSAGE CONTENT"
 		agent_request_status.add_theme_color_override("font_color", Color("#ff8069"))
 		return
 	agent_request_status.text = "AGENT RESPONSE RECEIVED // RUNNING FRAMEWORK VALIDATION"
 	agent_request_status.add_theme_color_override("font_color", Color("#ffc66d"))
-	_ingest_payload(payload)
+	var request_seed := agent_request_seed.duplicate(true)
+	agent_request_seed.clear()
+	_ingest_payload(payload, request_seed)
 
 func _parse_agent_json_dictionary(json_text: String) -> Dictionary:
 	if json_text.strip_edges().is_empty():
@@ -334,12 +351,12 @@ func _validate_and_queue_payload() -> void:
 		return
 	_ingest_payload(parsed as Dictionary)
 
-func _ingest_payload(payload: Dictionary) -> void:
-	var location_ids := framework.location_ids()
-	var categories := framework.content_categories()
-	var location_index := clampi(location_select.selected, 0, location_ids.size() - 1)
-	var category_index := clampi(category_select.selected, 0, categories.size() - 1)
-	var seed := framework.generate_seed(location_ids[location_index], categories[category_index], int(ordinal_input.value))
+func _ingest_payload(payload: Dictionary, seed_override: Dictionary = {}) -> void:
+	var seed := seed_override.duplicate(true) if not seed_override.is_empty() else _selected_seed()
+	if seed.is_empty() or not bool(framework.validate_seed(seed).get("valid", false)):
+		ingestion_label.text = "REJECTED // NO VALID SEED SNAPSHOT IS AVAILABLE"
+		ingestion_label.add_theme_color_override("font_color", Color("#ff8069"))
+		return
 	var validation := framework.validate_generated_payload(seed, payload)
 	if not bool(validation.get("accepted", false)):
 		var violations: Array = validation.get("violations", [])
