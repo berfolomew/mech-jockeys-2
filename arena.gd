@@ -927,7 +927,6 @@ func _resolve_attacks() -> void:
 				a["attack_fired"] = true
 				fighters[i] = a
 			var hitbox: Dictionary = move["hitbox"]
-			var hitbox_offset: Vector2 = hitbox["offset"]
 			var arm_reach_scale := clampf(float(a.get("arm_reach", 1.0)), 0.9, 1.16)
 			var arm_width_scale := clampf(float(a.get("arm_width", 1.0)), 0.9, 1.18)
 			var hitbox_center := _fighter_attack_hitbox_center(a, move)
