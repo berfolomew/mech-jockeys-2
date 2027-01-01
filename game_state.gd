@@ -259,6 +259,7 @@ var morrow_history: Array[String] = []
 var jockey_skill_unlocks: Array[String] = []
 var pending_generated_content: Array[Dictionary] = []
 var approved_generated_content: Array[Dictionary] = []
+var generated_npc_outcomes: Dictionary = {}
 var investigation_notes: Array[Dictionary] = []
 var resolved_investigation_cases: Array[String] = []
 
@@ -356,6 +357,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "jockey_skill_unlocks", jockey_skill_unlocks)
 	cfg.set_value("profile", "pending_generated_content", pending_generated_content)
 	cfg.set_value("profile", "approved_generated_content", approved_generated_content)
+	cfg.set_value("profile", "generated_npc_outcomes", generated_npc_outcomes)
 	cfg.set_value("profile", "investigation_notes", investigation_notes)
 	cfg.set_value("profile", "resolved_investigation_cases", resolved_investigation_cases)
 	cfg.save(SAVE_PATH)
@@ -409,6 +411,7 @@ func load_profile() -> void:
 	for content in cfg.get_value("profile", "approved_generated_content", []):
 		if typeof(content) == TYPE_DICTIONARY:
 			approved_generated_content.append((content as Dictionary).duplicate(true))
+	generated_npc_outcomes = cfg.get_value("profile", "generated_npc_outcomes", {}).duplicate(true)
 	investigation_notes.clear()
 	resolved_investigation_cases.clear()
 	for case_id in cfg.get_value("profile", "resolved_investigation_cases", []):
@@ -522,6 +525,39 @@ func approved_generated_npcs() -> Array[Dictionary]:
 		if str(content.get("category", "")) == "NPC" and _generated_candidate_valid(content):
 			output.append(content.duplicate(true))
 	return output
+
+func generated_npc_opportunity_outcome(npc_id: String) -> Dictionary:
+	var outcome: Variant = generated_npc_outcomes.get(npc_id, {})
+	return outcome.duplicate(true) if typeof(outcome) == TYPE_DICTIONARY else {}
+
+func resolve_generated_npc_opportunity(npc_id: String, choice: String) -> bool:
+	var clean_id := npc_id.strip_edges()
+	if clean_id.is_empty() or generated_npc_outcomes.has(clean_id) or not ["SUPPORT", "SALVAGE"].has(choice):
+		return false
+	for npc in approved_generated_npcs():
+		if str(npc.get("id", "")) != clean_id:
+			continue
+		var organization_id := ""
+		match str(npc.get("location_id", "")):
+			"kestrel_reach": organization_id = "kestrel_relay_authority"
+			"vanta_reach": organization_id = "vanta_salvage_cooperative"
+			"ashfall": organization_id = "ashfall_freehold"
+			_: return false
+		if not organization_standing.has(organization_id):
+			return false
+		var summary := ""
+		if choice == "SUPPORT":
+			organization_standing[organization_id] = mini(20, organization_reputation(organization_id) + 2)
+			credits += 25
+			summary = "You committed resources to the local organization. Standing increased by two and 25 credits were issued for the field work."
+		else:
+			credits += 70
+			summary = "You accepted the recoverable salvage instead of making a standing commitment. 70 credits were issued."
+		generated_npc_outcomes[clean_id] = {"choice":choice,"summary":summary,"organization_id":organization_id}
+		record_morrow_event("Local contact opportunity resolved: " + str(npc.get("name", clean_id)) + " // " + choice, 1)
+		save_profile()
+		return true
+	return false
 
 func approved_generated_manufacturers() -> Array[Dictionary]:
 	var output: Array[Dictionary] = []
