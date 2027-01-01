@@ -259,6 +259,11 @@ func _show_generated_npc(npc: Dictionary) -> void:
 	training_choice.custom_minimum_size = Vector2(330, 58)
 	training_choice.pressed.connect(_resolve_generated_npc_opportunity.bind(npc, "TRAIN"))
 	contact_choices.add_child(training_choice)
+	var recon_choice := Button.new()
+	recon_choice.text = "FUND REGIONAL RECON // INTEL, +1 STANDING, 20 CR"
+	recon_choice.custom_minimum_size = Vector2(360, 58)
+	recon_choice.pressed.connect(_resolve_generated_npc_opportunity.bind(npc, "RECON"))
+	contact_choices.add_child(recon_choice)
 
 func _resolve_generated_npc_opportunity(npc: Dictionary, choice: String) -> void:
 	var npc_id := str(npc.get("id", ""))
