@@ -5,6 +5,7 @@ class_name LaneBattler
 const LANE_Y: Array[float] = [245.0, 345.0, 445.0, 545.0]
 const CARD_COSTS: Array[int] = [2, 3, 4, 5]
 const CARD_NAMES: Array[String] = ["SPARK SCOUT", "BULWARK", "ARC CASTER", "SIGNAL SABOTEUR"]
+const MAP_CONNECTOR_PRESETS := [[405.0,790.0],[445.0,835.0],[485.0,875.0],[385.0,905.0]]
 const MAP_COLUMN_PRESETS := [
 	{"name":"SCRAP FIELD","lanes":["COVER","HAZARD","OPEN","BOOST"]},
 	{"name":"RELAY SPINES","lanes":["BOOST","COVER","HAZARD","OPEN"]},
@@ -70,6 +71,7 @@ var breach_transition_pending := false
 var breach_transition_timer := 0.0
 var terrain_features: Array[Dictionary] = []
 var battlefield_columns: Array[String] = []
+var lane_connectors: Array[float] = []
 
 func _ready() -> void:
 	var shield_multiplier := 1.3 if GameState.has_goliath_installation("Shield Projector") else 1.0
@@ -92,9 +94,16 @@ func _ready() -> void:
 func battlefield_column_presets() -> Array:
 	return MAP_COLUMN_PRESETS.duplicate(true)
 
+func battlefield_connector_positions() -> Array[float]:
+	return lane_connectors.duplicate()
+
 func _build_battlefield_columns() -> void:
 	terrain_features.clear()
 	battlefield_columns.clear()
+	lane_connectors.clear()
+	var connector_preset: Array = MAP_CONNECTOR_PRESETS[randi_range(0, MAP_CONNECTOR_PRESETS.size() - 1)]
+	for connector_x in connector_preset:
+		lane_connectors.append(float(connector_x))
 	var preset_pool: Array = MAP_COLUMN_PRESETS.duplicate(true)
 	preset_pool.shuffle()
 	for column in range(4):
@@ -406,7 +415,10 @@ func _pilot_update(delta: float) -> void:
 			_pilot_strike()
 
 func _pilot_near_lane_connector() -> bool:
-	return absf(pilot_position.x - 445.0) <= 58.0 or absf(pilot_position.x - 835.0) <= 58.0
+	for connector_x in lane_connectors:
+		if absf(pilot_position.x - connector_x) <= 58.0:
+			return true
+	return false
 
 func _update_pilot_lane(vertical: float, delta: float) -> void:
 	if absf(vertical) < 0.25:
@@ -760,7 +772,7 @@ func _draw() -> void:
 		draw_rect(Rect2(fx - 38, fy - 25, 76, 50), feature_color.darkened(0.42))
 		draw_rect(Rect2(fx - 31, fy - 18, 62, 36), feature_color)
 		draw_string(ThemeDB.fallback_font, Vector2(fx - 35, fy + 5), feature_type, HORIZONTAL_ALIGNMENT_LEFT, 70, 10, Color("#142238"))
-	for connector_x in [445.0, 835.0]:
+	for connector_x in lane_connectors:
 		draw_line(Vector2(connector_x, 230), Vector2(connector_x, 560), Color(0.45, 0.8, 0.95, 0.42), 3.0)
 		draw_circle(Vector2(connector_x, 230), 7, Color("#9ce7f2"))
 		draw_circle(Vector2(connector_x, 560), 7, Color("#9ce7f2"))
