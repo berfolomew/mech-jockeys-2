@@ -137,6 +137,10 @@ func _run_scene_smoke() -> void:
 	prediction_probe.set("remote_loadout", {"moves":state.call("get_full_mech_moves"),"pogo":state.call("get_mech_pogo_moves"),"stats":state.get("mech").duplicate(true)})
 	var prediction_fighters: Array = prediction_probe.get("fighters")
 	prediction_fighters[1] = prediction_probe.call("_make_fighter", 1, Vector2(750.0, 390.0), Color("#ff705f"), "P2")
+	var clean_prediction_fighter: Dictionary = prediction_fighters[1]
+	clean_prediction_fighter["grounded"] = true
+	clean_prediction_fighter["invuln"] = 0.0
+	prediction_fighters[1] = clean_prediction_fighter
 	prediction_probe.set("fighters", prediction_fighters)
 	var pending_prediction_inputs: Array = [
 		{"sequence":4,"packet":{"axis":1.0},"delta":1.0/60.0},
@@ -149,8 +153,21 @@ func _run_scene_smoke() -> void:
 	prediction_probe.call("_predict_network_client_step", {"axis":1.0,"vertical":0.0,"jump":false,"attack":false,"move_slot":0,"shield":false,"grab":false,"crouch":false,"throw_direction":0}, 1.0/60.0)
 	var predicted_end: Vector2 = prediction_probe.get("fighters")[1].get("pos", Vector2.ZERO)
 	var prediction_input_count := (prediction_probe.get("network_prediction_inputs") as Array).size()
-	var local_prediction_valid := predicted_end.x > predicted_start.x and prediction_input_count == 1
-	print("NETWORK_PREDICTION_PROBE // start=%s end=%s inputs=%d mode=%s" % [predicted_start, predicted_end, prediction_input_count, prediction_probe.get("network_client_mode")])
+	var local_prediction_valid := predicted_end.x > predicted_start.x and prediction_input_count == 1 and not (prediction_probe.get("network_predicted_fighter") as Dictionary).is_empty()
+	var authoritative_fighters: Array = (prediction_probe.get("fighters") as Array).duplicate(true)
+	var authoritative_local: Dictionary = authoritative_fighters[1]
+	authoritative_local["pos"] = Vector2(600.0, 390.0)
+	authoritative_local["vel"] = Vector2.ZERO
+	authoritative_local["grounded"] = true
+	authoritative_fighters[1] = authoritative_local
+	prediction_probe.set("network_prediction_inputs", [
+		{"sequence":7,"packet":{"axis":1.0,"vertical":0.0,"jump":false,"attack":false,"move_slot":0,"shield":false,"grab":false,"crouch":false,"throw_direction":0},"delta":1.0/60.0},
+		{"sequence":8,"packet":{"axis":1.0,"vertical":0.0,"jump":false,"attack":false,"move_slot":0,"shield":false,"grab":false,"crouch":false,"throw_direction":0},"delta":1.0/60.0}
+	])
+	prediction_probe.call("_reconcile_network_prediction", authoritative_fighters, 6)
+	var reconciled_pending: Array = prediction_probe.get("network_prediction_inputs")
+	var reconciled_fighter: Dictionary = prediction_probe.get("network_predicted_fighter")
+	var prediction_replay_valid := reconciled_pending.size() == 2 and int(reconciled_pending[0].get("sequence", 0)) == 7 and float((reconciled_fighter.get("pos", Vector2.ZERO) as Vector2).x) > 600.0
 	prediction_probe.queue_free()
 	await process_frame
 	var valid_ipv4_host := bool(network_session.call("_valid_host_address", "192.168.1.25"))
@@ -170,8 +187,8 @@ func _run_scene_smoke() -> void:
 	network_session.set("is_online", false)
 	network_session.set("is_host", false)
 	var endpoint_validation_valid := valid_ipv4_host and valid_ipv6_host and invalid_ipv6_host and valid_hostname and valid_localhost and invalid_host_empty and invalid_host_path and invalid_host_whitespace and valid_port_range and invalid_port_range and invalid_join_preserves_session and invalid_host_preserves_session
-	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid:
-		push_error("LOGIC_SMOKE_FAIL // LAN=%s HOSTS=%s RATE=%s ENDPOINT=%s ACK=%s PREDICT=%s" % [lan_beacon_valid, discovered_host_update_valid, network_rate_limit_valid, endpoint_validation_valid, prediction_buffer_ack_valid, local_prediction_valid])
+	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid or not prediction_replay_valid:
+		push_error("LOGIC_SMOKE_FAIL // LAN=%s HOSTS=%s RATE=%s ENDPOINT=%s ACK=%s PREDICT=%s REPLAY=%s" % [lan_beacon_valid, discovered_host_update_valid, network_rate_limit_valid, endpoint_validation_valid, prediction_buffer_ack_valid, local_prediction_valid, prediction_replay_valid])
 		quit(1)
 		return
 	for script_path in SCRIPTS:
