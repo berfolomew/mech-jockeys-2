@@ -151,7 +151,15 @@ func _build_network_input() -> Dictionary:
 	var move_slot := 0
 	if touch_attack_button >= 0:
 		var base_slot := 0 if touch_attack_button == 0 else 4
-		if touch_crouch: move_slot = 8 if touch_attack_button == 0 else 9
+		var local_grounded := fighters.size() > 1 and bool(fighters[1].get("grounded", false))
+		if touch_crouch and local_grounded:
+			move_slot = 8 if touch_attack_button == 0 else 9
+		elif not local_grounded and touch_attack_button == 0:
+			move_slot = 10
+			if axis > 0.35: move_slot = 11
+			elif axis < -0.35: move_slot = 12
+			elif vertical < -0.35: move_slot = 13
+			elif vertical > 0.35: move_slot = 14
 		elif vertical < -0.35: move_slot = 2 if touch_attack_button == 0 else 6
 		elif vertical > 0.35: move_slot = 3 if touch_attack_button == 0 else 7
 		elif absf(axis) > 0.35: move_slot = 1 if touch_attack_button == 0 else 5
@@ -468,7 +476,13 @@ func _apply_arena_hit(target_index: int, damage: float, knockback: float, source
 
 func _spawn_move_projectile(owner: int, source: Dictionary, move: Dictionary, move_name: String, spread: float = 0.0) -> void:
 	var slot := int(source.get("move_slot", 0))
-	var element := GameState.get_mech_move_elements()[slot] if owner == 0 else str(remote_loadout.get("elements", []).get(slot, "Neutral")) if NetworkSession.has_remote_peer() else "Neutral"
+	var element := "Neutral"
+	if owner == 0:
+		element = GameState.get_mech_move_elements()[slot]
+	elif NetworkSession.has_remote_peer():
+		var remote_elements: Array = remote_loadout.get("elements", [])
+		if slot < remote_elements.size():
+			element = str(remote_elements[slot])
 	var arm_power := float(source.get("arm_power", 1.0)) if owner == 0 or NetworkSession.has_remote_peer() else 1.0 + float(bounty_round - 1) * 0.12
 	var pogo_bonus := 1.5 if bool(source.get("attack_pogo", false)) else 1.0
 	var speed := float(move.get("projectile_speed", 480.0))
@@ -479,7 +493,13 @@ func _spawn_move_projectile(owner: int, source: Dictionary, move: Dictionary, mo
 func _spawn_move_trap(owner: int, source: Dictionary, move: Dictionary, move_name: String) -> void:
 	var direction := float(source["facing"])
 	var slot := int(source.get("move_slot", 0))
-	var element := GameState.get_mech_move_elements()[slot] if owner == 0 else "Neutral"
+	var element := "Neutral"
+	if owner == 0:
+		element = GameState.get_mech_move_elements()[slot]
+	elif NetworkSession.has_remote_peer():
+		var remote_elements: Array = remote_loadout.get("elements", [])
+		if slot < remote_elements.size():
+			element = str(remote_elements[slot])
 	var arm_power := float(GameState.mech.get("arm_power", 1.0)) if owner == 0 else 1.0 + float(bounty_round - 1) * 0.12
 	var pogo_bonus := 1.5 if bool(source.get("attack_pogo", false)) else 1.0
 	arena_traps.append({"owner":owner,"x":float(source["pos"].x) + direction * float(move["reach"]) * 0.7,"y":float(source["pos"].y),"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":float(move["damage"]) * arm_power * pogo_bonus,"knockback":float(move["knockback"]),"color":GameState.move_element_color(element) if owner == 0 else Color("#ff8b72"),"move_name":move_name})
