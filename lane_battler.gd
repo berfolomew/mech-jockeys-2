@@ -25,6 +25,9 @@ var pilot_pending_strike := false
 var pilot_pending_timer := 0.0
 var pilot_pending_pogo := false
 var pilot_move_name := "Driving Palm"
+var pilot_facing := 1.0
+var pilot_projectiles: Array[Dictionary] = []
+var pilot_traps: Array[Dictionary] = []
 var orb_timer := 2.0
 var resource_orbs: Array[Vector2] = []
 var touch_axis := 0.0
@@ -182,6 +185,8 @@ func _process(delta: float) -> void:
 		result_text = "TIME — BLUE WINS" if towers[0]["hp"] > towers[1]["hp"] else "TIME — AMBER WINS"
 	_ai_update(delta)
 	_combat_update(delta)
+	_update_pilot_projectiles(delta)
+	_update_pilot_traps(delta)
 	if towers[0]["hp"] > 0.0:
 		GameState.set_goliath_integrity(roundi(float(towers[0]["hp"]) / initial_player_core_hp * 100.0))
 	if towers[0]["hp"] <= 0.0:
@@ -214,6 +219,8 @@ func _pilot_update(delta: float) -> void:
 		var axis := touch_axis if touch_axis != 0.0 else Input.get_axis("ui_left", "ui_right")
 		if Input.is_key_pressed(KEY_A): axis = -1.0
 		elif Input.is_key_pressed(KEY_D): axis = 1.0
+		if absf(axis) > 0.1:
+			pilot_facing = signf(axis)
 		var vertical := touch_vertical if touch_vertical != 0.0 else Input.get_axis("ui_up", "ui_down")
 		if Input.is_key_pressed(KEY_W): vertical = -1.0
 		elif Input.is_key_pressed(KEY_S): vertical = 1.0
@@ -247,6 +254,31 @@ func _pilot_strike() -> void:
 func _resolve_pilot_strike(move_name: String, pogo: bool) -> void:
 	var move := GameState.move_data(move_name)
 	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * (1.5 if pogo else 1.0)
+	var kind := str(move.get("kind", "MELEE"))
+	if kind == "PROJECTILE" or kind == "BARRAGE":
+		var spreads: Array[float] = [-1.0, 0.0, 1.0] if kind == "BARRAGE" else [0.0]
+		for spread in spreads:
+			pilot_projectiles.append({"x":pilot_position.x + pilot_facing * 38.0,"y":pilot_position.y - 18.0 + spread * 14.0,"vx":pilot_facing * float(move.get("projectile_speed", 480.0)),"vy":spread * 120.0,"radius":float(move.get("projectile_radius", 10.0)),"damage":damage,"life":3.0,"color":GameState.move_element_color(GameState.get_mech_move_elements()[0])})
+		notice = "PILOT MECH // %s PROJECTILE RELEASED" % move_name.to_upper()
+		return
+	if kind == "TRAP":
+		pilot_traps.append({"x":pilot_position.x + pilot_facing * float(move["reach"]) * 0.7,"y":pilot_position.y,"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":damage})
+		notice = "PILOT MECH // %s FIELD DEPLOYED" % move_name.to_upper()
+		return
+	if kind == "PULL":
+		var pulled := false
+		for i in range(units.size() - 1, -1, -1):
+			if int(units[i]["team"]) == 1 and absf(float(units[i]["x"]) - pilot_position.x) < float(move["reach"]) + 35.0 and absf(float(LANE_Y[int(units[i]["lane"])]) - pilot_position.y) < 115.0:
+				units[i]["hp"] = float(units[i]["hp"]) - damage
+				units[i]["x"] = move_toward(float(units[i]["x"]), pilot_position.x + pilot_facing * 40.0, 110.0)
+				if float(units[i]["hp"]) <= 0.0:
+					units.remove_at(i)
+				pulled = true
+		if pulled:
+			notice = "PILOT MECH // %s PULL CONNECTED" % move_name.to_upper()
+			return
+	if kind == "DASH":
+		pilot_position.x = clampf(pilot_position.x + pilot_facing * 90.0, 270.0, 1010.0)
 	for i in range(units.size() - 1, -1, -1):
 		if int(units[i]["team"]) == 1 and absf(float(units[i]["x"]) - pilot_position.x) < float(move["reach"]) and absf(float(LANE_Y[int(units[i]["lane"])]) - pilot_position.y) < 115.0:
 			units[i]["hp"] = float(units[i]["hp"]) - damage
@@ -255,6 +287,59 @@ func _resolve_pilot_strike(move_name: String, pogo: bool) -> void:
 			notice = "PILOT MECH // %s CONNECTED // %.0f DAMAGE" % [move_name.to_upper(), damage]
 			return
 	notice = "PILOT STRIKE MISSED // " + move_name.to_upper()
+
+func _update_pilot_projectiles(delta: float) -> void:
+	for i in range(pilot_projectiles.size() - 1, -1, -1):
+		var shot: Dictionary = pilot_projectiles[i]
+		shot["x"] = float(shot["x"]) + float(shot["vx"]) * delta
+		shot["y"] = float(shot["y"]) + float(shot["vy"]) * delta
+		shot["life"] = float(shot["life"]) - delta
+		if float(shot["life"]) <= 0.0 or float(shot["x"]) < 230.0 or float(shot["x"]) > 1050.0:
+			pilot_projectiles.remove_at(i)
+			continue
+		var hit := false
+		for unit_index in range(units.size() - 1, -1, -1):
+			var unit: Dictionary = units[unit_index]
+			if int(unit["team"]) == 1 and absf(float(unit["x"]) - float(shot["x"])) < float(shot["radius"]) + 20.0 and absf(float(LANE_Y[int(unit["lane"])]) - float(shot["y"])) < float(shot["radius"]) + 40.0:
+				unit["hp"] = float(unit["hp"]) - float(shot["damage"])
+				if float(unit["hp"]) <= 0.0:
+					units.remove_at(unit_index)
+				else:
+					units[unit_index] = unit
+				hit = true
+				break
+		if not hit:
+			for tower_index in range(towers.size() - 1, -1, -1):
+				var tower: Dictionary = towers[tower_index]
+				if int(tower["team"]) == 1 and absf(float(tower["x"]) - float(shot["x"])) < float(shot["radius"]) + 26.0 and absf(float(tower["y"]) - float(shot["y"])) < float(shot["radius"]) + 45.0:
+					tower["hp"] = maxf(0.0, float(tower["hp"]) - float(shot["damage"]))
+					towers[tower_index] = tower
+					hit = true
+					break
+		if hit:
+			pilot_projectiles.remove_at(i)
+		else:
+			pilot_projectiles[i] = shot
+
+func _update_pilot_traps(delta: float) -> void:
+	for i in range(pilot_traps.size() - 1, -1, -1):
+		var trap: Dictionary = pilot_traps[i]
+		trap["life"] = float(trap["life"]) - delta
+		var triggered := false
+		for unit_index in range(units.size() - 1, -1, -1):
+			var unit: Dictionary = units[unit_index]
+			if int(unit["team"]) == 1 and Vector2(float(trap["x"]), float(trap["y"])).distance_to(Vector2(float(unit["x"]), LANE_Y[int(unit["lane"])])) < float(trap["radius"]):
+				unit["hp"] = float(unit["hp"]) - float(trap["damage"])
+				if float(unit["hp"]) <= 0.0:
+					units.remove_at(unit_index)
+				else:
+					units[unit_index] = unit
+				triggered = true
+				break
+		if triggered or float(trap["life"]) <= 0.0:
+			pilot_traps.remove_at(i)
+		else:
+			pilot_traps[i] = trap
 
 func _update_orb_collection() -> void:
 	if not pilot_controlled:
@@ -394,6 +479,10 @@ func _draw() -> void:
 	else:
 		draw_arc(pilot_position + Vector2(pilot_reach, -4), 23, -1.1, 1.1, 18, pilot_effect_color, 3.0)
 	var tracked_hostiles := 0
+	for shot in pilot_projectiles:
+		draw_circle(Vector2(float(shot["x"]), float(shot["y"])), float(shot["radius"]), shot["color"])
+	for trap in pilot_traps:
+		draw_arc(Vector2(float(trap["x"]), float(trap["y"])), float(trap["radius"]), 0.0, TAU, 24, Color("#75e6df"), 3.0)
 	for unit in units:
 		var p: Vector2 = Vector2(unit["x"], LANE_Y[int(unit["lane"])])
 		if int(unit["team"]) == 1 and not bool(unit.get("final_pilot", false)) and not _hostile_is_revealed(p):
