@@ -413,9 +413,11 @@ func _draw() -> void:
 		var p := Vector2(float(enemy["x"]) - camera_x, float(enemy["y"]))
 		var is_boss := bool(enemy.get("boss", false))
 		var boss_size := Vector2(76, 82) if is_boss else Vector2(36, 48)
-		var boss_color := Color("#ffb45e") if is_boss else Color("#ff806b")
+		var boss_color := Color("#ffb45e") if is_boss else (Color("#65c7ed") if str(enemy.get("type", "")) == "SCOUT" else (Color("#d6a85c") if str(enemy.get("type", "")) == "SENTINEL" else Color("#e97878")))
 		draw_rect(Rect2(p - Vector2(boss_size.x * 0.5, boss_size.y * 0.65), boss_size), boss_color.darkened(0.25))
 		draw_rect(Rect2(p - Vector2(boss_size.x * 0.5 - 6, boss_size.y * 0.65 - 6), boss_size - Vector2(12, 12)), boss_color)
+		if not is_boss:
+			draw_string(ThemeDB.fallback_font, p + Vector2(-34, -34), str(enemy.get("type", "SCOUT")), HORIZONTAL_ALIGNMENT_LEFT, 70, 10, Color("#d7e9f8"))
 		if is_boss:
 			draw_string(ThemeDB.fallback_font, p + Vector2(-90, -62), str(enemy.get("name", "BOSS")), HORIZONTAL_ALIGNMENT_LEFT, 180, 14, Color("#ffe7a5"))
 			draw_rect(Rect2(p.x - 45, p.y - 72, 90, 6), Color("#39252b"))
