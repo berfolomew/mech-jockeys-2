@@ -1,8 +1,12 @@
 extends Node
 
 signal session_status_changed(status_text: String)
+signal lan_hosts_updated(hosts: Array)
 
 const DEFAULT_PORT := 24590
+const DISCOVERY_PORT := 24591
+const DISCOVERY_PROTOCOL := 1
+const DISCOVERY_GAME := "MECH_JOCKEYS_BOUNTY"
 const MAX_RECONNECT_ATTEMPTS := 3
 const RECONNECT_DELAY := 1.5
 var is_online := false
@@ -17,6 +21,11 @@ var reconnect_timer := 0.0
 var ping_timer := 0.0
 var latency_ms := -1
 var server_clock_offset_ms := 0
+var discovery_socket: PacketPeerUDP
+var host_beacon_socket: PacketPeerUDP
+var discovery_active := false
+var host_advertise_timer := 0.0
+var discovered_hosts: Array[Dictionary] = []
 
 func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
@@ -35,6 +44,8 @@ func host(port: int = DEFAULT_PORT) -> bool:
 	multiplayer.multiplayer_peer = peer
 	is_online = true
 	is_host = true
+	last_port = port
+	_start_host_advertising()
 	_set_status("HOSTING BOUNTY // PORT %d // WAITING FOR RIVAL" % port)
 	return true
 
@@ -90,6 +101,8 @@ func connection_quality_text() -> String:
 	return "%s // RTT %s" % [status_text, ("%dms" % latency_ms) if latency_ms >= 0 else "MEASURING"]
 
 func close_session() -> void:
+	stop_lan_discovery()
+	_stop_host_advertising()
 	is_online = false
 	is_host = false
 	reconnect_pending = false
@@ -105,6 +118,7 @@ func close_session() -> void:
 	_set_status("OFFLINE")
 
 func _process(delta: float) -> void:
+	_process_lan_discovery(delta)
 	if reconnect_pending and not is_online:
 		reconnect_timer -= delta
 		if reconnect_timer <= 0.0:
@@ -121,6 +135,98 @@ func _process(delta: float) -> void:
 			rpc_id(1, "_ping_server", Time.get_ticks_msec())
 
 @rpc("any_peer", "call_remote", "unreliable")
+func start_lan_discovery() -> bool:
+	stop_lan_discovery()
+	discovered_hosts.clear()
+	discovery_socket = PacketPeerUDP.new()
+	var bind_result := discovery_socket.bind(DISCOVERY_PORT, "*")
+	if bind_result != OK:
+		discovery_socket.close()
+		discovery_socket = null
+		_set_status("LAN DISCOVERY UNAVAILABLE // ENTER HOST IP MANUALLY")
+		return false
+	discovery_socket.set_broadcast_enabled(true)
+	discovery_active = true
+	lan_hosts_updated.emit(discovered_hosts.duplicate(true))
+	_set_status("SCANNING LOCAL NETWORK // MANUAL IP ENTRY REMAINS AVAILABLE")
+	return true
+
+func stop_lan_discovery() -> void:
+	if discovery_socket != null:
+		discovery_socket.close()
+		discovery_socket = null
+	discovery_active = false
+	discovered_hosts.clear()
+	lan_hosts_updated.emit(discovered_hosts.duplicate(true))
+
+func get_discovered_hosts() -> Array[Dictionary]:
+	return discovered_hosts.duplicate(true)
+
+func _start_host_advertising() -> void:
+	_stop_host_advertising()
+	host_beacon_socket = PacketPeerUDP.new()
+	var bind_result := host_beacon_socket.bind(0, "*")
+	if bind_result != OK:
+		host_beacon_socket.close()
+		host_beacon_socket = null
+		return
+	host_beacon_socket.set_broadcast_enabled(true)
+	host_beacon_socket.set_dest_address("255.255.255.255", DISCOVERY_PORT)
+	host_advertise_timer = 0.0
+
+func _stop_host_advertising() -> void:
+	if host_beacon_socket != null:
+		host_beacon_socket.close()
+		host_beacon_socket = null
+	host_advertise_timer = 0.0
+
+func _process_lan_discovery(delta: float) -> void:
+	if is_host and host_beacon_socket != null:
+		host_advertise_timer -= delta
+		if host_advertise_timer <= 0.0:
+			host_advertise_timer = 1.5
+			var beacon := {"game":DISCOVERY_GAME,"protocol":DISCOVERY_PROTOCOL,"port":last_port,"host":OS.get_name()}
+			host_beacon_socket.put_packet(JSON.stringify(beacon).to_utf8_buffer())
+	if not discovery_active or discovery_socket == null:
+		return
+	while discovery_socket.get_available_packet_count() > 0:
+		var packet_text := discovery_socket.get_packet().get_string_from_utf8()
+		var parsed := _parse_lan_beacon(packet_text, discovery_socket.get_packet_ip())
+		if parsed.is_empty():
+			continue
+		var existing_index := -1
+		for index in range(discovered_hosts.size()):
+			if str(discovered_hosts[index].get("address", "")) == str(parsed["address"]):
+				existing_index = index
+				break
+		parsed["last_seen_ms"] = Time.get_ticks_msec()
+		if existing_index >= 0:
+			discovered_hosts[existing_index] = parsed
+		else:
+			discovered_hosts.append(parsed)
+	var now_ms := Time.get_ticks_msec()
+	var changed := false
+	for index in range(discovered_hosts.size() - 1, -1, -1):
+		if now_ms - int(discovered_hosts[index].get("last_seen_ms", now_ms)) > 6500:
+			discovered_hosts.remove_at(index)
+			changed = true
+	if changed:
+		lan_hosts_updated.emit(discovered_hosts.duplicate(true))
+
+func _parse_lan_beacon(packet_text: String, sender_ip: String) -> Dictionary:
+	if sender_ip.strip_edges().is_empty():
+		return {}
+	var payload: Variant = JSON.parse_string(packet_text)
+	if typeof(payload) != TYPE_DICTIONARY:
+		return {}
+	var beacon: Dictionary = payload
+	if str(beacon.get("game", "")) != DISCOVERY_GAME or int(beacon.get("protocol", 0)) != DISCOVERY_PROTOCOL:
+		return {}
+	var advertised_port := int(beacon.get("port", 0))
+	if advertised_port < 1 or advertised_port > 65535:
+		return {}
+	return {"address":sender_ip,"port":advertised_port,"host":str(beacon.get("host", "LOCAL HOST"))}
+
 func _ping_server(client_sent_ms: int) -> void:
 	if not is_online or not is_host:
 		return
