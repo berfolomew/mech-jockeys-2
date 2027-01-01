@@ -46,7 +46,7 @@ Place an HTTPS reverse proxy in front of TCP port 8080 and point the game's matc
 4. The host's local ENet server binds to loopback; its bridge forwards ENet datagrams through the relay. The joining client connects its local ENet peer to its own bridge, which forwards datagrams through the same relay session.
 5. The relay forwards datagrams only between the authenticated host/client endpoints for that session.
 
-The relay enforces a maximum datagram size, role-specific credentials, one endpoint per role, session capacity and idle expiry. Session state is in memory; restarting the relay invalidates active matches. The transport is designed for the game's current single-rival Bounty session model, not general-purpose multi-peer hosting.
+The relay enforces a maximum datagram size, role-specific HMAC credentials, one endpoint per role, session capacity and idle expiry. Session state is in memory; restarting the relay invalidates active matches. The transport is designed for the game's current single-rival Bounty session model, not general-purpose multi-peer hosting. HMAC credentials authenticate relay allocation only: ENet gameplay datagrams are not end-to-end encrypted by this layer, and the prototype does not provide cryptographic packet integrity or replay protection. Use a trusted deployment and treat DTLS or an equivalent authenticated-encryption layer as a production requirement.
 
 ## HTTP API
 
