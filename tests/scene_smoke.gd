@@ -1919,7 +1919,14 @@ func _run_scene_smoke() -> void:
 			for boarder in coordinated_boarders:
 				if bool(boarder.get("coordinator", false)) and str(boarder.get("name", "")) == "BREACH COORDINATOR":
 					coordinator_found = true
-			var coordinator_target_valid := coordinator_found and coordinated_boarders.size() == 5
+			var squad_orders_consistent := true
+			for boarder in coordinated_boarders:
+				if bool(boarder.get("coordinator", false)) or str(boarder.get("role", "")) == "MEDIC":
+					continue
+				var coordinator_order: Dictionary = instance.call("_squad_coordinator_target", int(boarder.get("squad_id", -1)))
+				if not coordinator_order.is_empty():
+					squad_orders_consistent = squad_orders_consistent and str(boarder.get("target_installation", "")) == str(coordinator_order.get("target_installation", "")) and int(boarder.get("target_deck", 0)) == int(coordinator_order.get("target_deck", 0)) and is_equal_approx(float(boarder.get("target_x", 0.0)), float(coordinator_order.get("target_x", 0.0)))
+			var coordinator_target_valid := coordinator_found and coordinated_boarders.size() == 5 and squad_orders_consistent
 			var no_saved_boarding_enemies: Array[Dictionary] = []
 			instance.set("enemies", no_saved_boarding_enemies)
 			instance.set("spawned", original_spawned_count)
