@@ -482,6 +482,10 @@ func _draw_fighter(f: Dictionary) -> void:
 	draw_line(p + Vector2(11, 15), p + Vector2(18, 30), tint, 8.0)
 	if bool(f.get("guarding", false)):
 		draw_arc(p + Vector2(0, -6), 42.0, -1.7, 1.7, 24, Color("#8bd8ff"), 4.0)
+	if float(f.get("grab_timer", 0.0)) > 0.0:
+		var grab_slot := int(f.get("grab_move_slot", 15))
+		var grab_color := GameState.move_element_color(GameState.get_mech_move_elements()[grab_slot]) if int(f["id"]) == 0 else Color("#fff1a6")
+		draw_arc(p + Vector2(facing * 40.0, -8), 36.0, -1.4, 1.4, 20, grab_color, 4.0)
 	if float(f["attack"]) > 0.0:
 		var move_name := GameState.get_full_mech_moves()[int(f.get("move_slot", 0))] if int(f["id"]) == 0 else "Driving Palm"
 		var reach := float(GameState.move_data(move_name)["reach"]) * 0.55
