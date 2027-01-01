@@ -276,7 +276,28 @@ func move_catalog_names() -> Array:
 	return MOVE_CATALOG.keys()
 
 func move_data(move_name: String) -> Dictionary:
-	return (MOVE_CATALOG.get(move_name, MOVE_CATALOG["Driving Palm"]) as Dictionary).duplicate(true)
+	var move: Dictionary = (MOVE_CATALOG.get(move_name, MOVE_CATALOG["Driving Palm"]) as Dictionary).duplicate(true)
+	var kind := str(move.get("kind", "MELEE"))
+	var total_frames := maxi(1, roundi(float(move["cooldown"]) * 60.0))
+	var startup_frames := clampi(roundi(total_frames * 0.22), 4, 18)
+	var active_frames := 3 if kind in ["PROJECTILE", "BARRAGE", "TRAP", "COUNTER"] else 4
+	var hitbox_width := float(move["reach"]) * 1.36
+	var hitbox_height := 78.0
+	move["id"] = move_name.to_lower().replace(" ", "_")
+	move["kind"] = kind
+	move["cooldown_frames"] = total_frames
+	move["startup_frames"] = startup_frames
+	move["active_frames"] = active_frames
+	move["recovery_frames"] = maxi(1, total_frames - startup_frames - active_frames)
+	move["hitbox"] = {"width":hitbox_width,"height":hitbox_height,"offset":Vector2(float(move["reach"]) * 0.58, -10.0)}
+	move["pogo_delay_frames"] = 10
+	move["pogo_damage_multiplier"] = 1.5
+	move["elemental_visual_only"] = true
+	if kind in ["PROJECTILE", "BARRAGE"]:
+		move["projectile_properties"] = {"speed":float(move.get("projectile_speed", 480.0)),"radius":float(move.get("projectile_radius", 10.0))}
+	if kind == "TRAP":
+		move["trap_properties"] = {"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8))}
+	return move
 
 func get_full_mech_moves() -> Array[String]:
 	var result: Array[String] = DEFAULT_MOVE_LOADOUT.duplicate()
