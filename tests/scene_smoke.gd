@@ -400,6 +400,14 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Foundry pending=%s duplicate=%s archive=%s duplicate_approval=%s requeue=%s reject_queue=%s reject=%s removed=%s mission=%s reward=%s contract=%s boss_ok=%s boss_found=%s boss_reward=%s boss_spawn=%s" % [str(pending_queue_ok),str(duplicate_queue_rejected),str(approved_archive_valid),str(duplicate_approval_rejected),str(approved_content_requeue_rejected),str(rejection_queue_ok),str(rejection_ok),str(rejection_removed),str(approved_mission_found),str(generated_reward_grounded),str(approved_contract_found),str(approved_boss_ok),str(approved_boss_found),str(approved_boss_reward_valid),str(generated_boss_spawned)] + " boss_flag=" + str(generated_boss_flag) + " boss_found=" + str(generated_boss_found) + " stage_spawn_flag=" + str(generated_stage_boss_flag) + " commissioned_manufacturer=" + str(commissioned_manufacturer_valid) + " boss_patterns=" + str(approved_pattern_cycle_valid) + " final_counts=" + str(final_pattern_counts) + " final_valid=" + str(final_patterns_valid) + " nova3=" + str(final_phase_nova_valid))
 		quit(1)
 		return
+	var malformed_profile_defaults := {"level":2,"label":"Warden","flags":["A"]}
+	var malformed_profile_result: Dictionary = state.call("_sanitize_profile_dictionary", {"level":"999","label":Vector2.ONE,"flags":"BROKEN","injected":true}, malformed_profile_defaults)
+	var malformed_profile_arrays: Array[String] = state.call("_sanitize_profile_string_array", ["Kestrel Reach", 7, "", "Vanta Reach", "Kestrel Reach"], 3)
+	var profile_sanitization_valid := int(malformed_profile_result.get("level", 0)) == 2 and str(malformed_profile_result.get("label", "")) == "Warden" and (malformed_profile_result.get("flags", []) as Array).size() == 1 and not malformed_profile_result.has("injected") and malformed_profile_arrays == ["Kestrel Reach", "Vanta Reach"]
+	if not profile_sanitization_valid:
+		push_error("LOGIC_SMOKE_FAIL // Profile type/schema sanitization")
+		quit(1)
+		return
 	var baseline_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1")
 	var final_stage_xp_0: Dictionary = state.call("final_campaign_stage_experience", 0)
 	var final_stage_xp_1: Dictionary = state.call("final_campaign_stage_experience", 1)

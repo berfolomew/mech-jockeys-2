@@ -560,40 +560,78 @@ func save_profile() -> void:
 	cfg.set_value("profile", "custom_courses", custom_courses)
 	cfg.save(SAVE_PATH)
 
+func _sanitize_profile_dictionary(value: Variant, defaults: Dictionary) -> Dictionary:
+	var clean := defaults.duplicate(true)
+	if not value is Dictionary:
+		return clean
+	for key in defaults:
+		if not value.has(key):
+			continue
+		var expected: Variant = defaults[key]
+		var incoming: Variant = value[key]
+		if typeof(incoming) == typeof(expected):
+			clean[key] = incoming.duplicate(true) if incoming is Dictionary or incoming is Array else incoming
+	return clean
+
+func _sanitize_profile_string_array(value: Variant, maximum: int = 256) -> Array[String]:
+	var clean: Array[String] = []
+	if not value is Array:
+		return clean
+	for entry in value:
+		if entry is String and not entry.strip_edges().is_empty() and clean.size() < maximum:
+			var item := entry.strip_edges()
+			if not clean.has(item):
+				clean.append(item)
+	return clean
+
 func load_profile() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
 		return
-	credits = int(cfg.get_value("profile", "credits", credits))
-	current_location = str(cfg.get_value("profile", "current_location", current_location))
-	campaign_stage = int(cfg.get_value("profile", "campaign_stage", campaign_stage))
+	credits = clampi(int(cfg.get_value("profile", "credits", credits)), 0, 9999999)
+	var loaded_location := str(cfg.get_value("profile", "current_location", current_location))
+	current_location = loaded_location if ["Kestrel Reach", "Vanta Reach", "Ashfall", "Null Meridian"].has(loaded_location) else "Kestrel Reach"
+	campaign_stage = clampi(int(cfg.get_value("profile", "campaign_stage", campaign_stage)), 0, 99)
 	final_campaign_stage = clampi(int(cfg.get_value("profile", "final_campaign_stage", final_campaign_stage)), 0, 3)
-	final_completed_stages = cfg.get_value("profile", "final_completed_stages", final_completed_stages)
-	location_support = cfg.get_value("profile", "location_support", location_support)
-	organization_standing = cfg.get_value("profile", "organization_standing", organization_standing)
-	completed_stages = cfg.get_value("profile", "completed_stages", completed_stages)
-	jockey = cfg.get_value("profile", "jockey", jockey)
-	mech = cfg.get_value("profile", "mech", mech)
+	final_completed_stages = _sanitize_profile_string_array(cfg.get_value("profile", "final_completed_stages", final_completed_stages), 3)
+	location_support = _sanitize_profile_string_array(cfg.get_value("profile", "location_support", location_support), 32)
+	organization_standing = _sanitize_profile_dictionary(cfg.get_value("profile", "organization_standing", organization_standing), organization_standing)
+	for organization_id in organization_standing:
+		organization_standing[organization_id] = clampi(int(organization_standing[organization_id]), 0, 100)
+	completed_stages = _sanitize_profile_string_array(cfg.get_value("profile", "completed_stages", completed_stages), 256)
+	jockey = _sanitize_profile_dictionary(cfg.get_value("profile", "jockey", jockey), jockey)
+	for stat_name in ["body", "mind", "perception"]:
+		jockey[stat_name] = clampi(int(jockey[stat_name]), 1, 5)
+	for xp_name in ["body_xp", "mind_xp", "perception_xp"]:
+		jockey[xp_name] = clampi(int(jockey[xp_name]), 0, 999999)
+	mech = _sanitize_profile_dictionary(cfg.get_value("profile", "mech", mech), mech)
+	mech["name"] = str(mech.get("name", "Warden")).substr(0, 32)
+	mech["moves"] = _sanitize_profile_string_array(mech.get("moves", []), MOVE_SLOT_NAMES.size())
 	if not mech.has("legs"): mech["legs"] = "STANDARD"
 	if not mech.has("core"): mech["core"] = "MK-1"
-	goliath = cfg.get_value("profile", "goliath", goliath)
-	owned_products = cfg.get_value("profile", "owned_products", owned_products)
+	goliath = _sanitize_profile_dictionary(cfg.get_value("profile", "goliath", goliath), goliath)
+	goliath["modules"] = _sanitize_profile_string_array(goliath.get("modules", []), 64)
+	goliath["installed"] = _sanitize_profile_string_array(goliath.get("installed", []), 64)
+	goliath["rooms_unlocked"] = clampi(int(goliath.get("rooms_unlocked", 3)), 1, 64)
+	for stat_name in ["vision", "fabrication", "resource_intake"]:
+		goliath[stat_name] = clampi(int(goliath.get(stat_name, 1)), 1, 10)
+	owned_products = _sanitize_profile_string_array(cfg.get_value("profile", "owned_products", owned_products), 512)
 	commissioned_products.clear()
 	var stored_commissioned_products: Variant = cfg.get_value("profile", "commissioned_products", [])
 	if stored_commissioned_products is Array:
 		for stored_product in stored_commissioned_products:
 			if stored_product is Dictionary and _commissioned_product_valid(stored_product):
 				commissioned_products.append(stored_product.duplicate(true))
-	bounty_wins = int(cfg.get_value("profile", "bounty_wins", bounty_wins))
-	bounty_losses = int(cfg.get_value("profile", "bounty_losses", bounty_losses))
-	bounty_streak = int(cfg.get_value("profile", "bounty_streak", bounty_streak))
-	bounty_best_streak = int(cfg.get_value("profile", "bounty_best_streak", bounty_best_streak))
-	mission_count = int(cfg.get_value("profile", "mission_count", mission_count))
+	bounty_wins = clampi(int(cfg.get_value("profile", "bounty_wins", bounty_wins)), 0, 999999)
+	bounty_losses = clampi(int(cfg.get_value("profile", "bounty_losses", bounty_losses)), 0, 999999)
+	bounty_streak = clampi(int(cfg.get_value("profile", "bounty_streak", bounty_streak)), 0, 999999)
+	bounty_best_streak = clampi(int(cfg.get_value("profile", "bounty_best_streak", bounty_best_streak)), 0, 999999)
+	mission_count = clampi(int(cfg.get_value("profile", "mission_count", mission_count)), 0, 999999)
 	active_mission = str(cfg.get_value("profile", "active_mission", active_mission))
 	active_mission_variant = str(cfg.get_value("profile", "active_mission_variant", active_mission_variant))
 	mission_day = str(cfg.get_value("profile", "mission_day", mission_day))
 	mission_used_today = bool(cfg.get_value("profile", "mission_used_today", mission_used_today))
-	completed_missions = cfg.get_value("profile", "completed_missions", completed_missions)
+	completed_missions = _sanitize_profile_string_array(cfg.get_value("profile", "completed_missions", completed_missions), 512)
 	pilot_integrity = clampi(int(cfg.get_value("profile", "pilot_integrity", pilot_integrity)), 0, 100)
 	goliath_integrity = clampi(int(cfg.get_value("profile", "goliath_integrity", goliath_integrity)), 0, 100)
 	breach_active = bool(cfg.get_value("profile", "breach_active", breach_active))
@@ -602,11 +640,11 @@ func load_profile() -> void:
 	morrow_arc_stage = clampi(int(cfg.get_value("profile", "morrow_arc_stage", morrow_development_stage_for_rapport(morrow_rapport))), 0, 3)
 	morrow_arc_stage = maxi(morrow_arc_stage, morrow_development_stage_for_rapport(morrow_rapport))
 	morrow_history.clear()
-	for event in cfg.get_value("profile", "morrow_history", []):
-		morrow_history.append(str(event))
+	for event in _sanitize_profile_string_array(cfg.get_value("profile", "morrow_history", []), 200):
+		morrow_history.append(event)
 	jockey_skill_unlocks.clear()
-	for skill_id in cfg.get_value("profile", "jockey_skill_unlocks", []):
-		jockey_skill_unlocks.append(str(skill_id))
+	for skill_id in _sanitize_profile_string_array(cfg.get_value("profile", "jockey_skill_unlocks", []), 128):
+		jockey_skill_unlocks.append(skill_id)
 	pending_generated_content.clear()
 	for content in cfg.get_value("profile", "pending_generated_content", []):
 		if typeof(content) == TYPE_DICTIONARY:
@@ -621,6 +659,13 @@ func load_profile() -> void:
 	custom_courses = _sanitize_saved_custom_courses(stored_custom_courses)
 	var stored_part_mastery: Variant = cfg.get_value("profile", "manufacturer_part_mastery", {})
 	manufacturer_part_mastery = stored_part_mastery.duplicate(true) if typeof(stored_part_mastery) == TYPE_DICTIONARY else {}
+	for mastery_id in manufacturer_part_mastery.keys():
+		var mastery_entry: Variant = manufacturer_part_mastery[mastery_id]
+		if not mastery_entry is Dictionary:
+			manufacturer_part_mastery.erase(mastery_id)
+			continue
+		mastery_entry["xp"] = clampi(int(mastery_entry.get("xp", 0)), 0, 999999)
+		manufacturer_part_mastery[mastery_id] = mastery_entry
 	investigation_notes.clear()
 	resolved_investigation_cases.clear()
 	for case_id in cfg.get_value("profile", "resolved_investigation_cases", []):
