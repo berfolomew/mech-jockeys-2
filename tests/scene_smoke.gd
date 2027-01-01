@@ -1084,7 +1084,10 @@ func _run_scene_smoke() -> void:
 			var demolitionist_profile: Dictionary = instance.call("_boarder_profile", 4, false)
 			var coordinator_profile: Dictionary = instance.call("_boarder_profile", 0, true)
 			var specialist_roles_valid := str(saboteur_profile.get("role", "")) == "SABOTEUR" and int(saboteur_profile.get("damage", 0)) == 8 and str(demolitionist_profile.get("role", "")) == "DEMOLITIONIST" and int(demolitionist_profile.get("damage", 0)) == 12 and str(coordinator_profile.get("role", "")) == "COORDINATOR"
-			if not specialist_roles_valid:
+			var saboteur_tint: Color = instance.call("_boarder_tint", "SABOTEUR")
+			var demolitionist_tint: Color = instance.call("_boarder_tint", "DEMOLITIONIST")
+			var specialist_visuals_valid := not saboteur_tint.is_equal_approx(demolitionist_tint) and not demolitionist_tint.is_equal_approx(instance.call("_boarder_tint", "HEAVY"))
+			if not specialist_roles_valid or not specialist_visuals_valid:
 				push_error("LOGIC_SMOKE_FAIL // Distinct saboteur, demolitionist and coordinator boarding roles")
 				quit(1)
 				return
