@@ -17,6 +17,8 @@ var pilot_position := Vector2(430, 395)
 var pilot_attack_cooldown := 0.0
 var orb_timer := 2.0
 var resource_orbs: Array[Vector2] = []
+var touch_axis := 0.0
+var touch_vertical := 0.0
 
 func _ready() -> void:
 	towers = [{"x":150.0,"y":395.0,"hp":320.0,"team":0,"name":"CORE"},{"x":1130.0,"y":395.0,"hp":320.0,"team":1,"name":"CORE"}]
@@ -34,6 +36,40 @@ func _add_ui() -> void:
 	control_button.size = Vector2(245, 48)
 	control_button.pressed.connect(_toggle_pilot_control)
 	layer.add_child(control_button)
+	var left := Button.new()
+	left.text = "◀"
+	left.position = Vector2(18, 515)
+	left.size = Vector2(72, 42)
+	left.button_down.connect(func(): touch_axis = -1.0)
+	left.button_up.connect(func(): touch_axis = 0.0)
+	layer.add_child(left)
+	var right := Button.new()
+	right.text = "▶"
+	right.position = Vector2(98, 515)
+	right.size = Vector2(72, 42)
+	right.button_down.connect(func(): touch_axis = 1.0)
+	right.button_up.connect(func(): touch_axis = 0.0)
+	layer.add_child(right)
+	var up := Button.new()
+	up.text = "▲"
+	up.position = Vector2(58, 468)
+	up.size = Vector2(72, 42)
+	up.button_down.connect(func(): touch_vertical = -1.0)
+	up.button_up.connect(func(): touch_vertical = 0.0)
+	layer.add_child(up)
+	var down := Button.new()
+	down.text = "▼"
+	down.position = Vector2(58, 562)
+	down.size = Vector2(72, 42)
+	down.button_down.connect(func(): touch_vertical = 1.0)
+	down.button_up.connect(func(): touch_vertical = 0.0)
+	layer.add_child(down)
+	var strike := Button.new()
+	strike.text = "STRIKE"
+	strike.position = Vector2(180, 515)
+	strike.size = Vector2(95, 42)
+	strike.pressed.connect(_pilot_strike)
+	layer.add_child(strike)
 	add_child(layer)
 	var back: Button = Button.new()
 	back.text = "← MECH JOCKEYS"
@@ -106,10 +142,10 @@ func _toggle_pilot_control() -> void:
 func _pilot_update(delta: float) -> void:
 	pilot_attack_cooldown = maxf(0.0, pilot_attack_cooldown - delta)
 	if pilot_controlled:
-		var axis := Input.get_axis("ui_left", "ui_right")
+		var axis := touch_axis if touch_axis != 0.0 else Input.get_axis("ui_left", "ui_right")
 		if Input.is_key_pressed(KEY_A): axis = -1.0
 		elif Input.is_key_pressed(KEY_D): axis = 1.0
-		var vertical := Input.get_axis("ui_up", "ui_down")
+		var vertical := touch_vertical if touch_vertical != 0.0 else Input.get_axis("ui_up", "ui_down")
 		if Input.is_key_pressed(KEY_W): vertical = -1.0
 		elif Input.is_key_pressed(KEY_S): vertical = 1.0
 		pilot_position.x = clampf(pilot_position.x + axis * 290.0 * delta, 270.0, 1010.0)
