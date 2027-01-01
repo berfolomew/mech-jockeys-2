@@ -149,20 +149,25 @@ func _build_network_input() -> Dictionary:
 	if absf(vertical) < 0.1:
 		vertical = -1.0 if Input.is_key_pressed(KEY_UP) else (1.0 if Input.is_key_pressed(KEY_DOWN) else 0.0)
 	var move_slot := 0
-	if touch_attack_button >= 0:
-		var base_slot := 0 if touch_attack_button == 0 else 4
+	var attack_button := touch_attack_button
+	if attack_button < 0 and Input.is_key_pressed(KEY_H):
+		attack_button = 1
+	elif attack_button < 0 and Input.is_key_pressed(KEY_SLASH):
+		attack_button = 0
+	if attack_button >= 0:
+		var base_slot := 0 if attack_button == 0 else 4
 		var local_grounded := fighters.size() > 1 and bool(fighters[1].get("grounded", false))
 		if touch_crouch and local_grounded:
-			move_slot = 8 if touch_attack_button == 0 else 9
-		elif not local_grounded and touch_attack_button == 0:
+			move_slot = 8 if attack_button == 0 else 9
+		elif not local_grounded and attack_button == 0:
 			move_slot = 10
 			if axis > 0.35: move_slot = 11
 			elif axis < -0.35: move_slot = 12
 			elif vertical < -0.35: move_slot = 13
 			elif vertical > 0.35: move_slot = 14
-		elif vertical < -0.35: move_slot = 2 if touch_attack_button == 0 else 6
-		elif vertical > 0.35: move_slot = 3 if touch_attack_button == 0 else 7
-		elif absf(axis) > 0.35: move_slot = 1 if touch_attack_button == 0 else 5
+		elif vertical < -0.35: move_slot = 2 if attack_button == 0 else 6
+		elif vertical > 0.35: move_slot = 3 if attack_button == 0 else 7
+		elif absf(axis) > 0.35: move_slot = 1 if attack_button == 0 else 5
 		else: move_slot = base_slot
 	elif Input.is_key_pressed(KEY_SLASH):
 		move_slot = 0 if absf(axis) <= 0.35 else 1
@@ -172,12 +177,12 @@ func _build_network_input() -> Dictionary:
 		"left":axis < -0.1,
 		"right":axis > 0.1,
 		"jump":touch_jump or Input.is_key_pressed(KEY_UP),
-		"attack":touch_attack_button >= 0 or touch_attack or Input.is_key_pressed(KEY_SLASH),
+		"attack":attack_button >= 0 or touch_attack,
 		"move_slot":move_slot,
 		"shield":touch_shield or Input.is_key_pressed(KEY_PERIOD),
 		"grab":touch_grab or Input.is_key_pressed(KEY_ENTER),
 		"crouch":touch_crouch or Input.is_key_pressed(KEY_DOWN),
-		"throw_direction":touch_throw_direction,
+		"throw_direction":touch_throw_direction if touch_throw_direction != 0 else (1 if Input.is_key_pressed(KEY_ENTER) and Input.is_key_pressed(KEY_UP) else (-1 if Input.is_key_pressed(KEY_ENTER) and Input.is_key_pressed(KEY_DOWN) else (2 if Input.is_key_pressed(KEY_ENTER) and absf(axis) > 0.1 else 0))),
 		"loadout":{"moves":GameState.get_full_mech_moves(),"pogo":GameState.get_mech_pogo_moves(),"elements":GameState.get_mech_move_elements(),"stats":GameState.mech.duplicate(true),"primary":str(GameState.mech.get("primary", "#ff705f"))}
 	}
 
@@ -247,6 +252,7 @@ func _physics_process(delta: float) -> void:
 	if set_over:
 		_broadcast_network_snapshot()
 		if Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_R):
+			NetworkSession.close_session()
 			get_tree().change_scene_to_file("res://hub.tscn")
 		queue_redraw()
 		return
@@ -483,7 +489,7 @@ func _spawn_move_projectile(owner: int, source: Dictionary, move: Dictionary, mo
 		var remote_elements: Array = remote_loadout.get("elements", [])
 		if slot < remote_elements.size():
 			element = str(remote_elements[slot])
-	var arm_power := float(source.get("arm_power", 1.0)) if owner == 0 or NetworkSession.has_remote_peer() else 1.0 + float(bounty_round - 1) * 0.12
+	var arm_power := _fighter_arm_power(owner, source)
 	var pogo_bonus := 1.5 if bool(source.get("attack_pogo", false)) else 1.0
 	var speed := float(move.get("projectile_speed", 480.0))
 	var direction := float(source["facing"])
@@ -503,6 +509,11 @@ func _spawn_move_trap(owner: int, source: Dictionary, move: Dictionary, move_nam
 	var arm_power := float(GameState.mech.get("arm_power", 1.0)) if owner == 0 else 1.0 + float(bounty_round - 1) * 0.12
 	var pogo_bonus := 1.5 if bool(source.get("attack_pogo", false)) else 1.0
 	arena_traps.append({"owner":owner,"x":float(source["pos"].x) + direction * float(move["reach"]) * 0.7,"y":float(source["pos"].y),"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":float(move["damage"]) * arm_power * pogo_bonus,"knockback":float(move["knockback"]),"color":GameState.move_element_color(element) if owner == 0 else Color("#ff8b72"),"move_name":move_name})
+
+func _fighter_arm_power(fighter_index: int, fighter: Dictionary) -> float:
+	if fighter_index == 1 and not NetworkSession.has_remote_peer():
+		return 1.0 + float(bounty_round - 1) * 0.12
+	return float(fighter.get("arm_power", 1.0))
 
 func _arena_attack_is_active(fighter: Dictionary) -> bool:
 	if float(fighter.get("attack", 0.0)) <= 0.0:
@@ -536,7 +547,7 @@ func _resolve_attacks() -> void:
 					if throw_slot < throw_moves.size():
 						throw_move_name = str(throw_moves[throw_slot])
 				var throw_move := GameState.move_data(throw_move_name)
-				var throw_damage := float(throw_move["damage"]) * float(a.get("arm_power", 1.0))
+				var throw_damage := float(throw_move["damage"]) * _fighter_arm_power(i, a)
 				var throw_force := float(throw_move["knockback"])
 				b["health"] = maxf(0.0, float(b["health"]) - throw_damage)
 				if throw_direction > 0:
