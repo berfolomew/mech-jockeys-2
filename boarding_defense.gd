@@ -45,6 +45,7 @@ var spawn_limit := 5
 var spawn_timer := 0.8
 var defense_timer := 0.0
 var result := ""
+var squad_breach_phase: Dictionary = {}
 var notice := "BOARDING ALERT // INTERCEPT HOSTILE BOARDERS BEFORE THEY REACH THE CORE"
 
 func _ready() -> void:
@@ -475,7 +476,62 @@ func _fire_marksman_shot(enemy: Dictionary) -> bool:
 	notice = "DECK MARKSMAN // RANGED SHOT INBOUND"
 	return true
 
+func _advance_squad_breach_phases(delta: float) -> Dictionary:
+	var grouped: Dictionary = {}
+	for enemy in enemies:
+		var squad_id := int(enemy.get("squad_id", -1))
+		var target_name := str(enemy.get("target_installation", ""))
+		if squad_id < 0 or target_name.is_empty():
+			continue
+		var group_key := "%d|%s" % [squad_id, target_name]
+		if not grouped.has(group_key):
+			grouped[group_key] = []
+		(grouped[group_key] as Array).append(enemy)
+	var output: Dictionary = {}
+	for group_key in grouped:
+		var members: Array = grouped[group_key]
+		var squad_id := int(members[0].get("squad_id", -1))
+		var coordinated := members.size() > 1
+		var assembled := coordinated
+		for member in members:
+			if int(member.get("deck", -1)) != int(member.get("target_deck", -2)) or absf(float(member.get("x", 0.0)) - float(member.get("target_x", 0.0))) >= 32.0:
+				assembled = false
+				break
+		if not coordinated:
+			squad_breach_phase.erase(group_key)
+			output[squad_id] = {"coordinated":false,"ready":false}
+			continue
+		if not assembled:
+			squad_breach_phase[group_key] = {"phase":"ASSEMBLING","timer":0.0}
+			output[squad_id] = {"coordinated":true,"ready":false}
+			continue
+		var phase_state: Dictionary = squad_breach_phase.get(group_key, {"phase":"ASSEMBLING","timer":0.0})
+		var phase_name := str(phase_state.get("phase", "ASSEMBLING"))
+		var phase_timer := float(phase_state.get("timer", 0.0))
+		var ready := false
+		if phase_name == "ASSEMBLING":
+			phase_name = "SIGNAL"
+			phase_timer = 0.65
+		elif phase_name == "SIGNAL":
+			phase_timer -= delta
+			if phase_timer <= 0.0:
+				ready = true
+				phase_name = "COOLDOWN"
+				phase_timer = 1.15
+		elif phase_name == "COOLDOWN":
+			phase_timer -= delta
+			if phase_timer <= 0.0:
+				phase_name = "SIGNAL"
+				phase_timer = 0.65
+		squad_breach_phase[group_key] = {"phase":phase_name,"timer":phase_timer}
+		output[squad_id] = {"coordinated":true,"ready":ready}
+	for group_key in squad_breach_phase.keys():
+		if not grouped.has(group_key):
+			squad_breach_phase.erase(group_key)
+	return output
+
 func _update_boarders(delta: float) -> void:
+	var synchronized_breach_state := _advance_squad_breach_phases(delta)
 	for i in range(enemies.size() - 1, -1, -1):
 		var enemy: Dictionary = enemies[i]
 		if str(enemy.get("role", "")) == "MEDIC":
@@ -581,17 +637,22 @@ func _update_boarders(delta: float) -> void:
 					enemy["attack"] = 0.0
 					notice = "%s USED DECK ELEVATOR // DECK %d" % [str(enemy["name"]), target_deck + 1]
 				elif target_name != "":
+					var squad_signal: Dictionary = synchronized_breach_state.get(int(enemy.get("squad_id", -1)), {})
+					var coordinated_breach := bool(squad_signal.get("coordinated", false))
+					var strike_now := bool(squad_signal.get("ready", false))
 					var timer := maxf(0.0, float(enemy["attack"]) - delta)
-					if timer <= 0.0:
+					if (not coordinated_breach and timer <= 0.0) or (coordinated_breach and strike_now):
 						var sabotage_multiplier := 1.35 if str(enemy.get("role", "")) == "SABOTEUR" else (1.25 if str(enemy.get("role", "")) == "JAMMER" else 1.0)
 						var remaining := GameState.damage_goliath_installation(target_name, int(roundi(float(enemy["damage"]) * squad_damage_multiplier * 2.0 * sabotage_multiplier)))
-						notice = "%s UNDER ATTACK // SYSTEM INTEGRITY %d%%" % [target_name.to_upper(), remaining]
+						notice = "SQUAD BREACH // %s // SYSTEM INTEGRITY %d%%" % [target_name.to_upper(), remaining] if coordinated_breach else "%s UNDER ATTACK // SYSTEM INTEGRITY %d%%" % [target_name.to_upper(), remaining]
 						timer = 1.0
 						if remaining <= 0:
 							notice = "%s DISABLED // BOARDER ADVANCING TO CORE" % target_name.to_upper()
 							enemy["target_installation"] = ""
 							enemy["target_deck"] = 0
 						enemy["target_x"] = SHIP_CORE_X
+					elif coordinated_breach:
+						timer = 0.0
 					enemy["attack"] = timer
 				else:
 					GameState.damage_goliath_core(maxi(1, roundi(float(int(roundi(float(enemy["damage"]) * squad_damage_multiplier * 2.0))) * _core_damage_multiplier())))
