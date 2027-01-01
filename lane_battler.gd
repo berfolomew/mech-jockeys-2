@@ -169,7 +169,7 @@ func _input(event: InputEvent) -> void:
 				touch_axis = 0.0
 				touch_vertical = 0.0
 		elif event is InputEventScreenDrag and event.index == touch_move_index:
-			var offset := event.position - touch_origin
+			var offset: Vector2 = event.position - touch_origin
 			touch_axis = clampf(offset.x / 88.0, -1.0, 1.0)
 			touch_vertical = clampf(offset.y / 88.0, -1.0, 1.0)
 		return
