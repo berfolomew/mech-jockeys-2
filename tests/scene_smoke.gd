@@ -876,10 +876,16 @@ func _run_scene_smoke() -> void:
 			var investigation_duplicate_rejected := not bool(state.call("record_investigation_note", "kestrel_signal_intercept", "trace_timing", "kestrel_relay_authority", "Duplicate clue."))
 			var investigation_standing_valid := int(state.call("organization_reputation", "kestrel_relay_authority")) == mini(20, int(original_organization_standing.get("kestrel_relay_authority", 0)) + 1)
 			var investigation_notes_found: Array = state.call("investigation_notes_for_mission", "kestrel_signal_intercept")
-			state.set("investigation_notes", original_investigation_notes)
+			var investigation_notes_restore: Array = state.get("investigation_notes")
+			investigation_notes_restore.clear()
+			for saved_note in original_investigation_notes:
+				investigation_notes_restore.append((saved_note as Dictionary).duplicate(true))
 			state.set("organization_standing", original_organization_standing)
 			state.set("morrow_rapport", original_morrow_rapport)
-			state.set("morrow_history", original_morrow_history)
+			var morrow_history_restore: Array = state.get("morrow_history")
+			morrow_history_restore.clear()
+			for saved_event in original_morrow_history:
+				morrow_history_restore.append(str(saved_event))
 			state.call("save_profile")
 			var vanta_contact: Dictionary = instance.call("_contact_briefing", "vanta_wreck_recovery")
 			var ashfall_contact: Dictionary = instance.call("_contact_briefing", "ashfall_foundry_sabotage")
