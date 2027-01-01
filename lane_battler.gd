@@ -9,7 +9,11 @@ const MAP_COLUMN_PRESETS := [
 	{"name":"SCRAP FIELD","lanes":["COVER","HAZARD","OPEN","BOOST"]},
 	{"name":"RELAY SPINES","lanes":["BOOST","COVER","HAZARD","OPEN"]},
 	{"name":"FOUNDRY RUN","lanes":["HAZARD","OPEN","COVER","BOOST"]},
-	{"name":"SALVAGE CANAL","lanes":["OPEN","BOOST","COVER","HAZARD"]}
+	{"name":"SALVAGE CANAL","lanes":["OPEN","BOOST","COVER","HAZARD"]},
+	{"name":"FURNACE CROSSING","lanes":["HAZARD","COVER","BOOST","OPEN"]},
+	{"name":"CARGO CHASM","lanes":["OPEN","HAZARD","BOOST","COVER"]},
+	{"name":"ION SPINES","lanes":["BOOST","OPEN","HAZARD","COVER"]},
+	{"name":"RECLAIMER YARD","lanes":["COVER","BOOST","OPEN","HAZARD"]}
 ]
 var energy: float = 5.0
 var match_time: float = 90.0
@@ -84,8 +88,10 @@ func _ready() -> void:
 func _build_battlefield_columns() -> void:
 	terrain_features.clear()
 	battlefield_columns.clear()
+	var preset_pool: Array = MAP_COLUMN_PRESETS.duplicate(true)
+	preset_pool.shuffle()
 	for column in range(4):
-		var preset: Dictionary = MAP_COLUMN_PRESETS[randi_range(0, MAP_COLUMN_PRESETS.size() - 1)]
+		var preset: Dictionary = preset_pool[column]
 		battlefield_columns.append(str(preset["name"]))
 		var lane_types: Array = preset["lanes"]
 		for lane in range(4):
