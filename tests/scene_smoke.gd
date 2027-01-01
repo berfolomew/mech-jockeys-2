@@ -921,6 +921,13 @@ func _run_scene_smoke() -> void:
 	var reordered := bool(state.call("reorder_goliath_module", "Command Annex", -1))
 	var reordered_modules: Array = state.get("goliath").get("modules", [])
 	var reorder_ok := reordered and str(reordered_modules[3]) == "Command Annex" and str(reordered_modules[4]) == "Industrial Wing" and not bool(state.call("reorder_goliath_module", "Command Annex", -1))
+	var clearance_reorder_probe: Dictionary = original_module_order.duplicate(true)
+	clearance_reorder_probe["modules"] = ["Command Spine", "Fabrication Bay", "Sensor Mast", "Industrial Wing", "Clearance Probe"]
+	clearance_reorder_probe["module_specs"] = {"Clearance Probe":{"length":420.0,"deck_clearance":2.0,"slots":1,"hardpoints":1,"install_tags":["GENERAL"]}}
+	clearance_reorder_probe["interior_objects"] = ["Modular Storage Locker"]
+	clearance_reorder_probe["placements_2d"] = {"Modular Storage Locker":Vector2(3020.0, 400.0)}
+	state.set("goliath", clearance_reorder_probe)
+	var unsafe_hull_reorder_blocked := not bool(state.call("reorder_goliath_module", "Clearance Probe", -1))
 	state.set("goliath", original_goliath)
 	var custom_hull_original: Dictionary = state.get("goliath").duplicate(true)
 	var original_custom_hull_credits := int(state.get("credits"))
@@ -978,8 +985,8 @@ func _run_scene_smoke() -> void:
 	state.set("goliath", custom_hull_original)
 	state.set("credits", original_custom_hull_credits)
 	state.set("goliath", original_module_order)
-	if not reorder_ok:
-		push_error("LOGIC_SMOKE_FAIL // Modular Goliath hull section ordering")
+	if not reorder_ok or not unsafe_hull_reorder_blocked:
+		push_error("LOGIC_SMOKE_FAIL // Modular Goliath hull section ordering and furnishing clearance protection")
 		quit(1)
 		return
 	var saved_credits: int = int(state.get("credits"))
