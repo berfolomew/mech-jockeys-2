@@ -367,6 +367,7 @@ func _run_scene_smoke() -> void:
 	await process_frame
 	var avatar_exposes_all_purchased_parts: bool = avatar_preview.available_body_names.has("STRIDER") and avatar_preview.available_body_names.has("SIEGE") and avatar_preview.available_leg_names.has("AERO") and avatar_preview.available_leg_names.has("MAG-LOCK") and avatar_preview.available_core_names.has("MK-6") and avatar_preview.available_head_names.has("MOSAIC") and avatar_preview.available_head_names.has("ECHO") and avatar_preview.available_arm_levels.has(4) and avatar_preview.available_arm_levels.has(5)
 	var avatar_preview_animates := avatar_preview.has_method("_process")
+	var avatar_has_articulated_assembly := avatar_preview.has_method("_draw_mech_limb") and avatar_preview.has_method("_draw_mech_leg") and avatar_preview.has_method("_draw_mech_joint")
 	avatar_preview.call("_process", 0.25)
 	avatar_preview_animates = avatar_preview_animates and float(avatar_preview.get("preview_time")) > 0.0
 	avatar_preview.queue_free()
@@ -377,7 +378,7 @@ func _run_scene_smoke() -> void:
 	state.set("owned_products", original_owned_parts)
 	state.set("mech", original_mech_loadout)
 	state.call("recalculate_mech_stats")
-	if expanded_products.size() < 26 or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates:
+	if expanded_products.size() < 26 or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
 		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer catalog products=%d purchased=%s unlocked=%s stats=%s" % [expanded_products.size(), str(all_advanced_parts_purchased), str(advanced_parts_unlocked), str(advanced_stats_valid)])
 		quit(1)
 		return
