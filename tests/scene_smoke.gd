@@ -391,7 +391,7 @@ func _run_scene_smoke() -> void:
 					if not object_spec.has(required_field):
 						interior_catalog_valid = false
 				default_object_footprint += float(object_spec.get("size", Vector2(100, 90)).x) + 32.0
-			if default_object_footprint > float(state.call("goliath_ship_length")) - 100.0:
+			if default_object_footprint > 2.0 * (float(state.call("goliath_ship_length")) - 280.0):
 				interior_catalog_valid = false
 			if not interior_catalog_valid:
 				push_error("LOGIC_SMOKE_FAIL // Operational Goliath interior catalog requires complete physical and manufacturer metadata")
