@@ -499,11 +499,11 @@ func _advance_squad_breach_phases(delta: float) -> Dictionary:
 				break
 		if not coordinated:
 			squad_breach_phase.erase(group_key)
-			output[squad_id] = {"coordinated":false,"ready":false}
+			output[group_key] = {"coordinated":false,"ready":false}
 			continue
 		if not assembled:
 			squad_breach_phase[group_key] = {"phase":"ASSEMBLING","timer":0.0}
-			output[squad_id] = {"coordinated":true,"ready":false}
+			output[group_key] = {"coordinated":true,"ready":false}
 			continue
 		var phase_state: Dictionary = squad_breach_phase.get(group_key, {"phase":"ASSEMBLING","timer":0.0})
 		var phase_name := str(phase_state.get("phase", "ASSEMBLING"))
@@ -524,7 +524,7 @@ func _advance_squad_breach_phases(delta: float) -> Dictionary:
 				phase_name = "SIGNAL"
 				phase_timer = 0.65
 		squad_breach_phase[group_key] = {"phase":phase_name,"timer":phase_timer}
-		output[squad_id] = {"coordinated":true,"ready":ready}
+		output[group_key] = {"coordinated":true,"ready":ready}
 	for group_key in squad_breach_phase.keys():
 		if not grouped.has(group_key):
 			squad_breach_phase.erase(group_key)
@@ -637,7 +637,8 @@ func _update_boarders(delta: float) -> void:
 					enemy["attack"] = 0.0
 					notice = "%s USED DECK ELEVATOR // DECK %d" % [str(enemy["name"]), target_deck + 1]
 				elif target_name != "":
-					var squad_signal: Dictionary = synchronized_breach_state.get(int(enemy.get("squad_id", -1)), {})
+					var squad_signal_key := "%d|%s" % [int(enemy.get("squad_id", -1)), target_name]
+					var squad_signal: Dictionary = synchronized_breach_state.get(squad_signal_key, {})
 					var coordinated_breach := bool(squad_signal.get("coordinated", false))
 					var strike_now := bool(squad_signal.get("ready", false))
 					var timer := maxf(0.0, float(enemy["attack"]) - delta)
