@@ -397,10 +397,12 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Operational Goliath interior catalog requires complete physical and manufacturer metadata")
 				quit(1)
 				return
-			var upper_object_y := float(instance.call("_clamp_interior_object_y", 205.0, true))
-			var lower_object_y := float(instance.call("_clamp_interior_object_y", 360.0, true))
-			var fixed_installation_y := float(instance.call("_clamp_interior_object_y", 205.0, false))
-			if absf(upper_object_y - 205.0) > 0.001 or absf(lower_object_y - 360.0) > 0.001 or absf(fixed_installation_y - 300.0) > 0.001:
+			var upper_object_y := float(instance.call("_clamp_interior_object_y", 205.0, true, 110.0))
+			var lower_object_y := float(instance.call("_clamp_interior_object_y", 360.0, true, 110.0))
+			var tall_upper_floor_y := float(instance.call("_clamp_interior_object_y", 205.0, true, 164.0))
+			var tall_lower_floor_y := float(instance.call("_clamp_interior_object_y", 360.0, true, 164.0))
+			var fixed_installation_y := float(instance.call("_clamp_interior_object_y", 205.0, false, 110.0))
+			if absf(upper_object_y - 205.0) > 0.001 or absf(lower_object_y - 360.0) > 0.001 or absf(tall_upper_floor_y - 156.0) > 0.001 or absf(tall_lower_floor_y - 341.0) > 0.001 or absf(fixed_installation_y - 300.0) > 0.001:
 				push_error("LOGIC_SMOKE_FAIL // Interior equipment can be placed on either deck while fixed stations retain their deck band")
 				quit(1)
 				return
