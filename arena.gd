@@ -361,7 +361,8 @@ func _submit_remote_input(packet: Dictionary) -> void:
 		return
 	last_remote_input_sequence = incoming_sequence
 	remote_input = validated_packet
-	remote_loadout = validated_packet.get("loadout", {})
+	if remote_loadout.is_empty():
+		_accept_remote_loadout(validated_packet)
 	var stats: Dictionary = remote_loadout.get("stats", {})
 	if fighters.size() > 1:
 		var remote_fighter: Dictionary = fighters[1]
@@ -373,6 +374,16 @@ func _submit_remote_input(packet: Dictionary) -> void:
 		fighters[1] = remote_fighter
 
 
+
+func _accept_remote_loadout(packet: Dictionary) -> bool:
+	if not remote_loadout.is_empty():
+		return false
+	var incoming_loadout: Variant = packet.get("loadout", {})
+	if typeof(incoming_loadout) != TYPE_DICTIONARY or incoming_loadout.is_empty():
+		return false
+	remote_loadout = incoming_loadout.duplicate(true)
+	return true
+
 func _remote_input_rate_allowed(now_ms: int) -> bool:
 	if now_ms < 0 or now_ms - last_remote_input_received_ms < 8:
 		return false
@@ -383,6 +394,7 @@ func _on_arena_peer_connected(peer_id: int) -> void:
 	if not NetworkSession.is_host:
 		return
 	remote_input.clear()
+	remote_loadout.clear()
 	last_remote_input_received_ms = -1000
 	last_remote_input_sequence = 0
 	rpc_id(peer_id, "_receive_network_recovery_snapshot", _build_network_snapshot())
