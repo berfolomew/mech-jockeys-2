@@ -56,6 +56,10 @@ var strike_flash_timer := 0.0
 var strike_flash_color := Color("#fff1a6")
 var strike_flash_reach := 82.0
 var strike_flash_pogo := false
+var strike_flash_width := 84.0
+var strike_flash_height := 72.0
+var strike_flash_offset := Vector2(38.0, -8.0)
+var pending_strike_duration := 0.1
 
 func _ready() -> void:
 	health = GameState.pilot_integrity
@@ -668,22 +672,24 @@ func _strike(move_slot: int = 0) -> void:
 	pending_move_name = str(moves[pending_move_slot])
 	pending_pogo = pending_move_slot < pogo_moves.size() and bool(pogo_moves[pending_move_slot]) and GameState.move_is_pogo_eligible(pending_move_name)
 	var move := GameState.move_data(pending_move_name)
-	strike_cooldown_timer = float(move["cooldown"]) + (10.0 / 60.0 if pending_pogo else 0.0)
-	if pending_pogo:
-		pending_strike = true
-		pending_strike_timer = 10.0 / 60.0
-		notice = "%s // POGO ANTICIPATION" % pending_move_name.to_upper()
-	else:
-		_resolve_campaign_strike(pending_move_name, false)
+	strike_cooldown_timer = float(move["cooldown"])
+	pending_strike_duration = (float(move.get("startup_frames", 1)) + (10.0 if pending_pogo else 0.0)) / 60.0
+	pending_strike_timer = pending_strike_duration
+	pending_strike = true
+	notice = "%s // %s" % [pending_move_name.to_upper(), "POGO ANTICIPATION" if pending_pogo else "STARTUP"]
 
 func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 	var move := GameState.move_data(move_name)
 	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * (1.5 if pogo else 1.0)
 	var kind := str(move.get("kind", "MELEE"))
-	strike_flash_timer = 0.2
+	strike_flash_timer = maxf(0.08, float(move.get("active_frames", 4)) / 60.0)
 	var elements := GameState.get_mech_move_elements()
 	strike_flash_color = GameState.move_element_color(str(elements[pending_move_slot])) if pending_move_slot < elements.size() else GameState.move_element_color("Neutral")
 	strike_flash_reach = float(move["reach"])
+	var hitbox: Dictionary = move.get("hitbox", {})
+	strike_flash_width = float(hitbox.get("width", float(move["reach"]) * 1.2))
+	strike_flash_height = float(hitbox.get("height", 72.0))
+	strike_flash_offset = hitbox.get("offset", Vector2(float(move["reach"]) * 0.55, -8.0))
 	strike_flash_pogo = pogo
 	if kind == "PROJECTILE" or kind == "BARRAGE":
 		var speed := float(move.get("projectile_speed", 480.0))
@@ -727,8 +733,9 @@ func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 				pulled = true
 		if pulled:
 			return
+	var hitbox_center := player + Vector2(float(facing) * strike_flash_offset.x, strike_flash_offset.y)
 	for i in range(enemies.size() - 1, -1, -1):
-		if absf(float(enemies[i]["x"]) - player.x) < float(move["reach"]) + 20.0 and absf(float(enemies[i]["y"]) - player.y) < 90.0:
+		if absf(float(enemies[i]["x"]) - hitbox_center.x) <= strike_flash_width * 0.5 and absf(float(enemies[i]["y"]) - hitbox_center.y) <= strike_flash_height * 0.5:
 			enemies[i]["hp"] = float(enemies[i]["hp"]) - damage
 			if float(enemies[i]["hp"]) <= 0.0:
 				if bool(enemies[i].get("boss", false)):
@@ -809,8 +816,13 @@ func _draw() -> void:
 	draw_circle(pp + Vector2(0, -27), 13, Color("#e9f4ff"))
 	if pending_strike:
 		draw_arc(pp + Vector2(facing * 75.0, -8), 42.0, -1.5, 1.5, 24, GameState.move_element_color(GameState.get_mech_move_elements()[0]), 5.0)
+	elif pending_strike:
+		var startup_progress := 1.0 - clampf(pending_strike_timer / maxf(0.01, pending_strike_duration), 0.0, 1.0)
+		draw_arc(pp + Vector2(facing * strike_flash_reach * 0.45, -8), 18.0 + startup_progress * 12.0, -1.2, 1.2, 20, Color(strike_flash_color, 0.35 + startup_progress * 0.45), 3.0)
 	elif strike_flash_timer > 0.0:
-		draw_arc(pp + Vector2(facing * strike_flash_reach * 0.55, -8), 30.0 if strike_flash_pogo else 23.0, -1.4, 1.4, 24, strike_flash_color, 5.0)
+		var active_center := pp + Vector2(facing * strike_flash_offset.x, strike_flash_offset.y)
+		draw_rect(Rect2(active_center - Vector2(strike_flash_width * 0.5, strike_flash_height * 0.5), Vector2(strike_flash_width, strike_flash_height)), Color(strike_flash_color, 0.12), true)
+		draw_rect(Rect2(active_center - Vector2(strike_flash_width * 0.5, strike_flash_height * 0.5), Vector2(strike_flash_width, strike_flash_height)), strike_flash_color, false, 2.0)
 	draw_rect(Rect2(20, 125, 220, 13), Color("#263b4f"))
 	draw_rect(Rect2(20, 125, 220.0 * float(health) / 100.0, 13), Color("#67e5a3"))
 	draw_string(ThemeDB.fallback_font, Vector2(20, 115), "PILOT INTEGRITY  %d/100" % health, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
