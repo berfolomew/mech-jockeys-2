@@ -56,6 +56,19 @@ func _run_scene_smoke() -> void:
 		network_session.set_script(load("res://network_session.gd"))
 		get_root().add_child(network_session)
 		await process_frame
+	var valid_lan_beacon := {"game":"MECH_JOCKEYS_BOUNTY","protocol":1,"port":24590,"host":"Test Host"}
+	var parsed_lan_beacon: Dictionary = network_session.call("_parse_lan_beacon", JSON.stringify(valid_lan_beacon), "192.168.1.50")
+	var invalid_lan_beacon := valid_lan_beacon.duplicate(true)
+	invalid_lan_beacon["protocol"] = 99
+	var invalid_lan_beacon_rejected := (network_session.call("_parse_lan_beacon", JSON.stringify(invalid_lan_beacon), "192.168.1.51") as Dictionary).is_empty()
+	var invalid_lan_port := valid_lan_beacon.duplicate(true)
+	invalid_lan_port["port"] = 70000
+	var invalid_lan_port_rejected := (network_session.call("_parse_lan_beacon", JSON.stringify(invalid_lan_port), "192.168.1.52") as Dictionary).is_empty()
+	var lan_beacon_valid := str(parsed_lan_beacon.get("address", "")) == "192.168.1.50" and int(parsed_lan_beacon.get("port", 0)) == 24590 and not parsed_lan_beacon.is_empty() and invalid_lan_beacon_rejected and invalid_lan_port_rejected
+	if not lan_beacon_valid:
+		push_error("LOGIC_SMOKE_FAIL // LAN discovery beacon validation")
+		quit(1)
+		return
 	for script_path in SCRIPTS:
 		var script_resource := load(script_path) as Script
 		if script_resource == null or not script_resource.can_instantiate():
