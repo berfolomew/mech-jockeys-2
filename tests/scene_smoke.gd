@@ -160,6 +160,28 @@ func _run_scene_smoke() -> void:
 				push_error("SCENE_SMOKE_FAIL // Morrow status dialogue")
 				quit(1)
 				return
+		if scene_path == "res://arena.tscn":
+			var joystick_press := InputEventScreenTouch.new()
+			joystick_press.index = 7
+			joystick_press.position = Vector2(180, 610)
+			joystick_press.pressed = true
+			instance.call("_input", joystick_press)
+			var joystick_drag := InputEventScreenDrag.new()
+			joystick_drag.index = 7
+			joystick_drag.position = Vector2(260, 690)
+			instance.call("_input", joystick_drag)
+			var joystick_axis := float(instance.get("touch_axis"))
+			var joystick_vertical := float(instance.get("touch_vertical"))
+			var crouch_active := bool(instance.get("touch_crouch"))
+			var joystick_release := InputEventScreenTouch.new()
+			joystick_release.index = 7
+			joystick_release.position = Vector2(260, 690)
+			joystick_release.pressed = false
+			instance.call("_input", joystick_release)
+			if absf(joystick_axis - 0.9756) > 0.01 or absf(joystick_vertical - 0.9756) > 0.01 or not crouch_active or int(instance.get("touch_move_index")) != -1 or float(instance.get("touch_axis")) != 0.0:
+				push_error("LOGIC_SMOKE_FAIL // Virtual joystick direction, crouch and release")
+				quit(1)
+				return
 		if scene_path == "res://boarding_defense.tscn":
 			var original_defense_goliath: Dictionary = state.get("goliath").duplicate(true)
 			var defense_goliath: Dictionary = original_defense_goliath.duplicate(true)
