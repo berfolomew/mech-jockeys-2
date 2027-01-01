@@ -488,7 +488,7 @@ func _run_scene_smoke() -> void:
 			var campaign_boss_telegraph := not campaign_telegraph_enemies.is_empty() and bool(campaign_telegraph_enemies[0].get("attack_telegraph", false))
 			instance.set("enemies", campaign_pre_telegraph_enemies)
 			if campaign_player_shots != 4 or campaign_traps.size() != 1 or not campaign_startup_synced or not campaign_active_synced or not campaign_boss_telegraph:
-				push_error("CAMPAIGN_DIAGNOSTIC // shots=%d traps=%d startup=%s active=%s telegraph=%s" % [campaign_player_shots, campaign_traps.size(), str(campaign_startup_synced), str(campaign_active_synced), str(campaign_boss_telegraph)])
+				push_error("CAMPAIGN_DIAGNOSTIC // shots=%d traps=%d startup=%s active=%s telegraph=%s enemies=%s" % [campaign_player_shots, campaign_traps.size(), str(campaign_startup_synced), str(campaign_active_synced), str(campaign_boss_telegraph), str(campaign_telegraph_enemies)])
 				push_error("SCENE_SMOKE_FAIL // Campaign projectile, barrage, trap, synchronized hitboxes and boss telegraph")
 				quit(1)
 				return
