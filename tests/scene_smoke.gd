@@ -320,6 +320,7 @@ func _run_scene_smoke() -> void:
 	var saved_jockey: Dictionary = state.get("jockey").duplicate(true)
 	state.set("credits", 1000)
 	if not custom_hull_valid or not invalid_custom_hull or not reserved_custom_hull_rejected or not custom_hull_removal_valid:
+		push_error("CUSTOM_HULL_DIAGNOSTIC // valid=%s invalid=%s reserved=%s removal=%s created=%s mismatch=%s offset=%s match=%s geometry=%s duplicate=%s tail=%s blocked=%s sequence=%s credits=%d/%d" % [str(custom_hull_valid), str(invalid_custom_hull), str(reserved_custom_hull_rejected), str(custom_hull_removal_valid), str(custom_hull_created), str(custom_hull_mismatch_rejected), str(custom_hull_joint_offset_rejected), str(custom_hull_match_accepted), str(custom_geometry_created), str(duplicate_geometry_rejected), str(custom_hull_tail_accepted), str(incompatible_joint_removal_blocked), str(custom_hull_sequence), int(state.get("credits")), custom_hull_credits])
 		push_error("LOGIC_SMOKE_FAIL // Custom hull fabrication dimensions, manufacturer, profile, capacity and persistence")
 		quit(1)
 		return
