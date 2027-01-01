@@ -27,6 +27,11 @@ var boss_defeated := false
 var boss_notice_shown := false
 var mission_objectives: Array[Dictionary] = []
 var mission_mode := false
+var pending_strike := false
+var pending_strike_timer := 0.0
+var strike_cooldown_timer := 0.0
+var pending_move_name := "Driving Palm"
+var pending_pogo := false
 
 func _ready() -> void:
 	health = GameState.pilot_integrity
@@ -158,6 +163,12 @@ func _physics_process(delta: float) -> void:
 			get_tree().change_scene_to_file("res://hub.tscn")
 		return
 	mission_time += delta
+	strike_cooldown_timer = maxf(0.0, strike_cooldown_timer - delta)
+	if pending_strike:
+		pending_strike_timer -= delta
+		if pending_strike_timer <= 0.0:
+			pending_strike = false
+			_resolve_campaign_strike(pending_move_name, pending_pogo)
 	damage_cooldown = maxf(0.0, damage_cooldown - delta)
 	var axis := touch_axis
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): axis = -1.0
@@ -229,10 +240,25 @@ func _interact_objective() -> void:
 	notice = "MOVE CLOSER TO AN ACTIVE OBJECTIVE"
 
 func _strike() -> void:
+	if strike_cooldown_timer > 0.0 or pending_strike:
+		return
+	pending_move_name = GameState.get_mech_moves()[0]
+	pending_pogo = GameState.get_mech_pogo_moves()[0] and GameState.move_is_pogo_eligible(pending_move_name)
+	var move := GameState.move_data(pending_move_name)
+	strike_cooldown_timer = float(move["cooldown"]) + (10.0 / 60.0 if pending_pogo else 0.0)
+	if pending_pogo:
+		pending_strike = true
+		pending_strike_timer = 10.0 / 60.0
+		notice = "%s // POGO ANTICIPATION" % pending_move_name.to_upper()
+	else:
+		_resolve_campaign_strike(pending_move_name, false)
+
+func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
+	var move := GameState.move_data(move_name)
+	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * (1.5 if pogo else 1.0)
 	for i in range(enemies.size() - 1, -1, -1):
-		var move := GameState.move_data(GameState.get_mech_moves()[0])
 		if absf(float(enemies[i]["x"]) - player.x) < float(move["reach"]) + 20.0 and absf(float(enemies[i]["y"]) - player.y) < 90.0:
-			enemies[i]["hp"] = float(enemies[i]["hp"]) - float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0))
+			enemies[i]["hp"] = float(enemies[i]["hp"]) - damage
 			if float(enemies[i]["hp"]) <= 0.0:
 				if bool(enemies[i].get("boss", false)):
 					boss_defeated = true
@@ -241,9 +267,9 @@ func _strike() -> void:
 					notice = "HOSTILE PATROL DISABLED"
 				enemies.remove_at(i)
 			else:
-				notice = "PILOT MECH STRIKE CONNECTED"
+				notice = "%s CONNECTED // %.0f DAMAGE" % [move_name.to_upper(), damage]
 			return
-	notice = "Strike missed // close distance"
+	notice = "STRIKE MISSED // %s" % move_name.to_upper()
 
 func _boss_is_alive() -> bool:
 	for enemy in enemies:

@@ -277,8 +277,14 @@ func _draw_fighter(f: Dictionary) -> void:
 	draw_line(p + Vector2(-11, 15), p + Vector2(-18, 30), tint, 8.0)
 	draw_line(p + Vector2(11, 15), p + Vector2(18, 30), tint, 8.0)
 	if float(f["attack"]) > 0.0:
-		draw_circle(p + Vector2(facing * 45, -6), 22, Color(1.0, 0.9, 0.35, 0.42))
-		draw_arc(p + Vector2(facing * 45, -6), 23, -1.2, 1.2, 20, Color("#fff1a6"), 4.0)
+		var move_name := GameState.get_mech_moves()[int(f.get("move_slot", 0))] if int(f["id"]) == 0 else "Driving Palm"
+		var reach := float(GameState.move_data(move_name)["reach"]) * 0.55
+		var element_color := GameState.move_element_color(GameState.get_mech_move_elements()[int(f.get("move_slot", 0))]) if int(f["id"]) == 0 else Color("#fff1a6")
+		if bool(f.get("attack_pogo", false)) and float(f["attack"]) > 0.23:
+			draw_arc(p + Vector2(facing * reach, -6), 34, -1.5, 1.5, 24, element_color, 5.0)
+		else:
+			draw_circle(p + Vector2(facing * reach, -6), 22, Color(element_color.r, element_color.g, element_color.b, 0.42))
+			draw_arc(p + Vector2(facing * reach, -6), 23, -1.2, 1.2, 20, element_color, 4.0)
 	draw_string(ThemeDB.fallback_font, p + Vector2(-28, -44), "%s  %.0f HP" % [f["label"], f["health"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 	var bar_x: float = p.x - 28.0
 	draw_rect(Rect2(bar_x, p.y - 39, 56, 5), Color(0.12, 0.15, 0.2))
