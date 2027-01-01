@@ -368,6 +368,27 @@ func _squad_coordinator_target(squad_id: int) -> Dictionary:
 			return squadmate
 	return {}
 
+
+func _retarget_boarding_squad(squad_id: int) -> void:
+	if squad_id < 0:
+		return
+	var target_name := _preferred_installation_target("COORDINATOR", squad_id)
+	var target_x := SHIP_CORE_X
+	var target_deck := 0
+	if target_name != "":
+		var hull_length := maxf(1.0, GameState.goliath_ship_length())
+		var target_position := GameState.goliath_placement_2d(target_name, Vector2(1900.0, 390.0))
+		target_x = clampf(180.0 + target_position.x / hull_length * 850.0, 250.0, 1030.0)
+		target_deck = 1 if target_position.y <= 250.0 else 0
+	for index in range(enemies.size()):
+		var squadmate: Dictionary = enemies[index]
+		if int(squadmate.get("squad_id", -1)) != squad_id:
+			continue
+		squadmate["target_installation"] = target_name
+		squadmate["target_x"] = target_x
+		squadmate["target_deck"] = target_deck
+		enemies[index] = squadmate
+
 func _reinforcement_interval() -> float:
 	var interval := maxf(0.55, 1.35 - float(wave) * 0.12)
 	if GameState.has_goliath_installation("Signal Scrambler"):
@@ -454,10 +475,12 @@ func _update_boarders(delta: float) -> void:
 		var current_deck := int(enemy.get("deck", 0))
 		var target_name := str(enemy.get("target_installation", ""))
 		if target_name != "" and (not GameState.is_goliath_installation_built(target_name) or GameState.goliath_installation_integrity(target_name) <= 0):
-			target_name = ""
-			enemy["target_installation"] = ""
-			enemy["target_deck"] = 0
-			enemy["target_x"] = SHIP_CORE_X
+			_retarget_boarding_squad(int(enemy.get("squad_id", -1)))
+			enemy = enemies[i]
+			target_name = str(enemy.get("target_installation", ""))
+			if target_name == "":
+				enemy["target_deck"] = 0
+				enemy["target_x"] = SHIP_CORE_X
 		var target_deck := int(enemy.get("target_deck", 0))
 		var squad_speed_multiplier := 1.0
 		var squad_damage_multiplier := 1.0
