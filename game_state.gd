@@ -84,3 +84,18 @@ func upgrade_goliath_stat(stat: String, cost: int) -> bool:
 func award_credits(amount: int) -> void:
 	credits = maxi(0, credits + amount)
 	save_profile()
+
+func has_goliath_installation(installation: String) -> bool:
+	return goliath.get("installed", []).has(installation)
+
+func build_goliath_installation(installation: String, cost: int) -> bool:
+	if not ["Shield Projector", "Command Uplink", "Salvage Processor"].has(installation):
+		return false
+	var installed: Array = goliath.get("installed", [])
+	if installed.has(installation) or installed.size() >= 6 or credits < cost:
+		return false
+	installed.append(installation)
+	goliath["installed"] = installed
+	credits -= cost
+	save_profile()
+	return true

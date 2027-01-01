@@ -21,7 +21,8 @@ var touch_axis := 0.0
 var touch_vertical := 0.0
 
 func _ready() -> void:
-	towers = [{"x":150.0,"y":395.0,"hp":320.0,"team":0,"name":"CORE"},{"x":1130.0,"y":395.0,"hp":320.0,"team":1,"name":"CORE"}]
+	var core_integrity := 320.0 * (1.3 if GameState.has_goliath_installation("Shield Projector") else 1.0)
+	towers = [{"x":150.0,"y":395.0,"hp":core_integrity,"team":0,"name":"CORE"},{"x":1130.0,"y":395.0,"hp":320.0,"team":1,"name":"CORE"}]
 	for lane in range(4):
 		towers.append({"x":330.0,"y":LANE_Y[lane],"hp":145.0,"team":0,"name":"SENTRY"})
 	for lane in range(4):
@@ -117,7 +118,8 @@ func _process(delta: float) -> void:
 	if result_text != "":
 		queue_redraw()
 		return
-	energy = minf(10.0, energy + delta * 0.55)
+	var command_regen := 0.55 * (1.2 if GameState.has_goliath_installation("Command Uplink") else 1.0)
+	energy = minf(10.0, energy + delta * command_regen)
 	_pilot_update(delta)
 	orb_timer -= delta
 	if orb_timer <= 0.0:
@@ -180,7 +182,7 @@ func _update_orb_collection() -> void:
 	for i in range(resource_orbs.size() - 1, -1, -1):
 		if pilot_position.distance_to(resource_orbs[i]) < 48.0:
 			resource_orbs.remove_at(i)
-			var intake_bonus := 1.0 + float(GameState.goliath_level("resource_intake") - 1) * 0.25
+			var intake_bonus := (1.2 if GameState.has_goliath_installation("Salvage Processor") else 1.0) * (1.0 + float(GameState.goliath_level("resource_intake") - 1) * 0.25)
 			var orb_value := 1.5 * intake_bonus
 			energy = minf(10.0, energy + orb_value)
 			notice = "RESOURCE ORB COLLECTED // +%.1f ENERGY" % orb_value
