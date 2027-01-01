@@ -2134,10 +2134,18 @@ func _run_scene_smoke() -> void:
 			var open_door_allows_pilot := is_equal_approx(float(planner_test_instance.call("_clamp_player_to_compartment_doors", command_boundary_x - 80.0, command_boundary_x + 80.0, 0)), command_boundary_x + 80.0)
 			var reverse_closed_door_valid := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, false)) and is_equal_approx(float(planner_test_instance.call("_clamp_player_to_compartment_doors", command_boundary_x + 80.0, command_boundary_x - 80.0, 0)), command_boundary_x + 24.0)
 			var upper_deck_door_independent := is_equal_approx(float(planner_test_instance.call("_clamp_player_to_compartment_doors", command_boundary_x - 80.0, command_boundary_x + 80.0, 1)), command_boundary_x + 80.0)
+			planner_test_instance.set("player_deck", 0)
+			planner_test_instance.set("player", Vector2(command_boundary_x, 500.0))
+			var occupied_threshold_blocks_closure := bool(planner_test_instance.call("_player_blocks_door_closure", 0, "Command Spine", 1))
+			planner_test_instance.set("player", Vector2(command_boundary_x + 80.0, 500.0))
+			var clear_threshold_allows_closure := not bool(planner_test_instance.call("_player_blocks_door_closure", 0, "Command Spine", 1))
+			planner_test_instance.set("player_deck", 1)
+			planner_test_instance.set("player", Vector2(command_boundary_x, 320.0))
+			var other_deck_does_not_block_closure := not bool(planner_test_instance.call("_player_blocks_door_closure", 0, "Command Spine", 1))
 			state.set("goliath", original_planner_goliath)
 			planner_test_instance.queue_free()
 			await process_frame
-			if not planner_ui_valid or not planner_door_ui_valid or not initial_connectivity_ui_valid or not planner_door_close_valid or not closed_connectivity_ui_valid or not planner_door_reopen_valid or not reopened_connectivity_ui_valid or not morrow_compartment_valid or not planner_door_close_for_walk or not closed_door_blocks_pilot or not planner_door_reopen_for_walk or not open_door_allows_pilot or not reverse_closed_door_valid or not upper_deck_door_independent:
+			if not planner_ui_valid or not planner_door_ui_valid or not initial_connectivity_ui_valid or not planner_door_close_valid or not closed_connectivity_ui_valid or not planner_door_reopen_valid or not reopened_connectivity_ui_valid or not morrow_compartment_valid or not planner_door_close_for_walk or not closed_door_blocks_pilot or not planner_door_reopen_for_walk or not open_door_allows_pilot or not reverse_closed_door_valid or not upper_deck_door_independent or not occupied_threshold_blocks_closure or not clear_threshold_allows_closure or not other_deck_does_not_block_closure:
 				push_error("LOGIC_SMOKE_FAIL // planner=%s doorui=%s initial=%s close=%s closed=%s reopen=%s reopened=%s morrow=%s walk_block=%s walk_open=%s reverse=%s upper=%s label=%s report=%s" % [str(planner_ui_valid), str(planner_door_ui_valid), str(initial_connectivity_ui_valid), str(planner_door_close_valid), str(closed_connectivity_ui_valid), str(planner_door_reopen_valid), str(reopened_connectivity_ui_valid), str(morrow_compartment_valid), str(planner_door_close_for_walk and closed_door_blocks_pilot), str(open_door_allows_pilot), str(reverse_closed_door_valid), str(upper_deck_door_independent), str(connectivity_label.text if connectivity_label != null else "MISSING"), morrow_compartment_report])
 				quit(1)
 				return
