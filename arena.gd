@@ -553,6 +553,14 @@ func _draw() -> void:
 	_draw_platform(Rect2(330, 510, 620, 35), Color("#e8b65d"))
 	_draw_platform(Rect2(420, 385, 155, 18), Color("#5d91c9"))
 	_draw_platform(Rect2(705, 385, 155, 18), Color("#5d91c9"))
+	for trap in arena_traps:
+		var trap_pos := Vector2(float(trap["x"]), float(trap["y"]))
+		draw_arc(trap_pos, float(trap["radius"]), 0.0, TAU, 28, trap["color"], 3.0)
+		draw_circle(trap_pos, 7.0, trap["color"])
+	for shot in arena_projectiles:
+		var shot_pos := Vector2(float(shot["x"]), float(shot["y"]))
+		draw_circle(shot_pos, float(shot["radius"]), shot["color"])
+		draw_arc(shot_pos, float(shot["radius"]) + 4.0, 0.0, TAU, 16, Color(shot["color"]), 2.0)
 	for f in fighters:
 		_draw_fighter(f)
 	draw_string(ThemeDB.fallback_font, Vector2(34, 38), "MECH JOCKEYS  /  BOUNTY SET  /  ROUND %d OF 3" % bounty_round, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#e5f1ff"))
