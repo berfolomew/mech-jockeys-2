@@ -62,6 +62,8 @@ func _ready() -> void:
 		_make_fighter(1, Vector2(750, 390), Color("#ff705f"), "P2")
 	]
 	network_client_mode = NetworkSession.is_online and not NetworkSession.is_host
+	if not multiplayer.peer_connected.is_connected(_on_arena_peer_connected):
+		multiplayer.peer_connected.connect(_on_arena_peer_connected)
 	set_process(true)
 	_add_game_switch_button()
 	queue_redraw()
@@ -279,6 +281,28 @@ func _submit_remote_input(packet: Dictionary) -> void:
 		remote_fighter["color"] = Color(str(remote_loadout.get("primary", "#ff705f")))
 		fighters[1] = remote_fighter
 
+func _on_arena_peer_connected(peer_id: int) -> void:
+	if not NetworkSession.is_host:
+		return
+	remote_input.clear()
+	rpc_id(peer_id, "_receive_network_recovery_snapshot", _build_network_snapshot())
+
+@rpc("authority", "call_remote", "reliable")
+func _receive_network_recovery_snapshot(snapshot: Dictionary) -> void:
+	if NetworkSession.is_host:
+		return
+	var sequence := int(snapshot.get("sequence", 0))
+	last_received_snapshot_sequence = maxi(last_received_snapshot_sequence, sequence)
+	network_previous_fighters = snapshot.get("fighters", []).duplicate(true)
+	network_current_fighters = snapshot.get("fighters", []).duplicate(true)
+	network_previous_projectiles = snapshot.get("projectiles", []).duplicate(true)
+	network_current_projectiles = snapshot.get("projectiles", []).duplicate(true)
+	network_previous_traps = snapshot.get("traps", []).duplicate(true)
+	network_current_traps = snapshot.get("traps", []).duplicate(true)
+	network_snapshot_received_ms = Time.get_ticks_msec()
+	network_snapshot_interval_ms = 33.0
+	_apply_network_round_state(snapshot)
+
 @rpc("authority", "call_remote", "unreliable")
 func _receive_network_snapshot(snapshot: Dictionary) -> void:
 	if NetworkSession.is_host:
@@ -303,6 +327,9 @@ func _receive_network_snapshot(snapshot: Dictionary) -> void:
 	network_current_projectiles = snapshot.get("projectiles", []).duplicate(true)
 	network_current_traps = snapshot.get("traps", []).duplicate(true)
 	network_snapshot_received_ms = now_ms
+	_apply_network_round_state(snapshot)
+
+func _apply_network_round_state(snapshot: Dictionary) -> void:
 	round_over = bool(snapshot.get("round_over", false))
 	winner = int(snapshot.get("winner", -1))
 	player_round_wins = int(snapshot.get("player_round_wins", 0))
@@ -339,6 +366,10 @@ func _interpolate_network_snapshot() -> void:
 	arena_projectiles = _interpolate_network_entities(network_previous_projectiles, network_current_projectiles, alpha)
 	arena_traps = _interpolate_network_entities(network_previous_traps, network_current_traps, alpha)
 
+func _build_network_snapshot() -> Dictionary:
+	network_snapshot_sequence += 1
+	return {"sequence":network_snapshot_sequence,"ack_input_sequence":last_remote_input_sequence,"fighters":fighters,"projectiles":arena_projectiles,"traps":arena_traps,"round_over":round_over,"winner":winner,"player_round_wins":player_round_wins,"rival_round_wins":rival_round_wins,"set_over":set_over,"bounty_round":bounty_round,"round_transition_timer":round_transition_timer}
+
 func _broadcast_network_snapshot() -> void:
 	if not NetworkSession.has_remote_peer():
 		return
@@ -346,9 +377,7 @@ func _broadcast_network_snapshot() -> void:
 	if network_snapshot_timer > 0.0:
 		return
 	network_snapshot_timer = 1.0 / 30.0
-	network_snapshot_sequence += 1
-	var snapshot := {"sequence":network_snapshot_sequence,"ack_input_sequence":last_remote_input_sequence,"fighters":fighters,"projectiles":arena_projectiles,"traps":arena_traps,"round_over":round_over,"winner":winner,"player_round_wins":player_round_wins,"rival_round_wins":rival_round_wins,"set_over":set_over,"bounty_round":bounty_round,"round_transition_timer":round_transition_timer}
-	rpc("_receive_network_snapshot", snapshot)
+	rpc("_receive_network_snapshot", _build_network_snapshot())
 
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
 	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_elapsed": 0.0, "attack_startup": 0.08, "attack_active": 0.06, "attack_cooldown": 0.0, "attack_fired": false, "counter_timer": 0.0, "counter_damage": 18.0, "counter_knockback": 470.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6, "arm_power":float(GameState.mech.get("arm_power", 1.0)) if id == 0 else 1.0, "speed_mult":float(GameState.mech.get("speed", 1.0)) if id == 0 else 1.0, "jump_mult":float(GameState.mech.get("jump", 1.0)) if id == 0 else 1.0, "weight_mult":float(GameState.mech.get("weight", 1.0)) if id == 0 else 1.0}
