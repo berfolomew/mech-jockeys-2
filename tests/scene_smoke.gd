@@ -420,6 +420,11 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // initial=%s replacement_count=%d blocked=%s core_destroyed=%s pending=%s timer=%.2f enemy_core=%.1f" % [str(initial_enemy_pilot_found), replacement_pilot_count, str(replacement_blocked), str(instance.get("enemy_core_destroyed")), str(instance.get("enemy_pilot_respawn_pending")), float(instance.get("enemy_pilot_respawn_timer")), float(instance.get("towers")[1]["hp"])])
 				quit(1)
 				return
+		if scene_path == "res://network_lobby.tscn":
+			if bool(NetworkSession.is_online) or bool(NetworkSession.is_host) or int(NetworkSession.DEFAULT_PORT) <= 0:
+				push_error("LOGIC_SMOKE_FAIL // Network lobby starts safely offline with a valid port")
+				quit(1)
+				return
 		if scene_path == "res://mission_board.tscn":
 			var kestrel_contact: Dictionary = instance.call("_contact_briefing", "kestrel_signal_intercept")
 			var vanta_contact: Dictionary = instance.call("_contact_briefing", "vanta_wreck_recovery")
