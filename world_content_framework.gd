@@ -218,39 +218,70 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 
 func validate_generated_payload(seed: Dictionary, generated_payload: Dictionary) -> Dictionary:
 	var candidate: Dictionary = seed.duplicate(true)
+	var category := str(seed.get("category", ""))
+	var allowed_payload_fields := ["title", "summary", "new_stats", "new_movement_verbs"]
+	match category:
+		"MISSION":
+			allowed_payload_fields.append_array(["objective", "target", "reward_product", "reward_source", "approaches"])
+		"NPC":
+			allowed_payload_fields.append_array(["name", "role", "motivation", "opportunity", "relationship_anchor", "reward_source"])
+		"MANUFACTURER":
+			allowed_payload_fields.append_array(["product_family", "design_philosophy", "market_constraint", "reward_source"])
+		"STAGE":
+			allowed_payload_fields.append_array(["stage_name", "boss", "hazard_motifs", "progression_node", "authored_layout_reference", "stage_rule", "reward_source"])
+		"BOSS":
+			allowed_payload_fields.append_array(["boss_name", "attack_patterns", "phase_count", "arena_hazards", "reward_product", "reward_source", "encounter_rule"])
+		_:
+			return {"accepted":false,"violations":["Unsupported generated content category."],"candidate":candidate}
+	var violations: Array[String] = []
+	for key in generated_payload.keys():
+		if not allowed_payload_fields.has(str(key)):
+			violations.append("Generated payload contains an unsupported field: " + str(key))
 	candidate.merge(generated_payload, true)
 	var validation := validate_seed(candidate)
-	var violations: Array = validation["violations"].duplicate()
+	violations.append_array(validation["violations"])
 	for required_field in ["title", "summary"]:
-		if str(candidate.get(required_field, "")).strip_edges().is_empty():
-			violations.append("Generated content is missing required field: " + required_field)
-	match str(candidate.get("category", "")):
+		var required_value: Variant = candidate.get(required_field, "")
+		if typeof(required_value) != TYPE_STRING or str(required_value).strip_edges().is_empty():
+			violations.append("Generated content is missing required text field: " + required_field)
+		elif str(required_value).length() > (72 if required_field == "title" else 480):
+			violations.append("Generated content exceeds the length limit for: " + required_field)
+	match category:
 		"MISSION":
 			for required_field in ["objective", "target", "reward_product"]:
 				if str(candidate.get(required_field, "")).strip_edges().is_empty():
 					violations.append("Mission payload is missing required field: " + required_field)
+			if str(candidate.get("target", "")).length() > 120:
+				violations.append("Mission target exceeds the 120-character limit.")
+			var approaches_value: Variant = candidate.get("approaches", [])
+			if typeof(approaches_value) != TYPE_ARRAY or approaches_value.is_empty() or approaches_value.size() > 2:
+				violations.append("Mission must retain one or two authored approaches.")
 		"NPC":
 			for required_field in ["name", "role", "motivation", "opportunity"]:
 				if str(candidate.get(required_field, "")).strip_edges().is_empty():
 					violations.append("NPC payload is missing required field: " + required_field)
+			if str(candidate.get("name", "")).length() > 48 or str(candidate.get("motivation", "")).length() > 320 or str(candidate.get("opportunity", "")).length() > 320:
+				violations.append("NPC identity or dialogue exceeds its length limit.")
 		"MANUFACTURER":
 			for required_field in ["product_family", "design_philosophy"]:
 				if str(candidate.get(required_field, "")).strip_edges().is_empty():
 					violations.append("Manufacturer payload is missing required field: " + required_field)
+			if str(candidate.get("design_philosophy", "")).length() > 320 or str(candidate.get("market_constraint", "")).length() > 320:
+				violations.append("Manufacturer design text exceeds its length limit.")
 		"STAGE":
 			for required_field in ["stage_name", "boss", "progression_node", "authored_layout_reference"]:
 				if str(candidate.get(required_field, "")).strip_edges().is_empty():
 					violations.append("Stage payload is missing required field: " + required_field)
 			var hazard_motifs_value: Variant = candidate.get("hazard_motifs", [])
-			if typeof(hazard_motifs_value) != TYPE_ARRAY or hazard_motifs_value.is_empty():
-				violations.append("Stage payload must retain authored location hazard motifs.")
+			if typeof(hazard_motifs_value) != TYPE_ARRAY or hazard_motifs_value.is_empty() or hazard_motifs_value.size() > 8:
+				violations.append("Stage payload must retain one to eight authored location hazard motifs.")
 		"BOSS":
 			for required_field in ["boss_name", "reward_product"]:
 				if str(candidate.get(required_field, "")).strip_edges().is_empty():
 					violations.append("Boss payload is missing required field: " + required_field)
 			var attack_patterns_value: Variant = candidate.get("attack_patterns", [])
-			if typeof(attack_patterns_value) != TYPE_ARRAY or attack_patterns_value.is_empty():
-				violations.append("Boss payload must include approved attack patterns.")
+			if typeof(attack_patterns_value) != TYPE_ARRAY or attack_patterns_value.is_empty() or attack_patterns_value.size() > 6:
+				violations.append("Boss payload must include one to six approved attack patterns.")
 			var phase_count := int(candidate.get("phase_count", 0))
 			if phase_count < 1 or phase_count > 3:
 				violations.append("Boss payload phase count must be between one and three.")
