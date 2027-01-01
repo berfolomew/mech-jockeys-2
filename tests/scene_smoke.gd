@@ -461,7 +461,7 @@ func _run_scene_smoke() -> void:
 	var custom_hull_spec: Dictionary = state.call("goliath_module_spec", "Aster Survey Wing")
 	var custom_hull_coupler_spec: Dictionary = state.call("goliath_module_spec", "Sensor Coupler")
 	var custom_geometry_parts: Array = ["SIDE POD", "SENSOR MAST", "CARGO RAIL"]
-	var custom_geometry_created := bool(state.call("commission_custom_goliath_section", "Composite Survey Module", "Kestrel Dynamics", "Sensor Composite", 420.0, 300.0, 2.8, 1, "SENSOR", "INDUSTRIAL", "UNIVERSAL", custom_geometry_parts, {}, [-30.0, 10.0, -20.0]))
+	var custom_geometry_created := bool(state.call("commission_custom_goliath_section", "Composite Survey Module", "Kestrel Dynamics", "Sensor Composite", 420.0, 300.0, 2.8, 1, "SENSOR", "INDUSTRIAL", "UNIVERSAL", custom_geometry_parts, {}, [-30.0, -10.0, 10.0, -15.0, -20.0]))
 	var custom_geometry_spec: Dictionary = state.call("goliath_module_spec", "Composite Survey Module")
 	var duplicate_geometry_rejected := not bool(state.call("commission_custom_goliath_section", "Duplicate Geometry", "Kestrel Dynamics", "Sensor Composite", 420.0, 300.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", ["SIDE POD", "SIDE POD"]))
 	var custom_hull_tail_accepted := bool(state.call("commission_custom_goliath_section", "Industrial Tail", "Ashfall Forgeworks", "Reinforced Foundry Steel", 420.0, 300.0, 2.8, 1, "INDUSTRIAL", "INDUSTRIAL", "UNIVERSAL"))
