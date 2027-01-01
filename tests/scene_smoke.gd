@@ -1928,6 +1928,10 @@ func _run_scene_smoke() -> void:
 			var cancelled_arrange_items: Array = arrange_test_instance.get("interactables")
 			var cancelled_arrange_rect: Rect2 = cancelled_arrange_items[0]["rect"]
 			var arrange_cancel_valid := int(arrange_test_instance.get("dragging_index")) == -1 and cancelled_arrange_rect.position.is_equal_approx(Vector2(300.0, 340.0))
+			arrange_test_instance.set("interactables", [])
+			arrange_test_instance.set("player", Vector2(180.0, 500.0))
+			var default_furnishing_position: Vector2 = arrange_test_instance.call("_find_default_object_position", Vector2(132.0, 96.0), "FLOOR")
+			var default_furnishing_valid := default_furnishing_position.x >= 220.0 and absf(default_furnishing_position.x + 66.0 - 180.0) >= 110.0 and default_furnishing_position.x + 132.0 <= float(state.call("goliath_ship_length")) - 220.0
 			var rotation_original_goliath: Dictionary = state.get("goliath").duplicate(true)
 			arrange_test_instance.set("interactables", [{"name":"ROTATION TEST","rect":Rect2(600.0, 340.0, 80.0, 120.0),"interior_object":true,"mounting":"FLOOR"}])
 			arrange_test_instance.set("selected_index", 0)
@@ -1964,8 +1968,8 @@ func _run_scene_smoke() -> void:
 			arrange_test_instance.set("interactables", original_arrange_items)
 			arrange_test_instance.queue_free()
 			await process_frame
-			if not extra_connector_valid or not deck_path_valid or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not blocked_rotation_valid or not reloaded_rotation_valid:
-				push_error("LOGIC_SMOKE_FAIL // Two-deck routing, Pilot Mech transfer, deck-edit cancellation, furnishing rotation, overlap rejection or saved orientation reload")
+			if not extra_connector_valid or not deck_path_valid or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not blocked_rotation_valid or not reloaded_rotation_valid or not default_furnishing_valid:
+				push_error("LOGIC_SMOKE_FAIL // Two-deck routing, Pilot Mech transfer, deck-edit cancellation, furnishing rotation, overlap rejection, saved orientation reload or safe default furnishing placement")
 				quit(1)
 				return
 			var original_defense_goliath: Dictionary = state.get("goliath").duplicate(true)
