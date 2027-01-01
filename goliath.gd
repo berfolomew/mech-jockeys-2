@@ -742,7 +742,7 @@ func _draw() -> void:
 						draw_rect(Rect2(center - Vector2(27, 8), Vector2(54, 16)), Color("#eafff7"))
 					"SENSOR":
 						var antenna_x := screen.get_center().x
-					draw_line(Vector2(antenna_x, screen.position.y + screen.size.y - 12), Vector2(antenna_x, screen.position.y + 18), Color("#d8f8ff"), 3.0)
+						draw_line(Vector2(antenna_x, screen.position.y + screen.size.y - 12), Vector2(antenna_x, screen.position.y + 18), Color("#d8f8ff"), 3.0)
 						draw_arc(Vector2(antenna_x, screen.position.y + 22), 20.0, -2.4, -0.7, 16, Color("#d8f8ff"), 2.0)
 						draw_arc(Vector2(antenna_x, screen.position.y + 22), 34.0, -2.4, -0.7, 16, Color("#d8f8ff"), 2.0)
 					"LOGISTICS":
