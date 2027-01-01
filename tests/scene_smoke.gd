@@ -495,12 +495,21 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://lane_battler.tscn":
+			var authored_column_library: Array = LaneBattler.MAP_COLUMN_PRESETS
+			var authored_column_names: Dictionary = {}
+			var authored_column_shapes_valid := true
+			for preset in authored_column_library:
+				var preset_name := str(preset.get("name", ""))
+				var preset_lanes: Array = preset.get("lanes", [])
+				if preset_name.is_empty() or authored_column_names.has(preset_name) or preset_lanes.size() != 4:
+					authored_column_shapes_valid = false
+				authored_column_names[preset_name] = true
 			var selected_columns: Array = instance.get("battlefield_columns")
 			var unique_columns: Dictionary = {}
 			for column_name in selected_columns:
 				unique_columns[str(column_name)] = true
-			if selected_columns.size() != 4 or unique_columns.size() != 4:
-				push_error("LOGIC_SMOKE_FAIL // Four distinct authored battlefield columns selected per match")
+			if authored_column_library.size() != 12 or authored_column_names.size() != 12 or not authored_column_shapes_valid or selected_columns.size() != 4 or unique_columns.size() != 4:
+				push_error("LOGIC_SMOKE_FAIL // Twelve valid authored battlefield columns and four distinct selections per match")
 				quit(1)
 				return
 			var lane_touch_press := InputEventScreenTouch.new()
