@@ -284,10 +284,12 @@ func _run_scene_smoke() -> void:
 	var original_custom_hull_credits := int(state.get("credits"))
 	state.set("credits", 2000)
 	var custom_hull_credits := int(state.get("credits"))
-	var custom_hull_created := bool(state.call("commission_custom_goliath_section", "Aster Survey Wing", "Kestrel Dynamics", "Sensor Composite", 560.0, 340.0, 3.1, 2, "SENSOR"))
+	var custom_hull_created := bool(state.call("commission_custom_goliath_section", "Aster Survey Wing", "Kestrel Dynamics", "Sensor Composite", 560.0, 340.0, 3.1, 2, "SENSOR", "UNIVERSAL", "SENSOR"))
+	var custom_hull_mismatch_rejected := not bool(state.call("commission_custom_goliath_section", "Mismatch Adapter", "Vanta Salvage Cooperative", "Recovered Rail Alloy", 420.0, 300.0, 2.8, 1, "CARGO", "INDUSTRIAL", "UNIVERSAL"))
+	var custom_hull_match_accepted := bool(state.call("commission_custom_goliath_section", "Sensor Coupler", "Vanta Salvage Cooperative", "Recovered Rail Alloy", 420.0, 300.0, 2.8, 1, "CARGO", "SENSOR", "UNIVERSAL"))
 	var custom_hull_spec: Dictionary = state.call("goliath_module_spec", "Aster Survey Wing")
 	var custom_hull_sequence: Array = state.get("goliath").get("modules", [])
-	var custom_hull_valid := custom_hull_created and custom_hull_sequence.has("Aster Survey Wing") and float(custom_hull_spec.get("length", 0.0)) == 560.0 and str(custom_hull_spec.get("profile", "")) == "SENSOR" and custom_hull_spec.get("install_tags", []).has("SENSOR") and int(state.get("credits")) < custom_hull_credits
+	var custom_hull_valid := custom_hull_created and custom_hull_match_accepted and custom_hull_mismatch_rejected and custom_hull_sequence.has("Aster Survey Wing") and custom_hull_sequence.has("Sensor Coupler") and float(custom_hull_spec.get("length", 0.0)) == 560.0 and str(custom_hull_spec.get("profile", "")) == "SENSOR" and str(custom_hull_spec.get("rear_connector", "")) == "SENSOR" and custom_hull_spec.get("install_tags", []).has("SENSOR") and int(state.get("credits")) < custom_hull_credits
 	var invalid_custom_hull := not bool(state.call("commission_custom_goliath_section", "Bad Section", "Unknown Manufacturer", "Unknown Alloy", 120.0, 90.0, 1.0, 0, "INVALID"))
 	var custom_hull_ship_length := float(state.call("goliath_ship_length"))
 	var custom_hull_removed := bool(state.call("remove_goliath_module", "Aster Survey Wing"))
