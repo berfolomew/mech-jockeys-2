@@ -14,6 +14,12 @@ var finished := false
 var failed := false
 var damage_cooldown := 0.0
 var touch_axis := 0.0
+var touch_vertical := 0.0
+var touch_move_index := -1
+var touch_origin := Vector2.ZERO
+var touch_attack_button := -1
+var touch_attack_latched := false
+var touch_jump_latched := false
 var jump_requested := false
 var enemies: Array[Dictionary] = []
 var projectiles: Array[Dictionary] = []
@@ -37,6 +43,7 @@ var pending_strike := false
 var pending_strike_timer := 0.0
 var strike_cooldown_timer := 0.0
 var pending_move_name := "Driving Palm"
+var pending_move_slot := 0
 var pending_pogo := false
 var facing := 1.0
 var strike_flash_timer := 0.0
@@ -372,38 +379,62 @@ func _add_controls() -> void:
 	back.size = Vector2(170, 46)
 	back.pressed.connect(func(): get_tree().change_scene_to_file("res://hub.tscn"))
 	layer.add_child(back)
-	var left := Button.new()
-	left.text = "◀"
-	left.position = Vector2(20, 620)
-	left.size = Vector2(85, 65)
-	left.button_down.connect(func(): touch_axis = -1.0)
-	left.button_up.connect(func(): touch_axis = 0.0)
-	layer.add_child(left)
-	var right := Button.new()
-	right.text = "▶"
-	right.position = Vector2(115, 620)
-	right.size = Vector2(85, 65)
-	right.button_down.connect(func(): touch_axis = 1.0)
-	right.button_up.connect(func(): touch_axis = 0.0)
-	layer.add_child(right)
-	var jump := Button.new()
-	jump.text = "JUMP"
-	jump.position = Vector2(1060, 620)
-	jump.size = Vector2(180, 65)
-	jump.button_down.connect(func(): jump_requested = true)
-	layer.add_child(jump)
-	var attack := Button.new()
-	attack.text = "STRIKE"
-	attack.position = Vector2(860, 620)
-	attack.size = Vector2(180, 65)
-	attack.pressed.connect(_strike)
-	layer.add_child(attack)
-	var action := Button.new()
-	action.text = "ACTION"
-	action.position = Vector2(650, 620)
-	action.size = Vector2(180, 65)
-	action.pressed.connect(_interact_objective)
-	layer.add_child(action)
+	var joystick_hint := Label.new()
+	joystick_hint.text = "PILOT JOYSTICK // UP TO JUMP"
+	joystick_hint.position = Vector2(18, 585)
+	joystick_hint.size = Vector2(260, 28)
+	joystick_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	joystick_hint.add_theme_font_size_override("font_size", 12)
+	joystick_hint.add_theme_color_override("font_color", Color("#9ec6d7"))
+	layer.add_child(joystick_hint)
+	var action_a := Button.new()
+	action_a.text = "A"
+	action_a.position = Vector2(1010, 610)
+	action_a.size = Vector2(96, 76)
+	action_a.add_theme_font_size_override("font_size", 24)
+	action_a.button_down.connect(func():
+		touch_attack_button = 0
+		touch_attack_latched = false)
+	action_a.button_up.connect(func():
+		touch_attack_button = -1
+		touch_attack_latched = false)
+	layer.add_child(action_a)
+	var action_b := Button.new()
+	action_b.text = "B"
+	action_b.position = Vector2(1120, 610)
+	action_b.size = Vector2(96, 76)
+	action_b.add_theme_font_size_override("font_size", 24)
+	action_b.button_down.connect(func():
+		touch_attack_button = 1
+		touch_attack_latched = false)
+	action_b.button_up.connect(func():
+		touch_attack_button = -1
+		touch_attack_latched = false)
+	layer.add_child(action_b)
+
+func _input(event: InputEvent) -> void:
+	if finished or failed:
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed and event.position.x < 285.0 and event.position.y > 430.0:
+			touch_move_index = event.index
+			touch_origin = event.position
+			touch_axis = 0.0
+			touch_vertical = 0.0
+		elif not event.pressed and event.index == touch_move_index:
+			touch_move_index = -1
+			touch_axis = 0.0
+			touch_vertical = 0.0
+			touch_jump_latched = false
+	elif event is InputEventScreenDrag and event.index == touch_move_index:
+		var offset: Vector2 = event.position - touch_origin
+		touch_axis = clampf(offset.x / 88.0, -1.0, 1.0)
+		touch_vertical = clampf(offset.y / 88.0, -1.0, 1.0)
+		if touch_vertical < -0.55 and not touch_jump_latched:
+			jump_requested = true
+			touch_jump_latched = true
+		elif touch_vertical > -0.25:
+			touch_jump_latched = false
 
 func _physics_process(delta: float) -> void:
 	if finished or failed:
@@ -423,6 +454,11 @@ func _physics_process(delta: float) -> void:
 	var axis := touch_axis
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): axis = -1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): axis = 1.0
+	if touch_vertical < -0.55 and not touch_jump_latched:
+		jump_requested = true
+		touch_jump_latched = true
+	elif touch_vertical > -0.25:
+		touch_jump_latched = false
 	if axis != 0.0:
 		facing = signf(axis)
 	velocity.x = move_toward(velocity.x, axis * RUN_SPEED * float(GameState.mech.get("speed", 1.0)), 1800.0 * delta)
@@ -438,6 +474,29 @@ func _physics_process(delta: float) -> void:
 	if (jump_requested or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W)) and grounded:
 		velocity.y = JUMP_SPEED * float(GameState.mech.get("jump", 1.0))
 	jump_requested = false
+	var touch_slot := -1
+	if touch_attack_button >= 0 and not touch_attack_latched:
+		touch_slot = touch_attack_button * 4
+		if touch_vertical < -0.35:
+			touch_slot += 2
+		elif touch_vertical > 0.35:
+			touch_slot += 3
+		elif absf(touch_axis) > 0.35:
+			touch_slot += 1
+		_strike(touch_slot)
+		touch_attack_latched = true
+	elif Input.is_key_pressed(KEY_F) and strike_cooldown_timer <= 0.0:
+		var key_slot := 0
+		if Input.is_key_pressed(KEY_W): key_slot = 2
+		elif Input.is_key_pressed(KEY_S): key_slot = 3
+		elif Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_A): key_slot = 1
+		_strike(key_slot)
+	elif Input.is_key_pressed(KEY_H) and strike_cooldown_timer <= 0.0:
+		var key_slot := 4
+		if Input.is_key_pressed(KEY_W): key_slot = 6
+		elif Input.is_key_pressed(KEY_S): key_slot = 7
+		elif Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_A): key_slot = 5
+		_strike(key_slot)
 	_update_enemies(delta)
 	_update_projectiles(delta)
 	_update_player_traps(delta)
@@ -500,11 +559,19 @@ func _interact_objective() -> void:
 			return
 	notice = "MOVE CLOSER TO AN ACTIVE OBJECTIVE"
 
-func _strike() -> void:
+func _strike(move_slot: int = 0) -> void:
+	if mission_mode:
+		for objective in mission_objectives:
+			if not bool(objective.get("done", false)) and absf(float(objective.get("x", -10000.0)) - player.x) < 105.0 and absf(470.0 - player.y) < 110.0:
+				_interact_objective()
+				return
 	if strike_cooldown_timer > 0.0 or pending_strike:
 		return
-	pending_move_name = GameState.get_mech_moves()[0]
-	pending_pogo = GameState.get_mech_pogo_moves()[0] and GameState.move_is_pogo_eligible(pending_move_name)
+	var moves := GameState.get_full_mech_moves()
+	var pogo_moves := GameState.get_mech_pogo_moves()
+	pending_move_slot = clampi(move_slot, 0, moves.size() - 1)
+	pending_move_name = str(moves[pending_move_slot])
+	pending_pogo = pending_move_slot < pogo_moves.size() and bool(pogo_moves[pending_move_slot]) and GameState.move_is_pogo_eligible(pending_move_name)
 	var move := GameState.move_data(pending_move_name)
 	strike_cooldown_timer = float(move["cooldown"]) + (10.0 / 60.0 if pending_pogo else 0.0)
 	if pending_pogo:
@@ -519,7 +586,8 @@ func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * (1.5 if pogo else 1.0)
 	var kind := str(move.get("kind", "MELEE"))
 	strike_flash_timer = 0.2
-	strike_flash_color = GameState.move_element_color(GameState.get_mech_move_elements()[0])
+	var elements := GameState.get_mech_move_elements()
+	strike_flash_color = GameState.move_element_color(str(elements[pending_move_slot])) if pending_move_slot < elements.size() else GameState.move_element_color("Neutral")
 	strike_flash_reach = float(move["reach"])
 	strike_flash_pogo = pogo
 	if kind == "PROJECTILE" or kind == "BARRAGE":
