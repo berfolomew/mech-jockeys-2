@@ -382,6 +382,22 @@ func _accept_remote_loadout(packet: Dictionary) -> bool:
 	if typeof(incoming_loadout) != TYPE_DICTIONARY or incoming_loadout.is_empty():
 		return false
 	remote_loadout = incoming_loadout.duplicate(true)
+	remote_loadout["arm_power"] = clampf(float(remote_loadout.get("arm_power", 1.0)), 0.75, 2.5)
+	remote_loadout["arm_reach"] = clampf(float(remote_loadout.get("arm_reach", 1.0)), 0.9, 1.16)
+	remote_loadout["arm_width"] = clampf(float(remote_loadout.get("arm_width", 1.0)), 0.9, 1.18)
+	remote_loadout["leg_stride"] = clampf(float(remote_loadout.get("leg_stride", 1.0)), 0.85, 1.2)
+	remote_loadout["leg_stance"] = clampf(float(remote_loadout.get("leg_stance", 1.0)), 0.85, 1.3)
+	remote_loadout["speed"] = clampf(float(remote_loadout.get("speed", 1.0)), 0.7, 1.4)
+	remote_loadout["jump"] = clampf(float(remote_loadout.get("jump", 1.0)), 0.7, 1.4)
+	remote_loadout["weight"] = clampf(float(remote_loadout.get("weight", 1.0)), 0.7, 1.6)
+	if fighters.size() > 1:
+		var remote_fighter: Dictionary = fighters[1]
+		for stat in ["arm_power", "arm_reach", "arm_width", "leg_stride", "leg_stance"]:
+			remote_fighter[stat] = float(remote_loadout[stat])
+		remote_fighter["speed_mult"] = float(remote_loadout["speed"])
+		remote_fighter["jump_mult"] = float(remote_loadout["jump"])
+		remote_fighter["weight_mult"] = float(remote_loadout["weight"])
+		fighters[1] = remote_fighter
 	return true
 
 func _remote_input_rate_allowed(now_ms: int) -> bool:
@@ -499,7 +515,14 @@ func _broadcast_network_snapshot() -> void:
 	rpc("_receive_network_snapshot", _build_network_snapshot())
 
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
-	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_elapsed": 0.0, "attack_startup": 0.08, "attack_active": 0.06, "attack_cooldown": 0.0, "attack_fired": false, "counter_timer": 0.0, "counter_damage": 18.0, "counter_knockback": 470.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6, "arm_power":float(GameState.mech.get("arm_power", 1.0)) if id == 0 else 1.0, "speed_mult":float(GameState.mech.get("speed", 1.0)) if id == 0 else 1.0, "jump_mult":float(GameState.mech.get("jump", 1.0)) if id == 0 else 1.0, "weight_mult":float(GameState.mech.get("weight", 1.0)) if id == 0 else 1.0}
+	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_elapsed": 0.0, "attack_startup": 0.08, "attack_active": 0.06, "attack_cooldown": 0.0, "attack_fired": false, "counter_timer": 0.0, "counter_damage": 18.0, "counter_knockback": 470.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6, "arm_power":_fighter_equipment_stat(id, "arm_power", 1.0 + float(bounty_round - 1) * 0.12), "arm_reach":_fighter_equipment_stat(id, "arm_reach", minf(1.06, 1.0 + float(bounty_round - 1) * 0.015)), "arm_width":_fighter_equipment_stat(id, "arm_width", minf(1.08, 1.0 + float(bounty_round - 1) * 0.02)), "leg_stride":_fighter_equipment_stat(id, "leg_stride", minf(1.08, 1.0 + float(bounty_round - 1) * 0.02)), "leg_stance":_fighter_equipment_stat(id, "leg_stance", 1.0), "speed_mult":_fighter_equipment_stat(id, "speed", 1.0), "jump_mult":_fighter_equipment_stat(id, "jump", 1.0), "weight_mult":_fighter_equipment_stat(id, "weight", 1.0)}
+
+func _fighter_equipment_stat(fighter_id: int, stat: String, default_value: float) -> float:
+	if fighter_id == 0:
+		return float(GameState.mech.get(stat, default_value))
+	if not remote_loadout.is_empty():
+		return float(remote_loadout.get(stat, default_value))
+	return default_value
 
 func _physics_process(delta: float) -> void:
 	_update_touch_action_context(delta)
@@ -807,7 +830,7 @@ func _resolve_attacks() -> void:
 			continue
 		if float(a["grab_timer"]) > 0.08 and float(a["grab_timer"]) < 0.16 and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
 			var grab_delta: Vector2 = b["pos"] - a["pos"]
-			if grab_delta.length() < 68.0:
+			if grab_delta.length() < 68.0 * clampf(float(a.get("arm_reach", 1.0)), 0.9, 1.16):
 				var throw_direction := int(a.get("grab_direction", 0))
 				var throw_slot := int(a.get("grab_move_slot", 15))
 				var throw_move_name := GameState.get_full_mech_moves()[throw_slot] if i == 0 else "Driving Palm"
@@ -873,7 +896,7 @@ func _resolve_attacks() -> void:
 				continue
 			if kind == "PULL":
 				var pull_delta: Vector2 = b["pos"] - a["pos"]
-				if pull_delta.length() < float(move["reach"]) + 35.0 and absf(pull_delta.y) < 110.0:
+				if pull_delta.length() < float(move["reach"]) * clampf(float(a.get("arm_reach", 1.0)), 0.9, 1.16) + 35.0 and absf(pull_delta.y) < 110.0:
 					var pull_pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
 					_apply_arena_hit(j, float(move["damage"]) * (float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0) * pull_pogo_bonus, float(move["knockback"]), float(a["facing"]), i)
 					b = fighters[j]
@@ -890,10 +913,12 @@ func _resolve_attacks() -> void:
 				fighters[i] = a
 			var hitbox: Dictionary = move["hitbox"]
 			var hitbox_offset: Vector2 = hitbox["offset"]
-			var hitbox_center := Vector2(float(a["pos"].x) + float(a["facing"]) * hitbox_offset.x, float(a["pos"].y) + hitbox_offset.y)
+			var arm_reach_scale := clampf(float(a.get("arm_reach", 1.0)), 0.9, 1.16)
+			var arm_width_scale := clampf(float(a.get("arm_width", 1.0)), 0.9, 1.18)
+			var hitbox_center := Vector2(float(a["pos"].x) + float(a["facing"]) * hitbox_offset.x * arm_reach_scale, float(a["pos"].y) + hitbox_offset.y)
 			var delta_pos: Vector2 = b["pos"] - hitbox_center
 			var target_height := 48.0 if bool(b.get("crouching", false)) else 64.0
-			if absf(delta_pos.x) < float(hitbox["width"]) * 0.5 + 18.0 and absf(delta_pos.y) < (float(hitbox["height"]) + target_height) * 0.5:
+			if absf(delta_pos.x) < float(hitbox["width"]) * arm_width_scale * 0.5 + 18.0 and absf(delta_pos.y) < (float(hitbox["height"]) * arm_width_scale + target_height) * 0.5:
 				var arm_power := float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0 + float(bounty_round - 1) * 0.12
 				var pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
 				_apply_arena_hit(j, float(move["damage"]) * arm_power * pogo_bonus, float(move["knockback"]), float(a["facing"]), i)
@@ -1014,7 +1039,11 @@ func _draw_fighter(f: Dictionary) -> void:
 	var torso_bottom := p + Vector2(0, -7)
 	var head_center := p + Vector2(0, -torso_height - 15.0)
 	var gait := sin(float(Time.get_ticks_msec()) * 0.012 * signf(float(f.get("vel", Vector2.ZERO).x)))
-	var gait_amount := clampf(absf(float(f.get("vel", Vector2.ZERO).x)) / 280.0, 0.0, 1.0) * 8.0 if bool(f.get("grounded", false)) else 0.0
+	var arm_reach_scale := clampf(float(f.get("arm_reach", 1.0)), 0.9, 1.16)
+	var arm_width_scale := clampf(float(f.get("arm_width", 1.0)), 0.9, 1.18)
+	var leg_stride_scale := clampf(float(f.get("leg_stride", 1.0)), 0.85, 1.2)
+	var leg_stance_scale := clampf(float(f.get("leg_stance", 1.0)), 0.85, 1.3)
+	var gait_amount := clampf(absf(float(f.get("vel", Vector2.ZERO).x)) / 280.0, 0.0, 1.0) * 8.0 * leg_stride_scale if bool(f.get("grounded", false)) else 0.0
 	var strike := 0.0
 	if float(f.get("attack", 0.0)) > 0.0:
 		var attack_duration := maxf(0.05, float(f.get("attack_startup", 0.08)) + float(f.get("attack_active", 0.06)))
@@ -1034,22 +1063,22 @@ func _draw_fighter(f: Dictionary) -> void:
 	draw_circle(head_center, 12.0, tint)
 	draw_line(head_center + Vector2(facing * -7, 1), head_center + Vector2(facing * 8, 1), accent, 3.0)
 	var shoulder_front := p + dodge_shift + Vector2(facing * 11.0, -torso_height + 7.0)
-	var elbow_front := shoulder_front + Vector2(facing * (13.0 + strike * 17.0), 9.0 - strike * 5.0)
-	var wrist_front := elbow_front + Vector2(facing * (11.0 + strike * 18.0), 4.0 - strike * 6.0)
+	var elbow_front := shoulder_front + Vector2(facing * (13.0 + strike * 17.0) * arm_reach_scale, 9.0 - strike * 5.0)
+	var wrist_front := elbow_front + Vector2(facing * (11.0 + strike * 18.0) * arm_reach_scale, 4.0 - strike * 6.0)
 	if guarding:
 		elbow_front = shoulder_front + Vector2(facing * 17.0, -8.0)
 		wrist_front = elbow_front + Vector2(facing * 8.0, -12.0)
 	var shoulder_back := p + dodge_shift + Vector2(-facing * 11.0, -torso_height + 8.0)
-	var elbow_back := shoulder_back + Vector2(-facing * 11.0, 12.0 + strike * 3.0)
-	var wrist_back := elbow_back + Vector2(-facing * 8.0, 5.0)
-	_draw_mech_segment(shoulder_back, elbow_back, tint, accent, 8.0)
-	_draw_mech_segment(elbow_back, wrist_back, tint, accent, 7.0)
-	_draw_mech_segment(shoulder_front, elbow_front, tint, accent, 10.0)
-	_draw_mech_segment(elbow_front, wrist_front, tint, accent, 9.0)
-	var hip_left := p + Vector2(-8.0, -8.0)
-	var hip_right := p + Vector2(8.0, -8.0)
-	var knee_left := p + Vector2(-13.0 - gait * gait_amount, 10.0 if not crouching else 15.0)
-	var knee_right := p + Vector2(13.0 + gait * gait_amount, 10.0 if not crouching else 15.0)
+	var elbow_back := shoulder_back + Vector2(-facing * 11.0 * arm_reach_scale, 12.0 + strike * 3.0)
+	var wrist_back := elbow_back + Vector2(-facing * 8.0 * arm_reach_scale, 5.0)
+	_draw_mech_segment(shoulder_back, elbow_back, tint, accent, 8.0 * arm_width_scale)
+	_draw_mech_segment(elbow_back, wrist_back, tint, accent, 7.0 * arm_width_scale)
+	_draw_mech_segment(shoulder_front, elbow_front, tint, accent, 10.0 * arm_width_scale)
+	_draw_mech_segment(elbow_front, wrist_front, tint, accent, 9.0 * arm_width_scale)
+	var hip_left := p + Vector2(-8.0 * leg_stance_scale, -8.0)
+	var hip_right := p + Vector2(8.0 * leg_stance_scale, -8.0)
+	var knee_left := p + Vector2(-13.0 * leg_stance_scale - gait * gait_amount, 10.0 if not crouching else 15.0)
+	var knee_right := p + Vector2(13.0 * leg_stance_scale + gait * gait_amount, 10.0 if not crouching else 15.0)
 	var foot_left := knee_left + Vector2(-5.0 - gait * gait_amount * 0.55, 17.0)
 	var foot_right := knee_right + Vector2(5.0 + gait * gait_amount * 0.55, 17.0)
 	_draw_mech_segment(hip_left, knee_left, tint, accent, 11.0)
@@ -1068,7 +1097,7 @@ func _draw_fighter(f: Dictionary) -> void:
 		draw_arc(p + Vector2(facing * 40.0, -8), 36.0, -1.4, 1.4, 20, grab_color, 4.0)
 	if float(f["attack"]) > 0.0:
 		var move_name := GameState.get_full_mech_moves()[int(f.get("move_slot", 0))] if int(f["id"]) == 0 else "Driving Palm"
-		var reach := float(GameState.move_data(move_name)["reach"]) * 0.55
+		var reach := float(GameState.move_data(move_name)["reach"]) * 0.55 * arm_reach_scale
 		var element_color := GameState.move_element_color(GameState.get_mech_move_elements()[int(f.get("move_slot", 0))]) if int(f["id"]) == 0 else Color("#fff1a6")
 		if bool(f.get("attack_pogo", false)) and float(f["attack"]) > 0.23:
 			draw_arc(p + Vector2(facing * reach, -6), 34, -1.5, 1.5, 24, element_color, 5.0)
