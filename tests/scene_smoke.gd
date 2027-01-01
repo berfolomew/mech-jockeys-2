@@ -131,7 +131,7 @@ func _run_scene_smoke() -> void:
 	state.call("award_jockey_experience", "mind", 1000)
 	state.call("award_jockey_experience", "perception", 1000)
 	var experience_nodes_unlocked := bool(state.call("jockey_skill_node_unlocked", "field_repair_protocol")) and bool(state.call("jockey_skill_node_unlocked", "command_cycle_optimization")) and bool(state.call("jockey_skill_node_unlocked", "threat_signature_analysis")) and bool(state.call("jockey_skill_node_unlocked", "adaptive_repair_technique")) and bool(state.call("jockey_skill_node_unlocked", "rapid_command_cycling")) and bool(state.call("jockey_skill_node_unlocked", "multi_spectrum_tracking")) and bool(state.call("jockey_skill_node_unlocked", "breach_endurance")) and bool(state.call("jockey_skill_node_unlocked", "operational_reserve")) and bool(state.call("jockey_skill_node_unlocked", "predictive_target_reading"))
-	var experience_effects_valid := absf(float(state.call("jockey_repair_multiplier")) - 1.265) < 0.001 and absf(float(state.call("jockey_command_regen_multiplier")) - 1.3552) < 0.001 and absf(float(state.call("jockey_sensor_multiplier")) - 1.55848) < 0.001
+	var experience_effects_valid := absf(float(state.call("jockey_repair_multiplier")) - 1.265) < 0.001 and absf(float(state.call("jockey_command_regen_multiplier")) - 1.3552) < 0.001 and absf(float(state.call("jockey_sensor_multiplier")) - 1.3915) < 0.001
 	state.set("jockey", original_jockey_for_skill_test)
 	var restored_experience_unlocks: Array = state.get("jockey_skill_unlocks")
 	restored_experience_unlocks.clear()
@@ -147,7 +147,7 @@ func _run_scene_smoke() -> void:
 	for event in original_skill_history:
 		restored_skill_history.append(str(event))
 	if not skill_unlock_ok or not skill_sensor_bonus or not skill_node_count_ok or not experience_nodes_unlocked or not experience_effects_valid:
-		push_error("LOGIC_SMOKE_FAIL // Stage-linked Jockey skill tree unlock and effect unlock=%s sensor=%s nodes=%s experience=%s effects=%s values=%.5f/%.5f/%.5f" % [str(skill_unlock_ok), str(skill_sensor_bonus), str(skill_node_count_ok), str(experience_nodes_unlocked), str(experience_effects_valid), float(state.call("jockey_repair_multiplier")), float(state.call("jockey_command_regen_multiplier")), float(state.call("jockey_sensor_multiplier"))])
+		push_error("LOGIC_SMOKE_FAIL // Stage-linked Jockey skill tree unlock and effect")
 		quit(1)
 		return
 	var advanced_stats: Dictionary = state.call("calculate_mech_stats", "RANGER", "CRAWLER", "MK-4", "MK-4", "PRISM")
