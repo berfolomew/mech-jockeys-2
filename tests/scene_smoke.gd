@@ -1988,7 +1988,7 @@ func _run_scene_smoke() -> void:
 			arrange_test_instance.queue_free()
 			await process_frame
 			if not extra_connector_valid or not compartment_door_boarding_valid or not deck_path_valid or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not blocked_rotation_valid or not reloaded_rotation_valid or not default_furnishing_valid:
-				push_error("LOGIC_SMOKE_FAIL // Two-deck=%s lift=%s cancel=%s rotate=%s overlap_reject=%s reload=%s default_place=%s" % [str(extra_connector_valid and deck_path_valid), str(player_lift_valid), str(arrange_cancel_valid), str(furnishing_rotation_valid), str(blocked_rotation_valid), str(reloaded_rotation_valid), str(default_furnishing_valid)])
+				push_error("LOGIC_SMOKE_FAIL // Two-deck=%s lift=%s cancel=%s rotate=%s overlap_reject=%s reload=%s default_place=%s door_set=%s door_route=%s door_breached=%s door_x=%.1f" % [str(extra_connector_valid and deck_path_valid), str(player_lift_valid), str(arrange_cancel_valid), str(furnishing_rotation_valid), str(blocked_rotation_valid), str(reloaded_rotation_valid), str(default_furnishing_valid), str(door_closed_for_boarding), str(closed_door_detected), str(compartment_door_breached), door_screen_x])
 				quit(1)
 				return
 			var original_compartment_goliath: Dictionary = state.get("goliath").duplicate(true)
