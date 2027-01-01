@@ -2,9 +2,15 @@ extends Control
 
 var address_input: LineEdit
 var status_label: Label
+var host_list: OptionButton
+var discover_button: Button
 
 func _ready() -> void:
 	_build_interface()
+	NetworkSession.lan_hosts_updated.connect(_refresh_discovered_hosts)
+
+func _exit_tree() -> void:
+	NetworkSession.stop_lan_discovery()
 
 func _build_interface() -> void:
 	var background := ColorRect.new()
@@ -26,7 +32,7 @@ func _build_interface() -> void:
 	title.add_theme_color_override("font_color", Color("#6de4db"))
 	content.add_child(title)
 	var detail := Label.new()
-	detail.text = "Host a match or join a rival by IP address. Both players need a reachable UDP port %d. This prototype uses direct connections; matchmaking and relay services are not yet included." % NetworkSession.DEFAULT_PORT
+	detail.text = "Host a match or join a rival by IP address. Both players need a reachable UDP port %d. Local-network host discovery is available; internet matchmaking and relay services are not yet included." % NetworkSession.DEFAULT_PORT
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_theme_color_override("font_color", Color("#a8bad0"))
 	content.add_child(detail)
@@ -43,6 +49,19 @@ func _build_interface() -> void:
 	address_input.text = "127.0.0.1"
 	address_input.custom_minimum_size.y = 46
 	content.add_child(address_input)
+	discover_button = Button.new()
+	discover_button.name = "LanDiscoverButton"
+	discover_button.text = "SCAN LOCAL NETWORK"
+	discover_button.custom_minimum_size.y = 42
+	discover_button.pressed.connect(_discover_lan_hosts)
+	content.add_child(discover_button)
+	host_list = OptionButton.new()
+	host_list.name = "LanHostList"
+	host_list.custom_minimum_size.y = 42
+	host_list.add_item("NO LOCAL HOSTS FOUND")
+	host_list.set_item_disabled(0, true)
+	host_list.item_selected.connect(_on_discovered_host_selected)
+	content.add_child(host_list)
 	var join_button := Button.new()
 	join_button.text = "JOIN BOUNTY MATCH"
 	join_button.custom_minimum_size.y = 58
@@ -59,6 +78,32 @@ func _build_interface() -> void:
 		NetworkSession.close_session()
 		get_tree().change_scene_to_file("res://hub.tscn"))
 	content.add_child(back_button)
+
+func _discover_lan_hosts() -> void:
+	if NetworkSession.start_lan_discovery():
+		status_label.text = NetworkSession.status_text
+	else:
+		status_label.text = NetworkSession.status_text
+
+func _refresh_discovered_hosts(hosts: Array) -> void:
+	if not is_instance_valid(host_list):
+		return
+	host_list.clear()
+	if hosts.is_empty():
+		host_list.add_item("NO LOCAL HOSTS FOUND // ENTER IP MANUALLY")
+		host_list.set_item_disabled(0, true)
+		return
+	for index in range(hosts.size()):
+		var host: Dictionary = hosts[index]
+		host_list.add_item("%s // %s:%d" % [str(host.get("host", "LOCAL HOST")), str(host.get("address", "")), int(host.get("port", NetworkSession.DEFAULT_PORT))])
+		host_list.set_item_metadata(index, str(host.get("address", "")))
+	host_list.select(0)
+	_on_discovered_host_selected(0)
+
+func _on_discovered_host_selected(index: int) -> void:
+	if index < 0 or index >= host_list.item_count or host_list.is_item_disabled(index):
+		return
+	address_input.text = str(host_list.get_item_metadata(index))
 
 func _host_match() -> void:
 	if NetworkSession.host():
