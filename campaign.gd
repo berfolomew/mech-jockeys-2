@@ -181,7 +181,7 @@ func _build_stage() -> void:
 				operation_name = "WARDEN HUNT // DEADBand ASSAULT"
 				operation_brief = "Re-enter the unstable relay deadband, recalibrate three anchors and destroy the upgraded Relay Warden."
 				operation_reward = 185
-				mission_objectives = [{"x":(650.0 if high_risk else 500.0),"name":("OUTER SIGNAL KEY" if high_risk else "RELAY ANCHOR A"),"done":false},{"x":(1650.0 if high_risk else 1500.0),"name":("PHASE LOCK RECORD" if high_risk else "RELAY ANCHOR B"),"done":false},{"x":(2750.0 if high_risk else 2600.0),"name":("WARDEN ACCESS CODE" if high_risk else "RELAY ANCHOR C"),"done":false}]
+				mission_objectives = [{"x":(700.0 if high_risk else 650.0),"name":("OUTER SIGNAL KEY" if high_risk else "RELAY ANCHOR A"),"done":false},{"x":1650.0,"name":("PHASE LOCK RECORD" if high_risk else "RELAY ANCHOR B"),"done":false},{"x":(2750.0 if high_risk else 2600.0),"name":("WARDEN ACCESS CODE" if high_risk else "RELAY ANCHOR C"),"done":false}]
 			"vanta_harvester_hunt":
 				operation_name = "HARVESTER HUNT // WRECK FIELD"
 				operation_brief = "Secure three salvage tethers and defeat the upgraded autonomous Harvester before it strips the wreck corridor."
