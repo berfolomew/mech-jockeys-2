@@ -181,6 +181,8 @@ func _show_contact(mission_id: String) -> void:
 	selected_contact_mission_id = mission_id
 	contact_heading.text = "%s  //  %s  //  STANDING %d" % [str(briefing["name"]).to_upper(), str(briefing["role"]), GameState.organization_reputation(str(contract["org_id"]))]
 	contact_dialogue.text = str(briefing["text"])
+	for saved_note in GameState.investigation_notes_for_mission(mission_id):
+		contact_dialogue.text += "\n\nCASE NOTE // " + str(saved_note.get("note", ""))
 	_refresh_investigation_choices(contract)
 
 func _refresh_investigation_choices(contract: Dictionary) -> void:
