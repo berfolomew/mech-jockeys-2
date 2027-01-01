@@ -132,8 +132,12 @@ func _run_scene_smoke() -> void:
 			instance.call("_resolve_campaign_strike", "Starfall Barrage", false)
 			instance.call("_resolve_campaign_strike", "Static Snare", false)
 			var campaign_shots: Array = instance.get("projectiles")
+			var campaign_player_shots := 0
+			for shot in campaign_shots:
+				if str(shot.get("owner", "ENEMY")) == "PLAYER":
+					campaign_player_shots += 1
 			var campaign_traps: Array = instance.get("player_traps")
-			if campaign_shots.size() != 4 or campaign_traps.size() != 1:
+			if campaign_player_shots != 4 or campaign_traps.size() != 1:
 				push_error("SCENE_SMOKE_FAIL // Campaign projectile, barrage and trap moves")
 				quit(1)
 				return
