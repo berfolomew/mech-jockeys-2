@@ -5,6 +5,7 @@ const SCRIPTS := [
 	"res://network_session.gd",
 	"res://skill_tree.gd",
 	"res://world_content_framework.gd",
+	"res://world_foundry.gd",
 	"res://hub.gd",
 	"res://goliath.gd",
 	"res://arena.gd",
@@ -31,7 +32,8 @@ const SCENES := [
 	"res://robot_customizer.tscn",
 	"res://course_builder.tscn",
 	"res://network_lobby.tscn",
-	"res://skill_tree.tscn"
+	"res://skill_tree.tscn",
+	"res://world_foundry.tscn"
 ]
 
 func _initialize() -> void:

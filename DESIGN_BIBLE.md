@@ -287,7 +287,7 @@ The connected prototype is not the complete game. Current accounting of the majo
 9. **Partially implemented — manufacturer ecosystem.** Three manufacturers supply Pilot Mech products and Goliath hull/furnishing families. Specialized military equipment and a broader cross-category product economy remain.
 10. **Partially implemented — Jockey skill tree.** Body, Mind and Perception gain experience; three stage-linked skill nodes unlock from Kestrel, Vanta and Ashfall operations and provide sensor, resource and damage-resistance effects. More progression nodes and stage-specific experiences remain.
 11. **Partially implemented — Morrow.** A holographic presence, system-priority dialogue, persistent operational memory and rapport-sensitive status reports are present. A deeper character arc, voice and shipwide presence remain.
-12. **Partially implemented — framework-driven AI content generation.** WorldContentFramework provides location-grounded deterministic seeds for missions, NPCs, manufacturers and stages, plus validation for lore relationships, fixed authored maps, existing-object-only transformations, stat/movement boundaries and reward provenance. External AI execution and larger content libraries remain.
+12. **Partially implemented — framework-driven AI content generation.** WorldContentFramework provides location-grounded deterministic seeds for missions, NPCs, manufacturers and stages, plus validation for lore relationships, fixed authored maps, existing-object-only transformations, stat/movement boundaries and reward provenance. The World Foundry workbench creates and copies validated external-agent briefs. External AI execution, larger content libraries and generated-content ingestion remain.
 
 ## 13. Project integrity
 
