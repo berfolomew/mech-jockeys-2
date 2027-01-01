@@ -527,6 +527,14 @@ func _draw() -> void:
 			draw_rect(screen.grow(-8), Color("#32758a"))
 			draw_rect(Rect2(screen.position + Vector2(12, 10), Vector2(screen.size.x - 24, 8)), Color("#73e7df"))
 			draw_circle(screen.get_center(), 13, Color("#f3c66f"))
+		var installation_key := str(item["name"]).to_lower().capitalize()
+		if GameState.is_goliath_installation_built(installation_key):
+			var integrity := GameState.goliath_installation_integrity(installation_key)
+			var bar_position := screen.position + Vector2(10, -7)
+			var bar_width := screen.size.x - 20.0
+			draw_rect(Rect2(bar_position, Vector2(bar_width, 5)), Color("#101b28"))
+			var integrity_color := Color("#63d8a2") if integrity > 65 else (Color("#f2c66d") if integrity > 30 else Color("#f07872"))
+			draw_rect(Rect2(bar_position, Vector2(bar_width * float(integrity) / 100.0, 5)), integrity_color)
 		draw_string(ThemeDB.fallback_font, screen.position + Vector2(-5, -12), str(item["name"]), HORIZONTAL_ALIGNMENT_LEFT, 230, 14, Color("#e5f6ff"))
 		if arrange_mode and i == dragging_index:
 			draw_rect(screen.grow(7.0), Color("#f3c66f"), false, 3.0)
