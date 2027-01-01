@@ -930,7 +930,7 @@ func _resolve_attacks() -> void:
 			var hitbox_offset: Vector2 = hitbox["offset"]
 			var arm_reach_scale := clampf(float(a.get("arm_reach", 1.0)), 0.9, 1.16)
 			var arm_width_scale := clampf(float(a.get("arm_width", 1.0)), 0.9, 1.18)
-			var hitbox_center := Vector2(float(a["pos"].x) + float(a["facing"]) * hitbox_offset.x * arm_reach_scale, float(a["pos"].y) + hitbox_offset.y)
+			var hitbox_center := _fighter_attack_hitbox_center(a, move)
 			var delta_pos: Vector2 = b["pos"] - hitbox_center
 			var target_height := 48.0 if bool(b.get("crouching", false)) else 64.0
 			if absf(delta_pos.x) < float(hitbox["width"]) * arm_width_scale * 0.5 + 18.0 and absf(delta_pos.y) < (float(hitbox["height"]) * arm_width_scale + target_height) * 0.5:
@@ -1039,6 +1039,40 @@ func _draw_platform(rect: Rect2, color: Color) -> void:
 	draw_rect(rect, color.darkened(0.35))
 	draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, 6), color)
 
+
+func _fighter_front_arm_pose(f: Dictionary) -> Dictionary:
+	var p: Vector2 = f.get("pos", Vector2.ZERO)
+	var facing := -1.0 if float(f.get("facing", 1.0)) < 0.0 else 1.0
+	var crouching := bool(f.get("crouching", false))
+	var guarding := bool(f.get("guarding", false))
+	var torso_height := 29.0 if crouching else 38.0
+	var arm_reach_scale := clampf(float(f.get("arm_reach", 1.0)), 0.9, 1.16)
+	var strike := 0.0
+	if float(f.get("attack", 0.0)) > 0.0:
+		var attack_duration := maxf(0.05, float(f.get("attack_startup", 0.08)) + float(f.get("attack_active", 0.06)))
+		var attack_progress := clampf(float(f.get("attack_elapsed", 0.0)) / attack_duration, 0.0, 1.0)
+		strike = sin(attack_progress * PI)
+	var dodge_lean := 13.0 if float(f.get("dodge_timer", 0.0)) > 0.0 else 0.0
+	var dodge_shift := Vector2(-facing * dodge_lean * 0.35, 0.0)
+	var shoulder := p + dodge_shift + Vector2(facing * 11.0, -torso_height + 7.0)
+	var elbow := shoulder + Vector2(facing * (13.0 + strike * 17.0) * arm_reach_scale, 9.0 - strike * 5.0)
+	var wrist := elbow + Vector2(facing * (11.0 + strike * 18.0) * arm_reach_scale, 4.0 - strike * 6.0)
+	if guarding:
+		elbow = shoulder + Vector2(facing * 17.0, -8.0)
+		wrist = elbow + Vector2(facing * 8.0, -12.0)
+	return {"shoulder":shoulder,"elbow":elbow,"wrist":wrist}
+
+func _fighter_attack_hitbox_center(f: Dictionary, move: Dictionary) -> Vector2:
+	var pose := _fighter_front_arm_pose(f)
+	var wrist: Vector2 = pose.get("wrist", Vector2.ZERO)
+	var facing := -1.0 if float(f.get("facing", 1.0)) < 0.0 else 1.0
+	var arm_reach_scale := clampf(float(f.get("arm_reach", 1.0)), 0.9, 1.16)
+	var hitbox: Dictionary = move.get("hitbox", {})
+	var offset: Vector2 = hitbox.get("offset", Vector2.ZERO)
+	# The move profile is authored relative to the neutral wrist. Apply its remaining
+	# offset from the animated wrist so the collision and rendered strike move together.
+	return wrist + Vector2(facing * (offset.x - 42.0 * arm_reach_scale), offset.y + 18.0)
+
 func _draw_fighter(f: Dictionary) -> void:
 	var p: Vector2 = f["pos"]
 	var tint: Color = f["color"]
@@ -1077,12 +1111,10 @@ func _draw_fighter(f: Dictionary) -> void:
 	draw_circle(head_center, 15.0, Color("#101b32"))
 	draw_circle(head_center, 12.0, tint)
 	draw_line(head_center + Vector2(facing * -7, 1), head_center + Vector2(facing * 8, 1), accent, 3.0)
-	var shoulder_front := p + dodge_shift + Vector2(facing * 11.0, -torso_height + 7.0)
-	var elbow_front := shoulder_front + Vector2(facing * (13.0 + strike * 17.0) * arm_reach_scale, 9.0 - strike * 5.0)
-	var wrist_front := elbow_front + Vector2(facing * (11.0 + strike * 18.0) * arm_reach_scale, 4.0 - strike * 6.0)
-	if guarding:
-		elbow_front = shoulder_front + Vector2(facing * 17.0, -8.0)
-		wrist_front = elbow_front + Vector2(facing * 8.0, -12.0)
+	var front_arm_pose := _fighter_front_arm_pose(f)
+	var shoulder_front: Vector2 = front_arm_pose["shoulder"]
+	var elbow_front: Vector2 = front_arm_pose["elbow"]
+	var wrist_front: Vector2 = front_arm_pose["wrist"]
 	var shoulder_back := p + dodge_shift + Vector2(-facing * 11.0, -torso_height + 8.0)
 	var elbow_back := shoulder_back + Vector2(-facing * 11.0 * arm_reach_scale, 12.0 + strike * 3.0)
 	var wrist_back := elbow_back + Vector2(-facing * 8.0 * arm_reach_scale, 5.0)
@@ -1112,13 +1144,14 @@ func _draw_fighter(f: Dictionary) -> void:
 		draw_arc(p + Vector2(facing * 40.0, -8), 36.0, -1.4, 1.4, 20, grab_color, 4.0)
 	if float(f["attack"]) > 0.0:
 		var move_name := GameState.get_full_mech_moves()[int(f.get("move_slot", 0))] if int(f["id"]) == 0 else "Driving Palm"
-		var reach := float(GameState.move_data(move_name)["reach"]) * 0.55 * arm_reach_scale
+		var attack_move: Dictionary = GameState.move_data(move_name)
+		var attack_center := _fighter_attack_hitbox_center(f, attack_move)
 		var element_color := GameState.move_element_color(GameState.get_mech_move_elements()[int(f.get("move_slot", 0))]) if int(f["id"]) == 0 else Color("#fff1a6")
 		if bool(f.get("attack_pogo", false)) and float(f["attack"]) > 0.23:
-			draw_arc(p + Vector2(facing * reach, -6), 34, -1.5, 1.5, 24, element_color, 5.0)
+			draw_arc(attack_center, 34, -1.5, 1.5, 24, element_color, 5.0)
 		else:
-			draw_circle(p + Vector2(facing * reach, -6), 22, Color(element_color.r, element_color.g, element_color.b, 0.42))
-			draw_arc(p + Vector2(facing * reach, -6), 23, -1.2, 1.2, 20, element_color, 4.0)
+			draw_circle(attack_center, 22, Color(element_color.r, element_color.g, element_color.b, 0.42))
+			draw_arc(attack_center, 23, -1.2, 1.2, 20, element_color, 4.0)
 	draw_string(ThemeDB.fallback_font, p + Vector2(-28, -torso_height - 29.0), "%s  %.0f HP" % [f["label"], f["health"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 	var bar_x: float = p.x - 28.0
 	draw_rect(Rect2(bar_x, p.y - 39, 56, 5), Color(0.12, 0.15, 0.2))
