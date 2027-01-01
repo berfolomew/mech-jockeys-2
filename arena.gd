@@ -557,7 +557,7 @@ func _predict_network_client_step(packet: Dictionary, delta: float) -> void:
 	remote_input = packet.duplicate(true)
 	network_prediction_inputs.append({"sequence":network_prediction_input_sequence,"packet":packet.duplicate(true),"delta":delta})
 	if network_prediction_inputs.size() > NETWORK_PREDICTION_BUFFER_LIMIT:
-		network_prediction_inputs.pop_front()
+		network_prediction_inputs.remove_at(0)
 	_update_fighter(1, delta)
 	network_predicted_fighter = fighters[1].duplicate(true)
 	if NetworkSession.client_connected():
