@@ -481,12 +481,26 @@ func approve_generated_content(content_id: String) -> bool:
 		return true
 	return false
 
-func approved_generated_missions() -> Array[Dictionary]:
+func approved_generated_deployments() -> Array[Dictionary]:
 	var output: Array[Dictionary] = []
 	for content in approved_generated_content:
-		if str(content.get("category", "")) != "MISSION" or not _generated_candidate_valid(content):
+		if not ["MISSION", "BOSS"].has(str(content.get("category", ""))) or not _generated_candidate_valid(content):
 			continue
 		output.append(content.duplicate(true))
+	return output
+
+func approved_generated_missions() -> Array[Dictionary]:
+	var output: Array[Dictionary] = []
+	for content in approved_generated_deployments():
+		if str(content.get("category", "")) == "MISSION":
+			output.append(content)
+	return output
+
+func approved_generated_bosses() -> Array[Dictionary]:
+	var output: Array[Dictionary] = []
+	for content in approved_generated_deployments():
+		if str(content.get("category", "")) == "BOSS":
+			output.append(content)
 	return output
 
 func approved_generated_mission(mission_id: String) -> Dictionary:
@@ -1058,7 +1072,7 @@ func mission_reward_profile(mission_id: String) -> Dictionary:
 			return {"organization_id":"vanta_salvage_cooperative","high_risk_product":"vanta_crawler_legs","standing_product":"vanta_flux_arms","support_id":"vanta_salvage_cooperative"}
 		"ashfall_colossus_hunt":
 			return {"organization_id":"ashfall_freehold","high_risk_product":"ashfall_mk4_arms","standing_product":"ashfall_mk4_core","support_id":"ashfall_foundry_freehold"}
-	for content in approved_generated_missions():
+	for content in approved_generated_deployments():
 		if str(content.get("id", "")) != mission_id:
 			continue
 		var location_id := str(content.get("location_id", ""))
