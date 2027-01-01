@@ -1,40 +1,62 @@
-# Bounty matchmaking service
+# Bounty matchmaking and UDP relay
 
-This is a small self-hostable HTTP matchmaking queue for the Godot Bounty lobby. It pairs two compatible clients and assigns the first player as the ENet host. The second player receives the first player's public address and configured UDP port.
+This Node.js 20+ service provides the public Bounty matchmaking API and an authenticated UDP relay. When relay configuration is present, both game clients establish outbound UDP tunnels to the relay; the host's ENet server is bound to loopback and does not require inbound router port forwarding. The relay forwards bounded datagrams only between the two registered endpoints for the matched session.
 
-## Run
+## Deployment
 
-Requires Node.js 20 or newer. No third-party packages are required.
+Use one publicly reachable Linux host with a stable public DNS name or address. The host must allow inbound TCP for the HTTPS reverse proxy and inbound UDP on the relay port (default `24591`). No inbound game port is required on either player network.
+
+Generate a long random shared secret (at least 24 characters) and use the exact same value for `RELAY_SHARED_SECRET` in both service processes. Configure:
+
+- `PORT=8080` — HTTP API listening port.
+- `RELAY_PORT=24591` — public UDP relay port.
+- `RELAY_HOST=relay.yourdomain.example` — public DNS name returned to game clients.
+- `RELAY_SHARED_SECRET` — shared HMAC key used to derive role-specific relay credentials.
+- `SERVICE_TOKEN` — optional bearer token required by the matchmaking HTTP API.
+
+Run directly:
 
 ```sh
 cd services/bounty-matchmaking
-PORT=8080 MATCH_PORT=24590 MATCH_HOST=your.public.hostname SERVICE_TOKEN=replace-me node server.js
+PORT=8080 RELAY_PORT=24591 RELAY_HOST=relay.yourdomain.example \
+RELAY_SHARED_SECRET='replace-with-a-long-random-secret' \
+SERVICE_TOKEN='replace-with-a-separate-api-token' node start.js
 ```
 
-Container deployment is also supported:
+Or build and run the container:
 
 ```sh
-docker build -t mech-jockeys-matchmaking .
-docker run --rm -p 8080:8080 -e MATCH_HOST=your.public.hostname -e MATCH_PORT=24590 -e SERVICE_TOKEN=replace-me mech-jockeys-matchmaking
+docker build -t mech-jockeys-public-network .
+docker run -d --restart unless-stopped --name mech-jockeys-public-network \
+  -p 8080:8080/tcp -p 24591:24591/udp \
+  -e PORT=8080 -e RELAY_PORT=24591 \
+  -e RELAY_HOST=relay.yourdomain.example \
+  -e RELAY_SHARED_SECRET='replace-with-a-long-random-secret' \
+  -e SERVICE_TOKEN='replace-with-a-separate-api-token' \
+  mech-jockeys-public-network
 ```
 
-Enter `https://your.public.hostname:8080` as the matchmaking base URL in the game's Online Bounty lobby. If the service is behind a reverse proxy, set `MATCH_HOST` to the public DNS name or address. Configure TLS at the reverse proxy and set the same bearer token in the game lobby and `SERVICE_TOKEN` on the service.
+Place an HTTPS reverse proxy in front of TCP port 8080 and point the game's matchmaking URL at the HTTPS API base URL. The UDP relay hostname must resolve publicly to the same host and its UDP port must be reachable. Do not expose the shared secret or API token in public logs or source control.
 
-The first queued player becomes host. Their router/firewall must permit inbound UDP on `MATCH_PORT` and forward it to the device running the game. The second queued player joins that endpoint. The service must be reachable over HTTPS (or HTTP on a trusted private network).
+## How the transport works
 
-## API
+1. The HTTP queue pairs two compatible Bounty tickets and assigns host/client roles.
+2. It creates a random relay session and returns separate HMAC-derived role credentials to the two ticket holders.
+3. Each game client binds a local UDP bridge and registers outbound with the public relay.
+4. The host's local ENet server binds to loopback; its bridge forwards ENet datagrams through the relay. The joining client connects its local ENet peer to its own bridge, which forwards datagrams through the same relay session.
+5. The relay forwards datagrams only between the authenticated host/client endpoints for that session.
+
+The relay enforces a maximum datagram size, role-specific credentials, one endpoint per role, session capacity and idle expiry. Session state is in memory; restarting the relay invalidates active matches. The transport is designed for the game's current single-rival Bounty session model, not general-purpose multi-peer hosting.
+
+## HTTP API
 
 - `GET /health` — service status and current queue length.
-- `POST /queue` — accepts the game's game/protocol/mode/platform/client fields and a UDP `port`; returns `{status:"waiting",ticket:"..."}`.
-- `GET /queue/:ticket` — returns waiting or matched state. A matched response includes `address`, `port`, and `role` (`host` or `client`).
+- `POST /queue` — accepts game/protocol/mode/platform/client fields and selected UDP port; returns a waiting ticket.
+- `GET /queue/:ticket` — returns waiting or matched state. Relay-enabled matches include relay host, UDP port, session ID and the caller's role-specific credential.
 - `POST /cancel` — accepts `{ticket:"..."}` and removes that ticket.
 
-Optional authentication uses `Authorization: Bearer <SERVICE_TOKEN>`. Tickets expire after 90 seconds; waiting tickets also expire after 15 seconds without a poll. Queue capacity is bounded and each source address is limited to 12 queue requests per minute by default. The service keeps queue state in memory; use one service instance for a small deployment. Restarting the process clears active tickets.
-
-## Transport boundary
-
-This service provides matchmaking and role assignment, not a UDP relay or NAT traversal. Public Bounty matches currently require the selected host to expose/forward the configured UDP port. Direct IP and LAN connections remain available. A production relay/ICE layer would require a coordinated client transport implementation and is not claimed by this service.
+Optional HTTP authentication uses `Authorization: Bearer <SERVICE_TOKEN>`. Tickets expire after 90 seconds; waiting tickets expire after 15 seconds without polling. Queue capacity is bounded and each source address is limited to 12 queue requests per minute by default. Queue and relay state are in memory; deploy one service instance unless shared state is added.
 
 ## Verification
 
-Run `node --test server.test.js` from this directory. Tests cover pairing, role assignment, protocol/port validation, cancellation, optional bearer authentication and ticket expiry.
+Run `node --test server.test.js` from this directory. Tests cover matchmaking, role-specific credential issuance, authentication, queue expiry, UDP registration rejection and bidirectional datagram forwarding.
