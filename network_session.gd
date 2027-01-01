@@ -9,6 +9,10 @@ const DISCOVERY_PROTOCOL := 1
 const DISCOVERY_GAME := "MECH_JOCKEYS_BOUNTY"
 const MAX_RECONNECT_ATTEMPTS := 3
 const RECONNECT_DELAY := 1.5
+const RELAY_PACKET_MAGIC := "MJE1"
+const RELAY_PACKET_HEADER_SIZE := 29
+const RELAY_PACKET_MAC_SIZE := 32
+const RELAY_PACKET_MAX_SIZE := 1472
 var is_online := false
 var is_host := false
 var status_text := "OFFLINE"
@@ -38,6 +42,11 @@ var relay_game_peer_port := 0
 var relay_session_id := ""
 var relay_session_token := ""
 var relay_registration_timer := 0.0
+var relay_encryption_key: PackedByteArray = PackedByteArray()
+var relay_authentication_key: PackedByteArray = PackedByteArray()
+var relay_send_sequence := 0
+var relay_receive_windows: Dictionary = {}
+var relay_crypto := Crypto.new()
 const RELAY_REGISTRATION_INTERVAL := 5.0
 
 func _ready() -> void:
@@ -416,7 +425,7 @@ func _on_server_disconnected() -> void:
 		return
 	_schedule_reconnect("SERVER DISCONNECTED")
 
-func start_relayed_host(game_port: int, relay_address: String, relay_port: int, session_id: String, relay_token: String) -> bool:
+func start_relayed_host(game_port: int, relay_address: String, relay_port: int, session_id: String, relay_token: String, transport_key: String) -> bool:
 	if not _valid_port(game_port) or not _valid_host_address(relay_address) or not _valid_port(relay_port):
 		_set_status("RELAY HOST FAILED // INVALID GAME OR RELAY ENDPOINT")
 		return false
@@ -428,7 +437,7 @@ func start_relayed_host(game_port: int, relay_address: String, relay_port: int, 
 		_set_status("RELAY HOST FAILED // ENET ERROR %d" % result)
 		return false
 	multiplayer.multiplayer_peer = peer
-	if not _start_relay_bridge("host", game_port, relay_address, relay_port, session_id, relay_token):
+	if not _start_relay_bridge("host", game_port, relay_address, relay_port, session_id, relay_token, transport_key):
 		peer.close()
 		peer = null
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -440,12 +449,12 @@ func start_relayed_host(game_port: int, relay_address: String, relay_port: int, 
 	_set_status("PUBLIC RELAY HOST // REGISTERING SESSION")
 	return true
 
-func start_relayed_client(relay_address: String, relay_port: int, session_id: String, relay_token: String) -> bool:
+func start_relayed_client(relay_address: String, relay_port: int, session_id: String, relay_token: String, transport_key: String) -> bool:
 	if not _valid_host_address(relay_address) or not _valid_port(relay_port):
 		_set_status("RELAY JOIN FAILED // INVALID RELAY ENDPOINT")
 		return false
 	close_session()
-	if not _start_relay_bridge("client", 0, relay_address, relay_port, session_id, relay_token):
+	if not _start_relay_bridge("client", 0, relay_address, relay_port, session_id, relay_token, transport_key):
 		return false
 	var local_port := relay_bridge_socket.get_local_port()
 	peer = ENetMultiplayerPeer.new()
@@ -463,8 +472,8 @@ func start_relayed_client(relay_address: String, relay_port: int, session_id: St
 	_set_status("PUBLIC RELAY CLIENT // CONNECTING")
 	return true
 
-func _start_relay_bridge(role: String, game_port: int, relay_address: String, relay_port: int, session_id: String, relay_token: String) -> bool:
-	if not ["host", "client"].has(role) or session_id.length() != 36 or relay_token.length() != 64:
+func _start_relay_bridge(role: String, game_port: int, relay_address: String, relay_port: int, session_id: String, relay_token: String, transport_key: String) -> bool:
+	if not ["host", "client"].has(role) or session_id.length() != 36 or relay_token.length() != 64 or not _is_hex_string(transport_key, 64):
 		_set_status("RELAY REGISTRATION FAILED // INVALID SESSION CREDENTIALS")
 		return false
 	relay_bridge_socket = PacketPeerUDP.new()
@@ -486,6 +495,15 @@ func _start_relay_bridge(role: String, game_port: int, relay_address: String, re
 	relay_bridge_port = relay_port
 	relay_session_id = session_id
 	relay_session_token = relay_token
+	var master_key := _decode_hex_key(transport_key)
+	if master_key.size() != 32:
+		_stop_relay_bridge()
+		_set_status("RELAY ENCRYPTION KEY INVALID")
+		return false
+	relay_encryption_key = relay_crypto.hmac_digest(HashingContext.HASH_SHA256, master_key, "MJ-BOUNTY-ENC-V1".to_utf8_buffer())
+	relay_authentication_key = relay_crypto.hmac_digest(HashingContext.HASH_SHA256, master_key, "MJ-BOUNTY-MAC-V1".to_utf8_buffer())
+	relay_send_sequence = 0
+	relay_receive_windows.clear()
 	relay_registration_timer = 0.0
 	relay_game_peer_address = ""
 	relay_game_peer_port = 0
@@ -516,6 +534,10 @@ func _stop_relay_bridge() -> void:
 	relay_session_id = ""
 	relay_session_token = ""
 	relay_registration_timer = 0.0
+	relay_encryption_key.clear()
+	relay_authentication_key.clear()
+	relay_send_sequence = 0
+	relay_receive_windows.clear()
 
 func _process_relay_bridge(delta: float) -> void:
 	if relay_bridge_socket == null:
@@ -542,24 +564,150 @@ func _process_relay_bridge(delta: float) -> void:
 						if control_type == "MJ_RELAY_READY":
 							_set_status("PUBLIC RELAY READY // " + relay_bridge_role.to_upper())
 						continue
+			var decrypted_packet := _decrypt_relay_datagram(packet)
+			if decrypted_packet.is_empty():
+				continue
 			if relay_bridge_role == "host":
 				relay_bridge_socket.set_dest_address("127.0.0.1", relay_game_port)
-				relay_bridge_socket.put_packet(packet)
+				relay_bridge_socket.put_packet(decrypted_packet)
 			elif relay_game_peer_port > 0:
 				relay_bridge_socket.set_dest_address(relay_game_peer_address, relay_game_peer_port)
-				relay_bridge_socket.put_packet(packet)
+				relay_bridge_socket.put_packet(decrypted_packet)
 			continue
 		if sender_address != "127.0.0.1":
 			continue
 		if relay_bridge_role == "host" and sender_port == relay_game_port:
-			relay_bridge_socket.set_dest_address(relay_bridge_address, relay_bridge_port)
-			relay_bridge_socket.put_packet(packet)
+			var encrypted_packet := _encrypt_relay_datagram(packet)
+			if not encrypted_packet.is_empty():
+				relay_bridge_socket.set_dest_address(relay_bridge_address, relay_bridge_port)
+				relay_bridge_socket.put_packet(encrypted_packet)
 		elif relay_bridge_role == "client":
 			relay_game_peer_address = sender_address
 			relay_game_peer_port = sender_port
-			relay_bridge_socket.set_dest_address(relay_bridge_address, relay_bridge_port)
-			relay_bridge_socket.put_packet(packet)
+			var encrypted_packet := _encrypt_relay_datagram(packet)
+			if not encrypted_packet.is_empty():
+				relay_bridge_socket.set_dest_address(relay_bridge_address, relay_bridge_port)
+				relay_bridge_socket.put_packet(encrypted_packet)
 
 func _set_status(value: String) -> void:
 	status_text = value
 	session_status_changed.emit(status_text)
+
+func _is_hex_string(value: String, expected_length: int) -> bool:
+	if value.length() != expected_length:
+		return false
+	for index in range(value.length()):
+		var code := value.to_lower().unicode_at(index)
+		if not ((code >= 48 and code <= 57) or (code >= 97 and code <= 102)):
+			return false
+	return true
+
+func _decode_hex_key(value: String) -> PackedByteArray:
+	if not _is_hex_string(value, 64):
+		return PackedByteArray()
+	var output := PackedByteArray()
+	for index in range(0, value.length(), 2):
+		var high := value.to_lower().unicode_at(index)
+		var low := value.to_lower().unicode_at(index + 1)
+		var high_value := high - 48 if high <= 57 else high - 87
+		var low_value := low - 48 if low <= 57 else low - 87
+		output.append((high_value << 4) | low_value)
+	return output
+
+func _encrypt_relay_datagram(plain_packet: PackedByteArray) -> PackedByteArray:
+	if relay_encryption_key.size() != 32 or relay_authentication_key.size() != 32 or plain_packet.is_empty():
+		return PackedByteArray()
+	var padding_size := 16 - (plain_packet.size() % 16)
+	var padded := plain_packet.duplicate()
+	for _index in range(padding_size):
+		padded.append(padding_size)
+	var iv := relay_crypto.generate_random_bytes(16)
+	if iv.size() != 16:
+		return PackedByteArray()
+	var aes := AESContext.new()
+	if aes.start(AESContext.MODE_CBC_ENCRYPT, relay_encryption_key, iv) != OK:
+		return PackedByteArray()
+	var ciphertext := aes.update(padded)
+	aes.finish()
+	if ciphertext.is_empty():
+		return PackedByteArray()
+	var header := RELAY_PACKET_MAGIC.to_utf8_buffer()
+	header.append(0 if relay_bridge_role == "host" else 1)
+	var sequence_bytes := PackedByteArray()
+	sequence_bytes.resize(8)
+	sequence_bytes.encode_u64(0, relay_send_sequence)
+	header.append_array(sequence_bytes)
+	header.append_array(iv)
+	var authenticated := relay_session_id.to_utf8_buffer()
+	authenticated.append_array(header)
+	authenticated.append_array(ciphertext)
+	var mac := relay_crypto.hmac_digest(HashingContext.HASH_SHA256, relay_authentication_key, authenticated)
+	var result := header
+	result.append_array(ciphertext)
+	result.append_array(mac)
+	if result.size() > RELAY_PACKET_MAX_SIZE:
+		return PackedByteArray()
+	relay_send_sequence += 1
+	return result
+
+func _decrypt_relay_datagram(packet: PackedByteArray) -> PackedByteArray:
+	if relay_encryption_key.size() != 32 or relay_authentication_key.size() != 32:
+		return PackedByteArray()
+	if packet.size() < RELAY_PACKET_HEADER_SIZE + 16 + RELAY_PACKET_MAC_SIZE or packet.size() > RELAY_PACKET_MAX_SIZE:
+		return PackedByteArray()
+	if packet.slice(0, 4) != RELAY_PACKET_MAGIC.to_utf8_buffer():
+		return PackedByteArray()
+	var sender_role_code := int(packet[4])
+	var expected_role_code := 1 if relay_bridge_role == "host" else 0
+	if sender_role_code != expected_role_code:
+		return PackedByteArray()
+	var sequence := int(packet.decode_u64(5))
+	var ciphertext_end := packet.size() - RELAY_PACKET_MAC_SIZE
+	var ciphertext := packet.slice(RELAY_PACKET_HEADER_SIZE, ciphertext_end)
+	if ciphertext.is_empty() or ciphertext.size() % 16 != 0:
+		return PackedByteArray()
+	var received_mac := packet.slice(ciphertext_end, packet.size())
+	var authenticated := relay_session_id.to_utf8_buffer()
+	authenticated.append_array(packet.slice(0, ciphertext_end))
+	var expected_mac := relay_crypto.hmac_digest(HashingContext.HASH_SHA256, relay_authentication_key, authenticated)
+	if not relay_crypto.constant_time_compare(expected_mac, received_mac):
+		return PackedByteArray()
+	var iv := packet.slice(13, RELAY_PACKET_HEADER_SIZE)
+	var aes := AESContext.new()
+	if aes.start(AESContext.MODE_CBC_DECRYPT, relay_encryption_key, iv) != OK:
+		return PackedByteArray()
+	var plain_padded := aes.update(ciphertext)
+	aes.finish()
+	if plain_padded.is_empty():
+		return PackedByteArray()
+	var padding_size := int(plain_padded[plain_padded.size() - 1])
+	if padding_size < 1 or padding_size > 16 or padding_size > plain_padded.size():
+		return PackedByteArray()
+	for index in range(plain_padded.size() - padding_size, plain_padded.size()):
+		if int(plain_padded[index]) != padding_size:
+			return PackedByteArray()
+	if not _accept_relay_sequence(sender_role_code, sequence):
+		return PackedByteArray()
+	plain_padded.resize(plain_padded.size() - padding_size)
+	return plain_padded
+
+func _accept_relay_sequence(role_code: int, sequence: int) -> bool:
+	var role_name := "host" if role_code == 0 else "client"
+	var state: Dictionary = relay_receive_windows.get(role_name, {"highest":-1,"bitmap":0})
+	var highest := int(state.get("highest", -1))
+	var bitmap := int(state.get("bitmap", 0))
+	if sequence > highest:
+		var shift := sequence - highest
+		bitmap = 1 if shift >= 32 else ((bitmap << shift) | 1)
+		highest = sequence
+	else:
+		var offset := highest - sequence
+		if offset >= 32:
+			return false
+		var mask := 1 << offset
+		if (bitmap & mask) != 0:
+			return false
+		bitmap |= mask
+	relay_receive_windows[role_name] = {"highest":highest,"bitmap":bitmap}
+	return true
+
