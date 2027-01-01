@@ -91,6 +91,8 @@ var bounty_streak: int = 0
 var bounty_best_streak: int = 0
 var mission_count: int = 0
 var active_mission: String = ""
+var mission_day: String = ""
+var mission_used_today: bool = false
 var completed_missions: Array[String] = []
 var pilot_integrity: int = 100
 var goliath_integrity: int = 100
@@ -99,6 +101,7 @@ var breach_wave: int = 1
 
 func _ready() -> void:
 	load_profile()
+	_refresh_daily_mission_slot()
 
 func save_profile() -> void:
 	var cfg := ConfigFile.new()
@@ -118,6 +121,8 @@ func save_profile() -> void:
 	cfg.set_value("profile", "bounty_best_streak", bounty_best_streak)
 	cfg.set_value("profile", "mission_count", mission_count)
 	cfg.set_value("profile", "active_mission", active_mission)
+	cfg.set_value("profile", "mission_day", mission_day)
+	cfg.set_value("profile", "mission_used_today", mission_used_today)
 	cfg.set_value("profile", "completed_missions", completed_missions)
 	cfg.set_value("profile", "pilot_integrity", pilot_integrity)
 	cfg.set_value("profile", "goliath_integrity", goliath_integrity)
@@ -145,6 +150,8 @@ func load_profile() -> void:
 	bounty_best_streak = int(cfg.get_value("profile", "bounty_best_streak", bounty_best_streak))
 	mission_count = int(cfg.get_value("profile", "mission_count", mission_count))
 	active_mission = str(cfg.get_value("profile", "active_mission", active_mission))
+	mission_day = str(cfg.get_value("profile", "mission_day", mission_day))
+	mission_used_today = bool(cfg.get_value("profile", "mission_used_today", mission_used_today))
 	completed_missions = cfg.get_value("profile", "completed_missions", completed_missions)
 	pilot_integrity = clampi(int(cfg.get_value("profile", "pilot_integrity", pilot_integrity)), 0, 100)
 	goliath_integrity = clampi(int(cfg.get_value("profile", "goliath_integrity", goliath_integrity)), 0, 100)
@@ -277,11 +284,24 @@ func complete_final_campaign_stage(stage_index: int, reward: int) -> void:
 	final_campaign_stage = mini(3, stage_index + 1)
 	save_profile()
 
+func _refresh_daily_mission_slot() -> void:
+	var today := Time.get_date_string_from_system()
+	if mission_day != today:
+		mission_day = today
+		mission_used_today = false
+		save_profile()
+
 func accept_mission(mission_id: String, location: String) -> bool:
+	_refresh_daily_mission_slot()
 	if mission_id == "" or completed_missions.has(mission_id):
+		return false
+	if active_mission != "":
+		return active_mission == mission_id
+	if mission_used_today:
 		return false
 	active_mission = mission_id
 	current_location = location
+	mission_used_today = true
 	save_profile()
 	return true
 

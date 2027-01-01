@@ -36,7 +36,7 @@ func _build() -> void:
 	title.add_theme_color_override("font_color", Color("#eaf4ff"))
 	root.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "Independent deployments offered by local organizations. Each contract has its own objectives and one-time completion reward."
+	subtitle.text = "Local organizations offer one contract selection per day. An accepted contract remains available to resume until completed."
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitle.add_theme_color_override("font_color", Color("#9eb4cf"))
 	root.add_child(subtitle)
@@ -71,12 +71,14 @@ func _build() -> void:
 		var accept := Button.new()
 		accept.custom_minimum_size = Vector2(245, 70)
 		var completed := GameState.completed_missions.has(str(contract["id"]))
-		accept.text = "COMPLETED" if completed else "ACCEPT // %d CREDITS" % int(contract["reward"])
-		accept.disabled = completed
+		var active := GameState.active_mission == str(contract["id"])
+		var slot_used := GameState.mission_used_today and not active
+		accept.text = "COMPLETED" if completed else ("RESUME ACTIVE CONTRACT" if active else ("DAILY SLOT USED" if slot_used else "ACCEPT // %d CREDITS" % int(contract["reward"])))
+		accept.disabled = completed or slot_used
 		accept.pressed.connect(_accept.bind(str(contract["id"]), str(contract["location"])))
 		row.add_child(accept)
 	var bottom := Label.new()
-	bottom.text = "COMPLETED CONTRACTS: %d   //   DEPLOYMENT RECORD: %d" % [GameState.completed_missions.size(), GameState.mission_count]
+	bottom.text = "COMPLETED CONTRACTS: %d   //   DEPLOYMENT RECORD: %d   //   DAILY SLOT: %s" % [GameState.completed_missions.size(), GameState.mission_count, ("USED" if GameState.mission_used_today else "AVAILABLE")]
 	bottom.add_theme_color_override("font_color", Color("#ffc66d"))
 	root.add_child(bottom)
 	var filler := Control.new()
