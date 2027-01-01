@@ -419,6 +419,7 @@ func _run_scene_smoke() -> void:
 		if not bool(state.call("purchase_manufacturer_product", product_id)):
 			all_advanced_parts_purchased = false
 	state.call("award_equipped_manufacturer_mastery", 100)
+	state.call("load_profile")
 	var equipped_mastery_ids := ["ashfall_siege_frame","vanta_mag_anchor_legs","kestrel_echo_optic","ashfall_mk6_core","ashfall_mk6_arms"]
 	var equipped_mastery_valid := true
 	for mastery_id in equipped_mastery_ids:
@@ -443,8 +444,10 @@ func _run_scene_smoke() -> void:
 	var advanced_stats_valid := float(advanced_parts_stats.get("speed", 0.0)) < 0.8 and float(advanced_parts_stats.get("weight", 0.0)) > 2.8 and float(advanced_parts_stats.get("sensor_range", 0.0)) > 1.5 and float(advanced_parts_stats.get("arm_power", 0.0)) > 2.6
 	state.set("credits", original_part_credits)
 	state.set("owned_products", original_owned_parts)
+	state.set("manufacturer_part_mastery", original_part_mastery)
 	state.set("mech", original_mech_loadout)
 	state.call("recalculate_mech_stats")
+	state.call("save_profile")
 	if expanded_products.size() < 32 or not manufacturer_sections_contiguous or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not new_frame_stats_valid or not cross_category_stats_valid or not equipped_mastery_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
 		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer catalog products=%d purchased=%s unlocked=%s stats=%s" % [expanded_products.size(), str(all_advanced_parts_purchased), str(advanced_parts_unlocked), str(advanced_stats_valid) + " new_frames=" + str(new_frame_stats_valid)])
 		quit(1)
