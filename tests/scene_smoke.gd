@@ -781,7 +781,7 @@ func _run_scene_smoke() -> void:
 			instance.set("pilot_position", Vector2(650.0, 445.0))
 			var open_road_lane_change_blocked := not bool(instance.call("_pilot_near_lane_connector"))
 			instance.set("pilot_position", Vector2(430.0, 445.0))
-			if authored_column_library.size() != 20 or authored_column_names.size() != 20 or not authored_column_shapes_valid or not gravity_terrain_valid or selected_columns.size() != 4 or unique_columns.size() != 4 or not connector_layout_valid or not connector_lane_access_valid or not open_road_lane_change_blocked:
+			if authored_column_library.size() != 24 or authored_column_names.size() != 24 or not authored_column_shapes_valid or not gravity_terrain_valid or selected_columns.size() != 4 or unique_columns.size() != 4 or not connector_layout_valid or not connector_lane_access_valid or not open_road_lane_change_blocked:
 				push_error("LOGIC_SMOKE_FAIL // columns=%d names=%d shapes=%s gravity=%d ion=%d radiation=%d damage=%d terrain=%s selected=%d unique=%d connector=%s access=%s blocked=%s" % [authored_column_library.size(),authored_column_names.size(),str(authored_column_shapes_valid),gravity_column_count,ion_column_count,radiation_column_count,radiation_damage,str(gravity_terrain_valid),selected_columns.size(),unique_columns.size(),str(connector_layout_valid),str(connector_lane_access_valid),str(open_road_lane_change_blocked)])
 				quit(1)
 				return
