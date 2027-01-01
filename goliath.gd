@@ -263,9 +263,11 @@ func _open_build_menu() -> void:
 	for item in [{"name":"Shield Projector","cost":180,"desc":"Raises your Goliath core's starting integrity by 30% in Scrap Circuit."},{"name":"Command Uplink","cost":220,"desc":"Improves passive command energy regeneration by 20%."},{"name":"Salvage Processor","cost":200,"desc":"Increases collected material-orb energy by 20%."},{"name":"Bulkhead Grid","cost":220,"desc":"Slows boarders and reduces their damage to the Goliath core."},{"name":"Automated Sentry","cost":280,"desc":"Adds a second automated internal defense weapon."},{"name":"Signal Scrambler","cost":240,"desc":"Slows hostile reinforcement deployment in Scrap Circuit."}]:
 		var name := str(item["name"])
 		var button := Button.new()
-		button.text = "%s  //  %d CREDITS\n%s" % [name, int(item["cost"]), str(item["desc"])]
+		var requirement := GameState.goliath_installation_requirement(name)
+		var compatible := GameState.can_install_goliath_system(name)
+		button.text = "%s  //  %d CREDITS\n%s\nCOMPATIBILITY: %s" % [name, int(item["cost"]), str(item["desc"]), ("READY" if compatible else "REQUIRES " + requirement + " HULL MODULE")]
 		button.custom_minimum_size = Vector2(0, 68)
-		button.disabled = GameState.has_goliath_installation(name) or GameState.goliath.get("installed", []).size() >= GameState.goliath_installation_capacity() or GameState.credits < int(item["cost"])
+		button.disabled = GameState.has_goliath_installation(name) or GameState.goliath.get("installed", []).size() >= GameState.goliath_installation_capacity() or GameState.credits < int(item["cost"]) or not compatible
 		button.pressed.connect(_build_installation.bind(name, int(item["cost"])))
 		box.add_child(button)
 	for module_name in ["Auxiliary Deck", "Industrial Wing", "Command Annex", "Hangar Extension"]:

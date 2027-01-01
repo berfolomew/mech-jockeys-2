@@ -2,11 +2,19 @@ extends Node
 ## Shared progression and loadout state for every Mech Jockeys mode.
 
 const SAVE_PATH := "user://mech_jockeys_profile.cfg"
+const GOLIATH_INSTALLATION_REQUIREMENTS := {
+	"Shield Projector":"DEFENSE",
+	"Command Uplink":"COMMAND",
+	"Salvage Processor":"SALVAGE",
+	"Bulkhead Grid":"DEFENSE",
+	"Automated Sentry":"DEFENSE",
+	"Signal Scrambler":"COMMAND"
+}
 const GOLIATH_MODULE_CATALOG := {
-	"Auxiliary Deck":{"cost":300,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","length":420,"slots":1,"function":"Lightweight lattice-frame expansion for flexible installation placement."},
-	"Industrial Wing":{"cost":420,"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":420,"slots":1,"function":"Heavy fabrication and logistics section with reinforced load-bearing frames."},
-	"Command Annex":{"cost":500,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":420,"slots":1,"function":"Tactical planning and sensor coordination extension."},
-	"Hangar Extension":{"cost":600,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Carbon Frame","length":420,"slots":1,"function":"Adaptable launch cradle and maintenance section assembled from recovered hull stock."}
+	"Auxiliary Deck":{"cost":300,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","length":420,"slots":1,"function":"Lightweight lattice-frame expansion for flexible installation placement.","install_tags":["GENERAL"]},
+	"Industrial Wing":{"cost":420,"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":420,"slots":1,"function":"Heavy fabrication and logistics section with reinforced load-bearing frames.","install_tags":["DEFENSE","FABRICATION"]},
+	"Command Annex":{"cost":500,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":420,"slots":1,"function":"Tactical planning and sensor coordination extension.","install_tags":["COMMAND","SENSOR"]},
+	"Hangar Extension":{"cost":600,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Carbon Frame","length":420,"slots":1,"function":"Adaptable launch cradle and maintenance section assembled from recovered hull stock.","install_tags":["SALVAGE","LAUNCH"]}
 }
 var credits: int = 250
 var current_location: String = "Kestrel Reach"
@@ -538,6 +546,23 @@ func goliath_installation_capacity() -> int:
 func goliath_module_spec(module_name: String) -> Dictionary:
 	return GOLIATH_MODULE_CATALOG.get(module_name, {})
 
+func goliath_module_tags() -> Array[String]:
+	var tags: Array[String] = ["COMMAND", "FABRICATION", "SENSOR"]
+	var modules: Array = goliath.get("modules", [])
+	for i in range(3, modules.size()):
+		var spec := goliath_module_spec(str(modules[i]))
+		for tag in spec.get("install_tags", []):
+			if not tags.has(str(tag)):
+				tags.append(str(tag))
+	return tags
+
+func goliath_installation_requirement(installation: String) -> String:
+	return str(GOLIATH_INSTALLATION_REQUIREMENTS.get(installation, "GENERAL"))
+
+func can_install_goliath_system(installation: String) -> bool:
+	var requirement := goliath_installation_requirement(installation)
+	return requirement == "GENERAL" or goliath_module_tags().has(requirement)
+
 func has_goliath_installation(installation: String) -> bool:
 	return goliath.get("installed", []).has(installation)
 
@@ -570,7 +595,7 @@ func dismantle_goliath_installation(installation: String) -> bool:
 	return true
 
 func build_goliath_installation(installation: String, cost: int) -> bool:
-	if not ["Shield Projector", "Command Uplink", "Salvage Processor", "Bulkhead Grid", "Automated Sentry", "Signal Scrambler"].has(installation):
+	if not ["Shield Projector", "Command Uplink", "Salvage Processor", "Bulkhead Grid", "Automated Sentry", "Signal Scrambler"].has(installation) or not can_install_goliath_system(installation):
 		return false
 	var installed: Array = goliath.get("installed", [])
 	if installed.has(installation) or installed.size() >= goliath_installation_capacity() or credits < cost:
