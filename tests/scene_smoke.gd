@@ -893,6 +893,8 @@ func _run_scene_smoke() -> void:
 			var original_morrow_rapport := int(state.get("morrow_rapport"))
 			var original_morrow_arc_stage := int(state.get("morrow_arc_stage"))
 			var original_morrow_history: Array = state.get("morrow_history").duplicate(true)
+			var original_case_resolutions: Array = state.get("resolved_investigation_cases").duplicate()
+			var original_case_credits := int(state.get("credits"))
 			instance.call("_choose_investigation", "kestrel_signal_intercept", "trace_timing")
 			var investigation_saved := bool(state.call("has_investigation_note", "kestrel_signal_intercept", "trace_timing"))
 			var investigation_duplicate_rejected := not bool(state.call("record_investigation_note", "kestrel_signal_intercept", "trace_timing", "kestrel_relay_authority", "Duplicate clue."))
@@ -904,11 +906,24 @@ func _run_scene_smoke() -> void:
 			var recorded_choice_button := (instance.get("contact_choices") as HBoxContainer).get_child(0) as Button
 			var investigation_note_visible := investigation_dialogue_label != null and investigation_dialogue_label.text.contains("dropout begins before the external jammer burst")
 			var recorded_choice_disabled := recorded_choice_button != null and recorded_choice_button.disabled
+			var case_locked_before_all_evidence := not bool(state.call("investigation_case_ready", "kestrel_signal_intercept"))
+			var second_evidence_saved := bool(state.call("record_investigation_note", "kestrel_signal_intercept", "challenge_source", "kestrel_relay_authority", "Synthetic second evidence."))
+			var third_evidence_saved := bool(state.call("record_investigation_note", "kestrel_signal_intercept", "request_archive", "kestrel_relay_authority", "Synthetic third evidence."))
+			var case_ready_after_three := bool(state.call("investigation_case_ready", "kestrel_signal_intercept"))
+			var case_resolved_once := bool(state.call("resolve_investigation_case", "kestrel_signal_intercept"))
+			var case_reward_valid := int(state.get("credits")) == original_case_credits + 25 and bool(state.call("investigation_case_resolved", "kestrel_signal_intercept"))
+			var duplicate_case_rejected := not bool(state.call("resolve_investigation_case", "kestrel_signal_intercept"))
+			var case_standing_valid := int(state.call("organization_reputation", "kestrel_relay_authority")) == mini(20, int(original_organization_standing.get("kestrel_relay_authority", 0)) + 4)
 			var investigation_notes_restore: Array = state.get("investigation_notes")
 			investigation_notes_restore.clear()
 			for saved_note in original_investigation_notes:
 				investigation_notes_restore.append((saved_note as Dictionary).duplicate(true))
 			state.set("organization_standing", original_organization_standing)
+			state.set("credits", original_case_credits)
+			var case_resolution_restore: Array = state.get("resolved_investigation_cases")
+			case_resolution_restore.clear()
+			for resolved_case in original_case_resolutions:
+				case_resolution_restore.append(str(resolved_case))
 			state.set("morrow_rapport", original_morrow_rapport)
 			state.set("morrow_arc_stage", original_morrow_arc_stage)
 			var morrow_history_restore: Array = state.get("morrow_history")
@@ -959,8 +974,8 @@ func _run_scene_smoke() -> void:
 			var legacy_contacts_valid := str(kestrel_contact.get("name", "")) == "Mara Venn" and str(vanta_contact.get("name", "")) == "Juno Rake" and str(ashfall_contact.get("name", "")) == "Dax Orin"
 			if not legacy_contacts_valid:
 				mission_test_failures.append("legacy contacts %s / %s / %s" % [str(kestrel_contact.get("name", "")), str(vanta_contact.get("name", "")), str(ashfall_contact.get("name", ""))])
-			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid or investigation_choice_count != 3 or not investigation_saved or not investigation_duplicate_rejected or not investigation_foreign_choice_rejected or not investigation_standing_valid or investigation_notes_found.size() != 1 or not investigation_note_visible or not recorded_choice_disabled:
-				push_error("LOGIC_SMOKE_FAIL // Nine regional NPC contracts and campaign objective wiring // " + str(mission_test_failures))
+			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid or investigation_choice_count != 4 or not investigation_saved or not investigation_duplicate_rejected or not investigation_foreign_choice_rejected or not investigation_standing_valid or investigation_notes_found.size() != 1 or not investigation_note_visible or not recorded_choice_disabled or not case_locked_before_all_evidence or not second_evidence_saved or not third_evidence_saved or not case_ready_after_three or not case_resolved_once or not case_reward_valid or not duplicate_case_rejected or not case_standing_valid:
+				push_error("LOGIC_SMOKE_FAIL // Nine regional NPC contracts, evidence synthesis and campaign objective wiring // " + str(mission_test_failures))
 				quit(1)
 				return
 		if scene_path == "res://boarding_defense.tscn":
