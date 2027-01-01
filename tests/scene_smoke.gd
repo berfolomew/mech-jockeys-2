@@ -282,6 +282,11 @@ func _run_scene_smoke() -> void:
 	var invalid_sequence_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":"8"}) as Dictionary).is_empty()
 	var invalid_axis_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":8,"axis":"fast"}) as Dictionary).is_empty()
 	var invalid_move_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":9,"move_slot":99}) as Dictionary).is_empty()
+	var invalid_move_type_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":10,"move_slot":"3"}) as Dictionary).is_empty()
+	var invalid_boolean_type_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":11,"attack":"true"}) as Dictionary).is_empty()
+	var remote_rate_first := bool(arena_validator.call("_remote_input_rate_allowed", 1000))
+	var remote_rate_burst_rejected := not bool(arena_validator.call("_remote_input_rate_allowed", 1005))
+	var remote_rate_recovered := bool(arena_validator.call("_remote_input_rate_allowed", 1008))
 	var bounded_network_input := float(sanitized_network_packet.get("axis", 0.0)) == 1.0 and float((sanitized_network_packet.get("loadout", {}) as Dictionary).get("stats", {}).get("arm_power", 0.0)) == 3.0
 	var hostile_loadout := valid_network_packet.duplicate(true)
 	hostile_loadout["loadout"] = {"moves":["UNAPPROVED MOVE"],"pogo":[true],"elements":["UNAPPROVED ELEMENT"],"stats":{"speed":999.0}}
@@ -292,7 +297,7 @@ func _run_scene_smoke() -> void:
 	var safe_hostile_elements: Array = safe_hostile_loadout.get("elements", [])
 	var hostile_loadout_rejected: bool = safe_hostile_moves.size() == GameState.MOVE_SLOT_NAMES.size() and safe_hostile_moves[0] != "UNAPPROVED MOVE" and not bool(safe_hostile_pogo[0]) and not safe_hostile_elements.has("UNAPPROVED ELEMENT") and float((safe_hostile_loadout.get("stats", {}) as Dictionary).get("speed", 0.0)) == 3.0
 	arena_validator.free()
-	if sanitized_network_packet.is_empty() or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not bounded_network_input or not hostile_loadout_rejected:
+	if sanitized_network_packet.is_empty() or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not invalid_move_type_rejected or not invalid_boolean_type_rejected or not remote_rate_first or not remote_rate_burst_rejected or not remote_rate_recovered or not bounded_network_input or not hostile_loadout_rejected:
 		push_error("LOGIC_SMOKE_FAIL // Network input packet validation and bounds")
 		quit(1)
 		return
