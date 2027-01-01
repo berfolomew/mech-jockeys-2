@@ -38,7 +38,15 @@ const MAP_COLUMN_PRESETS := [
 	{"name":"FIELD MEDICAL CAUSEWAY","lanes":["REPAIR","COVER","HAZARD","BOOST"]},
 	{"name":"NANITE RECOVERY SPAN","lanes":["REPAIR","ION","GRAVITY","COVER"]},
 	{"name":"SALVAGE TRIAGE ROUTE","lanes":["REPAIR","OVERCHARGE","EMP","HAZARD"]},
-	{"name":"FORGEWARD SERVICE LINE","lanes":["REPAIR","RADIATION","BOOST","COVER"]}
+	{"name":"FORGEWARD SERVICE LINE","lanes":["REPAIR","RADIATION","BOOST","COVER"]},
+	{"name":"KESTREL RELAY CROWN","lanes":["COVER","BOOST","ION","OPEN"]},
+	{"name":"KESTREL SIGNAL CAUSEWAY","lanes":["BOOST","HAZARD","COVER","OPEN"]},
+	{"name":"VANTA SCRAP TRENCH","lanes":["HAZARD","COVER","OPEN","BOOST"]},
+	{"name":"VANTA TETHER YARD","lanes":["OPEN","GRAVITY","COVER","HAZARD"]},
+	{"name":"ASHFALL SLAG APPROACH","lanes":["RADIATION","HAZARD","COVER","BOOST"]},
+	{"name":"ASHFALL MAG-LOCK SPAN","lanes":["ION","BOOST","GRAVITY","COVER"]},
+	{"name":"NULL MERIDIAN SHARDWAY","lanes":["EMP","GRAVITY","HAZARD","OVERCHARGE"]},
+	{"name":"NULL MERIDIAN BLACK VEIL","lanes":["COVER","EMP","RADIATION","OPEN"]}
 ]
 var energy: float = 5.0
 var match_time: float = 90.0
