@@ -1942,6 +1942,10 @@ func _run_scene_smoke() -> void:
 			var sealed_stairwell_access: Dictionary = state.call("goliath_deck_connector_access", 900.0, 48.0, "Stairwell Connector")
 			var sealed_link_blocks_transfer := sealed_stairwell_positions.size() == 1 and sealed_stairwell_access.is_empty()
 			var unknown_vertical_link_rejected := not bool(state.call("set_goliath_deck_connector_open", "Unbuilt Lift", false))
+			var elevator_link_sealed := bool(state.call("set_goliath_deck_connector_open", "DECK ELEVATOR", false))
+			var all_vertical_links_sealed_disconnected := elevator_link_sealed and not bool(state.call("goliath_compartment_plan_connected"))
+			var elevator_link_reopened := bool(state.call("set_goliath_deck_connector_open", "DECK ELEVATOR", true))
+			var elevator_reopen_restores_connectivity := elevator_link_reopened and bool(state.call("goliath_compartment_plan_connected"))
 			var stairwell_link_reopened := bool(state.call("set_goliath_deck_connector_open", "Stairwell Connector", true))
 			var reopened_stairwell_access: Dictionary = state.call("goliath_deck_connector_access", 900.0, 48.0, "Stairwell Connector")
 			var reopened_link_restores_transfer := stairwell_link_reopened and bool(reopened_stairwell_access.get("available", false))
@@ -1973,7 +1977,7 @@ func _run_scene_smoke() -> void:
 			var compartment_door_breached := bool(state.call("goliath_compartment_door_open", "Command Spine", 0, 0, "Command Spine", 1))
 			state.set("goliath", original_compartment_door_state)
 			instance.set("enemies", [])
-			var compartment_door_boarding_valid := door_closed_for_boarding and closed_door_detected and compartment_door_breached and stairwell_access_valid and sealed_link_blocks_transfer and unknown_vertical_link_rejected and reopened_link_restores_transfer and remote_connector_blocked and safe_connector_landing_valid
+			var compartment_door_boarding_valid := door_closed_for_boarding and closed_door_detected and compartment_door_breached and stairwell_access_valid and sealed_link_blocks_transfer and unknown_vertical_link_rejected and all_vertical_links_sealed_disconnected and elevator_reopen_restores_connectivity and reopened_link_restores_transfer and remote_connector_blocked and safe_connector_landing_valid
 			var path_enemy := {"deck":0,"target_deck":1,"target_x":900.0}
 			var lower_waypoint: Vector2 = instance.call("_boarder_waypoint", path_enemy)
 			path_enemy["deck"] = 1
