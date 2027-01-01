@@ -1153,6 +1153,14 @@ func goliath_module_connections_valid(module_names: Array, override_specs: Dicti
 		var front := str(right_spec.get("front_connector", "UNIVERSAL"))
 		if rear != "UNIVERSAL" and front != "UNIVERSAL" and rear != front:
 			return false
+		var rear_offset := float(left_spec.get("rear_port_offset", 0.0))
+		var front_offset := float(right_spec.get("front_port_offset", 0.0))
+		var rear_angle := float(left_spec.get("rear_port_angle", 0.0))
+		var front_angle := float(right_spec.get("front_port_angle", 0.0))
+		var rear_width := float(left_spec.get("rear_port_width", 2.4))
+		var front_width := float(right_spec.get("front_port_width", 2.4))
+		if absf(rear_offset - front_offset) > 0.5 or absf(rear_angle - front_angle) > 10.0 or absf(rear_width - front_width) > 0.5:
+			return false
 	return true
 
 func goliath_module_spec(module_name: String) -> Dictionary:
@@ -1306,7 +1314,7 @@ func install_goliath_module(module_name: String, cost: int) -> bool:
 	save_profile()
 	return true
 
-func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL", geometry_parts: Array = []) -> bool:
+func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL", geometry_parts: Array = [], connector_geometry: Dictionary = {}) -> bool:
 	var clean_name := section_name.strip_edges()
 	if clean_name.length() < 4 or clean_name.length() > 28 or not clean_name.replace(" ", "").replace("-", "").replace("_", "").is_valid_identifier():
 		return false
@@ -1320,6 +1328,13 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		return false
 	var connector_types := ["UNIVERSAL", "COMMAND", "INDUSTRIAL", "SENSOR", "SALVAGE", "DEFENSE"]
 	if not connector_types.has(front_connector) or not connector_types.has(rear_connector):
+		return false
+	var front_offset := float(connector_geometry.get("front_offset", 0.0))
+	var rear_offset := float(connector_geometry.get("rear_offset", 0.0))
+	var front_angle := float(connector_geometry.get("front_angle", 0.0))
+	var rear_angle := float(connector_geometry.get("rear_angle", 0.0))
+	var passage_width := float(connector_geometry.get("passage_width", 2.4))
+	if absf(front_offset) > 1.0 or absf(rear_offset) > 1.0 or absf(front_angle) > 30.0 or absf(rear_angle) > 30.0 or passage_width < 1.6 or passage_width > 3.2:
 		return false
 	var allowed_geometry_parts := ["SIDE POD", "REINFORCED SPINE", "SENSOR MAST", "CARGO RAIL", "DOCKING GANTRY", "DEFENSE BULKHEAD"]
 	if geometry_parts.size() > 3:
@@ -1353,6 +1368,9 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		"model":model_prefix + "-CUSTOM/" + str(modules.size() + 1).pad_zeros(2),
 		"geometry":"Owner-authored modular section: " + profile + " structural profile with " + ", ".join(clean_geometry_parts) + ".",
 		"geometry_parts":clean_geometry_parts.duplicate(),
+		"front_port_offset":front_offset, "rear_port_offset":rear_offset,
+		"front_port_angle":front_angle, "rear_port_angle":rear_angle,
+		"front_port_width":passage_width, "rear_port_width":passage_width,
 		"profile":profile, "front_connector":front_connector, "rear_connector":rear_connector, "function":"Custom-built hull section with owner-selected dimensions and compatible hardpoints.",
 		"install_tags":tags_by_profile[profile].duplicate()
 	}
