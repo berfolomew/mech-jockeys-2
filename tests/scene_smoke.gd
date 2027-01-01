@@ -678,8 +678,9 @@ func _run_scene_smoke() -> void:
 			instance.call("_open_morrow_dialogue")
 			var morrow_speak_button := instance.find_child("MorrowSpeakButton", true, false) as Button
 			var morrow_stop_button := instance.find_child("MorrowStopVoiceButton", true, false) as Button
-			if morrow_speak_button == null or morrow_stop_button == null or not instance.has_method("_speak_morrow_response"):
-				push_error("SCENE_SMOKE_FAIL // Morrow native voice controls")
+			var morrow_call_button := instance.find_child("MorrowShipwideCallButton", true, false) as Button
+			if morrow_speak_button == null or morrow_stop_button == null or morrow_call_button == null or not instance.has_method("_speak_morrow_response"):
+				push_error("SCENE_SMOKE_FAIL // Morrow shipwide call and native voice controls")
 				quit(1)
 				return
 			var original_breach_state := bool(state.get("breach_active"))
