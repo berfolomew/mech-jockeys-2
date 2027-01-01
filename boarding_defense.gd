@@ -243,12 +243,19 @@ func _process(delta: float) -> void:
 
 func _spawn_boarder() -> void:
 	var type_roll := randi_range(0, 2)
+	var is_coordinator := spawned > 0 and posmod(spawned, 4) == 0
 	var hp := 34.0 if type_roll == 0 else (58.0 if type_roll == 1 else 92.0)
 	var speed := 78.0 if type_roll == 0 else (57.0 if type_roll == 1 else 39.0)
-	if GameState.has_goliath_installation("Bulkhead Grid"):
-		speed *= 0.75
 	var damage := 7 if type_roll == 0 else (11 if type_roll == 1 else 17)
 	var title := "RAIDER" if type_roll == 0 else ("BREACHER" if type_roll == 1 else "HEAVY")
+	if is_coordinator:
+		hp = 86.0
+		speed = 46.0
+		damage = 10
+		title = "BREACH COORDINATOR"
+		type_roll = 3
+	if GameState.has_goliath_installation("Bulkhead Grid"):
+		speed *= 0.75
 	var target_name := _preferred_installation_target(type_roll)
 	var target_x := SHIP_CORE_X
 	var target_deck := 0
@@ -258,13 +265,15 @@ func _spawn_boarder() -> void:
 		target_x = clampf(180.0 + target_position.x / hull_length * 850.0, 250.0, 1030.0)
 		target_deck = 1 if target_position.y <= 250.0 else 0
 	var spawn_deck := randi_range(0, 1)
-	enemies.append({"x":1190.0,"deck":spawn_deck,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"attack":0.0,"target_installation":target_name,"target_x":target_x,"target_deck":target_deck})
+	enemies.append({"x":1190.0,"deck":spawn_deck,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"attack":0.0,"target_installation":target_name,"target_x":target_x,"target_deck":target_deck,"coordinator":is_coordinator,"squad_id":wave})
 	spawned += 1
 	notice = "HOSTILE %s DETECTED // INTERCEPT" % title
 
 func _preferred_installation_target(type_roll: int) -> String:
 	var preferences: Array = []
 	match type_roll:
+		3:
+			preferences = ["Command Uplink", "Shield Projector", "Bulkhead Grid"]
 		0:
 			preferences = ["Recon Array", "Automated Sentry", "Signal Scrambler"]
 		1:
@@ -305,6 +314,14 @@ func _update_boarders(delta: float) -> void:
 			enemy["target_deck"] = 0
 			enemy["target_x"] = SHIP_CORE_X
 		var target_deck := int(enemy.get("target_deck", 0))
+		var squad_speed_multiplier := 1.0
+		var squad_damage_multiplier := 1.0
+		if not bool(enemy.get("coordinator", false)):
+			for squadmate in enemies:
+				if bool(squadmate.get("coordinator", false)) and int(squadmate.get("squad_id", -1)) == int(enemy.get("squad_id", -2)) and int(squadmate.get("deck", 0)) == current_deck and absf(float(squadmate.get("x", 0.0)) - x) <= 230.0:
+					squad_speed_multiplier = 1.18
+					squad_damage_multiplier = 1.12
+					break
 		if current_deck == player_deck and absf(x - player_x) < 56.0:
 			var timer := maxf(0.0, float(enemy["attack"]) - delta)
 			if timer <= 0.0 and player_hit_timer <= 0.0:
@@ -335,7 +352,7 @@ func _update_boarders(delta: float) -> void:
 				elif target_name != "":
 					var timer := maxf(0.0, float(enemy["attack"]) - delta)
 					if timer <= 0.0:
-						var remaining := GameState.damage_goliath_installation(target_name, int(enemy["damage"]) * 2)
+						var remaining := GameState.damage_goliath_installation(target_name, int(roundi(float(enemy["damage"]) * squad_damage_multiplier * 2.0)))
 						notice = "%s UNDER ATTACK // SYSTEM INTEGRITY %d%%" % [target_name.to_upper(), remaining]
 						timer = 1.0
 						if remaining <= 0:
@@ -352,7 +369,7 @@ func _update_boarders(delta: float) -> void:
 						_fail_defense("GOLIATH CORE COMPROMISED")
 					continue
 			else:
-				enemy["x"] = move_toward(x, waypoint.x, float(enemy["speed"]) * delta)
+				enemy["x"] = move_toward(x, waypoint.x, float(enemy["speed"]) * squad_speed_multiplier * delta)
 		enemies[i] = enemy
 	if player_integrity <= 0:
 		_fail_defense("PILOT MECH DISABLED // BOARDERS STILL ACTIVE")
