@@ -786,9 +786,9 @@ func _run_scene_smoke() -> void:
 			var overcharge_energy_multiplier := float(instance.call("_terrain_energy_multiplier", "OVERCHARGE"))
 			var emp_energy_multiplier := float(instance.call("_terrain_energy_multiplier", "EMP"))
 			var emp_speed_multiplier := float(instance.call("_terrain_speed_multiplier", "EMP"))
-			var radiation_terrain_valid := radiation_column_count == 7 and radiation_damage == 4 and int(instance.call("_terrain_pilot_damage", "OPEN")) == 0
-			var advanced_terrain_valid := overcharge_column_count == 3 and emp_column_count == 4 and absf(overcharge_energy_multiplier - 1.45) < 0.001 and absf(emp_energy_multiplier - 0.65) < 0.001 and absf(emp_speed_multiplier - 0.78) < 0.001
-			var gravity_terrain_valid := gravity_column_count == 10 and ion_column_count == 9 and absf(gravity_speed_multiplier - 0.65) < 0.001 and absf(boost_speed_multiplier - 1.35) < 0.001 and absf(ion_energy_multiplier - 0.5) < 0.001 and radiation_terrain_valid and advanced_terrain_valid
+			var radiation_terrain_valid := radiation_column_count == 8 and radiation_damage == 4 and int(instance.call("_terrain_pilot_damage", "OPEN")) == 0
+			var advanced_terrain_valid := overcharge_column_count == 4 and emp_column_count == 4 and absf(overcharge_energy_multiplier - 1.45) < 0.001 and absf(emp_energy_multiplier - 0.65) < 0.001 and absf(emp_speed_multiplier - 0.78) < 0.001
+			var gravity_terrain_valid := gravity_column_count == 11 and ion_column_count == 10 and absf(gravity_speed_multiplier - 0.65) < 0.001 and absf(boost_speed_multiplier - 1.35) < 0.001 and absf(ion_energy_multiplier - 0.5) < 0.001 and radiation_terrain_valid and advanced_terrain_valid
 			var selected_columns: Array = instance.get("battlefield_columns")
 			var unique_columns: Dictionary = {}
 			for column_name in selected_columns:
