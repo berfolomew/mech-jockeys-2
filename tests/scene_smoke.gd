@@ -866,6 +866,21 @@ func _run_scene_smoke() -> void:
 					mission_test_failures.append("contract/reward " + mission_id)
 				contract_ids[mission_id] = true
 			var kestrel_contact: Dictionary = instance.call("_contact_briefing", "kestrel_signal_intercept")
+			instance.call("_show_contact", "kestrel_signal_intercept")
+			var investigation_choice_count := (instance.get("contact_choices") as HBoxContainer).get_child_count()
+			var original_investigation_notes: Array = state.get("investigation_notes").duplicate(true)
+			var original_organization_standing: Dictionary = state.get("organization_standing").duplicate(true)
+			var original_morrow_rapport := int(state.get("morrow_rapport"))
+			var original_morrow_history: Array = state.get("morrow_history").duplicate(true)
+			var investigation_saved := bool(state.call("record_investigation_note", "kestrel_signal_intercept", "trace_timing", "kestrel_relay_authority", "Relay telemetry exposes an internal timing discrepancy."))
+			var investigation_duplicate_rejected := not bool(state.call("record_investigation_note", "kestrel_signal_intercept", "trace_timing", "kestrel_relay_authority", "Duplicate clue."))
+			var investigation_standing_valid := int(state.call("organization_reputation", "kestrel_relay_authority")) == mini(20, int(original_organization_standing.get("kestrel_relay_authority", 0)) + 1)
+			var investigation_notes_found: Array = state.call("investigation_notes_for_mission", "kestrel_signal_intercept")
+			state.set("investigation_notes", original_investigation_notes)
+			state.set("organization_standing", original_organization_standing)
+			state.set("morrow_rapport", original_morrow_rapport)
+			state.set("morrow_history", original_morrow_history)
+			state.call("save_profile")
 			var vanta_contact: Dictionary = instance.call("_contact_briefing", "vanta_wreck_recovery")
 			var ashfall_contact: Dictionary = instance.call("_contact_briefing", "ashfall_foundry_sabotage")
 			var original_active_mission := str(state.get("active_mission"))
@@ -909,7 +924,7 @@ func _run_scene_smoke() -> void:
 			var legacy_contacts_valid := str(kestrel_contact.get("name", "")) == "Mara Venn" and str(vanta_contact.get("name", "")) == "Juno Rake" and str(ashfall_contact.get("name", "")) == "Dax Orin"
 			if not legacy_contacts_valid:
 				mission_test_failures.append("legacy contacts %s / %s / %s" % [str(kestrel_contact.get("name", "")), str(vanta_contact.get("name", "")), str(ashfall_contact.get("name", ""))])
-			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid:
+			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid or investigation_choice_count != 3 or not investigation_saved or not investigation_duplicate_rejected or not investigation_standing_valid or investigation_notes_found.size() != 1:
 				push_error("LOGIC_SMOKE_FAIL // Nine regional NPC contracts and campaign objective wiring // " + str(mission_test_failures))
 				quit(1)
 				return
