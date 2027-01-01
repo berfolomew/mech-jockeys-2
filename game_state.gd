@@ -3,10 +3,10 @@ extends Node
 
 const SAVE_PATH := "user://mech_jockeys_profile.cfg"
 const GOLIATH_MODULE_CATALOG := {
-	"Auxiliary Deck":{"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","length":420,"slots":1,"function":"Lightweight lattice-frame expansion for flexible installation placement."},
-	"Industrial Wing":{"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":420,"slots":1,"function":"Heavy fabrication and logistics section with reinforced load-bearing frames."},
-	"Command Annex":{"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":420,"slots":1,"function":"Tactical planning and sensor coordination extension."},
-	"Hangar Extension":{"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Carbon Frame","length":420,"slots":1,"function":"Adaptable launch cradle and maintenance section assembled from recovered hull stock."}
+	"Auxiliary Deck":{"cost":300,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","length":420,"slots":1,"function":"Lightweight lattice-frame expansion for flexible installation placement."},
+	"Industrial Wing":{"cost":420,"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":420,"slots":1,"function":"Heavy fabrication and logistics section with reinforced load-bearing frames."},
+	"Command Annex":{"cost":500,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":420,"slots":1,"function":"Tactical planning and sensor coordination extension."},
+	"Hangar Extension":{"cost":600,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Carbon Frame","length":420,"slots":1,"function":"Adaptable launch cradle and maintenance section assembled from recovered hull stock."}
 }
 var credits: int = 250
 var current_location: String = "Kestrel Reach"
@@ -530,7 +530,10 @@ func set_goliath_placement(installation: String, x_position: float) -> void:
 
 func goliath_installation_capacity() -> int:
 	var modules: Array = goliath.get("modules", [])
-	return mini(10, 6 + maxi(0, modules.size() - 3))
+	var capacity := 6
+	for i in range(3, modules.size()):
+		capacity += int(goliath_module_spec(str(modules[i])).get("slots", 1))
+	return mini(10, capacity)
 
 func goliath_module_spec(module_name: String) -> Dictionary:
 	return GOLIATH_MODULE_CATALOG.get(module_name, {})

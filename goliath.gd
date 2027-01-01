@@ -114,7 +114,10 @@ func _physics_process(delta: float) -> void:
 
 func _ship_length() -> float:
 	var modules: Array = GameState.goliath.get("modules", [])
-	return 3000.0 + float(maxi(0, modules.size() - 3)) * 420.0
+	var length := 3000.0
+	for i in range(3, modules.size()):
+		length += float(GameState.goliath_module_spec(str(modules[i])).get("length", 420))
+	return length
 
 func _interact() -> void:
 	for item in interactables:
@@ -265,11 +268,11 @@ func _open_build_menu() -> void:
 		button.disabled = GameState.has_goliath_installation(name) or GameState.goliath.get("installed", []).size() >= GameState.goliath_installation_capacity() or GameState.credits < int(item["cost"])
 		button.pressed.connect(_build_installation.bind(name, int(item["cost"])))
 		box.add_child(button)
-	for module in [{"name":"Auxiliary Deck","cost":300,"manufacturer":"Kestrel Dynamics","desc":"Lightweight lattice-frame expansion for flexible installation placement."},{"name":"Industrial Wing","cost":420,"manufacturer":"Ashfall Forgeworks","desc":"Reinforced fabrication and logistics section for heavy systems."},{"name":"Command Annex","cost":500,"manufacturer":"Kestrel Dynamics","desc":"Sensor coordination and tactical planning extension."},{"name":"Hangar Extension","cost":600,"manufacturer":"Vanta Salvage Cooperative","desc":"Recovered launch cradle and adaptable maintenance section."}]:
-		var module_name := str(module["name"])
-		var module_cost := int(module["cost"])
+	for module_name in ["Auxiliary Deck", "Industrial Wing", "Command Annex", "Hangar Extension"]:
+		var module_spec := GameState.goliath_module_spec(module_name)
+		var module_cost := int(module_spec.get("cost", 300))
 		var module_button := Button.new()
-		module_button.text = "INSTALL %s // %s // %d CREDITS // +420 DECK LENGTH // +1 CAPACITY\n%s" % [module_name.to_upper(), str(module["manufacturer"]), module_cost, str(module["desc"])]
+		module_button.text = "INSTALL %s // %s // %d CREDITS // +%d DECK LENGTH // +%d CAPACITY\n%s" % [module_name.to_upper(), str(module_spec.get("manufacturer", "GOLIATH WORKS")), module_cost, int(module_spec.get("length", 420)), int(module_spec.get("slots", 1)), str(module_spec.get("function", ""))]
 		module_button.custom_minimum_size = Vector2(0, 58)
 		module_button.disabled = GameState.goliath.get("modules", []).has(module_name) or GameState.credits < module_cost or GameState.goliath_installation_capacity() >= 10
 		module_button.pressed.connect(_build_module.bind(module_name, module_cost))
@@ -453,15 +456,18 @@ func _draw() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(235, 91), "VISION %d   FABRICATION %d   RESOURCE INTAKE %d   /   HULL %d%%   PILOT %d%%   /   SYSTEMS %d/%d   /   CREDITS %d" % [GameState.goliath_level("vision"), GameState.goliath_level("fabrication"), GameState.goliath_level("resource_intake"), GameState.goliath_integrity, GameState.pilot_integrity, GameState.goliath.get("installed", []).size(), GameState.goliath_installation_capacity(), GameState.credits], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffc66d"))
 	draw_rect(Rect2(-camera_x, 505, _ship_length(), 215), Color("#1b3042"))
 	var modules: Array = GameState.goliath.get("modules", [])
+	var deck_x := 3000.0 - camera_x
 	for module_index in range(3, modules.size()):
-		var deck_x := 3000.0 + float(module_index - 3) * 420.0 - camera_x
 		var module_name := str(modules[module_index]).to_upper()
-		var module_color: Color = [Color("#f3c66f"), Color("#73d6a4"), Color("#9fafff"), Color("#ff9876")][module_index - 3]
 		var module_spec := GameState.goliath_module_spec(str(modules[module_index]))
-		draw_rect(Rect2(deck_x, 505, 420, 215), Color("#203b50"))
-		draw_line(Vector2(deck_x, 505), Vector2(deck_x + 420, 505), module_color, 4)
-		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 70, 565), module_name, HORIZONTAL_ALIGNMENT_LEFT, 300, 18, module_color)
-		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 70, 590), "%s  //  %s" % [str(module_spec.get("manufacturer", "GOLIATH WORKS")), str(module_spec.get("material", "HULL COMPOSITE"))], HORIZONTAL_ALIGNMENT_LEFT, 340, 12, Color("#a9c4d8"))
+		var module_length := float(module_spec.get("length", 420))
+		var manufacturer := str(module_spec.get("manufacturer", "GOLIATH WORKS"))
+		var module_color := Color("#f3c66f") if manufacturer == "Kestrel Dynamics" else (Color("#73d6a4") if manufacturer == "Ashfall Forgeworks" else Color("#ff9876"))
+		draw_rect(Rect2(deck_x, 505, module_length, 215), Color("#203b50"))
+		draw_line(Vector2(deck_x, 505), Vector2(deck_x + module_length, 505), module_color, 4)
+		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 40, 565), module_name, HORIZONTAL_ALIGNMENT_LEFT, module_length - 60.0, 18, module_color)
+		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 40, 590), "%s  //  %s" % [manufacturer, str(module_spec.get("material", "HULL COMPOSITE"))], HORIZONTAL_ALIGNMENT_LEFT, module_length - 60.0, 12, Color("#a9c4d8"))
+		deck_x += module_length
 	draw_line(Vector2(0, 505), Vector2(1280, 505), Color("#4fd6d0"), 4)
 	var upper_deck_width: float = _ship_length()
 	draw_rect(Rect2(-camera_x, 320, upper_deck_width, 12), Color("#36566d"))
