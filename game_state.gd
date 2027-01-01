@@ -1221,7 +1221,8 @@ func award_equipped_manufacturer_mastery(amount: int) -> void:
 func _commissioned_product_valid(product: Dictionary) -> bool:
 	var product_id := str(product.get("id", ""))
 	var equipment: Variant = product.get("equip", null)
-	return product_id.begins_with("commissioned_") and product_id.length() <= 100 and str(product.get("category", "")) == "HEAD" and equipment is Dictionary and str(equipment.get("head", "")).length() > 0 and str(product.get("name", "")).length() > 0 and int(product.get("price", 0)) >= 50 and int(product.get("price", 0)) <= 1000 and str(product.get("manufacturer", "")).length() > 0 and str(product.get("description", "")).length() > 0
+	var head_name := str(equipment.get("head", "")) if equipment is Dictionary else ""
+	return product_id.begins_with("commissioned_") and product_id.length() <= 100 and str(product.get("category", "")) == "HEAD" and equipment is Dictionary and equipment.size() == 1 and ["ANTENNA", "CREST", "DUAL FIN"].has(head_name) and str(product.get("source_concept_id", "")).length() > 0 and str(product.get("name", "")).length() > 0 and str(product.get("name", "")).length() <= 72 and int(product.get("price", 0)) >= 50 and int(product.get("price", 0)) <= 1000 and MANUFACTURER_ORDER.has(str(product.get("manufacturer", ""))) and str(product.get("description", "")).length() > 0 and str(product.get("description", "")).length() <= 280
 
 func has_commissioned_generated_product(concept_id: String) -> bool:
 	for product in commissioned_products:
