@@ -191,7 +191,7 @@ func _build_stage() -> void:
 				operation_name = "COLOSSUS HUNT // FOUNDRY CORE"
 				operation_brief = "Stabilize three furnace regulators and destroy the overdriven Foundry Colossus guarding the production core."
 				operation_reward = 240
-				mission_objectives = [{"x":(650.0 if high_risk else 520.0),"name":("PRESSURE SCHEMA" if high_risk else "FURNACE REGULATOR A"),"done":false},{"x":(1650.0 if high_risk else 1500.0),"name":("COOLANT RECORD" if high_risk else "FURNACE REGULATOR B"),"done":false},{"x":(2750.0 if high_risk else 2600.0),"name":("CORE SHUTDOWN KEY" if high_risk else "FURNACE REGULATOR C"),"done":false}]
+				mission_objectives = [{"x":(650.0 if high_risk else 520.0),"name":("PRESSURE SCHEMA" if high_risk else "FURNACE REGULATOR A"),"done":false},{"x":(1650.0 if high_risk else 1500.0),"name":("COOLANT RECORD" if high_risk else "FURNACE REGULATOR B"),"done":false},{"x":(2850.0 if high_risk else 2600.0),"name":("CORE SHUTDOWN KEY" if high_risk else "FURNACE REGULATOR C"),"done":false}]
 		_apply_mission_stage_layout(GameState.active_mission, high_risk)
 		var organization_id := "kestrel_relay_authority"
 		if GameState.current_location == "Vanta Reach":
