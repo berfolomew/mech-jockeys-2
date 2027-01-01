@@ -268,6 +268,7 @@ var generated_npc_outcomes: Dictionary = {}
 var manufacturer_part_mastery: Dictionary = {}
 var investigation_notes: Array[Dictionary] = []
 var resolved_investigation_cases: Array[String] = []
+var custom_courses: Dictionary = {}
 
 func _ready() -> void:
 	load_profile()
@@ -329,6 +330,86 @@ func morrow_shipwide_status() -> String:
 func morrow_recent_event() -> String:
 	return morrow_history[morrow_history.size() - 1] if not morrow_history.is_empty() else "No recorded field events yet."
 
+func custom_course_validate(course_cells: Dictionary) -> Dictionary:
+	if course_cells.size() < 2 or course_cells.size() > 280:
+		return {"valid":false,"reason":"COURSE MUST CONTAIN 2–280 TILES"}
+	var goal_count := 0
+	var platform_count := 0
+	var encoded: Array[Dictionary] = []
+	for key in course_cells.keys():
+		if typeof(key) != TYPE_VECTOR2I:
+			return {"valid":false,"reason":"INVALID GRID COORDINATE"}
+		var cell: Vector2i = key
+		var tile := int(course_cells[key])
+		if cell.x < 0 or cell.x >= 28 or cell.y < 0 or cell.y >= 10 or tile < 0 or tile > 3:
+			return {"valid":false,"reason":"TILE OUTSIDE COURSE BOUNDS"}
+		if tile == 0:
+			platform_count += 1
+		elif tile == 3:
+			goal_count += 1
+		encoded.append({"x":cell.x,"y":cell.y,"tile":tile})
+	if goal_count != 1:
+		return {"valid":false,"reason":"COURSE NEEDS EXACTLY ONE GOAL"}
+	if platform_count < 1:
+		return {"valid":false,"reason":"COURSE NEEDS AT LEAST ONE PLATFORM"}
+	encoded.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
+		if int(a.x) == int(b.x):
+			return int(a.y) < int(b.y)
+		return int(a.x) < int(b.x))
+	return {"valid":true,"cells":encoded,"platforms":platform_count,"hazards":course_cells.values().count(1),"boosts":course_cells.values().count(2)}
+
+func save_custom_course(course_name: String, course_cells: Dictionary) -> bool:
+	var clean_name := course_name.strip_edges()
+	if clean_name.length() < 3 or clean_name.length() > 32:
+		return false
+	for index in range(clean_name.length()):
+		var code := clean_name.unicode_at(index)
+		var valid_character := (code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or code in [32,45,95]
+		if not valid_character:
+			return false
+	var validation := custom_course_validate(course_cells)
+	if not bool(validation.get("valid", false)):
+		return false
+	var course_id := clean_name.to_lower().replace(" ", "_")
+	if not custom_courses.has(course_id) and custom_courses.size() >= 12:
+		return false
+	custom_courses[course_id] = {"name":clean_name,"cells":validation.cells,"platforms":validation.platforms,"hazards":validation.hazards,"boosts":validation.boosts}
+	save_profile()
+	return true
+
+func get_custom_courses() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for course_id in custom_courses.keys():
+		var entry: Dictionary = custom_courses[course_id]
+		result.append({"id":str(course_id),"name":str(entry.get("name", course_id)),"platforms":int(entry.get("platforms", 0)),"hazards":int(entry.get("hazards", 0)),"boosts":int(entry.get("boosts", 0))})
+	result.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return str(a.name).nocasecmp_to(str(b.name)) < 0)
+	return result
+
+func load_custom_course(course_id: String) -> Dictionary:
+	if not custom_courses.has(course_id):
+		return {}
+	var entry: Dictionary = custom_courses[course_id]
+	var decoded: Dictionary = {}
+	for raw_cell in entry.get("cells", []):
+		if typeof(raw_cell) != TYPE_DICTIONARY:
+			continue
+		var x := int(raw_cell.get("x", -1))
+		var y := int(raw_cell.get("y", -1))
+		var tile := int(raw_cell.get("tile", -1))
+		if x >= 0 and x < 28 and y >= 0 and y < 10 and tile >= 0 and tile <= 3:
+			decoded[Vector2i(x,y)] = tile
+	var validation := custom_course_validate(decoded)
+	if not bool(validation.get("valid", false)):
+		return {}
+	return {"name":str(entry.get("name", course_id)),"cells":decoded,"validation":validation}
+
+func delete_custom_course(course_id: String) -> bool:
+	if not custom_courses.has(course_id):
+		return false
+	custom_courses.erase(course_id)
+	save_profile()
+	return true
+
 func save_profile() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("profile", "credits", credits)
@@ -367,6 +448,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "manufacturer_part_mastery", manufacturer_part_mastery)
 	cfg.set_value("profile", "investigation_notes", investigation_notes)
 	cfg.set_value("profile", "resolved_investigation_cases", resolved_investigation_cases)
+	cfg.set_value("profile", "custom_courses", custom_courses)
 	cfg.save(SAVE_PATH)
 
 func load_profile() -> void:
@@ -420,6 +502,8 @@ func load_profile() -> void:
 			approved_generated_content.append((content as Dictionary).duplicate(true))
 	var stored_npc_outcomes: Variant = cfg.get_value("profile", "generated_npc_outcomes", {})
 	generated_npc_outcomes = stored_npc_outcomes.duplicate(true) if typeof(stored_npc_outcomes) == TYPE_DICTIONARY else {}
+	var stored_custom_courses: Variant = cfg.get_value("profile", "custom_courses", {})
+	custom_courses = stored_custom_courses.duplicate(true) if typeof(stored_custom_courses) == TYPE_DICTIONARY else {}
 	var stored_part_mastery: Variant = cfg.get_value("profile", "manufacturer_part_mastery", {})
 	manufacturer_part_mastery = stored_part_mastery.duplicate(true) if typeof(stored_part_mastery) == TYPE_DICTIONARY else {}
 	investigation_notes.clear()
