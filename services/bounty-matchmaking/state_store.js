@@ -44,7 +44,7 @@ function loadMatchState(file, options = {}) {
     throw new Error("Unable to load matchmaking state: " + error.message);
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
-      parsed.version !== STATE_VERSION || !Array.isArray(parsed.tickets) ||
+      ![1, STATE_VERSION].includes(parsed.version) || !Array.isArray(parsed.tickets) ||
       !Array.isArray(parsed.queue) || parsed.tickets.length > 10_000 ||
       parsed.queue.length > 2_000) {
     throw new Error("Matchmaking state file has an unsupported or invalid schema");
@@ -54,6 +54,13 @@ function loadMatchState(file, options = {}) {
   const expiredIds = new Set();
   const currentTime = now();
   for (const ticket of parsed.tickets) {
+    if (parsed.version === 1 && ticket && typeof ticket === "object" && ticket.status === "matched") {
+      if (typeof ticket.id !== "string" || expiredIds.has(ticket.id)) {
+        throw new Error("Legacy matchmaking state contains an invalid or duplicate ticket");
+      }
+      expiredIds.add(ticket.id);
+      continue;
+    }
     if (!validTicket(ticket, currentTime, ttlMs) || tickets.has(ticket.id) || expiredIds.has(ticket.id)) {
       throw new Error("Matchmaking state file contains an invalid or duplicate ticket");
     }
