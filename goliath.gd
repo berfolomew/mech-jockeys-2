@@ -265,11 +265,11 @@ func _open_build_menu() -> void:
 		button.disabled = GameState.has_goliath_installation(name) or GameState.goliath.get("installed", []).size() >= GameState.goliath_installation_capacity() or GameState.credits < int(item["cost"])
 		button.pressed.connect(_build_installation.bind(name, int(item["cost"])))
 		box.add_child(button)
-	for module in [{"name":"Auxiliary Deck","cost":300,"desc":"Adds a walkable 420-unit installation bay."},{"name":"Industrial Wing","cost":420,"desc":"Adds a heavy fabrication and logistics section."},{"name":"Command Annex","cost":500,"desc":"Adds a command planning and sensor coordination section."},{"name":"Hangar Extension","cost":600,"desc":"Adds a dedicated launch and maintenance section."}]:
+	for module in [{"name":"Auxiliary Deck","cost":300,"manufacturer":"Kestrel Dynamics","desc":"Lightweight lattice-frame expansion for flexible installation placement."},{"name":"Industrial Wing","cost":420,"manufacturer":"Ashfall Forgeworks","desc":"Reinforced fabrication and logistics section for heavy systems."},{"name":"Command Annex","cost":500,"manufacturer":"Kestrel Dynamics","desc":"Sensor coordination and tactical planning extension."},{"name":"Hangar Extension","cost":600,"manufacturer":"Vanta Salvage Cooperative","desc":"Recovered launch cradle and adaptable maintenance section."}]:
 		var module_name := str(module["name"])
 		var module_cost := int(module["cost"])
 		var module_button := Button.new()
-		module_button.text = "INSTALL %s // %d CREDITS // +420 DECK LENGTH // +1 CAPACITY\n%s" % [module_name.to_upper(), module_cost, str(module["desc"])]
+		module_button.text = "INSTALL %s // %s // %d CREDITS // +420 DECK LENGTH // +1 CAPACITY\n%s" % [module_name.to_upper(), str(module["manufacturer"]), module_cost, str(module["desc"])]
 		module_button.custom_minimum_size = Vector2(0, 58)
 		module_button.disabled = GameState.goliath.get("modules", []).has(module_name) or GameState.credits < module_cost or GameState.goliath_installation_capacity() >= 10
 		module_button.pressed.connect(_build_module.bind(module_name, module_cost))
