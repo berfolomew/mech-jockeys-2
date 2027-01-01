@@ -169,17 +169,35 @@ func load_profile() -> void:
 
 func get_mech_move_elements() -> Array[String]:
 	var result: Array[String] = []
+	for i in range(MOVE_SLOT_NAMES.size()):
+		result.append("Neutral")
 	var stored: Array = mech.get("move_elements", ["Neutral", "Neutral", "Neutral", "Neutral"])
-	for i in range(4):
-		var element := str(stored[i]) if i < stored.size() else "Neutral"
-		result.append(element if ELEMENTAL_VARIANTS.has(element) else "Neutral")
+	if stored.size() <= 4:
+		if stored.size() > 0: result[0] = str(stored[0])
+		if stored.size() > 1: result[4] = str(stored[1])
+		if stored.size() > 2: result[2] = str(stored[2])
+		if stored.size() > 3: result[3] = str(stored[3])
+	else:
+		for i in range(mini(stored.size(), result.size())):
+			result[i] = str(stored[i])
+	for i in range(result.size()):
+		if not ELEMENTAL_VARIANTS.has(result[i]):
+			result[i] = "Neutral"
 	return result
 
 func get_mech_pogo_moves() -> Array[bool]:
 	var result: Array[bool] = []
+	for i in range(MOVE_SLOT_NAMES.size()):
+		result.append(false)
 	var stored: Array = mech.get("pogo_moves", [false, false, false, false])
-	for i in range(4):
-		result.append(bool(stored[i]) if i < stored.size() else false)
+	if stored.size() <= 4:
+		if stored.size() > 0: result[0] = bool(stored[0])
+		if stored.size() > 1: result[4] = bool(stored[1])
+		if stored.size() > 2: result[2] = bool(stored[2])
+		if stored.size() > 3: result[3] = bool(stored[3])
+	else:
+		for i in range(mini(stored.size(), result.size())):
+			result[i] = bool(stored[i])
 	return result
 
 func move_element_color(element: String) -> Color:
@@ -212,11 +230,20 @@ func move_data(move_name: String) -> Dictionary:
 	return (MOVE_CATALOG.get(move_name, MOVE_CATALOG["Driving Palm"]) as Dictionary).duplicate(true)
 
 func get_full_mech_moves() -> Array[String]:
-	var result: Array[String] = []
+	var result := DEFAULT_MOVE_LOADOUT.duplicate()
 	var stored: Array = mech.get("moves", DEFAULT_MOVE_LOADOUT)
-	for i in range(MOVE_SLOT_NAMES.size()):
-		var move_name: String = str(stored[i]) if i < stored.size() else DEFAULT_MOVE_LOADOUT[i]
-		result.append(move_name if MOVE_CATALOG.has(move_name) else DEFAULT_MOVE_LOADOUT[i])
+	if stored.size() <= 4:
+		if stored.size() > 0: result[0] = str(stored[0])
+		if stored.size() > 1: result[4] = str(stored[1])
+		if stored.size() > 2: result[2] = str(stored[2])
+		if stored.size() > 3: result[3] = str(stored[3])
+	else:
+		for i in range(MOVE_SLOT_NAMES.size()):
+			if i < stored.size():
+				result[i] = str(stored[i])
+	for i in range(result.size()):
+		if not MOVE_CATALOG.has(result[i]):
+			result[i] = DEFAULT_MOVE_LOADOUT[i]
 	return result
 
 func get_mech_moves() -> Array[String]:

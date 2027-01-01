@@ -171,8 +171,10 @@ func _save_loadout() -> void:
 	loadout["primary"] = primary_color.to_html(false)
 	loadout["accent"] = accent_color.to_html(false)
 	var full_moves := GameState.get_full_mech_moves()
-	for slot in range(4):
-		full_moves[slot] = selected_moves[slot]
+	full_moves[0] = selected_moves[0]
+	full_moves[4] = selected_moves[1]
+	full_moves[2] = selected_moves[2]
+	full_moves[3] = selected_moves[3]
 	loadout["moves"] = full_moves
 	loadout["move_elements"] = selected_elements.duplicate()
 	loadout["pogo_moves"] = selected_pogo.duplicate()

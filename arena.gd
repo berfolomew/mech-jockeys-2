@@ -220,12 +220,12 @@ func _update_fighter(i: int, delta: float) -> void:
 			move_slot = 0
 			if Input.is_key_pressed(KEY_D): move_slot = 1
 			elif Input.is_key_pressed(KEY_W): move_slot = 2
-			elif Input.is_key_pressed(KEY_S): move_slot = 3
+			elif Input.is_key_pressed(KEY_K): move_slot = 3
 		elif Input.is_key_pressed(KEY_H):
 			move_slot = 4
 			if Input.is_key_pressed(KEY_D): move_slot = 5
 			elif Input.is_key_pressed(KEY_W): move_slot = 6
-			elif Input.is_key_pressed(KEY_S): move_slot = 7
+			elif Input.is_key_pressed(KEY_K): move_slot = 7
 		elif Input.is_key_pressed(KEY_T): move_slot = 2
 		elif Input.is_key_pressed(KEY_V): move_slot = 3
 	var shield: bool = (Input.is_key_pressed(KEY_G) or touch_shield) if i == 0 else Input.is_key_pressed(KEY_PERIOD)
