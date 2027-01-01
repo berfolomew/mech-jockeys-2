@@ -445,6 +445,12 @@ func _morrow_contextual_line() -> String:
 		if not object_spec.is_empty():
 			nearest_detail = str(object_spec.get("function", nearest_detail))
 		return "MORROW // %s: %s" % [nearest_name.to_upper(), nearest_detail]
+	var unassigned_bays := 0
+	for compartment in _cutaway_compartment_layout():
+		if GameState.goliath_compartment_role(str(compartment["module"]), int(compartment["deck"]), int(compartment["bay"])) == "UNASSIGNED":
+			unassigned_bays += 1
+	if unassigned_bays > 0:
+		return "MORROW // %d COMPARTMENT BAYS UNASSIGNED // OPEN COMPARTMENT PLAN TO DEFINE THEIR OPERATIONAL PURPOSES." % unassigned_bays
 	return "MORROW // " + GameState.morrow_shipwide_status()
 
 func _ship_length() -> float:
@@ -533,7 +539,7 @@ func _open_morrow_dialogue() -> void:
 	dialogue.custom_minimum_size = Vector2(0, 115)
 	dialogue.add_theme_font_size_override("font_size", 17)
 	box.add_child(dialogue)
-	for topic in ["SHIP STATUS", "PILOT STATUS", "JOCKEY DEVELOPMENT", "MANUFACTURER NETWORK", "DEPLOYMENT ASSESSMENT", "FIELD CONTRACT", "BOARDING DOCTRINE", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG", "VERIFIED CASE INTELLIGENCE", "HULL JOINT DIAGNOSTICS", "APPROVED CONTENT ARCHIVE"]:
+	for topic in ["SHIP STATUS", "PILOT STATUS", "JOCKEY DEVELOPMENT", "MANUFACTURER NETWORK", "DEPLOYMENT ASSESSMENT", "FIELD CONTRACT", "BOARDING DOCTRINE", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG", "VERIFIED CASE INTELLIGENCE", "HULL JOINT DIAGNOSTICS", "COMPARTMENT PLAN", "APPROVED CONTENT ARCHIVE"]:
 		var topic_button := Button.new()
 		topic_button.text = topic
 		topic_button.custom_minimum_size = Vector2(0, 48)
@@ -790,6 +796,24 @@ func _morrow_response(topic: String) -> String:
 			var resolved_text := "No completed evidence syntheses." if resolved_cases.is_empty() else "Resolved cases: " + ", ".join(resolved_cases) + "."
 			var ready_text := "No case has all three evidence paths recorded yet." if ready_cases.is_empty() else "Ready for synthesis: " + ", ".join(ready_cases) + "."
 			return "MORROW: I have indexed %d persistent evidence notes across %d investigated operations. %s %s A synthesized case provides verified patrol intelligence: reduced hostile integrity and damage, plus a mission completion credit bonus. I will mark the operation briefing when that intelligence is active. %s" % [notes.size(), case_ids.size(), resolved_text, ready_text, rapport_line]
+		"COMPARTMENT PLAN":
+			var layout := _cutaway_compartment_layout()
+			var assigned_count := 0
+			var unassigned_count := 0
+			var role_totals: Dictionary = {}
+			for compartment in layout:
+				var role := GameState.goliath_compartment_role(str(compartment["module"]), int(compartment["deck"]), int(compartment["bay"]))
+				if role == "UNASSIGNED":
+					unassigned_count += 1
+				else:
+					assigned_count += 1
+					role_totals[role] = int(role_totals.get(role, 0)) + 1
+			var role_summary: Array[String] = []
+			for role in role_totals:
+				role_summary.append("%s %d" % [str(role), int(role_totals[role])])
+			var connector_count := GameState.goliath_deck_connector_positions().size()
+			var assignment_summary := "Assigned functions: " + ", ".join(role_summary) + "." if not role_summary.is_empty() else "No bay functions have been assigned."
+			return "MORROW: The current two-deck plan contains %d authored bays. %d have assigned functions and %d remain unassigned. %s I detect %d physical vertical links. Use COMPARTMENT PLAN to assign operational roles; use the construction catalogue to install or reposition the actual connectors. I will not report a planned room as physically connected until a connector exists." % [layout.size(), assigned_count, unassigned_count, assignment_summary, connector_count]
 		"SYSTEM PRIORITY":
 			if GameState.breach_active:
 				return "MORROW: Priority one is containing the boarding party before it reaches the core. Priority two is preserving the Repair Gantry and defensive systems. I will keep the breach route marked. " + rapport_line
