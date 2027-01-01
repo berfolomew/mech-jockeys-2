@@ -528,6 +528,22 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Virtual joystick direction, crouch and release")
 				quit(1)
 				return
+			instance.call("_set_touch_attack_button", 0)
+			instance.call("_update_touch_action_context", 0.30)
+			var hold_a_grabs := bool(instance.get("touch_grab")) and not bool(instance.get("touch_shield"))
+			instance.call("_clear_touch_attack_button")
+			instance.call("_set_touch_attack_button", 1)
+			instance.call("_update_touch_action_context", 0.30)
+			var hold_b_guards := bool(instance.get("touch_shield")) and not bool(instance.get("touch_grab"))
+			instance.call("_clear_touch_attack_button")
+			var action_buttons := 0
+			for child in instance.get_node("GameSwitchUI").get_children():
+				if child is Button and ["A", "B"].has(str(child.text)):
+					action_buttons += 1
+			if not hold_a_grabs or not hold_b_guards or action_buttons != 2:
+				push_error("LOGIC_SMOKE_FAIL // Two-button contextual grab/throw and guard/dodge controls")
+				quit(1)
+				return
 		if scene_path == "res://lane_battler.tscn":
 			var original_pilot_integrity := int(state.get("pilot_integrity"))
 			var pilot_test_towers: Array = instance.get("towers").duplicate(true)
