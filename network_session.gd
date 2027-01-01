@@ -76,11 +76,15 @@ func _on_connected_to_server() -> void:
 	_set_status("CONNECTED // BOUNTY HOST")
 
 func _on_connection_failed() -> void:
+	if not is_online:
+		return
 	is_online = false
 	is_host = false
 	_set_status("CONNECTION FAILED")
 
 func _on_server_disconnected() -> void:
+	if not is_online:
+		return
 	is_online = false
 	is_host = false
 	_set_status("SERVER DISCONNECTED")
