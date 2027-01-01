@@ -1922,7 +1922,8 @@ func _run_scene_smoke() -> void:
 			instance.set("result", "")
 			instance.set("bulkheads", [])
 			instance.set("compartment_door_breach_progress", {})
-			instance.set("enemies", [{"name":"BREACHER","role":"BREACHER","x":door_screen_x + 20.0,"deck":0,"target_deck":0,"target_x":door_screen_x - 100.0,"speed":90.0,"attack":0.0,"damage":12,"hp":100.0,"max_hp":100.0,"squad_id":9}])
+			var compartment_door_test_enemies: Array[Dictionary] = [{"name":"BREACHER","role":"BREACHER","x":door_screen_x + 20.0,"deck":0,"target_deck":0,"target_x":door_screen_x - 100.0,"speed":90.0,"attack":0.0,"damage":12,"hp":100.0,"max_hp":100.0,"squad_id":9}]
+			instance.set("enemies", compartment_door_test_enemies)
 			instance.call("_update_boarders", 1.1)
 			print("DOOR_TRACE // after first progress=%s enemies=%s" % [str(instance.get("compartment_door_breach_progress")), str(instance.get("enemies"))])
 			instance.call("_update_boarders", 1.1)
