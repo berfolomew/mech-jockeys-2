@@ -19,6 +19,7 @@ var set_over := false
 var round_transition_timer := 1.5
 var set_result_text := ""
 var result_recorded := false
+var round_scored := false
 var touch_axis := 0.0
 var touch_jump := false
 var touch_attack := false
@@ -124,10 +125,12 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 	if round_over:
-		if winner == 0:
-			player_round_wins += 1
-		else:
-			rival_round_wins += 1
+		if not round_scored:
+			if winner == 0:
+				player_round_wins += 1
+			else:
+				rival_round_wins += 1
+			round_scored = true
 		if player_round_wins >= 2 or rival_round_wins >= 2:
 			set_over = true
 			set_result_text = "BOUNTY SET WON // +75 CREDITS" if player_round_wins >= 2 else "BOUNTY SET LOST"
@@ -149,6 +152,7 @@ func _physics_process(delta: float) -> void:
 func _start_next_bounty_round() -> void:
 	bounty_round += 1
 	round_over = false
+	round_scored = false
 	winner = -1
 	round_transition_timer = 1.5
 	fighters = [
