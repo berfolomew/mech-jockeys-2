@@ -26,6 +26,7 @@ var host_beacon_socket: PacketPeerUDP
 var discovery_active := false
 var host_advertise_timer := 0.0
 var discovered_hosts: Array[Dictionary] = []
+var peer_ping_timestamps: Dictionary = {}
 
 func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
@@ -111,6 +112,7 @@ func close_session() -> void:
 	last_address = ""
 	last_port = DEFAULT_PORT
 	latency_ms = -1
+	peer_ping_timestamps.clear()
 	if peer != null:
 		peer.close()
 	peer = null
@@ -134,7 +136,6 @@ func _process(delta: float) -> void:
 			ping_timer = 1.0
 			rpc_id(1, "_ping_server", Time.get_ticks_msec())
 
-@rpc("any_peer", "call_remote", "unreliable")
 func start_lan_discovery() -> bool:
 	stop_lan_discovery()
 	discovered_hosts.clear()
@@ -231,9 +232,19 @@ func _ping_server(client_sent_ms: int) -> void:
 	if not is_online or not is_host:
 		return
 	var sender := multiplayer.get_remote_sender_id()
-	if sender <= 0:
+	var now_ms := Time.get_ticks_msec()
+	if not _ping_request_allowed(sender, now_ms):
 		return
-	rpc_id(sender, "_pong_client", client_sent_ms, Time.get_ticks_msec())
+	rpc_id(sender, "_pong_client", client_sent_ms, now_ms)
+
+func _ping_request_allowed(peer_id: int, now_ms: int) -> bool:
+	if peer_id <= 0:
+		return false
+	var previous_ms := int(peer_ping_timestamps.get(peer_id, -1000000))
+	if now_ms - previous_ms < 500:
+		return false
+	peer_ping_timestamps[peer_id] = now_ms
+	return true
 
 @rpc("authority", "call_remote", "unreliable")
 func _pong_client(client_sent_ms: int, server_sent_ms: int) -> void:
@@ -249,6 +260,7 @@ func _on_peer_connected(peer_id: int) -> void:
 	_set_status("RIVAL CONNECTED // PEER %d // AUTHORITATIVE BOUNTY ACTIVE" % peer_id)
 
 func _on_peer_disconnected(peer_id: int) -> void:
+	peer_ping_timestamps.erase(peer_id)
 	if not is_online or not is_host:
 		return
 	_set_status("RIVAL DISCONNECTED // PEER %d // LOCAL RIVAL ACTIVE" % peer_id)
