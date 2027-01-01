@@ -77,6 +77,9 @@ func _run_scene_smoke() -> void:
 	var malformed_agent_response: Dictionary = foundry_probe.call("_extract_agent_payload", "{not-json".to_utf8_buffer())
 	var agent_http_request := foundry_probe.get("agent_request") as HTTPRequest
 	var agent_transport_hardened := agent_http_request != null and agent_http_request.max_redirects == 0 and agent_http_request.body_size_limit == 262144
+	var agent_https_endpoint_accepted := bool(foundry_probe.call("_is_secure_agent_endpoint", "https://agent.example/v1"))
+	var agent_loopback_http_accepted := bool(foundry_probe.call("_is_secure_agent_endpoint", "http://127.0.0.1:8080/v1")) and bool(foundry_probe.call("_is_secure_agent_endpoint", "http://[::1]:8080/v1"))
+	var agent_remote_http_rejected := not bool(foundry_probe.call("_is_secure_agent_endpoint", "http://agent.example/v1"))
 	var saved_pending_content: Array = state.get("pending_generated_content").duplicate(true)
 	var foundry_category_control := foundry_probe.get("category_select") as OptionButton
 	var foundry_location_control := foundry_probe.get("location_select") as OptionButton
@@ -95,7 +98,7 @@ func _run_scene_smoke() -> void:
 	var foundry_seed_snapshot_valid := pending_after_snapshot_test.size() == saved_pending_content.size() + 1 and str(pending_after_snapshot_test.back().get("location_id", "")) == str(captured_foundry_seed.get("location_id", "")) and str(pending_after_snapshot_test.back().get("category", "")) == "MANUFACTURER"
 	state.set("pending_generated_content", saved_pending_content)
 	state.call("save_profile")
-	var world_foundry_transport_valid := direct_agent_parse_valid == direct_agent_payload and wrapped_agent_parse_valid == direct_agent_payload and fenced_agent_parse_valid == direct_agent_payload and malformed_agent_response.is_empty() and foundry_probe.find_child("WorldFoundryRunAgent", true, false) != null and foundry_probe.find_child("WorldFoundryAgentEndpoint", true, false) != null and agent_transport_hardened and foundry_seed_snapshot_valid
+	var world_foundry_transport_valid := direct_agent_parse_valid == direct_agent_payload and wrapped_agent_parse_valid == direct_agent_payload and fenced_agent_parse_valid == direct_agent_payload and malformed_agent_response.is_empty() and foundry_probe.find_child("WorldFoundryRunAgent", true, false) != null and foundry_probe.find_child("WorldFoundryAgentEndpoint", true, false) != null and agent_transport_hardened and agent_https_endpoint_accepted and agent_loopback_http_accepted and agent_remote_http_rejected and foundry_seed_snapshot_valid
 	foundry_probe.queue_free()
 	await process_frame
 	if not world_foundry_transport_valid:
