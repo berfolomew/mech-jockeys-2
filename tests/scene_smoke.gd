@@ -1052,6 +1052,24 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Boarding joystick=%s A/B=%d guard=%s" % [str(boarding_joystick_valid), boarding_buttons, str(boarding_guard_valid)])
 				quit(1)
 				return
+			var saved_bulkheads: Array = instance.get("bulkheads").duplicate(true)
+			instance.set("bulkheads", [{"x":760.0,"deck":0,"hp":120.0,"max_hp":120.0,"open":false}])
+			instance.set("enemies", [{"x":780.0,"deck":0,"hp":40.0,"max_hp":40.0,"speed":0.0,"damage":7,"name":"BULKHEAD TEST BREACHER","attack":0.0,"target_x":500.0,"target_deck":0,"target_installation":""}])
+			instance.call("_update_boarders", 0.1)
+			var boarder_bulkhead_damage := float(instance.get("bulkheads")[0].get("hp", 120.0)) < 120.0
+			var boarder_held_at_bulkhead := absf(float(instance.get("enemies")[0].get("x", 0.0)) - 780.0) < 0.1
+			instance.set("enemies", [])
+			instance.set("player_x", 700.0)
+			instance.set("player_deck", 0)
+			instance.set("player_facing", 1.0)
+			var hp_before_player_breach := float(instance.get("bulkheads")[0].get("hp", 120.0))
+			instance.call("_resolve_boarding_strike", "Driving Palm", false)
+			var player_bulkhead_damage := float(instance.get("bulkheads")[0].get("hp", 120.0)) < hp_before_player_breach
+			instance.set("bulkheads", saved_bulkheads)
+			if not boarder_bulkhead_damage or not boarder_held_at_bulkhead or not player_bulkhead_damage:
+				push_error("LOGIC_SMOKE_FAIL // Destructible bulkhead blocks boarders and can be breached by Pilot Mech")
+				quit(1)
+				return
 			var original_spawned_count := int(instance.get("spawned"))
 			instance.set("enemies", [])
 			instance.set("spawned", 0)
