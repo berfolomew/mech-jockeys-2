@@ -242,6 +242,16 @@ func _open_morrow_dialogue() -> void:
 		topic_button.custom_minimum_size = Vector2(0, 48)
 		topic_button.pressed.connect(_set_morrow_topic.bind(topic))
 		box.add_child(topic_button)
+	var speak_button := Button.new()
+	speak_button.text = "HEAR MORROW // SPOKEN RESPONSE"
+	speak_button.custom_minimum_size = Vector2(0, 48)
+	speak_button.pressed.connect(_speak_morrow_response)
+	box.add_child(speak_button)
+	var stop_voice_button := Button.new()
+	stop_voice_button.text = "STOP VOICE"
+	stop_voice_button.custom_minimum_size = Vector2(0, 42)
+	stop_voice_button.pressed.connect(func(): DisplayServer.tts_stop())
+	box.add_child(stop_voice_button)
 	if GameState.breach_active:
 		var defend := Button.new()
 		defend.text = "BOARDING ALERT // DEFEND THE GOLIATH"
@@ -252,6 +262,28 @@ func _open_morrow_dialogue() -> void:
 	close.text = "END CONVERSATION"
 	close.pressed.connect(func(): layer.queue_free())
 	box.add_child(close)
+
+func _speak_morrow_response() -> void:
+	var dialogue := get_node_or_null("MorrowDialogue/PanelContainer/ScrollContainer/VBoxContainer/MorrowDialogueText") as Label
+	if dialogue == null or dialogue.text.strip_edges().is_empty():
+		return
+	var voices: Array = DisplayServer.tts_get_voices()
+	if voices.is_empty():
+		notice = "MORROW VOICE // NO SYSTEM SPEECH ENGINE AVAILABLE"
+		queue_redraw()
+		return
+	var voice_id := str(voices[0].get("id", ""))
+	for voice in voices:
+		if str(voice.get("language", "")).to_lower().begins_with("en"):
+			voice_id = str(voice.get("id", voice_id))
+			break
+	if voice_id.is_empty():
+		notice = "MORROW VOICE // NO COMPATIBLE VOICE FOUND"
+		queue_redraw()
+		return
+	DisplayServer.tts_speak(dialogue.text, voice_id, 58, 0.9, 0.92, 1, true)
+	notice = "MORROW VOICE // OPERATIONAL RESPONSE TRANSMITTING"
+	queue_redraw()
 
 func _set_morrow_topic(topic: String) -> void:
 	var layer := get_node_or_null("MorrowDialogue")
