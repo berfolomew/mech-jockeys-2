@@ -913,7 +913,12 @@ func _run_scene_smoke() -> void:
 			var second_evidence_saved := bool(state.call("record_investigation_note", "kestrel_signal_intercept", "challenge_source", "kestrel_relay_authority", "Synthetic second evidence."))
 			var third_evidence_saved := bool(state.call("record_investigation_note", "kestrel_signal_intercept", "request_archive", "kestrel_relay_authority", "Synthetic third evidence."))
 			var case_ready_after_three := bool(state.call("investigation_case_ready", "kestrel_signal_intercept"))
-			var case_resolved_once := bool(state.call("resolve_investigation_case", "kestrel_signal_intercept"))
+			instance.call("_show_contact", "kestrel_signal_intercept")
+			var synthesis_button := (instance.get("contact_choices") as HBoxContainer).get_child(3) as Button
+			var synthesis_button_ready := synthesis_button != null and not synthesis_button.disabled and synthesis_button.text.contains("SYNTHESIZE CASE")
+			if synthesis_button_ready:
+				synthesis_button.pressed.emit()
+			var case_resolved_once := bool(state.call("investigation_case_resolved", "kestrel_signal_intercept"))
 			var case_reward_valid := int(state.get("credits")) == original_case_credits + 25 and bool(state.call("investigation_case_resolved", "kestrel_signal_intercept"))
 			var duplicate_case_rejected := not bool(state.call("resolve_investigation_case", "kestrel_signal_intercept"))
 			var case_standing_valid := int(state.call("organization_reputation", "kestrel_relay_authority")) == mini(20, int(original_organization_standing.get("kestrel_relay_authority", 0)) + 4)
@@ -995,7 +1000,7 @@ func _run_scene_smoke() -> void:
 			var legacy_contacts_valid := str(kestrel_contact.get("name", "")) == "Mara Venn" and str(vanta_contact.get("name", "")) == "Juno Rake" and str(ashfall_contact.get("name", "")) == "Dax Orin"
 			if not legacy_contacts_valid:
 				mission_test_failures.append("legacy contacts %s / %s / %s" % [str(kestrel_contact.get("name", "")), str(vanta_contact.get("name", "")), str(ashfall_contact.get("name", ""))])
-			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid or investigation_choice_count != 4 or not investigation_saved or not investigation_duplicate_rejected or not investigation_foreign_choice_rejected or not investigation_standing_valid or investigation_notes_found.size() != 1 or not investigation_note_visible or not recorded_choice_disabled or not case_locked_before_all_evidence or not second_evidence_saved or not third_evidence_saved or not case_ready_after_three or not case_resolved_once or not case_reward_valid or not duplicate_case_rejected or not case_standing_valid or not case_intel_active or not case_intel_briefing or not case_intel_reward:
+			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid or investigation_choice_count != 4 or not investigation_saved or not investigation_duplicate_rejected or not investigation_foreign_choice_rejected or not investigation_standing_valid or investigation_notes_found.size() != 1 or not investigation_note_visible or not recorded_choice_disabled or not case_locked_before_all_evidence or not second_evidence_saved or not third_evidence_saved or not case_ready_after_three or not synthesis_button_ready or not case_resolved_once or not case_reward_valid or not duplicate_case_rejected or not case_standing_valid or not case_intel_active or not case_intel_briefing or not case_intel_reward:
 				push_error("LOGIC_SMOKE_FAIL // Nine regional NPC contracts, evidence synthesis and campaign objective wiring // " + str(mission_test_failures))
 				quit(1)
 				return
