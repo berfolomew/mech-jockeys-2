@@ -190,29 +190,36 @@ func _process_lan_discovery(delta: float) -> void:
 			host_beacon_socket.put_packet(JSON.stringify(beacon).to_utf8_buffer())
 	if not discovery_active or discovery_socket == null:
 		return
+	var changed := false
 	while discovery_socket.get_available_packet_count() > 0:
 		var packet_text := discovery_socket.get_packet().get_string_from_utf8()
 		var parsed := _parse_lan_beacon(packet_text, discovery_socket.get_packet_ip())
 		if parsed.is_empty():
 			continue
-		var existing_index := -1
-		for index in range(discovered_hosts.size()):
-			if str(discovered_hosts[index].get("address", "")) == str(parsed["address"]):
-				existing_index = index
-				break
-		parsed["last_seen_ms"] = Time.get_ticks_msec()
-		if existing_index >= 0:
-			discovered_hosts[existing_index] = parsed
-		else:
-			discovered_hosts.append(parsed)
+		changed = _upsert_discovered_host(parsed) or changed
 	var now_ms := Time.get_ticks_msec()
-	var changed := false
 	for index in range(discovered_hosts.size() - 1, -1, -1):
 		if now_ms - int(discovered_hosts[index].get("last_seen_ms", now_ms)) > 6500:
 			discovered_hosts.remove_at(index)
 			changed = true
 	if changed:
 		lan_hosts_updated.emit(discovered_hosts.duplicate(true))
+
+func _upsert_discovered_host(host: Dictionary) -> bool:
+	var address := str(host.get("address", ""))
+	var port := int(host.get("port", 0))
+	if address.is_empty() or port < 1 or port > 65535:
+		return false
+	var entry := {"address":address,"port":port,"host":str(host.get("host", "LOCAL HOST")),"last_seen_ms":Time.get_ticks_msec()}
+	for index in range(discovered_hosts.size()):
+		if str(discovered_hosts[index].get("address", "")) != address:
+			continue
+		var previous: Dictionary = discovered_hosts[index]
+		var changed := int(previous.get("port", 0)) != port or str(previous.get("host", "")) != str(entry["host"])
+		discovered_hosts[index] = entry
+		return changed
+	discovered_hosts.append(entry)
+	return true
 
 func _parse_lan_beacon(packet_text: String, sender_ip: String) -> Dictionary:
 	if sender_ip.strip_edges().is_empty():
