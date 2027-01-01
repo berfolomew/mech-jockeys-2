@@ -319,7 +319,7 @@ func _refresh_daily_mission_slot() -> void:
 
 func accept_mission(mission_id: String, location: String) -> bool:
 	_refresh_daily_mission_slot()
-	if mission_id == "" or completed_missions.has(mission_id):
+	if mission_id == "":
 		return false
 	if active_mission != "":
 		return active_mission == mission_id
@@ -332,9 +332,10 @@ func accept_mission(mission_id: String, location: String) -> bool:
 	return true
 
 func complete_mission(mission_id: String, reward: int) -> void:
-	if mission_id == "" or completed_missions.has(mission_id):
+	if mission_id == "":
 		return
-	completed_missions.append(mission_id)
+	if not completed_missions.has(mission_id):
+		completed_missions.append(mission_id)
 	mission_count += 1
 	credits += reward
 	award_jockey_experience("perception", 35)

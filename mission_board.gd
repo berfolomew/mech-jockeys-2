@@ -72,9 +72,9 @@ func _build() -> void:
 		accept.custom_minimum_size = Vector2(245, 70)
 		var completed := GameState.completed_missions.has(str(contract["id"]))
 		var active := GameState.active_mission == str(contract["id"])
-		var slot_used := GameState.mission_used_today and not active
-		accept.text = "COMPLETED" if completed else ("RESUME ACTIVE CONTRACT" if active else ("DAILY SLOT USED" if slot_used else "ACCEPT // %d CREDITS" % int(contract["reward"])))
-		accept.disabled = completed or slot_used
+		var slot_used := (GameState.mission_used_today or GameState.active_mission != "") and not active
+		accept.text = "RESUME ACTIVE CONTRACT" if active else ("REPEAT CONTRACT // %d CREDITS" % int(contract["reward"]) if completed else ("DAILY SLOT USED" if slot_used else "ACCEPT // %d CREDITS" % int(contract["reward"])))
+		accept.disabled = slot_used
 		accept.pressed.connect(_accept.bind(str(contract["id"]), str(contract["location"])))
 		row.add_child(accept)
 	var bottom := Label.new()
