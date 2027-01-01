@@ -87,6 +87,11 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // World content framework deterministic seeds and lore constraints")
 		quit(1)
 		return
+	var morrow_arc_thresholds_valid := int(state.call("morrow_development_stage_for_rapport", 54)) == 0 and int(state.call("morrow_development_stage_for_rapport", 55)) == 1 and int(state.call("morrow_development_stage_for_rapport", 70)) == 2 and int(state.call("morrow_development_stage_for_rapport", 85)) == 3
+	if not morrow_arc_thresholds_valid:
+		push_error("LOGIC_SMOKE_FAIL // Morrow character-development thresholds")
+		quit(1)
+		return
 	var baseline_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1")
 	var original_skill_unlocks: Array = state.get("jockey_skill_unlocks").duplicate()
 	var original_skill_rapport := int(state.get("morrow_rapport"))
