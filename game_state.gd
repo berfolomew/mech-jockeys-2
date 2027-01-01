@@ -259,6 +259,9 @@ func move_is_pogo_eligible(move_name: String) -> bool:
 func jockey_level(stat: String) -> int:
 	return clampi(int(jockey.get(stat, 1)), 1, 5)
 
+func jockey_damage_multiplier() -> float:
+	return 1.0 - float(jockey_level("body") - 1) * 0.02
+
 func jockey_experience(stat: String) -> int:
 	return maxi(0, int(jockey.get(stat + "_xp", 0)))
 
