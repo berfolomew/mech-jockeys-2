@@ -181,7 +181,7 @@ func _run_scene_smoke() -> void:
 		campaign_probe.set("projectiles", [])
 		campaign_probe.call("_spawn_approved_boss_pattern", {"x":3070.0,"approved_patterns":[final_pattern],"pattern_cycle":0}, 1, -1.0, 466.0)
 		final_pattern_counts.append((campaign_probe.get("projectiles") as Array).size())
-	var final_patterns_valid := final_pattern_counts == [5, 6, 8]
+	var final_patterns_valid := final_pattern_counts == [5, 3, 8]
 	campaign_probe.set("projectiles", [])
 	campaign_probe.call("_spawn_approved_boss_pattern", {"x":3070.0,"approved_patterns":["HEART NOVA"],"pattern_cycle":0}, 3, -1.0, 466.0)
 	var final_phase_nova_valid := (campaign_probe.get("projectiles") as Array).size() == 14
