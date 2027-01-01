@@ -1119,6 +1119,7 @@ func _run_scene_smoke() -> void:
 			course_builder.call("_toggle_play")
 			var invalid_playtest_blocked := not bool(course_builder.get("playing")) and str(course_builder.get("play_message")).begins_with("TEST BLOCKED")
 			var course_cells_for_playtest: Dictionary = course_builder.get("cells")
+			course_cells_for_playtest[Vector2i(1, 9)] = 0
 			course_cells_for_playtest[Vector2i(5, 8)] = 3
 			course_builder.set("cells", course_cells_for_playtest)
 			course_builder.call("_toggle_play")
