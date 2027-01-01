@@ -383,7 +383,7 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 			var interior_catalog: Dictionary = state.call("goliath_interior_object_catalog")
-			var interior_catalog_valid := interior_catalog.size() >= 16
+			var interior_catalog_valid := interior_catalog.size() >= 18
 			var default_object_footprint := 180.0
 			for object_name in interior_catalog.keys():
 				var object_spec: Dictionary = state.call("goliath_interior_object_spec", str(object_name))
