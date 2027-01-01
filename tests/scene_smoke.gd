@@ -75,8 +75,18 @@ func _run_scene_smoke() -> void:
 	var ping_after_interval_allowed := bool(network_session.call("_ping_request_allowed", 77, 1500))
 	var ping_invalid_peer_rejected := not bool(network_session.call("_ping_request_allowed", 0, 2500))
 	var network_rate_limit_valid := ping_first_allowed and ping_burst_rejected and ping_after_interval_allowed and ping_invalid_peer_rejected
-	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid:
-		push_error("LOGIC_SMOKE_FAIL // LAN discovery beacon/upsert and network ping rate validation")
+	var valid_ipv4_host := bool(network_session.call("_valid_host_address", "192.168.1.25"))
+	var valid_ipv6_host := bool(network_session.call("_valid_host_address", "2001:db8::25"))
+	var valid_hostname := bool(network_session.call("_valid_host_address", "bounty-host.local"))
+	var valid_localhost := bool(network_session.call("_valid_host_address", "localhost"))
+	var invalid_host_empty := not bool(network_session.call("_valid_host_address", ""))
+	var invalid_host_path := not bool(network_session.call("_valid_host_address", "host.example/path"))
+	var invalid_host_whitespace := not bool(network_session.call("_valid_host_address", "host name"))
+	var valid_port_range := bool(network_session.call("_valid_port", 1)) and bool(network_session.call("_valid_port", 65535))
+	var invalid_port_range := not bool(network_session.call("_valid_port", 0)) and not bool(network_session.call("_valid_port", 65536))
+	var endpoint_validation_valid := valid_ipv4_host and valid_ipv6_host and valid_hostname and valid_localhost and invalid_host_empty and invalid_host_path and invalid_host_whitespace and valid_port_range and invalid_port_range
+	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid:
+		push_error("LOGIC_SMOKE_FAIL // LAN discovery, ping rate limiting or network endpoint validation")
 		quit(1)
 		return
 	for script_path in SCRIPTS:
