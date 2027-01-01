@@ -103,7 +103,7 @@ The current prototype includes:
 - Each added hull section extends the walkable deck by 420 units and increases installation capacity by one.
 - Grid-snapped drag-and-drop placement with clearance checks and persistence.
 - Fabrication Bay, Recon Array, Resource Reclaimer, Deployment Console, Cockpit, Construction Bay, Repair Gantry and Security Console.
-- Shield Projector, Command Uplink and Salvage Processor as purchasable systems.
+- Shield Projector, Command Uplink, Salvage Processor, Bulkhead Grid, Automated Sentry and Signal Scrambler as purchasable systems.
 - Goliath hull integrity and credit-funded repair.
 
 The prototype hull-section system is a foundation for the full modular hull assembler; it is not yet the complete part-by-part hull construction editor.
@@ -199,14 +199,14 @@ Each currently has an authored platforming operation and a location boss. Comple
 These are external support relationships, not intrinsic permanent stat buffs. Their current prototype effects are active when operating in their associated location.
 
 ### Daily field missions
-Missions are distinct deployments offered by local organizations, not simply the regional campaign itself. The player can select one contract per day. An accepted contract remains resumable until completed. Completed contracts can be repeated on a later daily slot for their listed reward.
+Missions are distinct deployments offered by local organizations, not simply the regional campaign itself. The player can select one contract per day. An accepted contract remains resumable until completed. Completed contracts can be repeated on a later daily slot for their listed reward. Each contract has two approaches: **Controlled** uses a safer route and builds more organizational standing; **High-Risk** changes objective locations, adds hostile patrols, pays extra credits and unlocks a manufacturer part. Organization standing persists and high-risk hardware rewards can be equipped through the Manufacturer Network.
 
 Current mission contracts:
 - Kestrel Reach — Signal Intercept: recalibrate three relay nodes.
 - Vanta Reach — Wreck Recovery: recover three navigation-core fragments.
 - Ashfall — Foundry Sabotage: disable three production relays.
 
-Each has its own objectives and specialized reward. More mission variety, NPC contact interactions and branching outcomes remain to be added.
+Each has its own objectives and specialized reward. The two approaches alter objective positions, patrol density, credits, organization standing and manufacturer-part rewards. More mission variety, NPC contact interactions and deeper branching outcomes remain to be added.
 
 ### Final theatre
 Completing all three regular regional operations unlocks the **Null Meridian** final theatre. It is not a normal travel location and does not provide ordinary regional support bonuses.
