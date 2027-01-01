@@ -27,6 +27,9 @@ var touch_jump := false
 var touch_attack := false
 var touch_shield := false
 var touch_attack_button := -1
+var touch_action_hold_time := 0.0
+var touch_action_context_triggered := false
+const TOUCH_CONTEXT_HOLD_SECONDS := 0.28
 var touch_attack_direction := 0
 var touch_crouch := false
 var touch_grab := false
@@ -103,22 +106,14 @@ func _add_game_switch_button() -> void:
 	move_b.button_down.connect(_set_touch_attack_button.bind(1))
 	move_b.button_up.connect(_clear_touch_attack_button)
 	layer.add_child(move_b)
-	var guard_button := Button.new()
-	guard_button.text = "GUARD / DODGE"
-	guard_button.position = Vector2(1010, 520)
-	guard_button.size = Vector2(100, 64)
-	guard_button.add_theme_font_size_override("font_size", 13)
-	guard_button.button_down.connect(_set_touch_shield.bind(true))
-	guard_button.button_up.connect(_set_touch_shield.bind(false))
-	layer.add_child(guard_button)
-	var grab_button := Button.new()
-	grab_button.text = "GRAB / THROW"
-	grab_button.position = Vector2(1130, 520)
-	grab_button.size = Vector2(100, 64)
-	grab_button.add_theme_font_size_override("font_size", 13)
-	grab_button.button_down.connect(_set_touch_grab.bind(true))
-	grab_button.button_up.connect(_set_touch_grab.bind(false))
-	layer.add_child(grab_button)
+	var action_hint := Label.new()
+	action_hint.text = "HOLD A: GRAB / THROW     HOLD B: GUARD / DODGE"
+	action_hint.position = Vector2(965, 565)
+	action_hint.size = Vector2(270, 28)
+	action_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	action_hint.add_theme_font_size_override("font_size", 11)
+	action_hint.add_theme_color_override("font_color", Color("#b9d9df"))
+	layer.add_child(action_hint)
 	layer.name = "GameSwitchUI"
 	add_child(layer)
 	var button: Button = Button.new()
@@ -165,8 +160,29 @@ func _input(event: InputEvent) -> void:
 
 func _set_touch_attack_button(slot: int) -> void:
 	touch_attack_button = slot
+	touch_action_hold_time = 0.0
+	touch_action_context_triggered = false
+	touch_grab = false
+	touch_shield = false
 
 func _clear_touch_attack_button() -> void:
+	touch_attack_button = -1
+	touch_action_hold_time = 0.0
+	touch_action_context_triggered = false
+	touch_grab = false
+	touch_shield = false
+
+func _update_touch_action_context(delta: float) -> void:
+	if touch_attack_button < 0 or touch_action_context_triggered:
+		return
+	touch_action_hold_time += delta
+	if touch_action_hold_time < TOUCH_CONTEXT_HOLD_SECONDS:
+		return
+	touch_action_context_triggered = true
+	if touch_attack_button == 0:
+		touch_grab = true
+	else:
+		touch_shield = true
 	touch_attack_button = -1
 
 func _set_touch_attack_direction(direction: int) -> void:
@@ -338,6 +354,7 @@ func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dicti
 	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_elapsed": 0.0, "attack_startup": 0.08, "attack_active": 0.06, "attack_cooldown": 0.0, "attack_fired": false, "counter_timer": 0.0, "counter_damage": 18.0, "counter_knockback": 470.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6, "arm_power":float(GameState.mech.get("arm_power", 1.0)) if id == 0 else 1.0, "speed_mult":float(GameState.mech.get("speed", 1.0)) if id == 0 else 1.0, "jump_mult":float(GameState.mech.get("jump", 1.0)) if id == 0 else 1.0, "weight_mult":float(GameState.mech.get("weight", 1.0)) if id == 0 else 1.0}
 
 func _physics_process(delta: float) -> void:
+	_update_touch_action_context(delta)
 	if network_status_label != null:
 		network_status_label.text = NetworkSession.connection_quality_text()
 	if reconnect_button != null:
