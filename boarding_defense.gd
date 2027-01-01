@@ -36,6 +36,7 @@ var enemies: Array[Dictionary] = []
 var boarding_projectiles: Array[Dictionary] = []
 var boarding_traps: Array[Dictionary] = []
 var bulkheads: Array[Dictionary] = []
+var compartment_door_breach_progress: Dictionary = {}
 var player_counter_timer := 0.0
 var player_counter_damage := 24.0
 var wave := 1
@@ -482,7 +483,29 @@ func _update_boarders(delta: float) -> void:
 			enemy["attack"] = timer
 		else:
 			var waypoint := _boarder_waypoint(enemy)
+			var closed_door := _blocking_compartment_door(current_deck, x, waypoint.x) if current_deck == target_deck else {}
 			var barrier_index := _blocking_bulkhead(current_deck, x, waypoint.x) if current_deck == target_deck else -1
+			var bulkhead_is_nearer := barrier_index >= 0 and (closed_door.is_empty() or absf(x - float(bulkheads[barrier_index].get("x", waypoint.x))) <= absf(x - float(closed_door.get("x", waypoint.x))))
+			if not closed_door.is_empty() and not bulkhead_is_nearer:
+				waypoint.x = float(closed_door["x"])
+				if absf(x - waypoint.x) < 32.0:
+					var door_timer := maxf(0.0, float(enemy.get("attack", 0.0)) - delta)
+					if door_timer <= 0.0:
+						var door_key := str(closed_door["key"])
+						var breach_progress := int(compartment_door_breach_progress.get(door_key, 0))
+						var breach_power := 2 if str(enemy.get("role", "")) in ["BREACHER", "DEMOLITIONIST"] else 1
+						breach_progress += breach_power
+						if breach_progress >= 3:
+							GameState.set_goliath_compartment_door(str(closed_door["left_module"]), current_deck, int(closed_door["left_bay"]), str(closed_door["right_module"]), int(closed_door["right_bay"]), true)
+							compartment_door_breach_progress.erase(door_key)
+							notice = "COMPARTMENT DOOR BREACHED // DECK %d" % (current_deck + 1)
+						else:
+							compartment_door_breach_progress[door_key] = breach_progress
+							notice = "SEALED COMPARTMENT DOOR // BREACH %d/3" % breach_progress
+						door_timer = 1.0
+					enemy["attack"] = door_timer
+					enemies[i] = enemy
+					continue
 			if barrier_index >= 0:
 				var barrier: Dictionary = bulkheads[barrier_index]
 				waypoint.x = float(barrier.get("x", waypoint.x))
@@ -532,6 +555,39 @@ func _update_boarders(delta: float) -> void:
 		enemies[i] = enemy
 	if player_integrity <= 0:
 		_fail_defense("PILOT MECH DISABLED // BOARDERS STILL ACTIVE")
+
+func _closed_compartment_doors(deck: int) -> Array[Dictionary]:
+	var closed_doors: Array[Dictionary] = []
+	var deck_layout: Array[Dictionary] = []
+	for compartment in GameState.goliath_compartment_layout():
+		if int(compartment["deck"]) == deck:
+			deck_layout.append(compartment)
+	var hull_length := maxf(1.0, GameState.goliath_ship_length())
+	for index in range(deck_layout.size() - 1):
+		var left: Dictionary = deck_layout[index]
+		var right: Dictionary = deck_layout[index + 1]
+		var left_module := str(left["module"])
+		var right_module := str(right["module"])
+		var left_bay := int(left["bay"])
+		var right_bay := int(right["bay"])
+		if GameState.goliath_compartment_door_open(left_module, deck, left_bay, right_module, right_bay):
+			continue
+		var world_x := float(left["x"]) + float(left["width"])
+		var screen_x := clampf(180.0 + world_x / hull_length * 850.0, 220.0, 1050.0)
+		closed_doors.append({"x":screen_x,"key":GameState.goliath_compartment_door_key(left_module, deck, left_bay, right_module, right_bay),"left_module":left_module,"left_bay":left_bay,"right_module":right_module,"right_bay":right_bay})
+	return closed_doors
+
+func _blocking_compartment_door(deck: int, from_x: float, target_x: float) -> Dictionary:
+	var nearest_door: Dictionary = {}
+	var nearest_distance := INF
+	for door in _closed_compartment_doors(deck):
+		var door_x := float(door["x"])
+		var crossed := (from_x < door_x and target_x > door_x) or (from_x > door_x and target_x < door_x)
+		var distance := absf(from_x - door_x)
+		if crossed and distance < nearest_distance:
+			nearest_distance = distance
+			nearest_door = door
+	return nearest_door
 
 func _blocking_bulkhead(deck: int, from_x: float, target_x: float) -> int:
 	for index in range(bulkheads.size()):
@@ -782,6 +838,13 @@ func _draw() -> void:
 	for x in range(60, 1280, 180):
 		draw_rect(Rect2(x, FLOOR_Y - 40, 76, 40), Color("#254d60"))
 		draw_rect(Rect2(x + 10, FLOOR_Y - 30, 56, 8), Color("#4d9a9c"))
+	for deck in range(2):
+		var door_floor := _floor_y(deck)
+		for closed_door in _closed_compartment_doors(deck):
+			var door_x := float(closed_door["x"])
+			draw_rect(Rect2(door_x - 7.0, door_floor - 88.0, 14.0, 88.0), Color("#4b6074"))
+			draw_rect(Rect2(door_x - 3.0, door_floor - 84.0, 6.0, 80.0), Color("#d59a5c"))
+			draw_string(ThemeDB.fallback_font, Vector2(door_x - 40.0, door_floor - 98.0), "SEALED DOOR", HORIZONTAL_ALIGNMENT_LEFT, 84.0, 9, Color("#ffc66d"))
 	for barrier in bulkheads:
 		if bool(barrier.get("open", false)):
 			continue

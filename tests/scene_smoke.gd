@@ -1909,6 +1909,23 @@ func _run_scene_smoke() -> void:
 			var nearest_connector := float(instance.call("_elevator_x", 435.0))
 			var extra_connector_valid := connector_positions.size() == 2 and connector_screen_positions.size() == 2 and absf(nearest_connector - 435.0) < 1.0
 			state.set("goliath", original_connector_goliath)
+			var original_compartment_door_state: Dictionary = state.get("goliath").duplicate(true)
+			var door_closed_for_boarding := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, false))
+			var first_compartment: Dictionary = state.call("goliath_compartment_layout")[0]
+			var door_world_x := float(first_compartment["x"]) + float(first_compartment["width"])
+			var door_screen_x := 180.0 + door_world_x / float(state.call("goliath_ship_length")) * 850.0
+			var closed_door_route: Dictionary = instance.call("_blocking_compartment_door", 0, door_screen_x + 80.0, door_screen_x - 80.0)
+			var closed_door_detected := not closed_door_route.is_empty() and str(closed_door_route.get("left_module", "")) == "Command Spine" and int(closed_door_route.get("left_bay", -1)) == 0
+			instance.set("player_x", 1100.0)
+			instance.set("player_deck", 1)
+			instance.set("bulkheads", [])
+			instance.set("enemies", [{"role":"BREACHER","x":door_screen_x + 20.0,"deck":0,"target_deck":0,"target_x":door_screen_x - 100.0,"attack":0.0,"damage":12,"hp":100.0,"max_hp":100.0,"squad_id":9}])
+			instance.call("_update_boarders", 1.1)
+			instance.call("_update_boarders", 1.1)
+			var compartment_door_breached := bool(state.call("goliath_compartment_door_open", "Command Spine", 0, 0, "Command Spine", 1))
+			state.set("goliath", original_compartment_door_state)
+			instance.set("enemies", [])
+			var compartment_door_boarding_valid := door_closed_for_boarding and closed_door_detected and compartment_door_breached
 			var path_enemy := {"deck":0,"target_deck":1,"target_x":900.0}
 			var lower_waypoint: Vector2 = instance.call("_boarder_waypoint", path_enemy)
 			path_enemy["deck"] = 1
@@ -1970,7 +1987,7 @@ func _run_scene_smoke() -> void:
 			arrange_test_instance.set("interactables", original_arrange_items)
 			arrange_test_instance.queue_free()
 			await process_frame
-			if not extra_connector_valid or not deck_path_valid or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not blocked_rotation_valid or not reloaded_rotation_valid or not default_furnishing_valid:
+			if not extra_connector_valid or not compartment_door_boarding_valid or not deck_path_valid or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not blocked_rotation_valid or not reloaded_rotation_valid or not default_furnishing_valid:
 				push_error("LOGIC_SMOKE_FAIL // Two-deck=%s lift=%s cancel=%s rotate=%s overlap_reject=%s reload=%s default_place=%s" % [str(extra_connector_valid and deck_path_valid), str(player_lift_valid), str(arrange_cancel_valid), str(furnishing_rotation_valid), str(blocked_rotation_valid), str(reloaded_rotation_valid), str(default_furnishing_valid)])
 				quit(1)
 				return

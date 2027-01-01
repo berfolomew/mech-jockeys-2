@@ -48,3 +48,5 @@ The host is authoritative for fighter simulation and round results. The client s
 Open `project.godot` in Godot 4.8. The GitHub Actions workflow `.github/workflows/godot-smoke.yml` imports/parses the project and launches the main scene headlessly.
 
 The current branch is an integration build, not a finished release. Public matchmaking, relay services, latency compensation, anti-cheat, full animation/hitbox production, detailed connector-joint editing, animated part-specific attachment previews, the full manufacturer/world simulation and broad AI-generated content pipelines remain future work.
+
+- Persistent compartment doors now affect boarding-defense pathing: closed doors are drawn on both decks, ordinary boarders need three breach actions, and breachers/demolitionists need two; a breached door is saved as open.
