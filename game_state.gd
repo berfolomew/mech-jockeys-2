@@ -510,6 +510,13 @@ func approved_generated_npcs() -> Array[Dictionary]:
 			output.append(content.duplicate(true))
 	return output
 
+func approved_generated_manufacturers() -> Array[Dictionary]:
+	var output: Array[Dictionary] = []
+	for content in approved_generated_content:
+		if str(content.get("category", "")) == "MANUFACTURER" and _generated_candidate_valid(content):
+			output.append(content.duplicate(true))
+	return output
+
 func approved_generated_deployment(mission_id: String) -> Dictionary:
 	for content in approved_generated_deployments():
 		if str(content.get("id", "")) == mission_id:
