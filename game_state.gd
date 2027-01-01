@@ -2663,8 +2663,10 @@ func install_goliath_module(module_name: String, cost: int) -> bool:
 	var added_slots := int(module_spec.get("slots", 1))
 	if cost != actual_cost or credits < actual_cost or goliath_installation_capacity() + added_slots > 10:
 		return false
-	var modules: Array = goliath.get("modules", [])
+	var modules: Array = goliath.get("modules", []).duplicate()
 	modules.append(module_name)
+	if not goliath_module_connections_valid(modules):
+		return false
 	goliath["modules"] = modules
 	var module_specs: Dictionary = goliath.get("module_specs", {})
 	module_specs[module_name] = GOLIATH_MODULE_CATALOG[module_name].duplicate(true)
