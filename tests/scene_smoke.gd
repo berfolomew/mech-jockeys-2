@@ -851,6 +851,24 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Hull module compatibility metadata")
 		quit(1)
 		return
+	var removal_probe: Dictionary = original_goliath.duplicate(true)
+	removal_probe["modules"] = ["Command Spine", "Fabrication Bay", "Sensor Mast", "Auxiliary Deck", "Industrial Wing"]
+	removal_probe["interior_objects"] = ["Modular Storage Locker"]
+	removal_probe["placements_2d"] = {"Modular Storage Locker":Vector2(3050.0, 400.0)}
+	state.set("goliath", removal_probe)
+	var occupied_section_removal_blocked := not bool(state.call("remove_goliath_module", "Auxiliary Deck"))
+	var movable_object_placements: Dictionary = removal_probe.get("placements_2d", {}).duplicate(true)
+	movable_object_placements["Modular Storage Locker"] = Vector2(3500.0, 400.0)
+	removal_probe["placements_2d"] = movable_object_placements
+	state.set("goliath", removal_probe)
+	var later_section_removal_succeeded := bool(state.call("remove_goliath_module", "Auxiliary Deck"))
+	var shifted_object_position: Vector2 = state.get("goliath").get("placements_2d", {}).get("Modular Storage Locker", Vector2.ZERO)
+	var hull_removal_placement_valid := occupied_section_removal_blocked and later_section_removal_succeeded and is_equal_approx(shifted_object_position.x, 3080.0)
+	state.set("goliath", original_goliath)
+	if not hull_removal_placement_valid:
+		push_error("LOGIC_SMOKE_FAIL // Hull removal preserves and translates interior object footprints")
+		quit(1)
+		return
 	var original_module_order: Dictionary = state.get("goliath").duplicate(true)
 	var reorder_goliath: Dictionary = original_module_order.duplicate(true)
 	var reorder_modules: Array = reorder_goliath.get("modules", []).duplicate()
