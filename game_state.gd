@@ -2368,7 +2368,7 @@ func install_goliath_module(module_name: String, cost: int) -> bool:
 	save_profile()
 	return true
 
-func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL", geometry_parts: Array = [], connector_geometry: Dictionary = {}, geometry_contour: Array = []) -> bool:
+func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL", geometry_parts: Array = [], connector_geometry: Dictionary = {}, geometry_contour: Array = [], geometry_contour_x: Array = []) -> bool:
 	var clean_name := section_name.strip_edges()
 	if clean_name.length() < 4 or clean_name.length() > 28 or not clean_name.replace(" ", "").replace("-", "").replace("_", "").is_valid_identifier():
 		return false
@@ -2403,6 +2403,21 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		if not is_finite(contour_height) or contour_height < -120.0 or contour_height > 80.0:
 			return false
 		clean_contour.append(contour_height)
+	if not geometry_contour_x.is_empty() and geometry_contour_x.size() != geometry_contour.size():
+		return false
+	var clean_contour_x: Array[float] = []
+	for contour_index in range(geometry_contour.size()):
+		var horizontal_value: Variant = geometry_contour_x[contour_index] if not geometry_contour_x.is_empty() else (100.0 * float(contour_index) / float(maxi(1, geometry_contour.size() - 1)))
+		if typeof(horizontal_value) != TYPE_INT and typeof(horizontal_value) != TYPE_FLOAT:
+			return false
+		var contour_x := float(horizontal_value)
+		if not is_finite(contour_x) or contour_x < 0.0 or contour_x > 100.0:
+			return false
+		if not clean_contour_x.is_empty() and contour_x <= clean_contour_x[clean_contour_x.size() - 1]:
+			return false
+		clean_contour_x.append(contour_x)
+	if clean_contour_x.size() >= 2 and (clean_contour_x[0] > 0.0 or clean_contour_x[clean_contour_x.size() - 1] < 100.0):
+		return false
 	var clean_geometry_parts: Array[String] = []
 	for geometry_part in geometry_parts:
 		var clean_part := str(geometry_part).strip_edges().to_upper()
@@ -2433,7 +2448,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		"model":model_prefix + "-CUSTOM/" + str(modules.size() + 1).pad_zeros(2),
 		"geometry":"Owner-authored modular section: " + profile + " structural profile with " + ", ".join(clean_geometry_parts) + ".",
 		"geometry_parts":clean_geometry_parts.duplicate(),
-		"geometry_contour":clean_contour.duplicate(),
+		"geometry_contour":clean_contour.duplicate(), "geometry_contour_x":clean_contour_x.duplicate(),
 		"front_port_offset":front_offset, "rear_port_offset":rear_offset,
 		"front_port_angle":front_angle, "rear_port_angle":rear_angle,
 		"front_port_width":passage_width, "rear_port_width":passage_width,
