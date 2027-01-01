@@ -120,6 +120,10 @@ func _run_scene_smoke() -> void:
 	invalid_lan_port["port"] = 70000
 	var invalid_lan_port_rejected := (network_session.call("_parse_lan_beacon", JSON.stringify(invalid_lan_port), "192.168.1.52") as Dictionary).is_empty()
 	var lan_beacon_valid := str(parsed_lan_beacon.get("address", "")) == "192.168.1.50" and int(parsed_lan_beacon.get("port", 0)) == 24590 and not parsed_lan_beacon.is_empty() and invalid_lan_beacon_rejected and invalid_lan_port_rejected
+	var local_ipv4_addresses: PackedStringArray = network_session.call("get_local_ipv4_addresses")
+	var local_ipv4_list_valid := true
+	for local_address in local_ipv4_addresses:
+		local_ipv4_list_valid = local_ipv4_list_valid and bool(network_session.call("_is_valid_ipv4_address", str(local_address))) and not str(local_address).begins_with("127.") and not str(local_address).begins_with("169.254.")
 	var relay_probe_session := "12345678-1234-4234-8234-123456789abc"
 	var relay_probe_token := "a".repeat(64)
 	var relay_host_bridge_started := bool(network_session.call("_start_relay_bridge", "host", 24590, "127.0.0.1", 24591, relay_probe_session, relay_probe_token))
@@ -229,7 +233,7 @@ func _run_scene_smoke() -> void:
 	var breach_signal_cooldown: Dictionary = breach_phase_probe.call("_advance_squad_breach_phases", 0.1)
 	var breach_single_strike_window := not bool((breach_signal_cooldown.get("12|Command Uplink", {}) as Dictionary).get("ready", false))
 	var boarding_synchronized_breach_valid := breach_signal_hold and breach_synchronized_strike and breach_single_strike_window
-	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid or not prediction_replay_valid or not leg_profile_valid or not part_specific_hitbox_valid or not boarding_formation_valid or not boarding_synchronized_breach_valid:
+	if not lan_beacon_valid or not local_ipv4_list_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid or not prediction_replay_valid or not leg_profile_valid or not part_specific_hitbox_valid or not boarding_formation_valid or not boarding_synchronized_breach_valid:
 		push_error("LOGIC_SMOKE_FAIL // LAN=%s HOSTS=%s RATE=%s ENDPOINT=%s ACK=%s PREDICT=%s REPLAY=%s LIMB=%s HITBOX=%s FORMATION=%s BREACH_SYNC=%s" % [lan_beacon_valid, discovered_host_update_valid, network_rate_limit_valid, endpoint_validation_valid, prediction_buffer_ack_valid, local_prediction_valid, prediction_replay_valid, leg_profile_valid, part_specific_hitbox_valid, boarding_formation_valid, boarding_synchronized_breach_valid])
 		quit(1)
 		return
