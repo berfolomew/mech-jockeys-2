@@ -390,6 +390,7 @@ func _run_scene_smoke() -> void:
 			var saved_units: Array = instance.get("units").duplicate(true)
 			instance.set("pilot_position", Vector2(800, 445))
 			instance.set("pilot_integrity", 100)
+			instance.set("pilot_destroyed", false)
 			instance.set("units", [{"team":1,"lane":2,"x":850.0,"hp":100.0,"max_hp":100.0,"speed":54.0,"range":82.0,"damage":12.0,"cooldown":0.0,"card":2,"enemy_pilot":true,"name":"COUNTER TEST"}])
 			instance.set("pilot_attack_cooldown", 0.0)
 			instance.call("_resolve_pilot_strike", "Counter Bloom", false)
