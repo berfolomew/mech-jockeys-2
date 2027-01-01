@@ -321,6 +321,7 @@ func _update_enemies(delta: float) -> void:
 				enemy["boss_phase"] = 2
 				enemy["attack_timer"] = minf(float(enemy.get("attack_timer", 0.9)), 0.9)
 				notice = "%s // PHASE TWO: ATTACK PATTERN ESCALATING" % str(enemy.get("name", "BOSS"))
+				GameState.record_morrow_event("Boss phase escalation observed: " + str(enemy.get("name", "BOSS")), 1)
 			else:
 				boss_phase = current_phase
 		var telegraph_window := ((0.9 if boss_phase >= 2 else 0.65) + (0.15 if GameState.jockey_skill_node_unlocked("predictive_combat_matrix") else 0.0)) if bool(enemy.get("boss", false)) else 0.42
@@ -395,8 +396,7 @@ func _update_projectiles(delta: float) -> void:
 					enemy["hp"] = float(enemy["hp"]) - float(shot["damage"])
 					if float(enemy["hp"]) <= 0.0:
 						if bool(enemy.get("boss", false)):
-							boss_defeated = true
-							notice = "%s DEFEATED // FINAL GATE OPEN" % str(enemy.get("name", "BOSS"))
+							_record_boss_defeat(str(enemy.get("name", "BOSS")))
 						else:
 							notice = "HOSTILE PATROL DISABLED"
 						enemies.remove_at(enemy_index)
@@ -439,8 +439,7 @@ func _update_player_traps(delta: float) -> void:
 				enemy["hp"] = float(enemy["hp"]) - float(trap["damage"])
 				if float(enemy["hp"]) <= 0.0:
 					if bool(enemy.get("boss", false)):
-						boss_defeated = true
-						notice = "%s DEFEATED // FINAL GATE OPEN" % str(enemy.get("name", "BOSS"))
+						_record_boss_defeat(str(enemy.get("name", "BOSS")))
 					else:
 						notice = "HOSTILE PATROL DISABLED"
 					enemies.remove_at(enemy_index)
@@ -670,8 +669,7 @@ func _campaign_grab_throw() -> void:
 		target["x"] = clampf(player.x + facing * force * 0.32, 60.0, STAGE_LENGTH - 60.0)
 	if float(target["hp"]) <= 0.0:
 		if bool(target.get("boss", false)):
-			boss_defeated = true
-			notice = "%s DEFEATED // FINAL GATE OPEN" % str(target.get("name", "BOSS"))
+			_record_boss_defeat(str(target.get("name", "BOSS")))
 		else:
 			notice = "HOSTILE DISABLED // THROW CONNECTED"
 		enemies.remove_at(nearest_index)
@@ -892,8 +890,7 @@ func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 			enemies[i]["hp"] = float(enemies[i]["hp"]) - damage
 			if float(enemies[i]["hp"]) <= 0.0:
 				if bool(enemies[i].get("boss", false)):
-					boss_defeated = true
-					notice = "%s DEFEATED // FINAL GATE OPEN" % str(enemies[i].get("name", "BOSS"))
+					_record_boss_defeat(str(enemies[i].get("name", "BOSS")))
 				else:
 					notice = "HOSTILE PATROL DISABLED"
 				enemies.remove_at(i)
@@ -901,6 +898,11 @@ func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 				notice = "%s CONNECTED // %.0f DAMAGE" % [move_name.to_upper(), damage]
 			return
 	notice = "STRIKE MISSED // %s" % move_name.to_upper()
+
+func _record_boss_defeat(boss_name: String) -> void:
+	boss_defeated = true
+	notice = "%s DEFEATED // FINAL GATE OPEN" % boss_name
+	GameState.record_morrow_event("Boss defeated: " + boss_name, 2)
 
 func _boss_is_alive() -> bool:
 	for enemy in enemies:
