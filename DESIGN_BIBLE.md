@@ -56,7 +56,7 @@ Pilot Mech attributes:
 - Weight
 - Jump
 
-The mech is customized through modular physical parts. Frame, head, arm assemblies and appearance are part of the avatar identity. Part-to-stat mappings can expand, but changes should remain coherent with part engineering and manufacturer philosophy.
+The mech is customized through modular physical parts: frame, head, arm assemblies, leg assemblies and reactor core. Part appearance and manufacturer identity are visible in the avatar lab. Speed, Weight, Jump and arm output are derived from the equipped frame, legs, core and arms. Kestrel, Vanta and Ashfall each offer coordinated part families with distinct engineering tradeoffs.
 
 Combat uses direct side-view platform-fighter controls. The design is inspired by the precision, spacing and knockback dynamics of classic platform fighters, but should use original moves and original presentation.
 
@@ -230,7 +230,7 @@ Current prototype manufacturers:
 - **Vanta Salvage Cooperative** — recovered industrial technology rebuilt for adaptable field use.
 - **Ashfall Forgeworks** — heavy fabrication, durable frames and decisive close-range force.
 
-The current Manufacturer Network offers persistent purchasable Pilot Mech frames, optics and actuator assemblies. Purchasing a part equips it; owned parts can be re-equipped later. The catalog should expand to Goliath modules, interior objects and specialized military equipment.
+The current Manufacturer Network offers persistent purchasable Pilot Mech frames, optics, actuator assemblies, leg assemblies and reactor cores. Purchasing a part equips it; owned parts can be re-equipped later. The catalog should expand to Goliath modules, interior objects and specialized military equipment.
 
 The economy currently uses credits from campaign operations, mission contracts and Bounty set wins. Pricing and progression balance are provisional.
 
