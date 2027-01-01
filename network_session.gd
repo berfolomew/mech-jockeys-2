@@ -28,6 +28,14 @@ var discovery_active := false
 var host_advertise_timer := 0.0
 var discovered_hosts: Array[Dictionary] = []
 var peer_ping_timestamps: Dictionary = {}
+var relay_bridge_socket: PacketPeerUDP
+var relay_bridge_role := ""
+var relay_bridge_address := ""
+var relay_bridge_port := 0
+var relay_game_port := DEFAULT_PORT
+var relay_game_peer_address := ""
+var relay_game_peer_port := 0
+var relay_session_id := ""
 
 func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
@@ -179,6 +187,7 @@ func connection_quality_text() -> String:
 	return "%s // RTT %s" % [status_text, ("%dms" % latency_ms) if latency_ms >= 0 else "MEASURING"]
 
 func close_session() -> void:
+	_stop_relay_bridge()
 	stop_lan_discovery()
 	_stop_host_advertising()
 	is_online = false
@@ -199,6 +208,7 @@ func close_session() -> void:
 	_set_status("OFFLINE")
 
 func _process(delta: float) -> void:
+	_process_relay_bridge()
 	_process_lan_discovery(delta)
 	if reconnect_pending and not is_online:
 		reconnect_timer -= delta
@@ -390,6 +400,131 @@ func _on_server_disconnected() -> void:
 	if not is_online and not reconnect_pending:
 		return
 	_schedule_reconnect("SERVER DISCONNECTED")
+
+func start_relayed_host(game_port: int, relay_address: String, relay_port: int, session_id: String, relay_token: String) -> bool:
+	if not _valid_port(game_port) or not _valid_host_address(relay_address) or not _valid_port(relay_port):
+		_set_status("RELAY HOST FAILED // INVALID GAME OR RELAY ENDPOINT")
+		return false
+	close_session()
+	peer = ENetMultiplayerPeer.new()
+	var result := peer.create_server(game_port, 1, 0, 0, "127.0.0.1")
+	if result != OK:
+		_set_status("RELAY HOST FAILED // ENET ERROR %d" % result)
+		return false
+	multiplayer.multiplayer_peer = peer
+	if not _start_relay_bridge("host", game_port, relay_address, relay_port, session_id, relay_token):
+		peer.close()
+		peer = null
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+		return false
+	is_online = true
+	is_host = true
+	last_port = game_port
+	_start_host_advertising()
+	_set_status("PUBLIC RELAY HOST // REGISTERING SESSION")
+	return true
+
+func start_relayed_client(relay_address: String, relay_port: int, session_id: String, relay_token: String) -> bool:
+	if not _valid_host_address(relay_address) or not _valid_port(relay_port):
+		_set_status("RELAY JOIN FAILED // INVALID RELAY ENDPOINT")
+		return false
+	close_session()
+	if not _start_relay_bridge("client", 0, relay_address, relay_port, session_id, relay_token):
+		return false
+	var local_port := relay_bridge_socket.get_local_port()
+	peer = ENetMultiplayerPeer.new()
+	var result := peer.create_client("127.0.0.1", local_port)
+	if result != OK:
+		_stop_relay_bridge()
+		_set_status("RELAY JOIN FAILED // ENET ERROR %d" % result)
+		return false
+	multiplayer.multiplayer_peer = peer
+	last_address = "127.0.0.1"
+	last_port = local_port
+	is_online = true
+	is_host = false
+	ping_timer = 0.25
+	_set_status("PUBLIC RELAY CLIENT // CONNECTING")
+	return true
+
+func _start_relay_bridge(role: String, game_port: int, relay_address: String, relay_port: int, session_id: String, relay_token: String) -> bool:
+	if not ["host", "client"].has(role) or session_id.length() != 36 or relay_token.length() != 64:
+		_set_status("RELAY REGISTRATION FAILED // INVALID SESSION CREDENTIALS")
+		return false
+	relay_bridge_socket = PacketPeerUDP.new()
+	var bind_result := relay_bridge_socket.bind(0, "*")
+	if bind_result != OK:
+		relay_bridge_socket.close()
+		relay_bridge_socket = null
+		_set_status("RELAY SOCKET FAILED // ERROR %d" % bind_result)
+		return false
+	relay_bridge_role = role
+	relay_game_port = game_port
+	relay_bridge_address = IP.resolve_hostname(relay_address, IP.TYPE_IPV4)
+	if relay_bridge_address.is_empty():
+		relay_bridge_socket.close()
+		relay_bridge_socket = null
+		relay_bridge_role = ""
+		_set_status("RELAY DNS LOOKUP FAILED")
+		return false
+	relay_bridge_port = relay_port
+	relay_session_id = session_id
+	relay_game_peer_address = ""
+	relay_game_peer_port = 0
+	relay_bridge_socket.set_dest_address(relay_bridge_address, relay_bridge_port)
+	var registration := {"type":"MJ_RELAY_REGISTER","session":session_id,"role":role,"token":relay_token}
+	if relay_bridge_socket.put_packet(JSON.stringify(registration).to_utf8_buffer()) != OK:
+		_stop_relay_bridge()
+		_set_status("RELAY REGISTRATION SEND FAILED")
+		return false
+	return true
+
+func _stop_relay_bridge() -> void:
+	if relay_bridge_socket != null:
+		relay_bridge_socket.close()
+		relay_bridge_socket = null
+	relay_bridge_role = ""
+	relay_bridge_address = ""
+	relay_bridge_port = 0
+	relay_game_peer_address = ""
+	relay_game_peer_port = 0
+	relay_session_id = ""
+
+func _process_relay_bridge() -> void:
+	if relay_bridge_socket == null:
+		return
+	while relay_bridge_socket.get_available_packet_count() > 0:
+		var packet := relay_bridge_socket.get_packet()
+		var sender_address := relay_bridge_socket.get_packet_ip()
+		var sender_port := relay_bridge_socket.get_packet_port()
+		if sender_address == relay_bridge_address and sender_port == relay_bridge_port:
+			var packet_text := packet.get_string_from_utf8()
+			if packet_text.begins_with("{"):
+				var control: Variant = JSON.parse_string(packet_text)
+				if typeof(control) == TYPE_DICTIONARY:
+					var control_type := str(control.get("type", ""))
+					if control_type == "MJ_RELAY_REJECTED":
+						_set_status("PUBLIC RELAY REJECTED // " + str(control.get("reason", "unknown")))
+					elif control_type == "MJ_RELAY_READY":
+						_set_status("PUBLIC RELAY READY // " + relay_bridge_role.to_upper())
+				continue
+			if relay_bridge_role == "host":
+				relay_bridge_socket.set_dest_address("127.0.0.1", relay_game_port)
+				relay_bridge_socket.put_packet(packet)
+			elif relay_game_peer_port > 0:
+				relay_bridge_socket.set_dest_address(relay_game_peer_address, relay_game_peer_port)
+				relay_bridge_socket.put_packet(packet)
+			continue
+		if sender_address != "127.0.0.1":
+			continue
+		if relay_bridge_role == "host" and sender_port == relay_game_port:
+			relay_bridge_socket.set_dest_address(relay_bridge_address, relay_bridge_port)
+			relay_bridge_socket.put_packet(packet)
+		elif relay_bridge_role == "client":
+			relay_game_peer_address = sender_address
+			relay_game_peer_port = sender_port
+			relay_bridge_socket.set_dest_address(relay_bridge_address, relay_bridge_port)
+			relay_bridge_socket.put_packet(packet)
 
 func _set_status(value: String) -> void:
 	status_text = value
