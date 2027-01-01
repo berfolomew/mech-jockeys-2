@@ -389,7 +389,7 @@ func custom_course_validate(course_cells: Dictionary) -> Dictionary:
 		return int(a.x) < int(b.x))
 	return {"valid":true,"cells":encoded,"platforms":platform_count,"hazards":course_cells.values().count(1),"boosts":course_cells.values().count(2)}
 
-func save_custom_course(course_name: String, course_cells: Dictionary) -> bool:
+func _custom_course_name_valid(course_name: String) -> bool:
 	var clean_name := course_name.strip_edges()
 	if clean_name.length() < 3 or clean_name.length() > 32:
 		return false
@@ -398,6 +398,59 @@ func save_custom_course(course_name: String, course_cells: Dictionary) -> bool:
 		var valid_character := (code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or code in [32,45,95]
 		if not valid_character:
 			return false
+	return true
+
+func export_custom_course_code(course_name: String, course_cells: Dictionary) -> String:
+	var clean_name := course_name.strip_edges()
+	if not _custom_course_name_valid(clean_name):
+		return ""
+	var validation := custom_course_validate(course_cells)
+	if not bool(validation.get("valid", false)):
+		return ""
+	var payload := {"format":"MECH_JOCKEYS_COURSE","version":1,"name":clean_name,"cells":validation["cells"]}
+	var encoded := Marshalls.raw_to_base64(JSON.stringify(payload).to_utf8_buffer())
+	return "MJCF1:" + encoded
+
+func import_custom_course_code(course_code: String) -> Dictionary:
+	var clean_code := course_code.strip_edges()
+	if clean_code.length() < 12 or clean_code.length() > 16000 or not clean_code.begins_with("MJCF1:"):
+		return {"valid":false,"reason":"INVALID COURSE CODE FORMAT"}
+	var raw_data := Marshalls.base64_to_raw(clean_code.substr(6))
+	if raw_data.is_empty():
+		return {"valid":false,"reason":"COURSE CODE DATA IS EMPTY OR CORRUPT"}
+	var parsed: Variant = JSON.parse_string(raw_data.get_string_from_utf8())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {"valid":false,"reason":"COURSE CODE DOES NOT CONTAIN A VALID COURSE"}
+	var payload: Dictionary = parsed
+	if str(payload.get("format", "")) != "MECH_JOCKEYS_COURSE" or typeof(payload.get("version", 0)) != TYPE_INT or int(payload.get("version", 0)) != 1:
+		return {"valid":false,"reason":"UNSUPPORTED COURSE CODE VERSION"}
+	var name_value: Variant = payload.get("name", "")
+	var cells_value: Variant = payload.get("cells", [])
+	if typeof(name_value) != TYPE_STRING or not _custom_course_name_valid(str(name_value)) or typeof(cells_value) != TYPE_ARRAY:
+		return {"valid":false,"reason":"COURSE NAME OR TILE DATA IS INVALID"}
+	if cells_value.size() < 2 or cells_value.size() > 280:
+		return {"valid":false,"reason":"COURSE CODE TILE COUNT IS OUT OF RANGE"}
+	var decoded: Dictionary = {}
+	for raw_cell in cells_value:
+		if typeof(raw_cell) != TYPE_DICTIONARY:
+			return {"valid":false,"reason":"COURSE CODE CONTAINS A MALFORMED TILE"}
+		var cell: Dictionary = raw_cell
+		for field_name in ["x", "y", "tile"]:
+			if typeof(cell.get(field_name, null)) != TYPE_INT:
+				return {"valid":false,"reason":"COURSE CODE TILE FIELDS MUST BE INTEGERS"}
+		var coordinate := Vector2i(int(cell["x"]), int(cell["y"]))
+		if decoded.has(coordinate):
+			return {"valid":false,"reason":"COURSE CODE CONTAINS DUPLICATE GRID COORDINATES"}
+		decoded[coordinate] = int(cell["tile"])
+	var validation := custom_course_validate(decoded)
+	if not bool(validation.get("valid", false)):
+		return {"valid":false,"reason":str(validation.get("reason", "COURSE CODE FAILED VALIDATION"))}
+	return {"valid":true,"name":str(name_value),"cells":decoded,"validation":validation}
+
+func save_custom_course(course_name: String, course_cells: Dictionary) -> bool:
+	var clean_name := course_name.strip_edges()
+	if not _custom_course_name_valid(clean_name):
+		return false
 	var validation := custom_course_validate(course_cells)
 	if not bool(validation.get("valid", false)):
 		return false
