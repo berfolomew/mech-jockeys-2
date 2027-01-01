@@ -374,15 +374,7 @@ func _submit_remote_input(packet: Dictionary) -> void:
 	remote_input = validated_packet
 	if remote_loadout.is_empty():
 		_accept_remote_loadout(validated_packet)
-	var stats: Dictionary = remote_loadout.get("stats", {})
-	if fighters.size() > 1:
-		var remote_fighter: Dictionary = fighters[1]
-		remote_fighter["arm_power"] = float(stats.get("arm_power", 1.0))
-		remote_fighter["speed_mult"] = float(stats.get("speed", 1.0))
-		remote_fighter["jump_mult"] = float(stats.get("jump", 1.0))
-		remote_fighter["weight_mult"] = float(stats.get("weight", 1.0))
-		remote_fighter["color"] = Color(str(remote_loadout.get("primary", "#ff705f")))
-		fighters[1] = remote_fighter
+	_apply_remote_loadout_to_fighter()
 
 
 
@@ -408,15 +400,20 @@ func _accept_remote_loadout(packet: Dictionary) -> bool:
 	remote_loadout["speed"] = _bounded_remote_profile_stat(remote_loadout, profile_stats, "speed", 1.0, 0.7, 1.4)
 	remote_loadout["jump"] = _bounded_remote_profile_stat(remote_loadout, profile_stats, "jump", 1.0, 0.7, 1.4)
 	remote_loadout["weight"] = _bounded_remote_profile_stat(remote_loadout, profile_stats, "weight", 1.0, 0.7, 1.6)
-	if fighters.size() > 1:
-		var remote_fighter: Dictionary = fighters[1]
-		for stat in ["arm_power", "arm_reach", "arm_width", "leg_stride", "leg_stance"]:
-			remote_fighter[stat] = float(remote_loadout[stat])
-		remote_fighter["speed_mult"] = float(remote_loadout["speed"])
-		remote_fighter["jump_mult"] = float(remote_loadout["jump"])
-		remote_fighter["weight_mult"] = float(remote_loadout["weight"])
-		fighters[1] = remote_fighter
+	_apply_remote_loadout_to_fighter()
 	return true
+
+func _apply_remote_loadout_to_fighter() -> void:
+	if fighters.size() <= 1 or remote_loadout.is_empty():
+		return
+	var remote_fighter: Dictionary = fighters[1]
+	for stat in ["arm_power", "arm_reach", "arm_width", "leg_stride", "leg_stance"]:
+		remote_fighter[stat] = float(remote_loadout.get(stat, 1.0))
+	remote_fighter["speed_mult"] = float(remote_loadout.get("speed", 1.0))
+	remote_fighter["jump_mult"] = float(remote_loadout.get("jump", 1.0))
+	remote_fighter["weight_mult"] = float(remote_loadout.get("weight", 1.0))
+	remote_fighter["color"] = Color(str(remote_loadout.get("primary", "#ff705f")))
+	fighters[1] = remote_fighter
 
 func _remote_input_rate_allowed(now_ms: int) -> bool:
 	if now_ms < 0 or now_ms - last_remote_input_received_ms < 8:
