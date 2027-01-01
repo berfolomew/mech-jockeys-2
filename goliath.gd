@@ -34,8 +34,10 @@ var arrange_mode := false
 var cutaway_enabled := false
 var cutaway_toggle_button: Button
 var dragging_index := -1
+var selected_index := -1
 var drag_offset := Vector2.ZERO
 var drag_start_position := Vector2.ZERO
+var rotate_selected_button: Button
 
 func _ready() -> void:
 	_sync_installation_positions()
@@ -74,6 +76,9 @@ func _sync_installation_positions() -> void:
 			continue
 		var object_spec := GameState.goliath_interior_object_spec(object_name)
 		var object_size: Vector2 = object_spec.get("size", Vector2(100, 90))
+		var rotations: Dictionary = GameState.goliath.get("rotations_90", {})
+		if bool(rotations.get(object_name, false)):
+			object_size = Vector2(object_size.y, object_size.x)
 		var object_mounting := str(object_spec.get("mounting", "FLOOR"))
 		var default_position := _find_default_object_position(object_size, object_mounting)
 		var object_position := GameState.goliath_placement_2d(object_name, default_position)
@@ -158,6 +163,14 @@ func _add_ui() -> void:
 	cutaway_toggle_button.add_theme_font_size_override("font_size", 10)
 	cutaway_toggle_button.pressed.connect(_toggle_cutaway)
 	layer.add_child(cutaway_toggle_button)
+	rotate_selected_button = Button.new()
+	rotate_selected_button.name = "RotateSelectedInteriorObject"
+	rotate_selected_button.text = "ROTATE SELECTED 90°"
+	rotate_selected_button.position = Vector2(820, 630)
+	rotate_selected_button.size = Vector2(205, 58)
+	rotate_selected_button.visible = false
+	rotate_selected_button.pressed.connect(_rotate_selected_interactable)
+	layer.add_child(rotate_selected_button)
 	var interact := Button.new()
 	interact.text = "INTERACT"
 	interact.position = Vector2(1040, 630)
@@ -840,6 +853,8 @@ func _open_build_menu() -> void:
 func _toggle_arrange_mode() -> void:
 	arrange_mode = not arrange_mode
 	dragging_index = -1
+	if rotate_selected_button != null:
+		rotate_selected_button.visible = arrange_mode and selected_index >= 0 and selected_index < interactables.size() and bool(interactables[selected_index].get("interior_object", false))
 	var menu := get_node_or_null("BuildMenuLayer")
 	if menu != null:
 		menu.queue_free()
@@ -883,6 +898,9 @@ func _input(event: InputEvent) -> void:
 			var r: Rect2 = interactables[i]["rect"]
 			if r.has_point(world_pointer):
 				dragging_index = i
+				selected_index = i
+				if rotate_selected_button != null:
+					rotate_selected_button.visible = bool(interactables[i].get("interior_object", false))
 				drag_offset = world_pointer - r.position
 				drag_start_position = r.position
 				notice = "MOVING " + str(interactables[i]["name"]) + " // RELEASE TO PLACE"
@@ -901,8 +919,42 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif released and dragging_index >= 0:
 		_commit_installation_position(dragging_index)
+		selected_index = dragging_index
 		dragging_index = -1
 		get_viewport().set_input_as_handled()
+
+func _rotate_selected_interactable() -> void:
+	if selected_index < 0 or selected_index >= interactables.size():
+		notice = "ROTATION UNAVAILABLE // SELECT AN INTERIOR OBJECT FIRST"
+		return
+	var item: Dictionary = interactables[selected_index]
+	if not bool(item.get("interior_object", false)):
+		notice = "ROTATION UNAVAILABLE // ONLY INTERIOR FURNISHINGS CAN ROTATE"
+		return
+	var old_rect: Rect2 = item["rect"]
+	var candidate := Rect2(old_rect.position, Vector2(old_rect.size.y, old_rect.size.x))
+	var mounting := str(item.get("mounting", "FLOOR"))
+	candidate.position.y = _clamp_wall_object_y(candidate.position.y, candidate.size.y) if mounting == "WALL" else _clamp_interior_object_y(candidate.position.y, true, candidate.size.y)
+	var valid := absf(candidate.get_center().x - player.x) >= 110.0
+	for i in range(interactables.size()):
+		if i == selected_index or str(interactables[i].get("mounting", "FLOOR")) != mounting:
+			continue
+		var other: Rect2 = interactables[i]["rect"]
+		if candidate.grow(18.0).intersects(other.grow(18.0)):
+			valid = false
+			break
+	if not valid:
+		notice = "ROTATION REJECTED // FOOTPRINT MUST CLEAR NEIGHBOURING OBJECTS AND PILOT ACCESS"
+		return
+	item["rect"] = candidate
+	interactables[selected_index] = item
+	var rotations: Dictionary = GameState.goliath.get("rotations_90", {}).duplicate(true)
+	rotations[str(item["name"])] = not bool(rotations.get(str(item["name"]), false))
+	GameState.goliath["rotations_90"] = rotations
+	GameState.set_goliath_placement_2d(str(item["name"]), candidate.position)
+	GameState.save_profile()
+	notice = str(item["name"]).to_upper() + " ROTATED 90° // FOOTPRINT AND ORIENTATION SAVED"
+	queue_redraw()
 
 func _cancel_drag() -> void:
 	if dragging_index >= 0 and dragging_index < interactables.size():
