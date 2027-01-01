@@ -338,7 +338,7 @@ func _run_scene_smoke() -> void:
 			state.set("goliath", expanded_hull_state)
 			var expanded_clearance := float(state.call("goliath_module_clearance"))
 			var signal_enabled_by_clearance := bool(state.call("can_install_goliath_system", "Signal Scrambler"))
-			var protected_hull_state: Dictionary = expanded_hull_state.duplicate(true)
+			var protected_hull_state: Dictionary = original_hull_state.duplicate(true)
 			var protected_modules: Array = protected_hull_state.get("modules", []).duplicate()
 			protected_modules.append("Sensor Spine")
 			protected_hull_state["modules"] = protected_modules
