@@ -1261,7 +1261,7 @@ func _run_scene_smoke() -> void:
 			var jammer_tint: Color = instance.call("_boarder_tint", "JAMMER")
 			var specialist_visuals_valid: bool = not saboteur_tint.is_equal_approx(demolitionist_tint) and not demolitionist_tint.is_equal_approx(instance.call("_boarder_tint", "HEAVY")) and not marksman_tint.is_equal_approx(jammer_tint)
 			if not specialist_roles_valid or not new_specialist_roles_valid or not specialist_visuals_valid:
-				push_error("LOGIC_SMOKE_FAIL // Distinct saboteur, demolitionist and coordinator boarding roles")
+				push_error("LOGIC_SMOKE_FAIL // Boarding roles base=%s new=%s visuals=%s marksman=%s medic=%s jammer=%s" % [str(specialist_roles_valid), str(new_specialist_roles_valid), str(specialist_visuals_valid), str(marksman_fired), str(medic_healing_valid), str(jammer_pressure_active and jammer_pressure_deck_local)])
 				quit(1)
 				return
 			var boarding_touch := InputEventScreenTouch.new()
