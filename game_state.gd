@@ -1985,11 +1985,14 @@ func goliath_compartment_plan_connected() -> bool:
 		return false
 	var queue: Array[String] = [start_key]
 	var visited: Dictionary = {start_key:true}
-	while not queue.is_empty():
-		var current := queue.pop_front()
-		for neighbour in adjacency[current]:
+	for _iteration in range(adjacency.size()):
+		if queue.is_empty():
+			break
+		var current: String = queue.pop_front()
+		var neighbours: Array = adjacency.get(current, [])
+		for neighbour in neighbours:
 			var neighbour_key := str(neighbour)
-			if visited.has(neighbour_key):
+			if visited.has(neighbour_key) or not adjacency.has(neighbour_key):
 				continue
 			visited[neighbour_key] = true
 			queue.append(neighbour_key)
