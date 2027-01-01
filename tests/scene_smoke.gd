@@ -344,7 +344,8 @@ func _run_scene_smoke() -> void:
 		quit(1)
 		return
 	var arena_validator: Node = load("res://arena.gd").new()
-	arena_validator.set("fighters", [{"arm_power":1.0},{"arm_power":1.0}])
+	var validator_fighters: Array[Dictionary] = [{"arm_power":1.0},{"arm_power":1.0}]
+	arena_validator.set("fighters", validator_fighters)
 	var valid_network_packet := {"sequence":7,"axis":1.4,"vertical":-0.4,"jump":true,"attack":false,"move_slot":18,"shield":false,"grab":false,"crouch":false,"throw_direction":2,"loadout":{"stats":{"arm_power":8.0,"arm_reach":1.14,"arm_width":1.15,"leg_stride":1.1,"leg_stance":0.95,"speed":1.2,"jump":0.9,"weight":1.0},"primary":"#22ccaa"}}
 	var sanitized_network_packet: Dictionary = arena_validator.call("_validate_remote_input_packet", valid_network_packet)
 	var invalid_sequence_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":"8"}) as Dictionary).is_empty()
