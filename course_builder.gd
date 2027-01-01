@@ -253,6 +253,7 @@ func _process(delta: float) -> void:
 		runner_v.x = move_toward(runner_v.x, axis * 260.0, 1400.0 * delta)
 		if (touch_jump or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_action_just_pressed("ui_accept")) and _runner_on_ground():
 			runner_v.y = -540.0
+			touch_jump = false
 		runner_v.y += 1350.0 * delta
 		runner_x += runner_v.x * delta
 		runner_y += runner_v.y * delta
