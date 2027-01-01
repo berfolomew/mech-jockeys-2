@@ -132,6 +132,20 @@ func _run_scene_smoke() -> void:
 	var approval_ok := bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
 	var approved_after_review: Array = state.get("approved_generated_content")
 	var approved_archive_valid := approval_ok and approved_after_review.size() == original_approved_content.size() + 1 and str(approved_after_review[approved_after_review.size() - 1].get("review_status", "")) == "OWNER APPROVED"
+	var approved_missions: Array = state.call("approved_generated_missions")
+	var approved_mission_found := false
+	for approved_mission in approved_missions:
+		if str(approved_mission.get("id", "")) == str(pending_payload.get("id", "")):
+			approved_mission_found = true
+	var generated_reward_profile: Dictionary = state.call("mission_reward_profile", str(pending_payload.get("id", "")))
+	var generated_reward_grounded := str(generated_reward_profile.get("organization_id", "")) == "kestrel_relay_authority" and str(generated_reward_profile.get("high_risk_product", "")) == "kestrel_lattice_optic"
+	var mission_board_probe: Node = load("res://mission_board.gd").new()
+	var dynamic_contracts: Array = mission_board_probe.call("_all_contracts")
+	var approved_contract_found := false
+	for dynamic_contract in dynamic_contracts:
+		if str(dynamic_contract.get("id", "")) == str(pending_payload.get("id", "")):
+			approved_contract_found = true
+	mission_board_probe.free()
 	var duplicate_approval_rejected := not bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
 	var approved_content_requeue_rejected := not bool(state.call("queue_generated_content", pending_payload))
 	var rejected_candidate: Dictionary = pending_payload.duplicate(true)
@@ -151,7 +165,7 @@ func _run_scene_smoke() -> void:
 	for approved_item in original_approved_content:
 		restored_approved_content.append((approved_item as Dictionary).duplicate(true))
 	state.call("save_profile")
-	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed:
+	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found:
 		push_error("LOGIC_SMOKE_FAIL // World content owner approval, archive and rejection workflow")
 		quit(1)
 		return
