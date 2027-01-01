@@ -99,6 +99,7 @@ func _run_scene_smoke() -> void:
 	var boss_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "BOSS", 0)
 	var boss_payload := world_framework.validate_generated_payload(boss_seed, {"title":"Relay Warden Encounter","summary":"A two-phase fixed-layout encounter built around readable signal attacks.","attack_patterns":["SIGNAL SWEEP","RELAY PULSE"],"phase_count":2})
 	var original_boss_approved: Array = state.get("approved_generated_content").duplicate(true)
+	var original_boss_pending: Array = state.get("pending_generated_content").duplicate(true)
 	var approved_boss_payload: Dictionary = boss_payload.get("candidate", {}).duplicate(true)
 	var approved_boss_queued := bool(state.call("queue_generated_content", approved_boss_payload))
 	var approved_boss_ok := approved_boss_queued and bool(state.call("approve_generated_content", str(approved_boss_payload.get("id", ""))))
@@ -115,7 +116,7 @@ func _run_scene_smoke() -> void:
 		restore_boss_approved.append((prior_approved as Dictionary).duplicate(true))
 	var restore_boss_pending: Array = state.get("pending_generated_content")
 	restore_boss_pending.clear()
-	for prior_pending in original_pending_content:
+	for prior_pending in original_boss_pending:
 		restore_boss_pending.append((prior_pending as Dictionary).duplicate(true))
 	state.call("save_profile")
 	var invalid_boss_seed: Dictionary = boss_seed.duplicate(true)
