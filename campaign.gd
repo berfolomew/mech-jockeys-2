@@ -78,7 +78,7 @@ func _apply_regional_patrol_intelligence() -> void:
 		return
 	investigation_intel_active = true
 	var region_id := GameState.current_location.to_lower().replace(" ", "_")
-	var funded_recon := (GameState.get("generated_npc_recon_regions") as Array).has(region_id)
+	var funded_recon := GameState.generated_npc_recon_regions.has(region_id)
 	var originating_case := mission_mode and GameState.investigation_case_resolved(GameState.active_mission)
 	if originating_case:
 		operation_reward += 35
