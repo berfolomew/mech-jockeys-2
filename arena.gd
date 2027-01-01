@@ -305,7 +305,8 @@ func _update_fighter(i: int, delta: float) -> void:
 	if f["hitstun"] <= 0.0:
 		if axis != 0.0:
 			var mech_speed := float(GameState.mech.get("speed", 1.0)) if i == 0 else 1.0
-			v.x = move_toward(v.x, axis * RUN_SPEED * mech_speed * (1.0 + float(bounty_round - 1) * 0.08 if i == 1 else 1.0), 2200.0 * delta)
+			var crouch_speed := 0.3 if bool(f.get("crouching", false)) else 1.0
+			v.x = move_toward(v.x, axis * RUN_SPEED * mech_speed * crouch_speed * (1.0 + float(bounty_round - 1) * 0.08 if i == 1 else 1.0), 2200.0 * delta)
 			f["facing"] = int(signf(axis))
 		else:
 			v.x = move_toward(v.x, 0.0, (1800.0 if f["grounded"] else 350.0) * delta)
@@ -472,6 +473,8 @@ func _draw_fighter(f: Dictionary) -> void:
 	var invuln: bool = float(f["invuln"]) > 0.0 and int(Time.get_ticks_msec() / 90.0) % 2 == 0
 	if invuln:
 		tint = Color.WHITE
+	var torso_height := 24.0 if bool(f.get("crouching", false)) else 38.0
+	draw_rect(Rect2(p.x - 17.0, p.y - torso_height, 34.0, torso_height), tint.darkened(0.18))
 	draw_circle(p + Vector2(0, -8), 24, tint.darkened(0.24))
 	draw_circle(p + Vector2(0, -8), 19, tint)
 	draw_circle(p + Vector2(facing * 7, -14), 3.5, Color("#101b32"))
