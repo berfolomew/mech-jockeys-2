@@ -1991,7 +1991,7 @@ func _run_scene_smoke() -> void:
 			var planner_layout: Array = planner_test_instance.call("_cutaway_compartment_layout")
 			var planner_ui_valid := planner_layer != null and planner_pickers.size() == planner_layout.size() and planner_pickers.size() > 0
 			var planner_door_buttons: Array = planner_layer.find_children("CompartmentDoor_*", "Button", true, false) if planner_layer != null else []
-			var planner_door_ui_valid := planner_door_buttons.size() == maxi(0, planner_layout.size() - 2)
+			var planner_door_ui_valid := planner_door_buttons.size() == planner_layout.size()
 			var morrow_compartment_report := str(planner_test_instance.call("_morrow_response", "COMPARTMENT PLAN"))
 			var morrow_compartment_valid := morrow_compartment_report.contains("authored bays") and morrow_compartment_report.contains("physical vertical links") and morrow_compartment_report.contains("connected")
 			planner_test_instance.queue_free()

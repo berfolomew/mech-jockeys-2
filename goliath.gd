@@ -367,6 +367,27 @@ func _draw_cutaway_overlay() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(bay_x + 12.0, bay_top + 38.0), assigned_role, HORIZONTAL_ALIGNMENT_LEFT, maxf(40.0, bay_width - 24.0), 12, Color("#f4c66e") if assigned_role != "UNASSIGNED" else Color("#7895a8"))
 		draw_line(Vector2(bay_x + 12.0, bay_bottom - 24.0), Vector2(bay_x + bay_width - 12.0, bay_bottom - 24.0), Color(0.45, 0.86, 0.82, 0.5), 2.0)
 		draw_string(ThemeDB.fallback_font, Vector2(bay_x + 14.0, bay_bottom - 31.0), "WALKABLE SPINE", HORIZONTAL_ALIGNMENT_LEFT, maxf(40.0, bay_width - 28.0), 9, Color("#72c9c7"))
+	for deck in range(2):
+		var deck_layout: Array[Dictionary] = []
+		for compartment in layout:
+			if int(compartment["deck"]) == deck:
+				deck_layout.append(compartment)
+		for door_index in range(deck_layout.size() - 1):
+			var left: Dictionary = deck_layout[door_index]
+			var right: Dictionary = deck_layout[door_index + 1]
+			var left_module := str(left["module"])
+			var right_module := str(right["module"])
+			var left_bay := int(left["bay"])
+			var right_bay := int(right["bay"])
+			var door_open := GameState.goliath_compartment_door_open(left_module, deck, left_bay, right_module, right_bay)
+			var boundary_x := float(right["x"]) - camera_x
+			if boundary_x < -30.0 or boundary_x > 1310.0:
+				continue
+			var center_y := 220.0 if deck == 1 else 610.0
+			var door_color := Color("#69d9a7") if door_open else Color("#f07872")
+			draw_line(Vector2(boundary_x, center_y - 18.0), Vector2(boundary_x, center_y + 18.0), door_color, 4.0)
+			draw_circle(Vector2(boundary_x, center_y), 5.0, door_color)
+			draw_string(ThemeDB.fallback_font, Vector2(boundary_x + 7.0, center_y + 4.0), "OPEN" if door_open else "CLOSED", HORIZONTAL_ALIGNMENT_LEFT, 60.0, 9, door_color)
 	for item in interactables:
 		if not bool(item.get("deck_connector", false)) and str(item.get("name", "")) != "DECK ELEVATOR":
 			continue
