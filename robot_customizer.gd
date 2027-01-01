@@ -12,6 +12,7 @@ var helmet_style: int = 0
 var body_style: int = 0
 var arm_level: int = 0
 var saved_text: String = ""
+var selected_moves: Array[String] = ["Driving Palm", "Reverse Heel", "Ground Pulse", "Charged Nova"]
 
 func _ready() -> void:
 	primary_color = Color(str(GameState.mech.get("primary", "#23d8cf")))
@@ -21,6 +22,7 @@ func _ready() -> void:
 	if body_style < 0: body_style = 0
 	if helmet_style < 0: helmet_style = 0
 	arm_level = clampi(int(str(GameState.mech.get("arms", "MK-1")).trim_prefix("MK-")) - 1, 0, 2)
+	selected_moves = GameState.get_mech_moves()
 	_add_ui()
 	queue_redraw()
 
@@ -85,6 +87,25 @@ func _add_ui() -> void:
 	save_button.size = Vector2(220, 48)
 	save_button.pressed.connect(_save_loadout)
 	layer.add_child(save_button)
+	var move_heading := Label.new()
+	move_heading.text = "COMBAT MOVE LOADOUT // FOUR CONFIGURABLE INPUTS"
+	move_heading.position = Vector2(790, 455)
+	move_heading.add_theme_font_size_override("font_size", 16)
+	layer.add_child(move_heading)
+	for slot in range(4):
+		var picker := OptionButton.new()
+		picker.position = Vector2(790, 485 + slot * 48)
+		picker.size = Vector2(455, 40)
+		for move_name in GameState.move_catalog_names():
+			picker.add_item(str(move_name))
+			if str(move_name) == selected_moves[slot]:
+				picker.select(picker.item_count - 1)
+		picker.item_selected.connect(_set_move.bind(slot))
+		layer.add_child(picker)
+
+func _set_move(index: int, slot: int) -> void:
+	selected_moves[slot] = GameState.move_catalog_names()[index]
+	queue_redraw()
 
 func _set_primary_color(color: Color) -> void:
 	primary_color = color
@@ -113,6 +134,7 @@ func _save_loadout() -> void:
 	loadout["arms"] = "MK-%d" % (arm_level + 1)
 	loadout["primary"] = primary_color.to_html(false)
 	loadout["accent"] = accent_color.to_html(false)
+	loadout["moves"] = selected_moves.duplicate()
 	loadout["speed"] = 1.12 if body_style == 0 else 0.88 if body_style == 1 else 1.0
 	loadout["weight"] = 0.88 if body_style == 0 else 1.18 if body_style == 1 else 1.0
 	loadout["jump"] = 1.12 if body_style == 0 else 0.9 if body_style == 1 else 1.0
@@ -133,10 +155,7 @@ func _draw() -> void:
 	draw_rect(Rect2(38, 94, 715, 560), Color("#52748e"), false, 2.0)
 	draw_string(ThemeDB.fallback_font, Vector2(450, 57), "FORGE YOUR MECH AVATAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Color("#f1f4fa"))
 	_draw_robot(Vector2(395, 405))
-	draw_string(ThemeDB.fallback_font, Vector2(835, 510), "PREVIEW LOADOUT", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#9fb7d8"))
-	draw_string(ThemeDB.fallback_font, Vector2(800, 565), "FRAME: %s" % BODY_NAMES[body_style], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#e3edfb"))
-	draw_string(ThemeDB.fallback_font, Vector2(800, 592), "HEAD: %s" % HELMET_NAMES[helmet_style], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#e3edfb"))
-	draw_string(ThemeDB.fallback_font, Vector2(800, 619), "ARMS: MK-%d" % (arm_level + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#e3edfb"))
+	draw_string(ThemeDB.fallback_font, Vector2(800, 700), "FRAME %s  /  HEAD %s  /  ARMS MK-%d" % [BODY_NAMES[body_style], HELMET_NAMES[helmet_style], arm_level + 1], HORIZONTAL_ALIGNMENT_LEFT, 450, 14, Color("#e3edfb"))
 	if saved_text != "":
 		draw_string(ThemeDB.fallback_font, Vector2(790, 680), saved_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#a6f2af"))
 

@@ -146,8 +146,9 @@ func _physics_process(delta: float) -> void:
 
 func _strike() -> void:
 	for i in range(enemies.size() - 1, -1, -1):
-		if absf(float(enemies[i]["x"]) - player.x) < 105.0 and absf(float(enemies[i]["y"]) - player.y) < 90.0:
-			enemies[i]["hp"] = float(enemies[i]["hp"]) - 25.0
+		var move := GameState.move_data(GameState.get_mech_moves()[0])
+		if absf(float(enemies[i]["x"]) - player.x) < float(move["reach"]) + 20.0 and absf(float(enemies[i]["y"]) - player.y) < 90.0:
+			enemies[i]["hp"] = float(enemies[i]["hp"]) - float(move["damage"])
 			if float(enemies[i]["hp"]) <= 0.0:
 				if bool(enemies[i].get("boss", false)):
 					boss_defeated = true

@@ -26,6 +26,49 @@ var goliath := {
 	"fabrication": 1,
 	"resource_intake": 1
 }
+const MOVE_CATALOG := {
+	"Driving Palm":{"damage":12.0,"reach":82.0,"knockback":390.0,"cooldown":0.34},
+	"Reverse Heel":{"damage":14.0,"reach":94.0,"knockback":430.0,"cooldown":0.42},
+	"Double Impact":{"damage":9.0,"reach":88.0,"knockback":330.0,"cooldown":0.48},
+	"Ground Pulse":{"damage":16.0,"reach":112.0,"knockback":460.0,"cooldown":0.62},
+	"Charged Nova":{"damage":21.0,"reach":126.0,"knockback":560.0,"cooldown":0.82},
+	"Cloud Splitter":{"damage":15.0,"reach":98.0,"knockback":480.0,"cooldown":0.52},
+	"Meteor Drop":{"damage":19.0,"reach":88.0,"knockback":520.0,"cooldown":0.7},
+	"Spiral Ascent":{"damage":13.0,"reach":104.0,"knockback":410.0,"cooldown":0.56},
+	"Comet Drive":{"damage":17.0,"reach":118.0,"knockback":500.0,"cooldown":0.66},
+	"Nova Ring":{"damage":11.0,"reach":142.0,"knockback":350.0,"cooldown":0.58},
+	"Sliding Rush":{"damage":10.0,"reach":124.0,"knockback":360.0,"cooldown":0.38},
+	"Groundbreaker":{"damage":22.0,"reach":92.0,"knockback":590.0,"cooldown":0.9},
+	"Arc Jab":{"damage":8.0,"reach":72.0,"knockback":280.0,"cooldown":0.22},
+	"Backdraft Elbow":{"damage":13.0,"reach":78.0,"knockback":420.0,"cooldown":0.36},
+	"Cyclone Hook":{"damage":16.0,"reach":108.0,"knockback":470.0,"cooldown":0.55},
+	"Rail Lance":{"damage":18.0,"reach":155.0,"knockback":490.0,"cooldown":0.72},
+	"Echo Burst":{"damage":10.0,"reach":132.0,"knockback":310.0,"cooldown":0.5},
+	"Static Snare":{"damage":7.0,"reach":120.0,"knockback":180.0,"cooldown":0.62},
+	"Rift Step":{"damage":12.0,"reach":115.0,"knockback":400.0,"cooldown":0.44},
+	"Counter Bloom":{"damage":20.0,"reach":96.0,"knockback":540.0,"cooldown":0.78},
+	"Iron Verdict":{"damage":24.0,"reach":90.0,"knockback":620.0,"cooldown":0.96},
+	"Rising Talon":{"damage":13.0,"reach":90.0,"knockback":420.0,"cooldown":0.48},
+	"Gravity Well":{"damage":9.0,"reach":138.0,"knockback":220.0,"cooldown":0.74},
+	"Pulse Mine":{"damage":18.0,"reach":105.0,"knockback":500.0,"cooldown":0.8},
+	"Beacon Shot":{"damage":12.0,"reach":170.0,"knockback":300.0,"cooldown":0.68},
+	"Twin Comet":{"damage":8.0,"reach":102.0,"knockback":320.0,"cooldown":0.4},
+	"Aegis Break":{"damage":17.0,"reach":86.0,"knockback":500.0,"cooldown":0.64},
+	"Vortex Clamp":{"damage":14.0,"reach":80.0,"knockback":250.0,"cooldown":0.6},
+	"Shockwave Kick":{"damage":16.0,"reach":122.0,"knockback":450.0,"cooldown":0.57},
+	"Overload Crash":{"damage":25.0,"reach":100.0,"knockback":650.0,"cooldown":1.0},
+	"Skyhook":{"damage":12.0,"reach":88.0,"knockback":430.0,"cooldown":0.43},
+	"Falling Star":{"damage":20.0,"reach":110.0,"knockback":570.0,"cooldown":0.76},
+	"Phase Cutter":{"damage":15.0,"reach":136.0,"knockback":440.0,"cooldown":0.58},
+	"Resonance Wall":{"damage":11.0,"reach":150.0,"knockback":280.0,"cooldown":0.72},
+	"Ember Sweep":{"damage":14.0,"reach":116.0,"knockback":400.0,"cooldown":0.52},
+	"Ion Lariat":{"damage":18.0,"reach":108.0,"knockback":510.0,"cooldown":0.67},
+	"Quake Driver":{"damage":23.0,"reach":96.0,"knockback":600.0,"cooldown":0.92},
+	"Null Parry":{"damage":19.0,"reach":80.0,"knockback":520.0,"cooldown":0.7},
+	"Starfall Barrage":{"damage":10.0,"reach":148.0,"knockback":340.0,"cooldown":0.64},
+	"Breaker Line":{"damage":21.0,"reach":130.0,"knockback":560.0,"cooldown":0.86}
+}
+
 var mission_count: int = 0
 var pilot_integrity: int = 100
 var goliath_integrity: int = 100
@@ -68,6 +111,28 @@ func load_profile() -> void:
 	for stat in ["vision", "fabrication", "resource_intake"]:
 		if not goliath.has(stat):
 			goliath[stat] = 1
+
+func move_catalog_names() -> Array:
+	return MOVE_CATALOG.keys()
+
+func move_data(move_name: String) -> Dictionary:
+	return (MOVE_CATALOG.get(move_name, MOVE_CATALOG["Driving Palm"]) as Dictionary).duplicate(true)
+
+func get_mech_moves() -> Array[String]:
+	var result: Array[String] = []
+	var stored: Array = mech.get("moves", ["Driving Palm", "Reverse Heel", "Ground Pulse", "Charged Nova"])
+	for i in range(4):
+		var move_name := str(stored[i]) if i < stored.size() else ["Driving Palm", "Reverse Heel", "Ground Pulse", "Charged Nova"][i]
+		result.append(move_name if MOVE_CATALOG.has(move_name) else "Driving Palm")
+	return result
+
+func set_mech_move(slot: int, move_name: String) -> void:
+	if slot < 0 or slot > 3 or not MOVE_CATALOG.has(move_name):
+		return
+	var moves := get_mech_moves()
+	moves[slot] = move_name
+	mech["moves"] = moves
+	save_profile()
 
 func set_mech_loadout(loadout: Dictionary) -> void:
 	mech = loadout.duplicate(true)

@@ -16,6 +16,7 @@ var touch_axis := 0.0
 var touch_jump := false
 var touch_attack := false
 var touch_shield := false
+var touch_move_slot := -1
 
 func _ready() -> void:
 	fighters = [
@@ -55,17 +56,18 @@ func _add_game_switch_button() -> void:
 	jump_button.button_down.connect(func(): touch_jump = true)
 	jump_button.button_up.connect(func(): touch_jump = false)
 	layer.add_child(jump_button)
-	var strike_button := Button.new()
-	strike_button.text = "STRIKE"
-	strike_button.position = Vector2(1090, 620)
-	strike_button.size = Vector2(95, 65)
-	strike_button.button_down.connect(func(): touch_attack = true)
-	strike_button.button_up.connect(func(): touch_attack = false)
-	layer.add_child(strike_button)
+	for slot in range(4):
+		var move_button := Button.new()
+		move_button.text = ["A", "B", "UP", "DOWN"][slot]
+		move_button.position = Vector2(850 + slot * 100, 620)
+		move_button.size = Vector2(95, 65)
+		move_button.button_down.connect(func(): touch_move_slot = slot)
+		move_button.button_up.connect(func(): touch_move_slot = -1)
+		layer.add_child(move_button)
 	var guard_button := Button.new()
 	guard_button.text = "GUARD"
-	guard_button.position = Vector2(1185, 620)
-	guard_button.size = Vector2(85, 65)
+	guard_button.position = Vector2(300, 620)
+	guard_button.size = Vector2(105, 65)
 	guard_button.button_down.connect(func(): touch_shield = true)
 	guard_button.button_up.connect(func(): touch_shield = false)
 	layer.add_child(guard_button)
@@ -100,7 +102,7 @@ func _open_robot_customizer() -> void:
 	get_tree().change_scene_to_file("res://robot_customizer.tscn")
 
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
-	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
+	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_cooldown": 0.0, "move_slot": 0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
 
 func _physics_process(delta: float) -> void:
 	if round_over:
@@ -120,10 +122,17 @@ func _update_fighter(i: int, delta: float) -> void:
 	var left: bool = (Input.is_key_pressed(KEY_A) or touch_axis < 0.0) if i == 0 else Input.is_key_pressed(KEY_LEFT)
 	var right: bool = (Input.is_key_pressed(KEY_D) or touch_axis > 0.0) if i == 0 else Input.is_key_pressed(KEY_RIGHT)
 	var jump: bool = (Input.is_key_pressed(KEY_W) or touch_jump) if i == 0 else Input.is_key_pressed(KEY_UP)
-	var attack: bool = (Input.is_key_pressed(KEY_F) or touch_attack) if i == 0 else Input.is_key_pressed(KEY_SLASH)
+	var attack: bool = (Input.is_key_pressed(KEY_F) or Input.is_key_pressed(KEY_H) or Input.is_key_pressed(KEY_T) or Input.is_key_pressed(KEY_V) or touch_move_slot >= 0 or touch_attack) if i == 0 else Input.is_key_pressed(KEY_SLASH)
+	var move_slot := 0
+	if i == 0:
+		if Input.is_key_pressed(KEY_H): move_slot = 1
+		elif Input.is_key_pressed(KEY_T): move_slot = 2
+		elif Input.is_key_pressed(KEY_V): move_slot = 3
+		elif touch_move_slot >= 0: move_slot = touch_move_slot
 	var shield: bool = (Input.is_key_pressed(KEY_G) or touch_shield) if i == 0 else Input.is_key_pressed(KEY_PERIOD)
 	var axis: float = float(right) - float(left)
 	f["attack"] = maxf(0.0, float(f["attack"]) - delta)
+	f["attack_cooldown"] = maxf(0.0, float(f["attack_cooldown"]) - delta)
 	f["hitstun"] = maxf(0.0, float(f["hitstun"]) - delta)
 	f["invuln"] = maxf(0.0, float(f["invuln"]) - delta)
 	f["cpu_cooldown"] = maxf(0.0, float(f["cpu_cooldown"]) - delta)
@@ -151,8 +160,11 @@ func _update_fighter(i: int, delta: float) -> void:
 		elif jump and i == 0 and Input.is_key_pressed(KEY_W) and int(f["air_jumps"]) > 0 and v.y > -100.0:
 			v.y = JUMP_SPEED * 0.86 * float(GameState.mech.get("jump", 1.0))
 			f["air_jumps"] = 0
-		if attack and float(f["attack"]) <= 0.0:
+		if attack and float(f["attack_cooldown"]) <= 0.0:
 			f["attack"] = 0.23
+			f["move_slot"] = move_slot
+			var selected_name := GameState.get_mech_moves()[move_slot] if i == 0 else "Driving Palm"
+			f["attack_cooldown"] = float(GameState.move_data(selected_name)["cooldown"])
 		if shield and f["grounded"]:
 			v.x = move_toward(v.x, 0.0, 3000.0 * delta)
 	f["grounded"] = false
@@ -177,10 +189,13 @@ func _resolve_attacks() -> void:
 		var b: Dictionary = fighters[j]
 		if float(a["attack"]) > 0.10 and float(a["attack"]) < 0.22 and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
 			var delta_pos: Vector2 = b["pos"] - a["pos"]
-			if absf(delta_pos.x - float(a["facing"]) * 52.0) < 55.0 and absf(delta_pos.y) < 68.0:
-				b["health"] = maxf(0.0, float(b["health"]) - 12.0)
+			var move_name := GameState.get_mech_moves()[int(a.get("move_slot", 0))] if i == 0 else "Driving Palm"
+			var move := GameState.move_data(move_name)
+			var reach := float(move["reach"])
+			if absf(delta_pos.x - float(a["facing"]) * reach * 0.58) < reach * 0.68 and absf(delta_pos.y) < 78.0:
+				b["health"] = maxf(0.0, float(b["health"]) - float(move["damage"]))
 				var weight_factor := float(GameState.mech.get("weight", 1.0)) if j == 0 else 1.0
-				b["vel"] = Vector2(float(a["facing"]) * 390.0 / weight_factor, -360.0 / weight_factor)
+				b["vel"] = Vector2(float(a["facing"]) * float(move["knockback"]) / weight_factor, -360.0 / weight_factor)
 				b["hitstun"] = 0.38
 				if float(b["health"]) <= 0.0:
 					b["stocks"] = int(b["stocks"]) - 1
@@ -226,7 +241,7 @@ func _draw() -> void:
 	for f in fighters:
 		_draw_fighter(f)
 	draw_string(ThemeDB.fallback_font, Vector2(34, 38), "MECH JOCKEYS  /  RINGOUT LAB", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#e5f1ff"))
-	draw_string(ThemeDB.fallback_font, Vector2(34, 65), "P1  A/D move  W jump  F strike  G guard     P2  ←/→ move  ↑ jump  / strike  . guard", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#a9c4e5"))
+	draw_string(ThemeDB.fallback_font, Vector2(34, 65), "P1  A/D move  W jump  F/H/T/V moves  G guard     P2  ←/→ move  ↑ jump  / strike", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#a9c4e5"))
 	if round_over:
 		draw_rect(Rect2(320, 260, 640, 150), Color(0.02, 0.04, 0.09, 0.92))
 		draw_string(ThemeDB.fallback_font, Vector2(410, 320), "P%d TAKES THE SET" % (winner + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color("#fff0b8"))
