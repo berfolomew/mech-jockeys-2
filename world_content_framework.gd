@@ -122,6 +122,7 @@ func generate_seed(location_id: String, category: String, ordinal: int = 0) -> D
 			seed["boss"] = framework["boss"]
 			seed["hazard_motifs"] = framework["hazards"].duplicate()
 			seed["progression_node"] = framework["progression_node"]
+			seed["authored_layout_reference"] = framework["campaign_stage"]
 			seed["stage_rule"] = "Build one authored, fixed layout that demonstrates the progression node through play."
 			seed["reward_source"] = framework["organization"]
 	var validation := validate_seed(seed)
@@ -162,8 +163,8 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 				if not framework["manufacturer_families"].has(str(seed.get("product_family", ""))):
 					violations.append("Manufacturer product family is not part of the local ecosystem.")
 			"STAGE":
-				if str(seed.get("stage_name", "")) != str(framework["campaign_stage"]) or str(seed.get("boss", "")) != str(framework["boss"]):
-					violations.append("Stage identity or boss conflicts with the location framework.")
+				if str(seed.get("stage_name", "")) != str(framework["campaign_stage"]) or str(seed.get("boss", "")) != str(framework["boss"]) or str(seed.get("progression_node", "")) != str(framework["progression_node"]) or str(seed.get("authored_layout_reference", "")) != str(framework["campaign_stage"]):
+					violations.append("Stage identity, boss, progression node or authored layout reference conflicts with the location framework.")
 	if not content_categories().has(str(seed.get("category", ""))):
 		violations.append("Content category is unsupported.")
 	if str(seed.get("authored_map_policy", "")) != "FIXED_AUTHORED_LAYOUT_ONLY" or bool(seed.get("procedural_map_generation", true)):
@@ -183,6 +184,35 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 		if not ALLOWED_MOVEMENT.has(str(movement_name)):
 			violations.append("Unsupported movement verb in framework allowance: " + str(movement_name))
 	return {"valid":violations.is_empty(),"violations":violations}
+
+func validate_generated_payload(seed: Dictionary, generated_payload: Dictionary) -> Dictionary:
+	var candidate: Dictionary = seed.duplicate(true)
+	candidate.merge(generated_payload, true)
+	var validation := validate_seed(candidate)
+	var violations: Array = validation["violations"].duplicate()
+	for required_field in ["title", "summary"]:
+		if str(candidate.get(required_field, "")).strip_edges().is_empty():
+			violations.append("Generated content is missing required field: " + required_field)
+	match str(candidate.get("category", "")):
+		"MISSION":
+			for required_field in ["objective", "target", "reward_product"]:
+				if str(candidate.get(required_field, "")).strip_edges().is_empty():
+					violations.append("Mission payload is missing required field: " + required_field)
+		"NPC":
+			for required_field in ["name", "role", "motivation", "opportunity"]:
+				if str(candidate.get(required_field, "")).strip_edges().is_empty():
+					violations.append("NPC payload is missing required field: " + required_field)
+		"MANUFACTURER":
+			for required_field in ["product_family", "design_philosophy"]:
+				if str(candidate.get(required_field, "")).strip_edges().is_empty():
+					violations.append("Manufacturer payload is missing required field: " + required_field)
+		"STAGE":
+			for required_field in ["stage_name", "boss", "progression_node", "authored_layout_reference"]:
+				if str(candidate.get(required_field, "")).strip_edges().is_empty():
+					violations.append("Stage payload is missing required field: " + required_field)
+			if not candidate.get("hazard_motifs", []) is Array or candidate.get("hazard_motifs", []).is_empty():
+				violations.append("Stage payload must retain authored location hazard motifs.")
+	return {"accepted":violations.is_empty(),"violations":violations,"candidate":candidate}
 
 func generate_agent_brief(seed: Dictionary) -> String:
 	var validation := validate_seed(seed)
