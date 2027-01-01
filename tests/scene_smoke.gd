@@ -1922,7 +1922,7 @@ func _run_scene_smoke() -> void:
 			instance.set("result", "")
 			instance.set("bulkheads", [])
 			instance.set("compartment_door_breach_progress", {})
-			instance.set("enemies", [{"name":"BREACHER","role":"BREACHER","x":door_screen_x,"deck":0,"target_deck":0,"target_x":door_screen_x - 100.0,"speed":90.0,"attack":0.0,"damage":12,"hp":100.0,"max_hp":100.0,"squad_id":9}])
+			instance.set("enemies", [{"name":"BREACHER","role":"BREACHER","x":door_screen_x + 20.0,"deck":0,"target_deck":0,"target_x":door_screen_x - 100.0,"speed":90.0,"attack":0.0,"damage":12,"hp":100.0,"max_hp":100.0,"squad_id":9}])
 			instance.call("_update_boarders", 1.1)
 			instance.call("_update_boarders", 1.1)
 			instance.call("_update_boarders", 1.1)
