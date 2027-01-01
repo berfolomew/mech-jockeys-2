@@ -36,6 +36,9 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 
 func host(port: int = DEFAULT_PORT) -> bool:
+	if not _valid_port(port):
+		_set_status("HOST FAILED // PORT MUST BE BETWEEN 1 AND 65535")
+		return false
 	close_session()
 	peer = ENetMultiplayerPeer.new()
 	var result := peer.create_server(port, 1)
@@ -52,13 +55,40 @@ func host(port: int = DEFAULT_PORT) -> bool:
 
 func join(address: String, port: int = DEFAULT_PORT) -> bool:
 	var clean_address := address.strip_edges()
-	if clean_address.is_empty():
-		_set_status("ENTER THE HOST IP ADDRESS")
+	if not _valid_host_address(clean_address):
+		_set_status("INVALID HOST ADDRESS // ENTER AN IP ADDRESS OR HOSTNAME")
+		return false
+	if not _valid_port(port):
+		_set_status("INVALID HOST PORT // USE 1 TO 65535")
 		return false
 	close_session()
 	last_address = clean_address
 	last_port = port
 	return _start_client_connection(false)
+
+func _valid_port(port: int) -> bool:
+	return port >= 1 and port <= 65535
+
+func _valid_host_address(address: String) -> bool:
+	var candidate := address.strip_edges()
+	if candidate.is_empty() or candidate.length() > 253:
+		return false
+	if candidate.to_lower() == "localhost" or IP.is_valid_ip_address(candidate):
+		return true
+	if candidate.contains(" ") or candidate.contains("/") or candidate.contains("\\") or candidate.contains(":"):
+		return false
+	var labels := candidate.split(".")
+	if labels.is_empty():
+		return false
+	for label in labels:
+		if label.is_empty() or label.length() > 63 or label.begins_with("-") or label.ends_with("-"):
+			return false
+		for index in range(label.length()):
+			var code := label.unicode_at(index)
+			var valid_character := (code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or code == 45
+			if not valid_character:
+				return false
+	return true
 
 func _start_client_connection(is_reconnect: bool) -> bool:
 	if peer != null:
