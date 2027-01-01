@@ -129,6 +129,8 @@ test("returns role-specific relay credentials for a matched public session", asy
     assert.equal(host.relay_port, 24591);
     assert.equal(host.relay_session, client.relay_session);
     assert.notEqual(host.relay_token, client.relay_token);
+    assert.match(host.transport_key, /^[a-f0-9]{64}$/i);
+    assert.equal(host.transport_key, client.transport_key);
     assert.equal(host.relay_token, createRelayCredential("0123456789abcdef0123456789abcdef", host.relay_session, "host"));
     assert.equal(client.relay_token, createRelayCredential("0123456789abcdef0123456789abcdef", client.relay_session, "client"));
   });
@@ -229,7 +231,7 @@ test("restores a waiting ticket after restart and persists the completed match",
       waitingTicket = created.ticket;
       assert.ok(fs.existsSync(stateFile));
       const stored = JSON.parse(fs.readFileSync(stateFile, "utf8"));
-      assert.equal(stored.version, 1);
+      assert.equal(stored.version, 2);
       assert.deepEqual(stored.queue, [waitingTicket]);
       assert.equal(stored.tickets[0].status, "waiting");
     });
