@@ -477,23 +477,36 @@ func _physics_process(delta: float) -> void:
 	var touch_slot := -1
 	if touch_attack_button >= 0 and not touch_attack_latched:
 		touch_slot = touch_attack_button * 4
-		if touch_vertical < -0.35:
+		if not grounded and touch_attack_button == 0:
+			touch_slot = 10
+			if touch_axis > 0.35: touch_slot = 11
+			elif touch_axis < -0.35: touch_slot = 12
+			elif touch_vertical < -0.35: touch_slot = 13
+			elif touch_vertical > 0.35: touch_slot = 14
+		elif grounded and touch_vertical > 0.35:
+			touch_slot = 8 if touch_attack_button == 0 else 9
+		elif touch_vertical < -0.35:
 			touch_slot += 2
-		elif touch_vertical > 0.35:
-			touch_slot += 3
 		elif absf(touch_axis) > 0.35:
 			touch_slot += 1
 		_strike(touch_slot)
 		touch_attack_latched = true
 	elif Input.is_key_pressed(KEY_F) and strike_cooldown_timer <= 0.0:
 		var key_slot := 0
-		if Input.is_key_pressed(KEY_W): key_slot = 2
-		elif Input.is_key_pressed(KEY_S): key_slot = 3
+		if not grounded:
+			key_slot = 10
+			if Input.is_key_pressed(KEY_D): key_slot = 11
+			elif Input.is_key_pressed(KEY_A): key_slot = 12
+			elif Input.is_key_pressed(KEY_W): key_slot = 13
+			elif Input.is_key_pressed(KEY_S): key_slot = 14
+		elif Input.is_key_pressed(KEY_S): key_slot = 8
+		elif Input.is_key_pressed(KEY_W): key_slot = 2
 		elif Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_A): key_slot = 1
 		_strike(key_slot)
 	elif Input.is_key_pressed(KEY_H) and strike_cooldown_timer <= 0.0:
 		var key_slot := 4
-		if Input.is_key_pressed(KEY_W): key_slot = 6
+		if grounded and Input.is_key_pressed(KEY_S): key_slot = 9
+		elif Input.is_key_pressed(KEY_W): key_slot = 6
 		elif Input.is_key_pressed(KEY_S): key_slot = 7
 		elif Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_A): key_slot = 5
 		_strike(key_slot)
