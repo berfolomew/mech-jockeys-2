@@ -142,7 +142,7 @@ The strategic layer is a real-time deployment battle across four roads. The play
 - Both sides field a Pilot Mech. Enemy combat units can damage the player's directly controlled or autonomous Pilot Mech, while the opposing Pilot Mech can be intercepted and destroyed by the player. If either Pilot Mech is destroyed while its own Goliath core remains operational, a replacement is fabricated after a short delay; once that core is destroyed, no further replacement can be produced and any surviving opposing Pilot Mech becomes the final unit that must be eliminated. Player Pilot integrity persists and is repaired at the Goliath Repair Gantry.
 - Losing the player's Goliath core creates an internal boarding alert.
 
-The battlefield has four parallel roads with two connecting alley/back-road corridors. The Pilot Mech can change roads only while inside one of these connector corridors; lane switching is not unrestricted anywhere on the battlefield. Environments contain structures and platforming challenges, not just enemies.
+The battlefield has four parallel roads with two connecting alley/back-road corridors. Four authored connector-layout presets vary the corridor positions between matches while preserving the rule that lane changes are only possible inside those corridors. The Pilot Mech can change roads only while inside one of these connector corridors; lane switching is not unrestricted anywhere on the battlefield. Environments contain structures and platforming challenges, not just enemies.
 
 The current prototype has:
 - Four lane roads.
@@ -154,7 +154,7 @@ The current prototype has:
 - Pilot Mech direct control uses a left virtual joystick and two configurable A/B move buttons; joystick direction selects directional move slots, and road changes remain restricted to connector corridors.
 - Final enemy Pilot Mech phase after enemy core destruction.
 
-The current battle is a playable local prototype, not an online authoritative PvP implementation. The four-road connector rules are now active; more varied alley geometry and online synchronization remain future work.
+The current battle is a playable local prototype, not an online authoritative PvP implementation. The four-road connector rules are now active; online synchronization remains future work.
 
 ## 6. Competitive Bounty combat
 
