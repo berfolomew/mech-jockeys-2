@@ -506,9 +506,11 @@ func _process_relay_bridge() -> void:
 					var control_type := str(control.get("type", ""))
 					if control_type == "MJ_RELAY_REJECTED":
 						_set_status("PUBLIC RELAY REJECTED // " + str(control.get("reason", "unknown")))
-					elif control_type == "MJ_RELAY_READY":
-						_set_status("PUBLIC RELAY READY // " + relay_bridge_role.to_upper())
-				continue
+						continue
+					if control_type == "MJ_RELAY_REGISTERED" or control_type == "MJ_RELAY_READY":
+						if control_type == "MJ_RELAY_READY":
+							_set_status("PUBLIC RELAY READY // " + relay_bridge_role.to_upper())
+						continue
 			if relay_bridge_role == "host":
 				relay_bridge_socket.set_dest_address("127.0.0.1", relay_game_port)
 				relay_bridge_socket.put_packet(packet)
