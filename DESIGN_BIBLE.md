@@ -311,3 +311,6 @@ The connected prototype is not the complete game. Current accounting of the majo
 - Verify code with Godot 4.8 GitHub Actions before claiming a change passes.
 - Do not describe prototypes as finished production systems.
 - Preserve the established scope boundaries above.
+
+
+Hull geometry diagnostics: Morrow reports each custom section's contour-vertex count and composed physical component count alongside connector-family and dimensional tolerance checks.

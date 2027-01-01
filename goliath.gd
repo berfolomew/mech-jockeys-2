@@ -671,7 +671,15 @@ func _morrow_response(topic: String) -> String:
 				var width_delta := absf(float(left_spec.get("rear_port_width", 2.4)) - float(right_spec.get("front_port_width", 2.4)))
 				joint_reports.append("%s → %s: Δoffset %.1f / Δangle %.0f° / Δwidth %.1f" % [left_name, right_name, offset_delta, angle_delta, width_delta])
 			var joint_summary := "No expansion joints installed." if joint_reports.is_empty() else "Joint survey: " + "; ".join(joint_reports) + "."
-			return "MORROW: Hull connection integrity is %s across %d physical sections. %s Universal tolerance: offset ≤0.5 deck units, angle ≤10 degrees and passage-width difference ≤0.5. I have retained the manufacturer connector-family checks. %s" % ["NOMINAL" if structural_valid else "OUT OF SPECIFICATION", modules.size(), joint_summary, rapport_line]
+			var geometry_reports: Array[String] = []
+			for module_name in modules:
+				var module_spec := GameState.goliath_module_spec(str(module_name))
+				var contour: Array = module_spec.get("geometry_contour", [])
+				var components: Array = module_spec.get("geometry_parts", [])
+				if contour.size() >= 3 or not components.is_empty():
+					geometry_reports.append("%s: %d contour vertices / %d composed components" % [str(module_name), contour.size(), components.size()])
+			var geometry_summary := "No owner-authored contour profiles or composed subassemblies are installed." if geometry_reports.is_empty() else "Owner-authored geometry: " + "; ".join(geometry_reports) + "."
+			return "MORROW: Hull connection integrity is %s across %d physical sections. %s %s Universal tolerance: offset ≤0.5 deck units, angle ≤10 degrees and passage-width difference ≤0.5. I have retained the manufacturer connector-family checks. %s" % ["NOMINAL" if structural_valid else "OUT OF SPECIFICATION", modules.size(), joint_summary, geometry_summary, rapport_line]
 		"VERIFIED CASE INTELLIGENCE":
 			var resolved_cases: Array = GameState.get("resolved_investigation_cases")
 			var notes: Array = GameState.get("investigation_notes")

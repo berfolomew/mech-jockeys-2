@@ -1309,6 +1309,16 @@ func _run_scene_smoke() -> void:
 			var priority_report := str(instance.call("_morrow_response", "SYSTEM PRIORITY"))
 			var case_intelligence_report := str(instance.call("_morrow_response", "VERIFIED CASE INTELLIGENCE"))
 			var hull_joint_report := str(instance.call("_morrow_response", "HULL JOINT DIAGNOSTICS"))
+			var morrow_geometry_fixture: Dictionary = state.get("goliath").duplicate(true)
+			var morrow_geometry_modules: Array = morrow_geometry_fixture.get("modules", []).duplicate()
+			morrow_geometry_modules.append("Morrow Geometry Test")
+			morrow_geometry_fixture["modules"] = morrow_geometry_modules
+			var morrow_geometry_specs: Dictionary = morrow_geometry_fixture.get("module_specs", {}).duplicate(true)
+			morrow_geometry_specs["Morrow Geometry Test"] = {"geometry_contour":[-20.0,-10.0,0.0,15.0,20.0,5.0,-15.0, -25.0, -30.0],"geometry_parts":["SIDE POD","SENSOR MAST","DEFENSE BULKHEAD"]}
+			morrow_geometry_fixture["module_specs"] = morrow_geometry_specs
+			state.set("goliath", morrow_geometry_fixture)
+			var morrow_geometry_report := str(instance.call("_morrow_response", "HULL JOINT DIAGNOSTICS"))
+			state.set("goliath", original_goliath)
 			var approved_archive_report := str(instance.call("_morrow_response", "APPROVED CONTENT ARCHIVE"))
 			var jockey_development_report := str(instance.call("_morrow_response", "JOCKEY DEVELOPMENT"))
 			var manufacturer_network_report := str(instance.call("_morrow_response", "MANUFACTURER NETWORK"))
@@ -1323,7 +1333,7 @@ func _run_scene_smoke() -> void:
 			var morrow_joint_assessment := str(instance.call("_morrow_event_assessment", "Hull joint connector validated"))
 			var morrow_event_analysis_valid := morrow_phase_assessment.contains("new telegraph cadence") and morrow_victory_assessment.contains("command threat is neutralized") and morrow_bounty_assessment.contains("matchup performance") and morrow_region_assessment.contains("location-bound") and morrow_skill_assessment.contains("Jockey's own capabilities") and morrow_foundry_assessment.contains("owner review") and morrow_joint_assessment.contains("connector family")
 			var new_morrow_topics_valid := jockey_development_report.contains("Jockey development") and manufacturer_network_report.contains("standard products") and field_contract_report.contains("completed") and boarding_doctrine_report.contains("physical transfer points")
-			if not morrow_memory_recorded or ship_report.is_empty() or pilot_report.is_empty() or deployment_report.is_empty() or priority_report.is_empty() or case_intelligence_report.is_empty() or not case_intelligence_report.contains("persistent evidence notes") or hull_joint_report.is_empty() or not hull_joint_report.contains("physical sections") or not approved_archive_report.contains("owner-approved entries") or not approved_archive_report.contains("mission contracts") or not approved_archive_report.contains("NPC contacts") or not new_morrow_topics_valid or not morrow_event_analysis_valid or not ship_report.contains("Operational rapport") or not deployment_report.contains("Most recent event"):
+			if not morrow_memory_recorded or ship_report.is_empty() or pilot_report.is_empty() or deployment_report.is_empty() or priority_report.is_empty() or case_intelligence_report.is_empty() or not case_intelligence_report.contains("persistent evidence notes") or hull_joint_report.is_empty() or not hull_joint_report.contains("physical sections") or not morrow_geometry_report.contains("9 contour vertices / 3 composed components") or not approved_archive_report.contains("owner-approved entries") or not approved_archive_report.contains("mission contracts") or not approved_archive_report.contains("NPC contacts") or not new_morrow_topics_valid or not morrow_event_analysis_valid or not ship_report.contains("Operational rapport") or not deployment_report.contains("Most recent event"):
 				push_error("SCENE_SMOKE_FAIL // Morrow status dialogue")
 				quit(1)
 				return
