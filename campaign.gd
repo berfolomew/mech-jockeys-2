@@ -380,7 +380,13 @@ func _physics_process(delta: float) -> void:
 				GameState.complete_final_campaign_stage(GameState.final_campaign_stage, operation_reward)
 			else:
 				GameState.complete_stage(GameState.current_location.to_lower().replace(" ", "_") + "_operation_01", operation_reward)
-			notice = "%s COMPLETE // +%d CREDITS" % [operation_name, operation_reward]
+			var completion_notice := "%s COMPLETE // +%d CREDITS" % [operation_name, operation_reward]
+			if not mission_mode and GameState.current_location != "Null Meridian":
+				for node in GameState.jockey_skill_node_data():
+					if str(node["location"]) == GameState.current_location and GameState.jockey_skill_node_unlocked(str(node["id"])):
+						completion_notice += " // SKILL UNLOCKED: " + str(node["name"]).to_upper()
+						break
+			notice = completion_notice
 
 func _mission_objectives_remaining() -> int:
 	var remaining := 0
