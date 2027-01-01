@@ -226,8 +226,7 @@ func _physics_process(delta: float) -> void:
 	player.x = _clamp_player_to_hull_clearance(previous_player_x, player.x, player_deck)
 	var active_floor_y := 320.0 if player_deck == 1 else 500.0
 	if player_deck == 0:
-		var ceiling_y := _goliath_ceiling_y_at(player.x, player_deck)
-		var minimum_player_y := ceiling_y + GOLIATH_PLAYER_BODY_HEIGHT
+		var minimum_player_y := _goliath_player_minimum_y(player.x, player_deck)
 		if player.y < minimum_player_y:
 			player.y = minimum_player_y
 			if velocity.y < 0.0:
@@ -249,11 +248,30 @@ func _physics_process(delta: float) -> void:
 func _goliath_player_can_occupy_x(world_x: float, deck: int) -> bool:
 	if deck != 0:
 		return true
-	var section := GameState.goliath_module_section_at_x(world_x)
-	if section.is_empty():
-		return false
-	var local_x := world_x - float(section.get("start", 0.0))
-	return GameState.goliath_module_clearance_at_local_x(str(section.get("name", "")), local_x) >= GOLIATH_MIN_WALKABLE_CLEARANCE
+	# Validate the full horizontal body footprint, not only its center. Sampling
+	# across the 36-unit collider prevents the player clipping through narrow
+	# contour shoulders or a low-clearance adjacent hull section.
+	const BODY_HALF_WIDTH := 18.0
+	for sample_index in range(5):
+		var sample_x := world_x - BODY_HALF_WIDTH + BODY_HALF_WIDTH * 2.0 * float(sample_index) / 4.0
+		var section := GameState.goliath_module_section_at_x(sample_x)
+		if section.is_empty():
+			return false
+		var local_x := sample_x - float(section.get("start", 0.0))
+		var clearance := GameState.goliath_module_clearance_at_local_x(str(section.get("name", "")), local_x)
+		if clearance < GOLIATH_MIN_WALKABLE_CLEARANCE:
+			return false
+	return true
+
+func _goliath_player_minimum_y(world_x: float, deck: int) -> float:
+	if deck != 0:
+		return (320.0 if deck == 1 else 500.0) - GOLIATH_PLAYER_BODY_HEIGHT
+	const BODY_HALF_WIDTH := 18.0
+	var maximum_ceiling_y := -INF
+	for sample_index in range(5):
+		var sample_x := world_x - BODY_HALF_WIDTH + BODY_HALF_WIDTH * 2.0 * float(sample_index) / 4.0
+		maximum_ceiling_y = maxf(maximum_ceiling_y, _goliath_ceiling_y_at(sample_x, deck))
+	return maximum_ceiling_y + GOLIATH_PLAYER_BODY_HEIGHT
 
 func _clamp_player_to_hull_clearance(previous_x: float, desired_x: float, deck: int) -> float:
 	if deck != 0 or is_equal_approx(previous_x, desired_x):
