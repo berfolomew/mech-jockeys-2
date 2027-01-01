@@ -36,9 +36,12 @@ function createRelay(options = {}) {
     socket.send(payload, rinfo.port, rinfo.address);
   }
   function cleanExpired() {
-    const cutoff = now() - ttlMs;
+    const currentTime = now();
     for (const [id, session] of sessions) {
-      if (session.updatedAt >= cutoff) continue;
+      const incompleteExpired = (!session.host || !session.client) && currentTime - session.createdAt >= ttlMs;
+      const hostExpired = session.host && currentTime - session.host.lastSeenAt >= ttlMs;
+      const clientExpired = session.client && currentTime - session.client.lastSeenAt >= ttlMs;
+      if (!incompleteExpired && !hostExpired && !clientExpired) continue;
       if (session.host) endpoints.delete(endpointKey(session.host));
       if (session.client) endpoints.delete(endpointKey(session.client));
       sessions.delete(id);
@@ -65,23 +68,21 @@ function createRelay(options = {}) {
           sendJson({ type: "MJ_RELAY_REJECTED", reason: "capacity" }, rinfo);
           return;
         }
-        session = { host: null, client: null, updatedAt: now() };
+        session = { host: null, client: null, createdAt: now(), updatedAt: now() };
         sessions.set(sessionId, session);
       }
       const key = endpointKey(rinfo);
       const existing = session[role];
-      if (existing && endpointKey(existing) !== key) {
-        sendJson({ type: "MJ_RELAY_REJECTED", reason: "role_already_registered" }, rinfo);
-        return;
-      }
       const endpointOwner = endpoints.get(key);
       if (endpointOwner && (endpointOwner.sessionId !== sessionId || endpointOwner.role !== role)) {
         sendJson({ type: "MJ_RELAY_REJECTED", reason: "endpoint_already_registered" }, rinfo);
         return;
       }
-      session[role] = { address: rinfo.address, port: rinfo.port };
+      if (existing && endpointKey(existing) !== key) endpoints.delete(endpointKey(existing));
+      const currentTime = now();
+      session[role] = { address: rinfo.address, port: rinfo.port, lastSeenAt: currentTime };
       endpoints.set(key, { sessionId, role });
-      session.updatedAt = now();
+      session.updatedAt = currentTime;
       sendJson({ type: "MJ_RELAY_REGISTERED", role }, rinfo);
       if (session.host && session.client) {
         sendJson({ type: "MJ_RELAY_READY" }, session.host);
@@ -96,7 +97,9 @@ function createRelay(options = {}) {
     if (!session) return;
     const destination = session[registration.role === "host" ? "client" : "host"];
     if (!destination) return;
-    session.updatedAt = now();
+    const currentTime = now();
+    session[registration.role].lastSeenAt = currentTime;
+    session.updatedAt = currentTime;
     socket.send(message, destination.port, destination.address);
   });
 
