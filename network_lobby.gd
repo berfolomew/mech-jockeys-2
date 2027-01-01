@@ -1,6 +1,7 @@
 extends Control
 
 var address_input: LineEdit
+var port_input: SpinBox
 var status_label: Label
 var host_list: OptionButton
 var discover_button: Button
@@ -21,7 +22,7 @@ func _build_interface() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(620, 420)
+	panel.custom_minimum_size = Vector2(620, 480)
 	center.add_child(panel)
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 14)
@@ -49,6 +50,18 @@ func _build_interface() -> void:
 	address_input.text = "127.0.0.1"
 	address_input.custom_minimum_size.y = 46
 	content.add_child(address_input)
+	var port_label := Label.new()
+	port_label.text = "UDP PORT // DEFAULT %d" % NetworkSession.DEFAULT_PORT
+	content.add_child(port_label)
+	port_input = SpinBox.new()
+	port_input.name = "NetworkPortInput"
+	port_input.min_value = 1
+	port_input.max_value = 65535
+	port_input.step = 1
+	port_input.rounded = true
+	port_input.value = NetworkSession.DEFAULT_PORT
+	port_input.custom_minimum_size.y = 42
+	content.add_child(port_input)
 	discover_button = Button.new()
 	discover_button.name = "LanDiscoverButton"
 	discover_button.text = "SCAN LOCAL NETWORK"
@@ -96,23 +109,28 @@ func _refresh_discovered_hosts(hosts: Array) -> void:
 	for index in range(hosts.size()):
 		var host: Dictionary = hosts[index]
 		host_list.add_item("%s // %s:%d" % [str(host.get("host", "LOCAL HOST")), str(host.get("address", "")), int(host.get("port", NetworkSession.DEFAULT_PORT))])
-		host_list.set_item_metadata(index, str(host.get("address", "")))
+		host_list.set_item_metadata(index, {"address":str(host.get("address", "")), "port":int(host.get("port", NetworkSession.DEFAULT_PORT))})
 	host_list.select(0)
 	_on_discovered_host_selected(0)
 
 func _on_discovered_host_selected(index: int) -> void:
 	if index < 0 or index >= host_list.item_count or host_list.is_item_disabled(index):
 		return
-	address_input.text = str(host_list.get_item_metadata(index))
+	var metadata: Variant = host_list.get_item_metadata(index)
+	if typeof(metadata) == TYPE_DICTIONARY:
+		address_input.text = str(metadata.get("address", ""))
+		port_input.value = clampi(int(metadata.get("port", NetworkSession.DEFAULT_PORT)), 1, 65535)
+	else:
+		address_input.text = str(metadata)
 
 func _host_match() -> void:
-	if NetworkSession.host():
+	if NetworkSession.host(int(port_input.value)):
 		get_tree().change_scene_to_file("res://arena.tscn")
 	else:
 		status_label.text = NetworkSession.status_text
 
 func _join_match() -> void:
-	if NetworkSession.join(address_input.text):
+	if NetworkSession.join(address_input.text, int(port_input.value)):
 		get_tree().change_scene_to_file("res://arena.tscn")
 	else:
 		status_label.text = NetworkSession.status_text
