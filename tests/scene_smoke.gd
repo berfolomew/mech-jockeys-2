@@ -468,6 +468,19 @@ func _run_scene_smoke() -> void:
 	arena_validator.set("fighters", validator_fighters)
 	var valid_network_packet := {"sequence":7,"axis":1.4,"vertical":-0.4,"jump":true,"attack":false,"move_slot":18,"shield":false,"grab":false,"crouch":false,"throw_direction":2,"loadout":{"stats":{"arm_power":8.0,"arm_reach":1.14,"arm_width":1.15,"leg_stride":1.1,"leg_stance":0.95,"speed":1.2,"jump":0.9,"weight":1.0},"primary":"#22ccaa"}}
 	var sanitized_network_packet: Dictionary = arena_validator.call("_validate_remote_input_packet", valid_network_packet)
+	var server_clock_now := Time.get_ticks_msec()
+	var timed_network_packet := valid_network_packet.duplicate(true)
+	timed_network_packet["server_time_ms"] = server_clock_now
+	var stale_network_packet := valid_network_packet.duplicate(true)
+	stale_network_packet["server_time_ms"] = server_clock_now - 1000
+	var future_network_packet := valid_network_packet.duplicate(true)
+	future_network_packet["server_time_ms"] = server_clock_now + 500
+	var timestamp_packet_valid := int((arena_validator.call("_validate_remote_input_packet", timed_network_packet) as Dictionary).get("server_time_ms", -1)) == server_clock_now
+	var stale_timestamp_rejected := (arena_validator.call("_validate_remote_input_packet", stale_network_packet) as Dictionary).is_empty()
+	var future_timestamp_rejected := (arena_validator.call("_validate_remote_input_packet", future_network_packet) as Dictionary).is_empty()
+	arena_validator.set("authoritative_target_history", [{"time_ms":server_clock_now - 80,"pos":Vector2(440.0, 360.0),"crouching":true,"guarding":false},{"time_ms":server_clock_now - 40,"pos":Vector2(460.0, 360.0),"crouching":false,"guarding":true}])
+	var rewound_target: Dictionary = arena_validator.call("_historical_target_state", server_clock_now - 80)
+	var bounded_lag_compensation_valid := Vector2(rewound_target.get("pos", Vector2.ZERO)) == Vector2(440.0, 360.0) and bool(rewound_target.get("crouching", false)) and not bool(rewound_target.get("guarding", true))
 	var invalid_sequence_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":"8"}) as Dictionary).is_empty()
 	var invalid_axis_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":8,"axis":"fast"}) as Dictionary).is_empty()
 	var invalid_move_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":9,"move_slot":99}) as Dictionary).is_empty()
@@ -493,7 +506,7 @@ func _run_scene_smoke() -> void:
 	var locked_remote_fighter: Dictionary = locked_remote_fighters[1]
 	var remote_loadout_immutable := is_equal_approx(float(locked_remote_stats.get("speed", 0.0)), 1.2) and is_equal_approx(float(locked_remote_fighter.get("arm_power", 0.0)), 2.5) and is_equal_approx(float(locked_remote_fighter.get("arm_reach", 0.0)), 1.14) and is_equal_approx(float(locked_remote_fighter.get("arm_width", 0.0)), 1.15) and is_equal_approx(float(locked_remote_fighter.get("leg_stride", 0.0)), 1.1) and is_equal_approx(float(locked_remote_fighter.get("leg_stance", 0.0)), 0.95) and is_equal_approx(float(locked_remote_fighter.get("speed_mult", 0.0)), 1.2) and is_equal_approx(float(locked_remote_fighter.get("jump_mult", 0.0)), 0.9) and is_equal_approx(float(locked_remote_fighter.get("weight_mult", 0.0)), 1.0)
 	arena_validator.free()
-	if sanitized_network_packet.is_empty() or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not invalid_move_type_rejected or not invalid_boolean_type_rejected or not remote_rate_first or not remote_rate_burst_rejected or not remote_rate_recovered or not bounded_network_input or not hostile_loadout_rejected or not remote_loadout_locked or not remote_loadout_change_rejected or not remote_loadout_immutable:
+	if sanitized_network_packet.is_empty() or not timestamp_packet_valid or not stale_timestamp_rejected or not future_timestamp_rejected or not bounded_lag_compensation_valid or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not invalid_move_type_rejected or not invalid_boolean_type_rejected or not remote_rate_first or not remote_rate_burst_rejected or not remote_rate_recovered or not bounded_network_input or not hostile_loadout_rejected or not remote_loadout_locked or not remote_loadout_change_rejected or not remote_loadout_immutable:
 		push_error("LOGIC_SMOKE_FAIL // Network input packet validation and bounds")
 		quit(1)
 		return
