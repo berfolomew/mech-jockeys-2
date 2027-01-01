@@ -576,7 +576,7 @@ func _run_scene_smoke() -> void:
 	state.call("recalculate_mech_stats")
 	state.call("save_profile")
 	if expanded_products.size() < 32 or not manufacturer_sections_contiguous or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not new_frame_stats_valid or not cross_category_stats_valid or not equipped_mastery_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
-		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer catalog products=%d purchased=%s unlocked=%s stats=%s new_frames=%s speed=%.4f jump=%.4f" % [expanded_products.size(), str(all_advanced_parts_purchased), str(advanced_parts_unlocked), str(advanced_stats_valid), str(new_frame_stats_valid), float(new_frame_stats.get("speed", 0.0)), float(new_frame_stats.get("jump", 0.0))])
+		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer catalog products=%d purchased=%s unlocked=%s stats=%s new_frames=%s cross=%s mastery=%s avatar=%s animated=%s articulated=%s speed=%.4f jump=%.4f" % [expanded_products.size(), str(all_advanced_parts_purchased), str(advanced_parts_unlocked), str(advanced_stats_valid), str(new_frame_stats_valid), str(cross_category_stats_valid), str(equipped_mastery_valid), str(avatar_exposes_all_purchased_parts), str(avatar_preview_animates), str(avatar_has_articulated_assembly), float(new_frame_stats.get("speed", 0.0)), float(new_frame_stats.get("jump", 0.0))])
 		quit(1)
 		return
 	if float(advanced_stats["sensor_range"]) <= float(default_sensor_stats["sensor_range"]) or float(advanced_stats["arm_power"]) <= float(baseline_stats["arm_power"]) or float(advanced_stats["weight"]) <= float(baseline_stats["weight"]) or expanded_products.size() < 16:
