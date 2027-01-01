@@ -333,6 +333,8 @@ func _safe_connector_landing_x(connector_x: float, destination_deck: int, connec
 	var candidates: Array[float] = [connector_x, connector_x - 48.0, connector_x + 48.0, connector_x - 96.0, connector_x + 96.0, connector_x - 144.0, connector_x + 144.0]
 	for candidate in candidates:
 		candidate = clampf(candidate, 100.0, _ship_length() - 100.0)
+		if not _goliath_player_can_occupy_x(candidate, destination_deck):
+			continue
 		var player_footprint := Rect2(Vector2(candidate - 18.0, floor_y - 70.0), Vector2(36.0, 70.0))
 		var blocked := false
 		for item in interactables:
