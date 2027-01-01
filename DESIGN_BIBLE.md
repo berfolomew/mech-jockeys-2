@@ -169,7 +169,7 @@ The shared move catalog currently contains 40 original move concepts, including:
 - Skyhook, Falling Star, Phase Cutter, Resonance Wall, Ember Sweep.
 - Ion Lariat, Quake Driver, Null Parry, Starfall Barrage, Breaker Line.
 
-The current implementation exposes four configurable slots and gives each move its own damage, reach, knockback and cooldown profile.
+The current implementation exposes all 19 input slots through the Move Lab and gives each move its own damage, reach, knockback and cooldown profile. Ground, directional, crouching, aerial and grab/throw slots are connected to combat input.
 
 Elemental variants are cosmetic only. The current list includes 15 non-neutral visual variants: Arc, Ember, Frost, Storm, Void, Radiant, Umbral, Plasma, Tidal, Terra, Gale, Crystal, Solar, Lunar and Chrono.
 
