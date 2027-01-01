@@ -1050,6 +1050,19 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Boarding joystick=%s A/B=%d guard=%s" % [str(boarding_joystick_valid), boarding_buttons, str(boarding_guard_valid)])
 				quit(1)
 				return
+			var original_spawned_count := int(instance.get("spawned"))
+			instance.set("enemies", [])
+			instance.set("spawned", 0)
+			for spawn_index in range(5):
+				instance.call("_spawn_boarder")
+			var coordinated_boarders: Array = instance.get("enemies")
+			var coordinator_found := false
+			for boarder in coordinated_boarders:
+				if bool(boarder.get("coordinator", false)) and str(boarder.get("name", "")) == "BREACH COORDINATOR":
+					coordinator_found = true
+			var coordinator_target_valid := coordinator_found and coordinated_boarders.size() == 5
+			instance.set("enemies", [])
+			instance.set("spawned", original_spawned_count)
 			var saved_boarding_enemies: Array = instance.get("enemies").duplicate(true)
 			var saved_boarding_x := float(instance.get("player_x"))
 			instance.set("player_x", 400.0)
@@ -1074,7 +1087,7 @@ func _run_scene_smoke() -> void:
 			var boarding_pull_valid: bool = pulled_boarders.is_empty() or float(pulled_boarders[0].get("x", 520.0)) < 520.0
 			instance.set("enemies", saved_boarding_enemies)
 			instance.set("player_x", saved_boarding_x)
-			if not boarding_projectile_valid or not boarding_trap_valid or not boarding_counter_valid or not boarding_dash_valid or not boarding_pull_valid or not boarding_startup_synced or not boarding_active_synced:
+			if not boarding_projectile_valid or not boarding_trap_valid or not boarding_counter_valid or not boarding_dash_valid or not boarding_pull_valid or not boarding_startup_synced or not boarding_active_synced or not coordinator_target_valid:
 				push_error("LOGIC_SMOKE_FAIL // Boarding move behaviors projectile=%s trap=%s counter=%s dash=%s pull=%s" % [str(boarding_projectile_valid), str(boarding_trap_valid), str(boarding_counter_valid), str(boarding_dash_valid), str(boarding_pull_valid)])
 				quit(1)
 				return
