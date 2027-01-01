@@ -189,8 +189,16 @@ func _run_scene_smoke() -> void:
 	var invalid_axis_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":8,"axis":"fast"}) as Dictionary).is_empty()
 	var invalid_move_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":9,"move_slot":99}) as Dictionary).is_empty()
 	var bounded_network_input := float(sanitized_network_packet.get("axis", 0.0)) == 1.0 and float((sanitized_network_packet.get("loadout", {}) as Dictionary).get("stats", {}).get("arm_power", 0.0)) == 3.0
+	var hostile_loadout := valid_network_packet.duplicate(true)
+	hostile_loadout["loadout"] = {"moves":["UNAPPROVED MOVE"],"pogo":[true],"elements":["UNAPPROVED ELEMENT"],"stats":{"speed":999.0}}
+	var sanitized_hostile_packet: Dictionary = arena_validator.call("_validate_remote_input_packet", hostile_loadout)
+	var safe_hostile_loadout: Dictionary = sanitized_hostile_packet.get("loadout", {})
+	var safe_hostile_moves: Array = safe_hostile_loadout.get("moves", [])
+	var safe_hostile_pogo: Array = safe_hostile_loadout.get("pogo", [])
+	var safe_hostile_elements: Array = safe_hostile_loadout.get("elements", [])
+	var hostile_loadout_rejected := safe_hostile_moves.size() == GameState.MOVE_SLOT_NAMES.size() and safe_hostile_moves[0] != "UNAPPROVED MOVE" and not bool(safe_hostile_pogo[0]) and not safe_hostile_elements.has("UNAPPROVED ELEMENT") and float(safe_hostile_loadout.get("stats", {}).get("speed", 0.0)) == 3.0
 	arena_validator.free()
-	if sanitized_network_packet.is_empty() or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not bounded_network_input:
+	if sanitized_network_packet.is_empty() or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not bounded_network_input or not hostile_loadout_rejected:
 		push_error("LOGIC_SMOKE_FAIL // Network input packet validation and bounds")
 		quit(1)
 		return
