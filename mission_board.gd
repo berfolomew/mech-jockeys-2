@@ -201,6 +201,25 @@ func _refresh_investigation_choices(contract: Dictionary) -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(_choose_investigation.bind(str(contract.get("id", "")), choice_id))
 		contact_choices.add_child(button)
+	var case_button := Button.new()
+	var case_resolved := GameState.investigation_case_resolved(str(contract.get("id", "")))
+	var case_ready := GameState.investigation_case_ready(str(contract.get("id", "")))
+	case_button.text = "CASE RESOLVED" if case_resolved else ("SYNTHESIZE CASE // +25 CR" if case_ready else "SYNTHESIS LOCKED")
+	case_button.disabled = case_resolved or not case_ready
+	case_button.custom_minimum_size = Vector2(190, 48)
+	case_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	case_button.pressed.connect(_resolve_investigation_case.bind(str(contract.get("id", ""))))
+	contact_choices.add_child(case_button)
+
+func _resolve_investigation_case(mission_id: String) -> void:
+	if not GameState.resolve_investigation_case(mission_id):
+		return
+	var contract := _contract_by_id(mission_id)
+	if contract.is_empty():
+		return
+	contact_dialogue.text += "\\n\\nCASE SYNTHESIS // Three independent evidence paths agree. The organization has accepted the verified conclusion. +25 CR // STANDING +1 // MORROW LOG UPDATED."
+	contact_heading.text = str(contact_heading.text) + "  //  CASE RESOLVED"
+	_refresh_investigation_choices(contract)
 
 func _choose_investigation(mission_id: String, choice_id: String) -> void:
 	var contract := _contract_by_id(mission_id)
