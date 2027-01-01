@@ -76,6 +76,16 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Hull module compatibility metadata")
 		quit(1)
 		return
+	var damaged_integrity := int(state.call("damage_goliath_installation", "Recon Array", 100))
+	if damaged_integrity != 0 or bool(state.call("has_goliath_installation", "Recon Array")):
+		push_error("LOGIC_SMOKE_FAIL // Installation disable state")
+		quit(1)
+		return
+	var restored_integrity := int(state.call("repair_goliath_installation", "Recon Array"))
+	if restored_integrity != 100 or not bool(state.call("has_goliath_installation", "Recon Array")):
+		push_error("LOGIC_SMOKE_FAIL // Installation repair state")
+		quit(1)
+		return
 	if not bool(state.call("is_mech_part_unlocked", "frame", "NOVA")) or bool(state.call("is_mech_part_unlocked", "legs", "ANCHOR")):
 		push_error("LOGIC_SMOKE_FAIL // Manufacturer component ownership gating")
 		quit(1)
