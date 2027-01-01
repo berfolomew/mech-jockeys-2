@@ -872,6 +872,7 @@ func _run_scene_smoke() -> void:
 			var original_investigation_notes: Array = state.get("investigation_notes").duplicate(true)
 			var original_organization_standing: Dictionary = state.get("organization_standing").duplicate(true)
 			var original_morrow_rapport := int(state.get("morrow_rapport"))
+			var original_morrow_arc_stage := int(state.get("morrow_arc_stage"))
 			var original_morrow_history: Array = state.get("morrow_history").duplicate(true)
 			var investigation_saved := bool(state.call("record_investigation_note", "kestrel_signal_intercept", "trace_timing", "kestrel_relay_authority", "Relay telemetry exposes an internal timing discrepancy."))
 			var investigation_duplicate_rejected := not bool(state.call("record_investigation_note", "kestrel_signal_intercept", "trace_timing", "kestrel_relay_authority", "Duplicate clue."))
