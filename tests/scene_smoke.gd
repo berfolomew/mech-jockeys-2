@@ -622,7 +622,9 @@ func _run_scene_smoke() -> void:
 				var mission_id := str(contract.get("id", ""))
 				var briefing: Dictionary = instance.call("_contact_briefing", mission_id)
 				var reward_profile: Dictionary = state.call("mission_reward_profile", mission_id)
-				if mission_id.is_empty() or contract_ids.has(mission_id) or briefing.is_empty() or str(briefing.get("name", "")).is_empty() or str(briefing.get("text", "")).is_empty() or str(reward_profile.get("organization_id", "")) != str(contract.get("org_id", "")) or str(reward_profile.get("high_risk_product", "")).is_empty() or str(reward_profile.get("standing_product", "")).is_empty():
+				var high_risk_product: Dictionary = state.call("manufacturer_product_spec", str(reward_profile.get("high_risk_product", "")))
+				var standing_product: Dictionary = state.call("manufacturer_product_spec", str(reward_profile.get("standing_product", "")))
+				if mission_id.is_empty() or contract_ids.has(mission_id) or briefing.is_empty() or str(briefing.get("name", "")).is_empty() or str(briefing.get("text", "")).is_empty() or str(reward_profile.get("organization_id", "")) != str(contract.get("org_id", "")) or high_risk_product.is_empty() or standing_product.is_empty() or str(high_risk_product.get("manufacturer", "")) != str(standing_product.get("manufacturer", "")):
 					contract_catalog_valid = false
 				contract_ids[mission_id] = true
 			var kestrel_contact: Dictionary = instance.call("_contact_briefing", "kestrel_signal_intercept")
