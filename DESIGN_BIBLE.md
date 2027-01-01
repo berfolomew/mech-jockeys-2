@@ -214,7 +214,7 @@ Current mission contracts:
 - Vanta Reach — Wreck Recovery: recover three navigation-core fragments.
 - Ashfall — Foundry Sabotage: disable three production relays.
 
-Each has its own objectives and specialized reward. The two approaches alter objective positions, patrol density, credits, organization standing and manufacturer-part rewards. More mission variety, NPC contact interactions and deeper branching outcomes remain to be added.
+Each has its own objectives and specialized reward. The two approaches alter objective positions, patrol density, credits, organization standing and manufacturer-part rewards. The mission board now has named local contacts with distinct roles and operational briefings: Mara Venn (Kestrel Relay Marshal), Juno Rake (Vanta Recovery Chief) and Dax Orin (Ashfall Foundry Liaison). Their dialogue reflects regional circumstances and changes when the Jockey earns standing five with their organization. Broader mission variety and deeper branching outcomes remain to be added.
 
 ### Final theatre
 Completing all three regular regional operations unlocks the **Null Meridian** final theatre. It is not a normal travel location and does not provide ordinary regional support bonuses.
