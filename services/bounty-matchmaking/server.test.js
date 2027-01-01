@@ -3,6 +3,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createService, DEFAULT_GAME, DEFAULT_PROTOCOL } = require("./server");
+const dgram = require("node:dgram");
+const { createRelay, createRelayCredential } = require("./relay");
 
 async function withService(options, run) {
   const service = createService(options);
@@ -112,4 +114,75 @@ test("expires stale queue tickets", async () => {
     const health = await (await get(base, "/health")).json();
     assert.equal(health.queued, 0);
   });
+});
+
+test("returns role-specific relay credentials for a matched public session", async () => {
+  await withService({ host: "203.0.113.8", relayHost: "relay.example.net", relayPort: 24591, relaySecret: "0123456789abcdef0123456789abcdef" }, async (base) => {
+    const first = await (await post(base, "/queue", queuePayload())).json();
+    const second = await (await post(base, "/queue", queuePayload())).json();
+    const host = await (await get(base, `/queue/${first.ticket}`)).json();
+    const client = await (await get(base, `/queue/${second.ticket}`)).json();
+    assert.equal(host.relay_host, "relay.example.net");
+    assert.equal(host.relay_port, 24591);
+    assert.equal(host.relay_session, client.relay_session);
+    assert.notEqual(host.relay_token, client.relay_token);
+    assert.equal(host.relay_token, createRelayCredential("0123456789abcdef0123456789abcdef", host.relay_session, "host"));
+    assert.equal(client.relay_token, createRelayCredential("0123456789abcdef0123456789abcdef", client.relay_session, "client"));
+  });
+});
+
+test("UDP relay authenticates both roles and forwards datagrams in both directions", async () => {
+  const secret = "0123456789abcdef0123456789abcdef";
+  const relay = createRelay({ secret, port: 0, host: "127.0.0.1" });
+  const address = await relay.listen();
+  const host = dgram.createSocket("udp4");
+  const client = dgram.createSocket("udp4");
+  const session = "12345678-1234-4234-8234-123456789abc";
+  const waitForPacket = (socket) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("UDP packet timeout")), 1000);
+    socket.once("message", (message) => { clearTimeout(timer); resolve(message.toString()); });
+  });
+  const send = (socket, value) => new Promise((resolve, reject) => socket.send(Buffer.from(value), address.port, "127.0.0.1", (error) => error ? reject(error) : resolve()));
+  try {
+    host.bind(0, "127.0.0.1");
+    client.bind(0, "127.0.0.1");
+    await Promise.all([
+      new Promise((resolve) => host.once("listening", resolve)),
+      new Promise((resolve) => client.once("listening", resolve)),
+    ]);
+    await send(host, JSON.stringify({ type: "MJ_RELAY_REGISTER", session, role: "host", token: createRelayCredential(secret, session, "host") }));
+    await send(client, JSON.stringify({ type: "MJ_RELAY_REGISTER", session, role: "client", token: createRelayCredential(secret, session, "client") }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const hostPacket = waitForPacket(host);
+    await send(client, "client-to-host");
+    assert.equal(await hostPacket, "client-to-host");
+    const clientPacket = waitForPacket(client);
+    await send(host, "host-to-client");
+    assert.equal(await clientPacket, "host-to-client");
+  } finally {
+    host.close();
+    client.close();
+    await relay.close();
+  }
+});
+
+test("UDP relay rejects incorrect role credentials", async () => {
+  const secret = "0123456789abcdef0123456789abcdef";
+  const relay = createRelay({ secret, port: 0, host: "127.0.0.1" });
+  const address = await relay.listen();
+  const socket = dgram.createSocket("udp4");
+  try {
+    socket.bind(0, "127.0.0.1");
+    await new Promise((resolve) => socket.once("listening", resolve));
+    const response = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("UDP response timeout")), 1000);
+      socket.once("message", (message) => { clearTimeout(timer); resolve(JSON.parse(message.toString())); });
+    });
+    socket.send(Buffer.from(JSON.stringify({ type: "MJ_RELAY_REGISTER", session: "12345678-1234-4234-8234-123456789abc", role: "host", token: "wrong" })), address.port, "127.0.0.1");
+    assert.equal((await response).type, "MJ_RELAY_REJECTED");
+    assert.equal(relay.sessions.size, 0);
+  } finally {
+    socket.close();
+    await relay.close();
+  }
 });
