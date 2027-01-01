@@ -64,6 +64,24 @@ func _run_scene_smoke() -> void:
 		network_session.set_script(load("res://network_session.gd"))
 		get_root().add_child(network_session)
 		await process_frame
+	var foundry_probe: Control = load("res://world_foundry.gd").new() as Control
+	get_root().add_child(foundry_probe)
+	await process_frame
+	var direct_agent_payload := {"title":"Agent Transport Probe","summary":"A deterministic transport parsing test."}
+	var direct_agent_response := JSON.stringify(direct_agent_payload).to_utf8_buffer()
+	var direct_agent_parse_valid: Dictionary = foundry_probe.call("_extract_agent_payload", direct_agent_response)
+	var wrapped_agent_response := {"choices":[{"message":{"content":JSON.stringify(direct_agent_payload)}}]}
+	var wrapped_agent_parse_valid: Dictionary = foundry_probe.call("_extract_agent_payload", JSON.stringify(wrapped_agent_response).to_utf8_buffer())
+	var fenced_agent_response := {"choices":[{"message":{"content":"```json\n" + JSON.stringify(direct_agent_payload) + "\n```"}}]}
+	var fenced_agent_parse_valid: Dictionary = foundry_probe.call("_extract_agent_payload", JSON.stringify(fenced_agent_response).to_utf8_buffer())
+	var malformed_agent_response: Dictionary = foundry_probe.call("_extract_agent_payload", "{not-json".to_utf8_buffer())
+	var world_foundry_transport_valid := direct_agent_parse_valid == direct_agent_payload and wrapped_agent_parse_valid == direct_agent_payload and fenced_agent_parse_valid == direct_agent_payload and malformed_agent_response.is_empty() and foundry_probe.find_child("WorldFoundryRunAgent", true, false) != null and foundry_probe.find_child("WorldFoundryAgentEndpoint", true, false) != null
+	foundry_probe.queue_free()
+	await process_frame
+	if not world_foundry_transport_valid:
+		push_error("LOGIC_SMOKE_FAIL // World Foundry direct/wrapped/fenced agent response parsing or endpoint controls")
+		quit(1)
+		return
 	var course_cells := {Vector2i(0,9):0,Vector2i(1,9):0,Vector2i(10,8):1,Vector2i(12,8):2,Vector2i(25,8):3}
 	var course_validation: Dictionary = state.call("custom_course_validate", course_cells)
 	var missing_goal_rejected := not bool(state.call("custom_course_validate", {Vector2i(0,9):0,Vector2i(1,9):0}).get("valid", false))
