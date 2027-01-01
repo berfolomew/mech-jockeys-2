@@ -25,6 +25,8 @@ var touch_jump := false
 var touch_attack := false
 var touch_shield := false
 var touch_move_slot := -1
+var touch_grab := false
+var touch_throw_direction := 0
 
 func _ready() -> void:
 	fighters = [
@@ -79,6 +81,27 @@ func _add_game_switch_button() -> void:
 	guard_button.button_down.connect(func(): touch_shield = true)
 	guard_button.button_up.connect(func(): touch_shield = false)
 	layer.add_child(guard_button)
+	var grab_button := Button.new()
+	grab_button.text = "GRAB"
+	grab_button.position = Vector2(420, 620)
+	grab_button.size = Vector2(100, 65)
+	grab_button.button_down.connect(func(): touch_grab = true)
+	grab_button.button_up.connect(func(): touch_grab = false)
+	layer.add_child(grab_button)
+	var throw_up := Button.new()
+	throw_up.text = "THROW ↑"
+	throw_up.position = Vector2(530, 620)
+	throw_up.size = Vector2(110, 65)
+	throw_up.button_down.connect(_set_touch_throw_direction.bind(1))
+	throw_up.button_up.connect(_clear_touch_throw_direction)
+	layer.add_child(throw_up)
+	var throw_down := Button.new()
+	throw_down.text = "THROW ↓"
+	throw_down.position = Vector2(650, 620)
+	throw_down.size = Vector2(110, 65)
+	throw_down.button_down.connect(_set_touch_throw_direction.bind(-1))
+	throw_down.button_up.connect(_clear_touch_throw_direction)
+	layer.add_child(throw_down)
 	layer.name = "GameSwitchUI"
 	add_child(layer)
 	var button: Button = Button.new()
@@ -100,6 +123,14 @@ func _add_game_switch_button() -> void:
 	customizer_button.pressed.connect(_open_robot_customizer)
 	layer.add_child(customizer_button)
 
+func _set_touch_throw_direction(direction: int) -> void:
+	touch_throw_direction = direction
+	touch_grab = true
+
+func _clear_touch_throw_direction() -> void:
+	touch_throw_direction = 0
+	touch_grab = false
+
 func _set_touch_move(slot: int) -> void:
 	touch_move_slot = slot
 
@@ -116,7 +147,7 @@ func _open_robot_customizer() -> void:
 	get_tree().change_scene_to_file("res://robot_customizer.tscn")
 
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
-	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_cooldown": 0.0, "move_slot": 0, "attack_pogo": false, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
+	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_cooldown": 0.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
 
 func _physics_process(delta: float) -> void:
 	if set_over:
@@ -179,9 +210,21 @@ func _update_fighter(i: int, delta: float) -> void:
 		elif Input.is_key_pressed(KEY_V): move_slot = 3
 		elif touch_move_slot >= 0: move_slot = touch_move_slot
 	var shield: bool = (Input.is_key_pressed(KEY_G) or touch_shield) if i == 0 else Input.is_key_pressed(KEY_PERIOD)
+	var grab: bool = (Input.is_key_pressed(KEY_R) or touch_grab) if i == 0 else Input.is_key_pressed(KEY_ENTER)
+	var throw_direction := touch_throw_direction if i == 0 else (1 if Input.is_key_pressed(KEY_UP) and grab else (-1 if Input.is_key_pressed(KEY_DOWN) and grab else 0))
+	if grab and i == 0:
+		if Input.is_key_pressed(KEY_W): throw_direction = 1
+		elif Input.is_key_pressed(KEY_S): throw_direction = -1
+		jump = false
+	elif grab and i == 1:
+		jump = false
 	var axis: float = float(right) - float(left)
 	f["attack"] = maxf(0.0, float(f["attack"]) - delta)
 	f["attack_cooldown"] = maxf(0.0, float(f["attack_cooldown"]) - delta)
+	f["grab_timer"] = maxf(0.0, float(f["grab_timer"]) - delta)
+	f["grab_cooldown"] = maxf(0.0, float(f["grab_cooldown"]) - delta)
+	f["dodge_timer"] = maxf(0.0, float(f["dodge_timer"]) - delta)
+	f["dodge_cooldown"] = maxf(0.0, float(f["dodge_cooldown"]) - delta)
 	f["hitstun"] = maxf(0.0, float(f["hitstun"]) - delta)
 	f["invuln"] = maxf(0.0, float(f["invuln"]) - delta)
 	f["cpu_cooldown"] = maxf(0.0, float(f["cpu_cooldown"]) - delta)
@@ -217,8 +260,21 @@ func _update_fighter(i: int, delta: float) -> void:
 			f["attack_pogo"] = pogo_enabled
 			f["attack"] = 0.23 + (10.0 / 60.0 if pogo_enabled else 0.0)
 			f["attack_cooldown"] = float(GameState.move_data(selected_name)["cooldown"]) + (10.0 / 60.0 if pogo_enabled else 0.0)
-		if shield and f["grounded"]:
+		if grab and float(f["grab_cooldown"]) <= 0.0:
+			f["grab_timer"] = 0.16
+			f["grab_cooldown"] = 0.72
+			f["grab_direction"] = throw_direction
+		if shield and axis != 0.0 and float(f["dodge_cooldown"]) <= 0.0:
+			v.x = axis * 760.0
+			f["dodge_timer"] = 0.2
+			f["dodge_cooldown"] = 0.72
+			f["invuln"] = maxf(float(f["invuln"]), 0.2)
+			f["guarding"] = false
+		elif shield and f["grounded"]:
+			f["guarding"] = true
 			v.x = move_toward(v.x, 0.0, 3000.0 * delta)
+		else:
+			f["guarding"] = false
 	f["grounded"] = false
 	v.y += GRAVITY * delta
 	var old_y: float = p.y
@@ -239,6 +295,20 @@ func _resolve_attacks() -> void:
 		var a: Dictionary = fighters[i]
 		var j: int = 1 - i
 		var b: Dictionary = fighters[j]
+		if float(a["grab_timer"]) > 0.08 and float(a["grab_timer"]) < 0.16 and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
+			var grab_delta: Vector2 = b["pos"] - a["pos"]
+			if grab_delta.length() < 68.0:
+				b["health"] = maxf(0.0, float(b["health"]) - 6.0)
+				var throw_direction := int(a.get("grab_direction", 0))
+				if throw_direction > 0:
+					b["vel"] = Vector2(float(a["facing"]) * 140.0, -520.0)
+				elif throw_direction < 0:
+					b["vel"] = Vector2(float(a["facing"]) * 280.0, 260.0)
+				else:
+					b["vel"] = Vector2(float(a["facing"]) * 420.0, -280.0)
+				b["hitstun"] = 0.42
+				b["grounded"] = false
+				fighters[j] = b
 		if float(a["attack"]) > 0.10 and float(a["attack"]) < 0.22 and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
 			var delta_pos: Vector2 = b["pos"] - a["pos"]
 			var move_name := GameState.get_mech_moves()[int(a.get("move_slot", 0))] if i == 0 else "Driving Palm"
@@ -247,10 +317,12 @@ func _resolve_attacks() -> void:
 			if absf(delta_pos.x - float(a["facing"]) * reach * 0.58) < reach * 0.68 and absf(delta_pos.y) < 78.0:
 				var arm_power := float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0 + float(bounty_round - 1) * 0.12
 				var pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
-				b["health"] = maxf(0.0, float(b["health"]) - float(move["damage"]) * arm_power * pogo_bonus)
+				var guard_factor := 0.22 if bool(b.get("guarding", false)) else 1.0
+				b["health"] = maxf(0.0, float(b["health"]) - float(move["damage"]) * arm_power * pogo_bonus * guard_factor)
 				var weight_factor := float(GameState.mech.get("weight", 1.0)) if j == 0 else 1.0
-				b["vel"] = Vector2(float(a["facing"]) * float(move["knockback"]) / weight_factor, -360.0 / weight_factor)
-				b["hitstun"] = 0.38
+				var knockback_factor := 0.28 if bool(b.get("guarding", false)) else 1.0
+				b["vel"] = Vector2(float(a["facing"]) * float(move["knockback"]) * knockback_factor / weight_factor, -360.0 * knockback_factor / weight_factor)
+				b["hitstun"] = 0.12 if bool(b.get("guarding", false)) else 0.38
 				if float(b["health"]) <= 0.0:
 					b["stocks"] = int(b["stocks"]) - 1
 					if int(b["stocks"]) <= 0:
@@ -296,7 +368,7 @@ func _draw() -> void:
 		_draw_fighter(f)
 	draw_string(ThemeDB.fallback_font, Vector2(34, 38), "MECH JOCKEYS  /  BOUNTY SET  /  ROUND %d OF 3" % bounty_round, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#e5f1ff"))
 	draw_string(ThemeDB.fallback_font, Vector2(890, 90), "SET SCORE  %d - %d" % [player_round_wins, rival_round_wins], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#ffc66d"))
-	draw_string(ThemeDB.fallback_font, Vector2(34, 65), "P1  A/D move  W jump  F/H/T/V moves  G guard     P2  ←/→ move  ↑ jump  / strike", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#a9c4e5"))
+	draw_string(ThemeDB.fallback_font, Vector2(34, 65), "P1  A/D move  W jump  F/H/T/V moves  G block/dodge  R grab/throw     P2  arrows + Enter grab", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#a9c4e5"))
 	var move_names := GameState.get_mech_moves()
 	draw_string(ThemeDB.fallback_font, Vector2(34, 88), "A: %s   B: %s   UP: %s   DOWN: %s" % [move_names[0], move_names[1], move_names[2], move_names[3]], HORIZONTAL_ALIGNMENT_LEFT, 900, 13, Color("#f3c66f"))
 	if round_over or set_over:
@@ -324,6 +396,8 @@ func _draw_fighter(f: Dictionary) -> void:
 	draw_circle(p + Vector2(facing * 7, -14), 3.5, Color("#101b32"))
 	draw_line(p + Vector2(-11, 15), p + Vector2(-18, 30), tint, 8.0)
 	draw_line(p + Vector2(11, 15), p + Vector2(18, 30), tint, 8.0)
+	if bool(f.get("guarding", false)):
+		draw_arc(p + Vector2(0, -6), 42.0, -1.7, 1.7, 24, Color("#8bd8ff"), 4.0)
 	if float(f["attack"]) > 0.0:
 		var move_name := GameState.get_mech_moves()[int(f.get("move_slot", 0))] if int(f["id"]) == 0 else "Driving Palm"
 		var reach := float(GameState.move_data(move_name)["reach"]) * 0.55
