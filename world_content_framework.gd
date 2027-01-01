@@ -23,6 +23,7 @@ const LOCATION_FRAMEWORKS := {
 		"conflict":"Relay interference threatens navigation and communications across the Reach.",
 		"campaign_stage":"Relay Restoration","boss":"Relay Warden","progression_node":"signal_cartography","reward_products":["kestrel_lattice_optic","kestrel_wisp_frame"],
 		"hazards":["relay discharge arcs","maintenance gaps","unstable signal platforms"],
+		"boss_patterns":["SIGNAL SWEEP","RELAY PULSE","ARC DISCHARGE"],
 		"missions":[
 			{"title":"Recover Relay Telemetry","objective":"collect","target":"relay archive","reward_product":"kestrel_lattice_optic"},
 			{"title":"Stabilize the Lattice","objective":"interact","target":"relay control node","reward_product":"kestrel_wisp_frame"},
@@ -37,6 +38,7 @@ const LOCATION_FRAMEWORKS := {
 		"conflict":"Competing recovery crews and an unstable wreck field make salvage operations hazardous.",
 		"campaign_stage":"Salvage Extraction","boss":"Salvage Harvester","progression_node":"salvage_logistics","reward_products":["vanta_surveyor_head","vanta_flux_arms"],
 		"hazards":["drifting wreckage","magnetic recovery fields","collapsing cargo platforms"],
+		"boss_patterns":["MAGNETIC PULL","DEBRIS FAN","CARGO DROP"],
 		"missions":[
 			{"title":"Recover Salvage Cores","objective":"collect","target":"wreck core cache","reward_product":"vanta_surveyor_head"},
 			{"title":"Disable Rogue Harvester","objective":"sabotage","target":"harvester control unit","reward_product":"vanta_flux_arms"},
@@ -51,6 +53,7 @@ const LOCATION_FRAMEWORKS := {
 		"conflict":"Foundry control is contested; industrial security systems protect critical production infrastructure.",
 		"campaign_stage":"Foundry Sabotage","boss":"Foundry Colossus","progression_node":"breach_conditioning","reward_products":["ashfall_hammer_arms","ashfall_bastion_frame"],
 		"hazards":["furnace vents","conveyor gaps","pressure piston fields"],
+		"boss_patterns":["PISTON SLAM","FURNACE VENT","ARMOR LOCK"],
 		"missions":[
 			{"title":"Sabotage Furnace Regulators","objective":"sabotage","target":"furnace regulator array","reward_product":"ashfall_hammer_arms"},
 			{"title":"Recover the Foundry Ledger","objective":"collect","target":"production ledger","reward_product":"ashfall_bastion_frame"},
@@ -66,7 +69,7 @@ func location_ids() -> Array[String]:
 	return ["kestrel_reach", "vanta_reach", "ashfall"]
 
 func content_categories() -> Array[String]:
-	return ["MISSION", "NPC", "MANUFACTURER", "STAGE"]
+	return ["MISSION", "NPC", "MANUFACTURER", "STAGE", "BOSS"]
 
 func location_framework(location_id: String) -> Dictionary:
 	return LOCATION_FRAMEWORKS.get(location_id, {}).duplicate(true)
@@ -125,6 +128,15 @@ func generate_seed(location_id: String, category: String, ordinal: int = 0) -> D
 			seed["authored_layout_reference"] = framework["campaign_stage"]
 			seed["stage_rule"] = "Build one authored, fixed layout that demonstrates the progression node through play."
 			seed["reward_source"] = framework["organization"]
+		"BOSS":
+			seed["boss_name"] = framework["boss"]
+			seed["attack_patterns"] = framework["boss_patterns"].duplicate()
+			seed["allowed_boss_patterns"] = framework["boss_patterns"].duplicate()
+			seed["phase_count"] = 2
+			seed["arena_hazards"] = framework["hazards"].duplicate()
+			seed["reward_product"] = framework["reward_products"][posmod(ordinal, framework["reward_products"].size())]
+			seed["encounter_rule"] = "Use existing movement, hitbox, projectile, trap and hazard systems; telegraph every attack and preserve the authored arena layout."
+			seed["reward_source"] = framework["manufacturer"]
 	var validation := validate_seed(seed)
 	seed["valid"] = bool(validation["valid"])
 	seed["validation_violations"] = validation["violations"]
@@ -165,6 +177,19 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 			"STAGE":
 				if str(seed.get("stage_name", "")) != str(framework["campaign_stage"]) or str(seed.get("boss", "")) != str(framework["boss"]) or str(seed.get("progression_node", "")) != str(framework["progression_node"]) or str(seed.get("authored_layout_reference", "")) != str(framework["campaign_stage"]):
 					violations.append("Stage identity, boss, progression node or authored layout reference conflicts with the location framework.")
+			"BOSS":
+				if str(seed.get("boss_name", "")) != str(framework["boss"]):
+					violations.append("Boss identity conflicts with the location framework.")
+				var boss_patterns_value: Variant = seed.get("attack_patterns", [])
+				if typeof(boss_patterns_value) != TYPE_ARRAY or boss_patterns_value.is_empty():
+					violations.append("Boss encounter must define at least one authored attack pattern.")
+				else:
+					for pattern in boss_patterns_value:
+						if not framework["boss_patterns"].has(str(pattern)):
+							violations.append("Boss attack pattern is not approved for this location: " + str(pattern))
+				var phase_count := int(seed.get("phase_count", 0))
+				if phase_count < 1 or phase_count > 3:
+					violations.append("Boss phase count must remain between one and three.")
 	if not content_categories().has(str(seed.get("category", ""))):
 		violations.append("Content category is unsupported.")
 	if str(seed.get("authored_map_policy", "")) != "FIXED_AUTHORED_LAYOUT_ONLY" or bool(seed.get("procedural_map_generation", true)):
@@ -213,6 +238,16 @@ func validate_generated_payload(seed: Dictionary, generated_payload: Dictionary)
 			var hazard_motifs_value: Variant = candidate.get("hazard_motifs", [])
 			if typeof(hazard_motifs_value) != TYPE_ARRAY or hazard_motifs_value.is_empty():
 				violations.append("Stage payload must retain authored location hazard motifs.")
+		"BOSS":
+			for required_field in ["boss_name", "reward_product"]:
+				if str(candidate.get(required_field, "")).strip_edges().is_empty():
+					violations.append("Boss payload is missing required field: " + required_field)
+			var attack_patterns_value: Variant = candidate.get("attack_patterns", [])
+			if typeof(attack_patterns_value) != TYPE_ARRAY or attack_patterns_value.is_empty():
+				violations.append("Boss payload must include approved attack patterns.")
+			var phase_count := int(candidate.get("phase_count", 0))
+			if phase_count < 1 or phase_count > 3:
+				violations.append("Boss payload phase count must be between one and three.")
 	return {"accepted":violations.is_empty(),"violations":violations,"candidate":candidate}
 
 func generate_agent_brief(seed: Dictionary) -> String:
