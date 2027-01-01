@@ -255,6 +255,8 @@ func _boarder_tint(role: String) -> Color:
 		"SABOTEUR": return Color("#f2c15f")
 		"DEMOLITIONIST": return Color("#ff9a45")
 		"COORDINATOR": return Color("#ffc66d")
+		"MEDIC": return Color("#75e6b5")
+		"JAMMER": return Color("#65b9f2")
 	return Color("#ff8069")
 
 func _boarder_profile(type_roll: int, is_coordinator: bool = false) -> Dictionary:
@@ -268,14 +270,18 @@ func _boarder_profile(type_roll: int, is_coordinator: bool = false) -> Dictionar
 			profile = {"hp":92.0,"speed":39.0,"damage":17,"name":"HEAVY","role":"HEAVY"}
 		3:
 			profile = {"hp":46.0,"speed":68.0,"damage":8,"name":"SABOTEUR","role":"SABOTEUR"}
-		_:
+		4:
 			profile = {"hp":72.0,"speed":48.0,"damage":12,"name":"DEMOLITIONIST","role":"DEMOLITIONIST"}
+		5:
+			profile = {"hp":42.0,"speed":52.0,"damage":5,"name":"FIELD MEDIC","role":"MEDIC"}
+		_:
+			profile = {"hp":54.0,"speed":61.0,"damage":6,"name":"SIGNAL JAMMER","role":"JAMMER"}
 	if is_coordinator:
 		profile = {"hp":86.0,"speed":46.0,"damage":10,"name":"BREACH COORDINATOR","role":"COORDINATOR"}
 	return profile
 
 func _spawn_boarder() -> void:
-	var type_roll := randi_range(0, 4)
+	var type_roll := randi_range(0, 6)
 	var is_coordinator := spawned > 0 and posmod(spawned, 4) == 0
 	var profile := _boarder_profile(type_roll, is_coordinator)
 	var hp := float(profile["hp"])
@@ -294,7 +300,7 @@ func _spawn_boarder() -> void:
 		target_x = clampf(180.0 + target_position.x / hull_length * 850.0, 250.0, 1030.0)
 		target_deck = 1 if target_position.y <= 250.0 else 0
 	var spawn_deck := randi_range(0, 1)
-	enemies.append({"x":1190.0,"deck":spawn_deck,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"role":role,"attack":0.0,"target_installation":target_name,"target_x":target_x,"target_deck":target_deck,"coordinator":is_coordinator,"squad_id":wave})
+	enemies.append({"x":1190.0,"deck":spawn_deck,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"role":role,"attack":0.0,"target_installation":target_name,"target_x":target_x,"target_deck":target_deck,"coordinator":is_coordinator,"squad_id":wave,"medic_cooldown":0.0})
 	spawned += 1
 	notice = "HOSTILE %s DETECTED // INTERCEPT" % title
 
@@ -311,6 +317,10 @@ func _preferred_installation_target(role: String) -> String:
 			preferences = ["Recon Array", "Automated Sentry", "Signal Scrambler"]
 		"BREACHER":
 			preferences = ["Bulkhead Grid", "Shield Projector", "Command Uplink"]
+		"MEDIC":
+			preferences = []
+		"JAMMER":
+			preferences = ["Command Uplink", "Recon Array", "Signal Scrambler"]
 		_:
 			preferences = ["Resource Reclaimer", "Salvage Processor", "Fabrication Bay"]
 	for candidate in preferences:
@@ -335,9 +345,45 @@ func _core_damage_multiplier() -> float:
 		multiplier *= 0.75
 	return multiplier
 
+func _medic_support_step(medic_index: int, delta: float) -> bool:
+	if medic_index < 0 or medic_index >= enemies.size():
+		return false
+	var medic: Dictionary = enemies[medic_index]
+	if str(medic.get("role", "")) != "MEDIC":
+		return false
+	var cooldown := maxf(0.0, float(medic.get("medic_cooldown", 0.0)) - delta)
+	if cooldown > 0.0:
+		medic["medic_cooldown"] = cooldown
+		enemies[medic_index] = medic
+		return false
+	var healed_count := 0
+	for squad_index in range(enemies.size()):
+		if squad_index == medic_index or healed_count >= 2:
+			continue
+		var squadmate: Dictionary = enemies[squad_index]
+		if int(squadmate.get("squad_id", -1)) != int(medic.get("squad_id", -2)) or int(squadmate.get("deck", -1)) != int(medic.get("deck", -2)):
+			continue
+		if absf(float(squadmate.get("x", 0.0)) - float(medic.get("x", 0.0))) > 210.0:
+			continue
+		var current_hp := float(squadmate.get("hp", 0.0))
+		var max_hp := float(squadmate.get("max_hp", current_hp))
+		if current_hp >= max_hp:
+			continue
+		squadmate["hp"] = minf(max_hp, current_hp + 9.0)
+		enemies[squad_index] = squadmate
+		healed_count += 1
+	medic["medic_cooldown"] = 1.0 if healed_count > 0 else 0.35
+	enemies[medic_index] = medic
+	if healed_count > 0:
+		notice = "FIELD MEDIC // RESTORING %d SQUADMATE(S)" % healed_count
+	return healed_count > 0
+
 func _update_boarders(delta: float) -> void:
 	for i in range(enemies.size() - 1, -1, -1):
 		var enemy: Dictionary = enemies[i]
+		if str(enemy.get("role", "")) == "MEDIC":
+			_medic_support_step(i, delta)
+			enemy = enemies[i]
 		var x := float(enemy["x"])
 		var current_deck := int(enemy.get("deck", 0))
 		var target_name := str(enemy.get("target_installation", ""))
@@ -405,7 +451,7 @@ func _update_boarders(delta: float) -> void:
 				elif target_name != "":
 					var timer := maxf(0.0, float(enemy["attack"]) - delta)
 					if timer <= 0.0:
-						var sabotage_multiplier := 1.35 if str(enemy.get("role", "")) == "SABOTEUR" else 1.0
+						var sabotage_multiplier := 1.35 if str(enemy.get("role", "")) == "SABOTEUR" else (1.25 if str(enemy.get("role", "")) == "JAMMER" else 1.0)
 						var remaining := GameState.damage_goliath_installation(target_name, int(roundi(float(enemy["damage"]) * squad_damage_multiplier * 2.0 * sabotage_multiplier)))
 						notice = "%s UNDER ATTACK // SYSTEM INTEGRITY %d%%" % [target_name.to_upper(), remaining]
 						timer = 1.0
@@ -703,6 +749,12 @@ func _draw() -> void:
 		if bool(enemy.get("coordinator", false)):
 			draw_arc(Vector2(ex, enemy_floor - 34.0), 42.0, 0.0, TAU, 32, Color("#ffc66d", 0.8), 3.0)
 			draw_string(ThemeDB.fallback_font, Vector2(ex - 44.0, enemy_floor - 96.0), "SQUAD LINK", HORIZONTAL_ALIGNMENT_LEFT, 90.0, 9, Color("#ffc66d"))
+		elif str(enemy.get("role", "")) == "MEDIC":
+			draw_line(Vector2(ex - 7.0, enemy_floor - 46.0), Vector2(ex + 7.0, enemy_floor - 46.0), Color("#e8fff3"), 4.0)
+			draw_line(Vector2(ex, enemy_floor - 53.0), Vector2(ex, enemy_floor - 39.0), Color("#e8fff3"), 4.0)
+		elif str(enemy.get("role", "")) == "JAMMER":
+			draw_arc(Vector2(ex, enemy_floor - 74.0), 22.0, -0.8, 0.8, 16, Color("#65b9f2"), 2.0)
+			draw_arc(Vector2(ex, enemy_floor - 74.0), 30.0, -0.8, 0.8, 16, Color("#65b9f2", 0.6), 2.0)
 		draw_rect(Rect2(ex - 18, enemy_floor - 62, 36, 62), tint.darkened(0.35))
 		draw_rect(Rect2(ex - 13, enemy_floor - 55, 26, 50), tint)
 		draw_rect(Rect2(ex - 20, enemy_floor - 72, 40.0 * hp_ratio, 5), Color("#f4f6ff"))
