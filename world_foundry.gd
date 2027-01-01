@@ -129,7 +129,7 @@ func _build_interface() -> void:
 	agent_heading.add_theme_color_override("font_color", Color("#67dcd4"))
 	root.add_child(agent_heading)
 	var agent_note := Label.new()
-	agent_note.text = "Optional direct execution through an OpenAI-compatible chat-completions endpoint. Configure the endpoint, model and token supplied by your agent service. Tokens require HTTPS, redirects are disabled to prevent credential forwarding, responses are size-limited, and the token is held only in this scene's memory and never saved to the profile."
+	agent_note.text = "Optional direct execution through an OpenAI-compatible chat-completions endpoint. Configure the endpoint, model and token supplied by your agent service. Remote endpoints require HTTPS; clear-text HTTP is limited to loopback development. Redirects are disabled, responses are size-limited, and the token is held only in this scene's memory and never saved to the profile."
 	agent_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	agent_note.add_theme_color_override("font_color", Color("#a8bad0"))
 	root.add_child(agent_note)
