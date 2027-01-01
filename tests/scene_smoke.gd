@@ -65,13 +65,18 @@ func _run_scene_smoke() -> void:
 	invalid_lan_port["port"] = 70000
 	var invalid_lan_port_rejected := (network_session.call("_parse_lan_beacon", JSON.stringify(invalid_lan_port), "192.168.1.52") as Dictionary).is_empty()
 	var lan_beacon_valid := str(parsed_lan_beacon.get("address", "")) == "192.168.1.50" and int(parsed_lan_beacon.get("port", 0)) == 24590 and not parsed_lan_beacon.is_empty() and invalid_lan_beacon_rejected and invalid_lan_port_rejected
+	var discovered_host_upserted := bool(network_session.call("_upsert_discovered_host", {"address":"192.168.1.50","port":24590,"host":"Test Host"}))
+	var discovered_host_updated := bool(network_session.call("_upsert_discovered_host", {"address":"192.168.1.50","port":24591,"host":"Test Host 2"}))
+	var discovered_hosts: Array = network_session.call("get_discovered_hosts")
+	var discovered_host_update_valid := discovered_host_upserted and discovered_host_updated and discovered_hosts.size() == 1 and int(discovered_hosts[0].get("port", 0)) == 24591 and str(discovered_hosts[0].get("host", "")) == "Test Host 2"
+	network_session.call("stop_lan_discovery")
 	var ping_first_allowed := bool(network_session.call("_ping_request_allowed", 77, 1000))
 	var ping_burst_rejected := not bool(network_session.call("_ping_request_allowed", 77, 1200))
 	var ping_after_interval_allowed := bool(network_session.call("_ping_request_allowed", 77, 1500))
 	var ping_invalid_peer_rejected := not bool(network_session.call("_ping_request_allowed", 0, 2500))
 	var network_rate_limit_valid := ping_first_allowed and ping_burst_rejected and ping_after_interval_allowed and ping_invalid_peer_rejected
-	if not lan_beacon_valid or not network_rate_limit_valid:
-		push_error("LOGIC_SMOKE_FAIL // LAN discovery beacon and network ping rate validation")
+	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid:
+		push_error("LOGIC_SMOKE_FAIL // LAN discovery beacon/upsert and network ping rate validation")
 		quit(1)
 		return
 	for script_path in SCRIPTS:
