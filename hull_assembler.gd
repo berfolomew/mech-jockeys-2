@@ -110,6 +110,13 @@ func _refresh() -> void:
 		connector_profile.add_theme_color_override("font_color", Color("#80dcd4"))
 		connector_profile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		details.add_child(connector_profile)
+		var contour_values: Array = spec.get("geometry_contour", [])
+		if contour_values.size() == 3:
+			var contour_profile := Label.new()
+			contour_profile.text = "HULL CONTOUR // FRONT %.0f / MID %.0f / REAR %.0f" % [float(contour_values[0]), float(contour_values[1]), float(contour_values[2])]
+			contour_profile.add_theme_font_size_override("font_size", 9)
+			contour_profile.add_theme_color_override("font_color", Color("#d6b98a"))
+			details.add_child(contour_profile)
 		var geometry_parts: Array = spec.get("geometry_parts", [])
 		if not geometry_parts.is_empty():
 			var composition := Label.new()
