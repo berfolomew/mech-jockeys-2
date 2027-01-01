@@ -108,6 +108,7 @@ func _run_scene_smoke() -> void:
 	var course_cells := {Vector2i(0,9):0,Vector2i(1,9):0,Vector2i(10,8):1,Vector2i(12,8):2,Vector2i(25,8):3}
 	var course_validation: Dictionary = state.call("custom_course_validate", course_cells)
 	var missing_goal_rejected := not bool(state.call("custom_course_validate", {Vector2i(0,9):0,Vector2i(1,9):0}).get("valid", false))
+	var missing_start_platform_rejected := not bool(state.call("custom_course_validate", {Vector2i(0,9):0,Vector2i(25,8):3}).get("valid", false))
 	var out_of_bounds_rejected := not bool(state.call("custom_course_validate", {Vector2i(0,9):0,Vector2i(1,9):0,Vector2i(28,8):3}).get("valid", false))
 	var invalid_tile_rejected := not bool(state.call("custom_course_validate", {Vector2i(0,9):0,Vector2i(1,9):0,Vector2i(25,8):1.5,Vector2i(26,8):3}).get("valid", false))
 	var corrupt_course_data_rejected := (state.call("_sanitize_saved_custom_courses", {"broken":{"name":"Broken Course","cells":[{"x":99,"y":99,"tile":3}]}}) as Dictionary).is_empty()
@@ -129,7 +130,7 @@ func _run_scene_smoke() -> void:
 	var extra_course_field_rejected := not bool((state.call("import_custom_course_code", extra_course_field_code) as Dictionary).get("valid", false))
 
 	var custom_course_deleted := bool(state.call("delete_custom_course", "smoke_test_course"))
-	var course_forge_valid := bool(course_validation.get("valid", false)) and int(course_validation.get("platforms", 0)) == 2 and int(course_validation.get("hazards", 0)) == 1 and int(course_validation.get("boosts", 0)) == 1 and missing_goal_rejected and out_of_bounds_rejected and invalid_tile_rejected and corrupt_course_data_rejected and course_roundtrip_valid and course_share_roundtrip and malformed_course_code_rejected and unsupported_course_version_rejected and duplicate_course_cells_rejected and extra_course_field_rejected and custom_course_deleted
+	var course_forge_valid := bool(course_validation.get("valid", false)) and int(course_validation.get("platforms", 0)) == 2 and int(course_validation.get("hazards", 0)) == 1 and int(course_validation.get("boosts", 0)) == 1 and missing_goal_rejected and missing_start_platform_rejected and out_of_bounds_rejected and invalid_tile_rejected and corrupt_course_data_rejected and course_roundtrip_valid and course_share_roundtrip and malformed_course_code_rejected and unsupported_course_version_rejected and duplicate_course_cells_rejected and extra_course_field_rejected and custom_course_deleted
 	if not course_forge_valid:
 		push_error("LOGIC_SMOKE_FAIL // Course Forge validation and persistent save/load")
 		quit(1)
