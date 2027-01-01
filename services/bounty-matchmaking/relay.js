@@ -5,7 +5,7 @@ const crypto = require("node:crypto");
 
 const DEFAULT_PORT = 24591;
 const SESSION_TTL_MS = 120_000;
-const MAX_DATAGRAM_BYTES = 1400;
+const MAX_DATAGRAM_BYTES = 1472;
 
 function createRelayCredential(secret, sessionId, role) {
   return crypto.createHmac("sha256", secret).update(`${sessionId}:${role}`).digest("hex");
