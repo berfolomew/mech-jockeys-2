@@ -35,8 +35,18 @@ func _ready() -> void:
 	helmet_style = HELMET_NAMES.find(str(GameState.mech.get("head", "VISOR")))
 	if body_style < 0: body_style = 0
 	if helmet_style < 0: helmet_style = 0
+	for part in LEG_NAMES:
+		if GameState.is_mech_part_unlocked("legs", part) or part == str(GameState.mech.get("legs", "STANDARD")):
+			available_leg_names.append(part)
+	for part in CORE_NAMES:
+		if GameState.is_mech_part_unlocked("core", part) or part == str(GameState.mech.get("core", "MK-1")):
+			available_core_names.append(part)
+	for level in range(3):
+		var arm_name := "MK-%d" % (level + 1)
+		if GameState.is_mech_part_unlocked("arms", arm_name) or arm_name == str(GameState.mech.get("arms", "MK-1")):
+			available_arm_levels.append(level)
 	arm_level = clampi(int(str(GameState.mech.get("arms", "MK-1")).trim_prefix("MK-")) - 1, 0, 2)
-	leg_style = maxi(0, LEG_NAMES.find(str(GameState.mech.get("legs", "VECTOR"))))
+	leg_style = maxi(0, LEG_NAMES.find(str(GameState.mech.get("legs", "STANDARD"))))
 	core_style = clampi(int(str(GameState.mech.get("core", "MK-1")).trim_prefix("MK-")) - 1, 0, 2)
 	selected_moves = GameState.get_mech_moves()
 	selected_elements = GameState.get_mech_move_elements()
