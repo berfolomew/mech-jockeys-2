@@ -336,7 +336,7 @@ func calculate_mech_stats(frame_name: String, legs_name: String, core_name: Stri
 	var leg_data := {"STANDARD":{"speed":1.0,"weight":1.0,"jump":1.0},"VECTOR":{"speed":1.08,"weight":0.98,"jump":1.05},"ANCHOR":{"speed":0.9,"weight":1.15,"jump":0.9},"HOVER":{"speed":1.0,"weight":0.92,"jump":1.18}}
 	var core_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.05,"power":1.08},"MK-3":{"weight":1.12,"power":1.18}}
 	var arm_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.04,"power":1.15},"MK-3":{"weight":1.1,"power":1.3}}
-	var frame: Dictionary = frame_data.get(frame_name, frame_data["SCOUT"])
+	var frame: Dictionary = frame_data.get(frame_name, frame_data["NOVA"])
 	var legs: Dictionary = leg_data.get(legs_name, leg_data["STANDARD"])
 	var core: Dictionary = core_data.get(core_name, core_data["MK-1"])
 	var arms: Dictionary = arm_data.get(arms_name, arm_data["MK-1"])
@@ -348,7 +348,7 @@ func calculate_mech_stats(frame_name: String, legs_name: String, core_name: Stri
 	}
 
 func recalculate_mech_stats() -> void:
-	var stats := calculate_mech_stats(str(mech.get("frame", "SCOUT")), str(mech.get("legs", "STANDARD")), str(mech.get("core", "MK-1")), str(mech.get("arms", "MK-1")))
+	var stats := calculate_mech_stats(str(mech.get("frame", "NOVA")), str(mech.get("legs", "STANDARD")), str(mech.get("core", "MK-1")), str(mech.get("arms", "MK-1")))
 	for stat in stats:
 		mech[stat] = stats[stat]
 
