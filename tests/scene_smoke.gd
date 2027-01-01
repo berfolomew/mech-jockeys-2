@@ -387,8 +387,19 @@ func _run_scene_smoke() -> void:
 			instance.set("pilot_attack_cooldown", 0.0)
 			instance.call("_pilot_strike", 4)
 			var b_slot_selected := str(instance.get("pilot_move_name")) == str(configured_moves[4])
-			if not lane_joystick_valid or lane_action_buttons != 2 or not b_slot_selected:
-				push_error("LOGIC_SMOKE_FAIL // Goliath Pilot Mech joystick and configurable A/B combat inputs")
+			var saved_units: Array = instance.get("units").duplicate(true)
+			instance.set("pilot_position", Vector2(800, 445))
+			instance.set("pilot_integrity", 100)
+			instance.set("units", [{"team":1,"lane":2,"x":850.0,"hp":100.0,"max_hp":100.0,"speed":54.0,"range":82.0,"damage":12.0,"cooldown":0.0,"card":2,"enemy_pilot":true,"name":"COUNTER TEST"}])
+			instance.set("pilot_attack_cooldown", 0.0)
+			instance.call("_resolve_pilot_strike", "Null Parry", false)
+			var counter_armed := float(instance.get("pilot_counter_timer")) > 0.0
+			instance.call("_combat_update", 0.01)
+			var counter_unit_after: Dictionary = instance.get("units")[0]
+			var counter_intercepts := counter_armed and float(counter_unit_after.get("hp", 100.0)) < 100.0 and int(instance.get("pilot_integrity")) == 100 and float(instance.get("pilot_counter_timer")) == 0.0
+			instance.set("units", saved_units)
+			if not lane_joystick_valid or lane_action_buttons != 2 or not b_slot_selected or not counter_intercepts:
+				push_error("LOGIC_SMOKE_FAIL // Goliath Pilot Mech joystick, configurable A/B inputs and counter interception")
 				quit(1)
 				return
 			instance.call("_resolve_pilot_strike", "Charged Nova", false)
