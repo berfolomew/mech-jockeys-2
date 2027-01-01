@@ -1140,6 +1140,19 @@ func _run_scene_smoke() -> void:
 			var specialist_roles_valid := str(saboteur_profile.get("role", "")) == "SABOTEUR" and int(saboteur_profile.get("damage", 0)) == 8 and str(demolitionist_profile.get("role", "")) == "DEMOLITIONIST" and int(demolitionist_profile.get("damage", 0)) == 12 and str(coordinator_profile.get("role", "")) == "COORDINATOR"
 			var medic_profile: Dictionary = instance.call("_boarder_profile", 5, false)
 			var jammer_profile: Dictionary = instance.call("_boarder_profile", 6, false)
+			var saved_jammer_enemies: Array[Dictionary] = instance.get("enemies").duplicate(true)
+			var saved_jammer_player_x := float(instance.get("player_x"))
+			var saved_jammer_player_deck := int(instance.get("player_deck"))
+			var jammer_test_enemies: Array[Dictionary] = [{"role":"JAMMER","x":650.0,"deck":0,"hp":54.0,"max_hp":54.0,"squad_id":1}]
+			instance.set("enemies", jammer_test_enemies)
+			instance.set("player_x", 500.0)
+			instance.set("player_deck", 0)
+			var jammer_pressure_active := bool(instance.call("_jammer_is_nearby"))
+			instance.set("player_deck", 1)
+			var jammer_pressure_deck_local := not bool(instance.call("_jammer_is_nearby"))
+			instance.set("enemies", saved_jammer_enemies)
+			instance.set("player_x", saved_jammer_player_x)
+			instance.set("player_deck", saved_jammer_player_deck)
 			var original_medic_enemies: Array[Dictionary] = instance.get("enemies").duplicate(true)
 			var medic_test_enemies: Array[Dictionary] = [
 				{"role":"MEDIC","x":500.0,"deck":0,"hp":42.0,"max_hp":42.0,"squad_id":1,"medic_cooldown":0.0},
@@ -1153,7 +1166,7 @@ func _run_scene_smoke() -> void:
 			var healed_boarders: Array = instance.get("enemies")
 			var medic_healing_valid := medic_heal_triggered and absf(float(healed_boarders[1].get("hp", 0.0)) - 21.0) < 0.001 and absf(float(healed_boarders[2].get("hp", 0.0)) - 39.0) < 0.001 and absf(float(healed_boarders[3].get("hp", 0.0)) - 10.0) < 0.001 and absf(float(healed_boarders[4].get("hp", 0.0)) - 10.0) < 0.001
 			instance.set("enemies", original_medic_enemies)
-			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and medic_healing_valid
+			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and medic_healing_valid and jammer_pressure_active and jammer_pressure_deck_local
 			var saboteur_tint: Color = instance.call("_boarder_tint", "SABOTEUR")
 			var demolitionist_tint: Color = instance.call("_boarder_tint", "DEMOLITIONIST")
 			var specialist_visuals_valid := not saboteur_tint.is_equal_approx(demolitionist_tint) and not demolitionist_tint.is_equal_approx(instance.call("_boarder_tint", "HEAVY"))
