@@ -13,8 +13,6 @@ function validTicket(ticket, now, ttlMs) {
   if (typeof ticket.id !== "string" || !UUID_PATTERN.test(ticket.id)) return false;
   if (!Number.isFinite(ticket.createdAt) || !Number.isFinite(ticket.lastPollAt)) return false;
   if (ticket.createdAt > now + 60_000 || ticket.lastPollAt > now + 60_000) return false;
-  if (ticket.createdAt < now - ttlMs) return false;
-  if (ticket.status === "waiting" && now - ticket.lastPollAt > 15_000) return false;
   if (!["waiting", "matched"].includes(ticket.status)) return false;
   if (typeof ticket.address !== "string" || ticket.address.length < 1 || ticket.address.length > 253) return false;
   if (!Number.isInteger(ticket.port) || ticket.port < 1 || ticket.port > 65535) return false;
@@ -50,9 +48,16 @@ function loadMatchState(file, options = {}) {
   }
 
   const tickets = new Map();
+  const expiredIds = new Set();
+  const currentTime = now();
   for (const ticket of parsed.tickets) {
-    if (!validTicket(ticket, now(), ttlMs) || tickets.has(ticket.id)) {
+    if (!validTicket(ticket, currentTime, ttlMs) || tickets.has(ticket.id) || expiredIds.has(ticket.id)) {
       throw new Error("Matchmaking state file contains an invalid or duplicate ticket");
+    }
+    if (ticket.createdAt < currentTime - ttlMs ||
+        (ticket.status === "waiting" && currentTime - ticket.lastPollAt > 15_000)) {
+      expiredIds.add(ticket.id);
+      continue;
     }
     tickets.set(ticket.id, ticket);
   }
@@ -63,6 +68,7 @@ function loadMatchState(file, options = {}) {
     if (typeof id !== "string" || queued.has(id)) {
       throw new Error("Matchmaking state file contains an invalid queue entry");
     }
+    if (expiredIds.has(id)) continue;
     const ticket = tickets.get(id);
     if (!ticket || ticket.status !== "waiting") {
       throw new Error("Matchmaking state file contains a dangling queue entry");
