@@ -1986,6 +1986,52 @@ func goliath_module_bay_count(module_name: String) -> int:
 	var module_length := 1000.0 if module_index < 3 else float(goliath_module_spec(module_name).get("length", 420.0))
 	return clampi(int(ceil(module_length / 520.0)), 1, 3)
 
+func goliath_compartment_partition_positions(module_name: String, deck: int) -> Array[float]:
+	var bay_count := goliath_module_bay_count(module_name)
+	if bay_count <= 1 or deck < 0 or deck > 1:
+		return []
+	var module_index := (goliath.get("modules", []) as Array).find(module_name)
+	var module_length := 1000.0 if module_index < 3 else float(goliath_module_spec(module_name).get("length", 420.0))
+	var default_positions: Array[float] = []
+	for boundary_index in range(bay_count - 1):
+		default_positions.append(module_length * float(boundary_index + 1) / float(bay_count))
+	var stored: Variant = goliath.get("compartment_partition_positions", {}).get("%s::D%d" % [module_name, deck + 1], [])
+	if not stored is Array or stored.size() != bay_count - 1:
+		return default_positions
+	var clean_positions: Array[float] = []
+	for boundary_index in range(stored.size()):
+		var raw: Variant = stored[boundary_index]
+		if typeof(raw) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(raw)):
+			return default_positions
+		var position := float(raw)
+		var minimum := 180.0 * float(boundary_index + 1)
+		var maximum := module_length - 180.0 * float(bay_count - boundary_index - 1)
+		if position < minimum or position > maximum:
+			return default_positions
+		if not clean_positions.is_empty() and position - clean_positions[clean_positions.size() - 1] < 180.0:
+			return default_positions
+		clean_positions.append(position)
+	return clean_positions
+
+func set_goliath_compartment_partition(module_name: String, deck: int, boundary_index: int, local_position: float) -> bool:
+	var modules: Array = goliath.get("modules", [])
+	var bay_count := goliath_module_bay_count(module_name)
+	if not modules.has(module_name) or deck < 0 or deck > 1 or boundary_index < 0 or boundary_index >= bay_count - 1 or not is_finite(local_position):
+		return false
+	var module_index := modules.find(module_name)
+	var module_length := 1000.0 if module_index < 3 else float(goliath_module_spec(module_name).get("length", 420.0))
+	var boundaries := goliath_compartment_partition_positions(module_name, deck)
+	var minimum := 180.0 if boundary_index == 0 else boundaries[boundary_index - 1] + 180.0
+	var maximum := module_length - 180.0 if boundary_index == boundaries.size() - 1 else boundaries[boundary_index + 1] - 180.0
+	if local_position < minimum or local_position > maximum:
+		return false
+	boundaries[boundary_index] = local_position
+	var all_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
+	all_positions["%s::D%d" % [module_name, deck + 1]] = boundaries.duplicate()
+	goliath["compartment_partition_positions"] = all_positions
+	save_profile()
+	return true
+
 func goliath_compartment_layout() -> Array[Dictionary]:
 	var layout: Array[Dictionary] = []
 	var modules: Array = goliath.get("modules", [])
@@ -1994,10 +2040,15 @@ func goliath_compartment_layout() -> Array[Dictionary]:
 		var module_name := str(modules[module_index])
 		var module_length := 1000.0 if module_index < 3 else float(goliath_module_spec(module_name).get("length", 420.0))
 		var bay_count := clampi(int(ceil(module_length / 520.0)), 1, 3)
-		var bay_width := module_length / float(bay_count)
 		for deck in range(2):
+			var boundaries := goliath_compartment_partition_positions(module_name, deck)
+			var positions: Array[float] = [0.0]
+			positions.append_array(boundaries)
+			positions.append(module_length)
 			for bay_index in range(bay_count):
-				layout.append({"module":module_name,"module_index":module_index,"deck":deck,"bay":bay_index,"x":section_x + bay_width * float(bay_index),"width":bay_width})
+				var bay_start := positions[bay_index]
+				var bay_end := positions[bay_index + 1]
+				layout.append({"module":module_name,"module_index":module_index,"deck":deck,"bay":bay_index,"x":section_x + bay_start,"width":bay_end - bay_start})
 		section_x += module_length
 	return layout
 
