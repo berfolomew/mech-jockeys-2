@@ -1461,15 +1461,25 @@ func _draw() -> void:
 					draw_line(Vector2(lattice_x + 45, 430), Vector2(lattice_x + 90, 505), module_color, 3)
 		var contour: Array = module_spec.get("geometry_contour", [])
 		var contour_x_positions: Array = module_spec.get("geometry_contour_x", [])
+		var lower_contour: Array = module_spec.get("geometry_lower_contour", [])
 		if contour.size() >= 3 and contour.size() <= 64:
-			var contour_points := PackedVector2Array([Vector2(section_x, 505.0)])
+			var contour_points := PackedVector2Array()
 			for contour_index in range(contour.size()):
 				var normalized_x := float(contour_index) / float(contour.size() - 1)
 				if contour_x_positions.size() == contour.size():
 					normalized_x = clampf(float(contour_x_positions[contour_index]) / 100.0, 0.0, 1.0)
 				var contour_x := section_x + module_length * normalized_x
 				contour_points.append(Vector2(contour_x, 425.0 + float(contour[contour_index])))
-			contour_points.append(Vector2(section_x + module_length, 505.0))
+			if lower_contour.size() == contour.size():
+				for lower_index in range(lower_contour.size() - 1, -1, -1):
+					var lower_normalized_x := float(lower_index) / float(lower_contour.size() - 1)
+					if contour_x_positions.size() == lower_contour.size():
+						lower_normalized_x = clampf(float(contour_x_positions[lower_index]) / 100.0, 0.0, 1.0)
+					var lower_x := section_x + module_length * lower_normalized_x
+					contour_points.append(Vector2(lower_x, 505.0 + float(lower_contour[lower_index])))
+			else:
+				contour_points.append(Vector2(section_x + module_length, 505.0))
+				contour_points.append(Vector2(section_x, 505.0))
 			draw_colored_polygon(contour_points, Color(module_color.r, module_color.g, module_color.b, 0.18))
 			draw_polyline(contour_points, module_color.lightened(0.15), 4.0, true)
 		var geometry_parts: Array = module_spec.get("geometry_parts", [])
