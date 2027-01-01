@@ -508,8 +508,15 @@ func _run_scene_smoke() -> void:
 			var unique_columns: Dictionary = {}
 			for column_name in selected_columns:
 				unique_columns[str(column_name)] = true
-			if authored_column_library.size() != 12 or authored_column_names.size() != 12 or not authored_column_shapes_valid or selected_columns.size() != 4 or unique_columns.size() != 4:
-				push_error("LOGIC_SMOKE_FAIL // Twelve valid authored battlefield columns and four distinct selections per match")
+			var connector_positions: Array = instance.call("battlefield_connector_positions")
+			var connector_layout_valid := connector_positions.size() == 2 and float(connector_positions[0]) != float(connector_positions[1]) and float(connector_positions[0]) >= 380.0 and float(connector_positions[1]) <= 910.0
+			instance.set("pilot_position", Vector2(float(connector_positions[0]), 445.0))
+			var connector_lane_access_valid := bool(instance.call("_pilot_near_lane_connector"))
+			instance.set("pilot_position", Vector2(650.0, 445.0))
+			var open_road_lane_change_blocked := not bool(instance.call("_pilot_near_lane_connector"))
+			instance.set("pilot_position", Vector2(430.0, 445.0))
+			if authored_column_library.size() != 12 or authored_column_names.size() != 12 or not authored_column_shapes_valid or selected_columns.size() != 4 or unique_columns.size() != 4 or not connector_layout_valid or not connector_lane_access_valid or not open_road_lane_change_blocked:
+				push_error("LOGIC_SMOKE_FAIL // Twelve authored columns, four distinct selections and restricted varied back-road connectors")
 				quit(1)
 				return
 			var lane_touch_press := InputEventScreenTouch.new()
