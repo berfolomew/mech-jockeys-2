@@ -56,7 +56,7 @@ func _build_interface() -> void:
 	title.add_theme_color_override("font_color", Color("#6de4db"))
 	content.add_child(title)
 	var detail := Label.new()
-	detail.text = "Host a match or join a rival by IP address or hostname. Both players must use the same reachable UDP port (default %d). Local-network host discovery is available; internet matchmaking and relay services are not yet included." % NetworkSession.DEFAULT_PORT
+	detail.text = "Host a match or join a rival by IP address or hostname. Both players must use the same reachable UDP port (default %d). Local-network discovery and a configurable public matchmaking-service client are available; public service hosting and UDP relay infrastructure must be supplied separately." % NetworkSession.DEFAULT_PORT
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_theme_color_override("font_color", Color("#a8bad0"))
 	content.add_child(detail)
