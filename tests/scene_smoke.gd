@@ -334,7 +334,8 @@ func _run_scene_smoke() -> void:
 			instance.set("towers", enemy_core_state)
 			instance.set("units", [])
 			instance.call("_update_enemy_pilot_respawn", 5.0)
-			var replacement_blocked := instance.get("units").is_empty()
+			var remaining_enemy_units: Array = instance.get("units")
+			var replacement_blocked: bool = remaining_enemy_units.is_empty()
 			if enemy_pilot_index < 0 or replacement_pilot_count != 1 or not replacement_blocked:
 				push_error("LOGIC_SMOKE_FAIL // Opposing Pilot Mech replacement and core-loss lockout")
 				quit(1)
