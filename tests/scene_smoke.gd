@@ -1142,7 +1142,7 @@ func _run_scene_smoke() -> void:
 			instance.set("enemies", saved_boarding_enemies)
 			instance.set("player_x", saved_boarding_x)
 			if not boarding_projectile_valid or not boarding_trap_valid or not boarding_counter_valid or not boarding_dash_valid or not boarding_pull_valid or not boarding_startup_synced or not boarding_active_synced or not coordinator_target_valid or not squad_speed_valid:
-				push_error("LOGIC_SMOKE_FAIL // Boarding move behaviors projectile=%s trap=%s counter=%s dash=%s pull=%s" % [str(boarding_projectile_valid), str(boarding_trap_valid), str(boarding_counter_valid), str(boarding_dash_valid), str(boarding_pull_valid)])
+				push_error("LOGIC_SMOKE_FAIL // Boarding behaviors projectile=%s trap=%s counter=%s dash=%s pull=%s startup=%s active=%s coordinator=%s squad=%s" % [str(boarding_projectile_valid), str(boarding_trap_valid), str(boarding_counter_valid), str(boarding_dash_valid), str(boarding_pull_valid), str(boarding_startup_synced), str(boarding_active_synced), str(coordinator_target_valid), str(squad_speed_valid)])
 				quit(1)
 				return
 			var original_connector_goliath: Dictionary = state.get("goliath").duplicate(true)
