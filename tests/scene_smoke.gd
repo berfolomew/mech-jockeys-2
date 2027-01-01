@@ -1582,7 +1582,9 @@ func _run_scene_smoke() -> void:
 			instance.set("dragging_index", 0)
 			instance.set("drag_start_position", Vector2(300.0, 340.0))
 			instance.call("_cancel_drag")
-			var arrange_cancel_valid := int(instance.get("dragging_index")) == -1 and (instance.get("interactables")[0]["rect"] as Rect2).position == Vector2(300.0, 340.0)
+			var cancelled_arrange_items: Array = instance.get("interactables")
+			var cancelled_arrange_rect: Rect2 = cancelled_arrange_items[0]["rect"]
+			var arrange_cancel_valid := int(instance.get("dragging_index")) == -1 and cancelled_arrange_rect.position.is_equal_approx(Vector2(300.0, 340.0))
 			instance.set("interactables", original_arrange_items)
 			if not extra_connector_valid or not deck_path_valid or not player_lift_valid or not arrange_cancel_valid:
 				push_error("LOGIC_SMOKE_FAIL // Two-deck routing, Pilot Mech transfer or deck-edit cancellation")
