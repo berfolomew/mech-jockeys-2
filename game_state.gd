@@ -7,6 +7,8 @@ const INVESTIGATION_CHOICES := {
 	"vanta":["reconcile_manifest","question_towline","negotiate_access"],
 	"ashfall":["crosscheck_shift","challenge_audit","request_testimony"]
 }
+const MANUFACTURER_ORDER := ["KESTREL DYNAMICS", "VANTA SALVAGE COOPERATIVE", "ASHFALL FORGEWORKS"]
+const PRODUCT_CATEGORY_ORDER := ["FRAME", "HEAD", "ARMS", "LEGS", "CORE"]
 const GOLIATH_INSTALLATION_REQUIREMENTS := {
 	"Shield Projector":"DEFENSE",
 	"Command Uplink":"COMMAND",
@@ -997,7 +999,19 @@ func record_bounty_set(player_won: bool) -> void:
 	save_profile()
 
 func manufacturer_products() -> Array:
-	return MANUFACTURER_PRODUCTS.duplicate(true)
+	var products: Array = MANUFACTURER_PRODUCTS.duplicate(true)
+	products.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var manufacturer_a := MANUFACTURER_ORDER.find(str(a.get("manufacturer", "")))
+		var manufacturer_b := MANUFACTURER_ORDER.find(str(b.get("manufacturer", "")))
+		if manufacturer_a != manufacturer_b:
+			return manufacturer_a < manufacturer_b
+		var category_a := PRODUCT_CATEGORY_ORDER.find(str(a.get("category", "")))
+		var category_b := PRODUCT_CATEGORY_ORDER.find(str(b.get("category", "")))
+		if category_a != category_b:
+			return category_a < category_b
+		return str(a.get("name", "")) < str(b.get("name", ""))
+	)
+	return products
 
 func manufacturer_product_spec(product_id: String) -> Dictionary:
 	for product in MANUFACTURER_PRODUCTS:
