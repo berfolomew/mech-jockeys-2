@@ -943,7 +943,12 @@ func _run_scene_smoke() -> void:
 			instance.set("player_x", 400.0)
 			instance.set("player_deck", 0)
 			instance.set("enemies", [{"x":520.0,"deck":0,"hp":120.0,"max_hp":120.0,"name":"SMOKE RAIDER","speed":0.0,"damage":1,"attack":2.0,"target_x":118.0,"target_deck":0,"target_installation":""}])
+			instance.call("_strike", 4)
+			var boarding_move: Dictionary = state.call("move_data", str(state.call("get_full_mech_moves")[4]))
+			var boarding_startup_synced := bool(instance.get("player_pending_strike")) and absf(float(instance.get("pending_strike_timer")) - float(boarding_move.get("startup_frames", 1)) / 60.0) < 0.001
+			instance.set("player_pending_strike", false)
 			instance.call("_resolve_boarding_strike", "Charged Nova", false)
+			var boarding_active_synced := absf(float(instance.get("player_active_hitbox_timer")) - float(state.call("move_data", "Charged Nova").get("active_frames", 4)) / 60.0) < 0.001
 			var boarding_projectile_valid: bool = not instance.get("boarding_projectiles").is_empty()
 			instance.call("_resolve_boarding_strike", "Static Snare", false)
 			var boarding_trap_valid: bool = not instance.get("boarding_traps").is_empty()
@@ -957,7 +962,7 @@ func _run_scene_smoke() -> void:
 			var boarding_pull_valid: bool = pulled_boarders.is_empty() or float(pulled_boarders[0].get("x", 520.0)) < 520.0
 			instance.set("enemies", saved_boarding_enemies)
 			instance.set("player_x", saved_boarding_x)
-			if not boarding_projectile_valid or not boarding_trap_valid or not boarding_counter_valid or not boarding_dash_valid or not boarding_pull_valid:
+			if not boarding_projectile_valid or not boarding_trap_valid or not boarding_counter_valid or not boarding_dash_valid or not boarding_pull_valid or not boarding_startup_synced or not boarding_active_synced:
 				push_error("LOGIC_SMOKE_FAIL // Boarding move behaviors projectile=%s trap=%s counter=%s dash=%s pull=%s" % [str(boarding_projectile_valid), str(boarding_trap_valid), str(boarding_counter_valid), str(boarding_dash_valid), str(boarding_pull_valid)])
 				quit(1)
 				return
