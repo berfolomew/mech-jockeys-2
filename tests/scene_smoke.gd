@@ -992,7 +992,12 @@ func _run_scene_smoke() -> void:
 			var case_intelligence_report := str(instance.call("_morrow_response", "VERIFIED CASE INTELLIGENCE"))
 			var hull_joint_report := str(instance.call("_morrow_response", "HULL JOINT DIAGNOSTICS"))
 			var approved_archive_report := str(instance.call("_morrow_response", "APPROVED CONTENT ARCHIVE"))
-			if not morrow_memory_recorded or ship_report.is_empty() or pilot_report.is_empty() or deployment_report.is_empty() or priority_report.is_empty() or case_intelligence_report.is_empty() or not case_intelligence_report.contains("persistent evidence notes") or hull_joint_report.is_empty() or not hull_joint_report.contains("physical sections") or not approved_archive_report.contains("owner-approved entries") or not approved_archive_report.contains("mission contracts") or not approved_archive_report.contains("NPC contacts") or not ship_report.contains("Operational rapport") or not deployment_report.contains("Most recent event"):
+			var jockey_development_report := str(instance.call("_morrow_response", "JOCKEY DEVELOPMENT"))
+			var manufacturer_network_report := str(instance.call("_morrow_response", "MANUFACTURER NETWORK"))
+			var field_contract_report := str(instance.call("_morrow_response", "FIELD CONTRACT"))
+			var boarding_doctrine_report := str(instance.call("_morrow_response", "BOARDING DOCTRINE"))
+			var new_morrow_topics_valid := jockey_development_report.contains("Jockey development") and manufacturer_network_report.contains("standard products") and field_contract_report.contains("completed") and boarding_doctrine_report.contains("physical transfer points")
+			if not morrow_memory_recorded or ship_report.is_empty() or pilot_report.is_empty() or deployment_report.is_empty() or priority_report.is_empty() or case_intelligence_report.is_empty() or not case_intelligence_report.contains("persistent evidence notes") or hull_joint_report.is_empty() or not hull_joint_report.contains("physical sections") or not approved_archive_report.contains("owner-approved entries") or not approved_archive_report.contains("mission contracts") or not approved_archive_report.contains("NPC contacts") or not new_morrow_topics_valid or not ship_report.contains("Operational rapport") or not deployment_report.contains("Most recent event"):
 				push_error("SCENE_SMOKE_FAIL // Morrow status dialogue")
 				quit(1)
 				return
