@@ -311,7 +311,7 @@ func _spawn_boarder() -> void:
 	var role := str(profile["role"])
 	if GameState.has_goliath_installation("Bulkhead Grid"):
 		speed *= 0.75
-	var target_name := _preferred_installation_target(role)
+	var target_name := _preferred_installation_target(role, squad_id)
 	var target_x := SHIP_CORE_X
 	var target_deck := 0
 	if target_name != "":
@@ -319,12 +319,18 @@ func _spawn_boarder() -> void:
 		var target_position := GameState.goliath_placement_2d(target_name, Vector2(1900.0, 390.0))
 		target_x = clampf(180.0 + target_position.x / hull_length * 850.0, 250.0, 1030.0)
 		target_deck = 1 if target_position.y <= 250.0 else 0
+	if not is_coordinator and role != "MEDIC":
+		var coordinator_target := _squad_coordinator_target(squad_id)
+		if not coordinator_target.is_empty():
+			target_name = str(coordinator_target.get("target_installation", ""))
+			target_x = float(coordinator_target.get("target_x", target_x))
+			target_deck = int(coordinator_target.get("target_deck", target_deck))
 	var spawn_deck := randi_range(0, 1)
 	enemies.append({"x":1190.0,"deck":spawn_deck,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"role":role,"attack":0.0,"target_installation":target_name,"target_x":target_x,"target_deck":target_deck,"coordinator":is_coordinator,"squad_id":squad_id,"medic_cooldown":0.0})
 	spawned += 1
 	notice = "HOSTILE %s DETECTED // INTERCEPT" % title
 
-func _preferred_installation_target(role: String) -> String:
+func _preferred_installation_target(role: String, squad_id: int = 0) -> String:
 	var preferences: Array = []
 	match role:
 		"COORDINATOR":
@@ -347,10 +353,20 @@ func _preferred_installation_target(role: String) -> String:
 			preferences = ["Shield Projector", "Bulkhead Grid", "Command Uplink"]
 		_:
 			preferences = ["Resource Reclaimer", "Salvage Processor", "Fabrication Bay"]
-	for candidate in preferences:
-		if GameState.is_goliath_installation_built(str(candidate)) and GameState.goliath_installation_integrity(str(candidate)) > 0:
-			return str(candidate)
+	if preferences.is_empty():
+		return ""
+	var start_index := posmod(squad_id, preferences.size())
+	for offset in range(preferences.size()):
+		var candidate: String = str(preferences[(start_index + offset) % preferences.size()])
+		if GameState.is_goliath_installation_built(candidate) and GameState.goliath_installation_integrity(candidate) > 0:
+			return candidate
 	return ""
+
+func _squad_coordinator_target(squad_id: int) -> Dictionary:
+	for squadmate in enemies:
+		if bool(squadmate.get("coordinator", false)) and int(squadmate.get("squad_id", -1)) == squad_id:
+			return squadmate
+	return {}
 
 func _reinforcement_interval() -> float:
 	var interval := maxf(0.55, 1.35 - float(wave) * 0.12)
