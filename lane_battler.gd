@@ -31,6 +31,8 @@ var touch_axis := 0.0
 var touch_vertical := 0.0
 var enemy_core_destroyed := false
 var enemy_final_pilot_spawned := false
+var breach_transition_pending := false
+var breach_transition_timer := 0.0
 var terrain_features: Array[Dictionary] = []
 var battlefield_columns: Array[String] = []
 
@@ -153,6 +155,13 @@ func _spawn(team: int, lane: int, card: int) -> void:
 	units.append({"team":team,"lane":lane,"x":x,"hp":(85.0 + card * 28.0) * fabrication_bonus,"speed":68.0 if card == 1 else 82.0,"range":155.0 if card == 2 else 36.0,"damage":(17.0 if card == 1 else 13.0) * fabrication_bonus,"cooldown":0.0,"card":card})
 
 func _process(delta: float) -> void:
+	if breach_transition_pending:
+		breach_transition_timer -= delta
+		if breach_transition_timer <= 0.0:
+			get_tree().change_scene_to_file("res://boarding_defense.tscn")
+			return
+		queue_redraw()
+		return
 	if result_text != "":
 		queue_redraw()
 		return
@@ -173,6 +182,9 @@ func _process(delta: float) -> void:
 	if towers[0]["hp"] <= 0.0:
 		GameState.begin_goliath_breach()
 		result_text = "AMBER TEAM WINS // GOLIATH BOARDING ALERT"
+		notice = "CORE BREACH // TRANSFERRING TO INTERNAL DEFENSE"
+		breach_transition_pending = true
+		breach_transition_timer = 2.0
 	elif towers[1]["hp"] <= 0.0 and not enemy_core_destroyed:
 		enemy_core_destroyed = true
 		_spawn_final_pilot()
