@@ -84,6 +84,10 @@ const MANUFACTURER_PRODUCTS := [
 ]
 
 var owned_products: Array[String] = []
+var bounty_wins: int = 0
+var bounty_losses: int = 0
+var bounty_streak: int = 0
+var bounty_best_streak: int = 0
 var mission_count: int = 0
 var active_mission: String = ""
 var completed_missions: Array[String] = []
@@ -106,6 +110,10 @@ func save_profile() -> void:
 	cfg.set_value("profile", "mech", mech)
 	cfg.set_value("profile", "goliath", goliath)
 	cfg.set_value("profile", "owned_products", owned_products)
+	cfg.set_value("profile", "bounty_wins", bounty_wins)
+	cfg.set_value("profile", "bounty_losses", bounty_losses)
+	cfg.set_value("profile", "bounty_streak", bounty_streak)
+	cfg.set_value("profile", "bounty_best_streak", bounty_best_streak)
 	cfg.set_value("profile", "mission_count", mission_count)
 	cfg.set_value("profile", "active_mission", active_mission)
 	cfg.set_value("profile", "completed_missions", completed_missions)
@@ -128,6 +136,10 @@ func load_profile() -> void:
 	mech = cfg.get_value("profile", "mech", mech)
 	goliath = cfg.get_value("profile", "goliath", goliath)
 	owned_products = cfg.get_value("profile", "owned_products", owned_products)
+	bounty_wins = int(cfg.get_value("profile", "bounty_wins", bounty_wins))
+	bounty_losses = int(cfg.get_value("profile", "bounty_losses", bounty_losses))
+	bounty_streak = int(cfg.get_value("profile", "bounty_streak", bounty_streak))
+	bounty_best_streak = int(cfg.get_value("profile", "bounty_best_streak", bounty_best_streak))
 	mission_count = int(cfg.get_value("profile", "mission_count", mission_count))
 	active_mission = str(cfg.get_value("profile", "active_mission", active_mission))
 	completed_missions = cfg.get_value("profile", "completed_missions", completed_missions)
@@ -193,6 +205,17 @@ func complete_stage(stage_id: String, reward: int) -> void:
 		credits += reward
 		campaign_stage = mini(campaign_stage + 1, 3)
 		save_profile()
+
+func record_bounty_set(player_won: bool) -> void:
+	if player_won:
+		bounty_wins += 1
+		bounty_streak += 1
+		bounty_best_streak = maxi(bounty_best_streak, bounty_streak)
+		credits += 75
+	else:
+		bounty_losses += 1
+		bounty_streak = 0
+	save_profile()
 
 func manufacturer_products() -> Array:
 	return MANUFACTURER_PRODUCTS.duplicate(true)

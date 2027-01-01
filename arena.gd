@@ -12,6 +12,13 @@ var fighters: Array[Dictionary] = []
 var round_over: bool = false
 var winner: int = -1
 var message_timer: float = 0.0
+var bounty_round := 1
+var player_round_wins := 0
+var rival_round_wins := 0
+var set_over := false
+var round_transition_timer := 1.5
+var set_result_text := ""
+var result_recorded := false
 var touch_axis := 0.0
 var touch_jump := false
 var touch_attack := false
@@ -111,15 +118,47 @@ func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dicti
 	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_cooldown": 0.0, "move_slot": 0, "attack_pogo": false, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
 
 func _physics_process(delta: float) -> void:
-	if round_over:
+	if set_over:
 		if Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_R):
-			get_tree().reload_current_scene()
+			get_tree().change_scene_to_file("res://hub.tscn")
+		queue_redraw()
+		return
+	if round_over:
+		if winner == 0:
+			player_round_wins += 1
+		else:
+			rival_round_wins += 1
+		if player_round_wins >= 2 or rival_round_wins >= 2:
+			set_over = true
+			set_result_text = "BOUNTY SET WON // +75 CREDITS" if player_round_wins >= 2 else "BOUNTY SET LOST"
+			if not result_recorded:
+				GameState.record_bounty_set(player_round_wins >= 2)
+				result_recorded = true
+		else:
+			round_transition_timer -= delta
+			if round_transition_timer <= 0.0:
+				_start_next_bounty_round()
+		queue_redraw()
 		return
 	for i in range(fighters.size()):
 		_update_fighter(i, delta)
 	_resolve_attacks()
 	_check_ringouts()
 	queue_redraw()
+
+func _start_next_bounty_round() -> void:
+	bounty_round += 1
+	round_over = false
+	winner = -1
+	round_transition_timer = 1.5
+	fighters = [
+		_make_fighter(0, Vector2(530, 390), Color(str(GameState.mech.get("primary", "#24d5d0"))), "P1"),
+		_make_fighter(1, Vector2(750, 390), [Color("#ff705f"), Color("#b58cff"), Color("#f3c956")][bounty_round - 1], "RIVAL %d" % bounty_round)
+	]
+	notice_bounty_round()
+
+func notice_bounty_round() -> void:
+	message_timer = 0.0
 
 func _update_fighter(i: int, delta: float) -> void:
 	var f: Dictionary = fighters[i]
@@ -251,14 +290,19 @@ func _draw() -> void:
 	_draw_platform(Rect2(705, 385, 155, 18), Color("#5d91c9"))
 	for f in fighters:
 		_draw_fighter(f)
-	draw_string(ThemeDB.fallback_font, Vector2(34, 38), "MECH JOCKEYS  /  RINGOUT LAB", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#e5f1ff"))
+	draw_string(ThemeDB.fallback_font, Vector2(34, 38), "MECH JOCKEYS  /  BOUNTY SET  /  ROUND %d OF 3" % bounty_round, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#e5f1ff"))
+	draw_string(ThemeDB.fallback_font, Vector2(890, 90), "SET SCORE  %d - %d" % [player_round_wins, rival_round_wins], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#ffc66d"))
 	draw_string(ThemeDB.fallback_font, Vector2(34, 65), "P1  A/D move  W jump  F/H/T/V moves  G guard     P2  ←/→ move  ↑ jump  / strike", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#a9c4e5"))
 	var move_names := GameState.get_mech_moves()
 	draw_string(ThemeDB.fallback_font, Vector2(34, 88), "A: %s   B: %s   UP: %s   DOWN: %s" % [move_names[0], move_names[1], move_names[2], move_names[3]], HORIZONTAL_ALIGNMENT_LEFT, 900, 13, Color("#f3c66f"))
-	if round_over:
-		draw_rect(Rect2(320, 260, 640, 150), Color(0.02, 0.04, 0.09, 0.92))
-		draw_string(ThemeDB.fallback_font, Vector2(410, 320), "P%d TAKES THE SET" % (winner + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color("#fff0b8"))
-		draw_string(ThemeDB.fallback_font, Vector2(440, 365), "Press R or Enter to rematch", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#d0e2ff"))
+	if round_over or set_over:
+		draw_rect(Rect2(320, 250, 640, 170), Color(0.02, 0.04, 0.09, 0.94))
+		if set_over:
+			draw_string(ThemeDB.fallback_font, Vector2(390, 320), set_result_text, HORIZONTAL_ALIGNMENT_LEFT, 500, 29, Color("#fff0b8"))
+			draw_string(ThemeDB.fallback_font, Vector2(420, 370), "SET RECORD  %d W - %d L  //  PRESS ENTER FOR COMMAND DECK" % [GameState.bounty_wins, GameState.bounty_losses], HORIZONTAL_ALIGNMENT_LEFT, 520, 16, Color("#d0e2ff"))
+		else:
+			draw_string(ThemeDB.fallback_font, Vector2(410, 320), "P%d TAKES ROUND %d" % [winner + 1, bounty_round], HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color("#fff0b8"))
+			draw_string(ThemeDB.fallback_font, Vector2(410, 365), "NEXT ROUND INBOUND // FIRST TO TWO WINS THE SET", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#d0e2ff"))
 
 func _draw_platform(rect: Rect2, color: Color) -> void:
 	draw_rect(rect, color.darkened(0.35))
