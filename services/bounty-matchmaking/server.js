@@ -12,6 +12,9 @@ const MAX_BODY_BYTES = 16_384;
 function createService(options = {}) {
   const tickets = new Map();
   const queue = [];
+  const requestTimes = new Map();
+  const maxQueueSize = options.maxQueueSize ?? 2000;
+  const maxQueueRequestsPerMinute = options.maxQueueRequestsPerMinute ?? 12;
   const token = options.token ?? process.env.SERVICE_TOKEN ?? "";
   const game = options.game ?? DEFAULT_GAME;
   const protocol = options.protocol ?? DEFAULT_PROTOCOL;
@@ -75,6 +78,12 @@ function createService(options = {}) {
 
   function queueTicket(req, payload, res) {
     cleanExpired();
+    const requester = remoteAddress(req);
+    const recent = (requestTimes.get(requester) || []).filter((time) => now() - time < 60_000);
+    if (recent.length >= maxQueueRequestsPerMinute) return send(res, 429, { error: "queue_rate_limited" });
+    recent.push(now());
+    requestTimes.set(requester, recent);
+    if (queue.length >= maxQueueSize) return send(res, 503, { error: "queue_full" });
     if (payload.game !== game || payload.protocol !== protocol || payload.mode !== "BOUNTY") {
       return send(res, 400, { error: "unsupported_game_or_protocol" });
     }
