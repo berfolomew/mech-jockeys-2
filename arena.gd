@@ -813,12 +813,12 @@ func _spawn_move_trap(owner: int, source: Dictionary, move: Dictionary, move_nam
 		var remote_elements: Array = remote_loadout.get("elements", [])
 		if slot < remote_elements.size():
 			element = str(remote_elements[slot])
-	var arm_power := float(GameState.mech.get("arm_power", 1.0)) if owner == 0 else 1.0 + float(bounty_round - 1) * 0.12
+	var arm_power := _fighter_arm_power(owner, source)
 	var pogo_bonus := 1.5 if bool(source.get("attack_pogo", false)) else 1.0
 	arena_traps.append({"owner":owner,"x":float(source["pos"].x) + direction * float(move["reach"]) * 0.7,"y":float(source["pos"].y),"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":float(move["damage"]) * arm_power * pogo_bonus,"knockback":float(move["knockback"]),"color":GameState.move_element_color(element) if owner == 0 else Color("#ff8b72"),"move_name":move_name})
 
 func _fighter_arm_power(fighter_index: int, fighter: Dictionary) -> float:
-	if fighter_index == 1 and not NetworkSession.has_remote_peer():
+	if fighter_index == 1 and remote_loadout.is_empty():
 		return 1.0 + float(bounty_round - 1) * 0.12
 	return float(fighter.get("arm_power", 1.0))
 

@@ -858,8 +858,11 @@ func _run_scene_smoke() -> void:
 			var snare_data: Dictionary = state.call("move_data", "Static Snare")
 			instance.call("_spawn_move_projectile", 0, arena_source, nova_data, "Charged Nova")
 			instance.call("_spawn_move_trap", 0, arena_source, snare_data, "Static Snare")
+			instance.call("_spawn_move_trap", 1, remote_fighter, snare_data, "Static Snare")
 			var arena_shots: Array = instance.get("arena_projectiles")
 			var arena_traps: Array = instance.get("arena_traps")
+			var remote_trap: Dictionary = arena_traps[1]
+			var remote_trap_power_valid := int(remote_trap.get("owner", -1)) == 1 and absf(float(remote_trap.get("damage", 0.0)) - float(snare_data.get("damage", 0.0)) * 2.5) < 0.01
 			var recovery_snapshot := {"sequence":17,"ack_input_sequence":12,"fighters":[{"id":0,"pos":Vector2(420.0, 380.0)},{"id":1,"pos":Vector2(760.0, 380.0)}],"projectiles":[],"traps":[],"round_over":false,"winner":-1,"player_round_wins":1,"rival_round_wins":1,"set_over":false,"bounty_round":2,"round_transition_timer":0.75}
 			var smoothed_snapshot_interval := float(instance.call("_smooth_network_snapshot_interval", 33.0, 80.0))
 			var bounded_snapshot_interval := float(instance.call("_smooth_network_snapshot_interval", 33.0, 500.0))
@@ -871,7 +874,7 @@ func _run_scene_smoke() -> void:
 			instance.call("_receive_network_recovery_snapshot", stale_recovery_snapshot)
 			var recovered_fighters: Array = instance.get("network_current_fighters")
 			var network_recovery_valid := int(instance.get("last_received_snapshot_sequence")) == 17 and recovered_fighters.size() == 2 and int(instance.get("player_round_wins")) == 1 and int(instance.get("rival_round_wins")) == 1 and int(instance.get("bounty_round")) == 2 and Vector2(recovered_fighters[0].get("pos", Vector2.ZERO)) == Vector2(420.0, 380.0)
-			if arena_shots.size() != 1 or arena_traps.size() != 1 or not network_recovery_valid or not snapshot_jitter_smoothing_valid or not arena_local_geometry_valid or not remote_profile_accepted or not remote_geometry_valid:
+			if arena_shots.size() != 1 or arena_traps.size() != 2 or not remote_trap_power_valid or not network_recovery_valid or not snapshot_jitter_smoothing_valid or not arena_local_geometry_valid or not remote_profile_accepted or not remote_geometry_valid:
 				push_error("SCENE_SMOKE_FAIL // Bounty projectile/trap/recovery or part geometry local=%s remote=%s accepted=%s" % [str(arena_local_geometry_valid), str(remote_geometry_valid), str(remote_profile_accepted)])
 				quit(1)
 				return
