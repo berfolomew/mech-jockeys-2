@@ -374,8 +374,16 @@ func _run_scene_smoke() -> void:
 			instance.set("strike_cooldown_timer", 0.0)
 			instance.call("_strike", 4)
 			var campaign_b_slot := str(instance.get("pending_move_name")) == str(campaign_moves[4])
-			if not campaign_joystick_valid or campaign_action_buttons != 2 or not campaign_b_slot:
-				push_error("LOGIC_SMOKE_FAIL // Campaign joystick=%s buttons=%d Bslot=%s" % [str(campaign_joystick_valid), campaign_action_buttons, str(campaign_b_slot)])
+			instance.set("pending_strike", false)
+			instance.set("strike_cooldown_timer", 0.0)
+			instance.call("_strike", 8)
+			var campaign_crouch_slot := str(instance.get("pending_move_name")) == str(campaign_moves[8])
+			instance.set("pending_strike", false)
+			instance.set("strike_cooldown_timer", 0.0)
+			instance.call("_strike", 10)
+			var campaign_air_slot := str(instance.get("pending_move_name")) == str(campaign_moves[10])
+			if not campaign_joystick_valid or campaign_action_buttons != 2 or not campaign_b_slot or not campaign_crouch_slot or not campaign_air_slot:
+				push_error("LOGIC_SMOKE_FAIL // Campaign joystick=%s buttons=%d Bslot=%s crouch=%s air=%s" % [str(campaign_joystick_valid), campaign_action_buttons, str(campaign_b_slot), str(campaign_crouch_slot), str(campaign_air_slot)])
 				quit(1)
 				return
 			instance.call("_resolve_campaign_strike", "Charged Nova", false)
