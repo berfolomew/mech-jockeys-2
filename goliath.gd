@@ -90,11 +90,21 @@ func _sync_installation_positions() -> void:
 		var object_deck := 1 if object_position.y + object_size.y * 0.5 < 330.0 else 0
 		var saved_footprint := Rect2(object_position, object_size)
 		var saved_position_valid := object_position.x >= 220.0 and saved_footprint.end.x <= _ship_length() - 220.0 and _goliath_footprint_fits_hull(saved_footprint, object_deck, object_clearance)
+		var default_deck := 1 if default_position.y + object_size.y * 0.5 < 330.0 else 0
+		var default_footprint := Rect2(default_position, object_size)
+		var default_position_valid := default_position.x >= 220.0 and default_footprint.end.x <= _ship_length() - 220.0 and _goliath_footprint_fits_hull(default_footprint, default_deck, object_clearance)
 		if saved_positions.has(object_name) and not saved_position_valid:
-			object_position = default_position
-			notice = "INTERIOR PLACEMENT RECOVERED // %s MOVED TO A VALID HULL CLEARANCE POSITION" % object_name.to_upper()
-		if not saved_positions.has(object_name) or not saved_position_valid:
-			GameState.set_goliath_placement_2d(object_name, object_position)
+			if default_position_valid:
+				object_position = default_position
+				GameState.set_goliath_placement_2d(object_name, object_position)
+				notice = "INTERIOR PLACEMENT RECOVERED // %s MOVED TO A VALID HULL CLEARANCE POSITION" % object_name.to_upper()
+			else:
+				notice = "MANUAL CLEARANCE REQUIRED // %s HAS NO AUTOMATICALLY VALID HULL POSITION" % object_name.to_upper()
+		elif not saved_positions.has(object_name):
+			if default_position_valid:
+				GameState.set_goliath_placement_2d(object_name, object_position)
+			else:
+				notice = "MANUAL PLACEMENT REQUIRED // %s HAS NO AUTOMATICALLY VALID HULL POSITION" % object_name.to_upper()
 		interactables.append({"rect":Rect2(object_position, object_size),"name":object_name,"detail":str(object_spec.get("function", "")),"interior_object":true,"mounting":object_mounting,"occupancy":str(object_spec.get("occupancy", "BLOCKING")),"blocks_floor":GameState.goliath_interior_object_blocks_floor(object_name),"deck_connector":object_spec.has("connector_type"),"connector_type":str(object_spec.get("connector_type", ""))})
 
 func _find_default_object_position(object_size: Vector2, mounting: String = "FLOOR", minimum_clearance: float = GOLIATH_MIN_WALKABLE_CLEARANCE) -> Vector2:
