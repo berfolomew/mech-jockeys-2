@@ -3,7 +3,7 @@ extends Node2D
 class_name CourseBuilder
 
 const CELL: float = 40.0
-const GRID_ORIGIN: Vector2 = Vector2(80.0, 150.0)
+const GRID_ORIGIN: Vector2 = Vector2(80.0, 190.0)
 const GRID_W: int = 28
 const GRID_H: int = 10
 const TOOL_NAMES: Array[String] = ["PLATFORM", "HAZARD", "BOOST", "GOAL", "ERASE"]
@@ -17,6 +17,9 @@ var runner_y: float = 500.0
 var runner_v: Vector2 = Vector2.ZERO
 var play_message: String = ""
 var palette_buttons: Array[Button] = []
+var course_name_input: LineEdit
+var saved_course_list: OptionButton
+var course_status_label: Label
 
 func _ready() -> void:
 	for x in range(GRID_W):
@@ -61,7 +64,94 @@ func _add_ui() -> void:
 	clear_button.size = Vector2(110, 48)
 	clear_button.pressed.connect(_clear_course)
 	layer.add_child(clear_button)
+	course_name_input = LineEdit.new()
+	course_name_input.name = "CourseNameInput"
+	course_name_input.placeholder_text = "COURSE NAME"
+	course_name_input.text = "My Course"
+	course_name_input.position = Vector2(24, 140)
+	course_name_input.size = Vector2(210, 38)
+	layer.add_child(course_name_input)
+	var save_button := Button.new()
+	save_button.name = "SaveCourseButton"
+	save_button.text = "SAVE COURSE"
+	save_button.position = Vector2(244, 140)
+	save_button.size = Vector2(145, 38)
+	save_button.pressed.connect(_save_course)
+	layer.add_child(save_button)
+	saved_course_list = OptionButton.new()
+	saved_course_list.name = "SavedCourseList"
+	saved_course_list.position = Vector2(405, 140)
+	saved_course_list.size = Vector2(250, 38)
+	layer.add_child(saved_course_list)
+	var load_button := Button.new()
+	load_button.name = "LoadCourseButton"
+	load_button.text = "LOAD"
+	load_button.position = Vector2(665, 140)
+	load_button.size = Vector2(90, 38)
+	load_button.pressed.connect(_load_course)
+	layer.add_child(load_button)
+	var delete_button := Button.new()
+	delete_button.name = "DeleteCourseButton"
+	delete_button.text = "DELETE"
+	delete_button.position = Vector2(765, 140)
+	delete_button.size = Vector2(100, 38)
+	delete_button.pressed.connect(_delete_course)
+	layer.add_child(delete_button)
+	course_status_label = Label.new()
+	course_status_label.name = "CourseLibraryStatus"
+	course_status_label.position = Vector2(880, 145)
+	course_status_label.size = Vector2(370, 34)
+	course_status_label.add_theme_font_size_override("font_size", 13)
+	course_status_label.add_theme_color_override("font_color", Color("#93e179"))
+	layer.add_child(course_status_label)
+	_refresh_saved_courses()
 	_update_palette()
+
+func _refresh_saved_courses() -> void:
+	saved_course_list.clear()
+	var courses: Array[Dictionary] = GameState.get_custom_courses()
+	if courses.is_empty():
+		saved_course_list.add_item("NO SAVED COURSES")
+		saved_course_list.set_item_disabled(0, true)
+	else:
+		for course in courses:
+			saved_course_list.add_item("%s  //  P%d H%d B%d" % [str(course.name), int(course.platforms), int(course.hazards), int(course.boosts)])
+			saved_course_list.set_item_metadata(saved_course_list.item_count - 1, str(course.id))
+	course_status_label.text = "%d / 12 SAVED COURSES" % courses.size()
+
+func _save_course() -> void:
+	var result := GameState.custom_course_validate(cells)
+	if not bool(result.get("valid", false)):
+		course_status_label.text = "SAVE BLOCKED // " + str(result.get("reason", "INVALID COURSE"))
+		return
+	if GameState.save_custom_course(course_name_input.text, cells):
+		course_status_label.text = "COURSE SAVED // " + course_name_input.text.strip_edges()
+		_refresh_saved_courses()
+	else:
+		course_status_label.text = "SAVE BLOCKED // CHECK NAME OR 12-COURSE LIMIT"
+
+func _load_course() -> void:
+	if saved_course_list.item_count == 0 or saved_course_list.is_item_disabled(saved_course_list.selected):
+		return
+	var course_id := str(saved_course_list.get_item_metadata(saved_course_list.selected))
+	var saved := GameState.load_custom_course(course_id)
+	if saved.is_empty():
+		course_status_label.text = "LOAD FAILED // SAVED COURSE DID NOT PASS VALIDATION"
+		return
+	cells = (saved.cells as Dictionary).duplicate(true)
+	course_name_input.text = str(saved.name)
+	playing = false
+	play_message = "Loaded %s // edit, test or save your course" % str(saved.name)
+	queue_redraw()
+	course_status_label.text = "LOADED // " + str(saved.name)
+
+func _delete_course() -> void:
+	if saved_course_list.item_count == 0 or saved_course_list.is_item_disabled(saved_course_list.selected):
+		return
+	var course_id := str(saved_course_list.get_item_metadata(saved_course_list.selected))
+	if GameState.delete_custom_course(course_id):
+		_refresh_saved_courses()
+		course_status_label.text = "COURSE DELETED"
 
 func _choose_tool(index: int) -> void:
 	if playing:
