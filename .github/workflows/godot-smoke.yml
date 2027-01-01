@@ -6,7 +6,7 @@ on:
       - integration/mech-jockeys-connected-foundation
 
 concurrency:
-  group: godot-smoke-v2-${{ github.ref }}
+  group: godot-smoke-v3-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
