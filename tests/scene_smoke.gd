@@ -1387,7 +1387,7 @@ func _run_scene_smoke() -> void:
 			await process_frame
 			var hull_walk_start := float(hull_collision_probe.call("_clamp_player_to_hull_clearance", 3005.0, 3005.0, 0))
 			var hull_walk_blocked := float(hull_collision_probe.call("_clamp_player_to_hull_clearance", 3005.0, 3455.0, 0))
-			var hull_walk_exit := float(hull_collision_probe.call("_clamp_player_to_hull_clearance", 3230.0, 3455.0, 0))
+			var hull_walk_exit := float(hull_collision_probe.call("_clamp_player_to_hull_clearance", 3230.0, 3005.0, 0))
 			var contour_body_edge_blocked := not bool(hull_collision_probe.call("_goliath_player_can_occupy_x", 3020.0, 0))
 			var contour_body_center_clearance := float(state.call("goliath_module_clearance_at_local_x", "Clearance Probe", 20.0))
 			var contour_body_center_is_clear := contour_body_center_clearance >= 2.1
@@ -1395,7 +1395,7 @@ func _run_scene_smoke() -> void:
 			var contour_body_ceiling_valid := contour_body_minimum_y > float(hull_collision_probe.call("_goliath_ceiling_y_at", 3020.0, 0)) + 69.9
 			var furnishing_footprint_blocked := not bool(hull_collision_probe.call("_goliath_footprint_fits_hull", Rect2(Vector2(3020.0, 450.0), Vector2(60.0, 40.0)), 0, 2.1))
 			var furnishing_footprint_upper_deck_valid := bool(hull_collision_probe.call("_goliath_footprint_fits_hull", Rect2(Vector2(3020.0, 260.0), Vector2(60.0, 40.0)), 1, 2.1))
-			var hull_body_clearance_valid := is_equal_approx(hull_walk_start, 3005.0) and hull_walk_blocked < 3455.0 and hull_walk_blocked > 3005.0 and hull_walk_exit > 3230.0 and contour_body_edge_blocked and contour_body_center_is_clear and contour_body_ceiling_valid and furnishing_footprint_blocked and furnishing_footprint_upper_deck_valid
+			var hull_body_clearance_valid := is_equal_approx(hull_walk_start, 3005.0) and hull_walk_blocked < 3455.0 and hull_walk_blocked > 3005.0 and hull_walk_exit < 3230.0 and hull_walk_exit >= 3005.0 and contour_body_edge_blocked and contour_body_center_is_clear and contour_body_ceiling_valid and furnishing_footprint_blocked and furnishing_footprint_upper_deck_valid
 			hull_collision_probe.queue_free()
 			await process_frame
 			state.set("goliath", original_hull_state)
