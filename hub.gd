@@ -133,6 +133,14 @@ func _build_interface() -> void:
 	mission.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mission.pressed.connect(_open_campaign)
 	travel_row.add_child(mission)
+	var vanta := _make_button("VANTA REACH", "Travel to orbital salvage frontier")
+	vanta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vanta.pressed.connect(func(): _travel_to("Vanta Reach"))
+	travel_row.add_child(vanta)
+	var ashfall := _make_button("ASHFALL", "Travel to contested foundry district")
+	ashfall.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ashfall.pressed.connect(func(): _travel_to("Ashfall"))
+	travel_row.add_child(ashfall)
 	var battle := _make_button("GOLIATH WAR ROOM", "Strategic deployment prototype")
 	battle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	battle.pressed.connect(func(): get_tree().change_scene_to_file("res://lane_battler.tscn"))

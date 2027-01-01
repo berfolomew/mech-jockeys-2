@@ -1,0 +1,25 @@
+name: Godot 4.8 headless smoke test
+
+on:
+  push:
+    branches:
+      - integration/mech-jockeys-connected-foundation
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  godot-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download Godot 4.8
+        run: |
+          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip
+          chmod +x Godot_v4.8-stable_linux.x86_64
+      - name: Import and parse project
+        run: ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit
+      - name: Launch main scene
+        run: ./Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 3

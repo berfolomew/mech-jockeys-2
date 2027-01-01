@@ -1,0 +1,155 @@
+extends Node2D
+class_name JockeyCampaignStage
+
+const GRAVITY := 1450.0
+const RUN_SPEED := 300.0
+const JUMP_SPEED := -590.0
+const STAGE_LENGTH := 3300.0
+var player := Vector2(110, 480)
+var velocity := Vector2.ZERO
+var camera_x := 0.0
+var health := 100
+var mission_time := 0.0
+var finished := false
+var failed := false
+var damage_cooldown := 0.0
+var touch_axis := 0.0
+var jump_requested := false
+var enemies: Array[Dictionary] = []
+var platforms: Array[Rect2] = []
+var hazards: Array[Rect2] = []
+var notice := "KESTREL REACH // Relay Station 01"
+
+func _ready() -> void:
+	_build_stage()
+	_add_controls()
+	queue_redraw()
+
+func _build_stage() -> void:
+	platforms = [Rect2(0, 520, 520, 50), Rect2(600, 465, 260, 35), Rect2(960, 390, 240, 35), Rect2(1300, 520, 420, 50), Rect2(1810, 455, 250, 35), Rect2(2180, 380, 240, 35), Rect2(2540, 520, 760, 50)]
+	hazards = [Rect2(520, 520, 80, 50), Rect2(860, 520, 100, 50), Rect2(1200, 520, 100, 50), Rect2(1720, 520, 90, 50), Rect2(2060, 520, 120, 50), Rect2(2420, 520, 120, 50)]
+	enemies = [{"x":420.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":1090.0,"y":348.0,"hp":45.0,"dir":1.0},{"x":1510.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":2290.0,"y":338.0,"hp":45.0,"dir":-1.0},{"x":2780.0,"y":478.0,"hp":60.0,"dir":1.0}]
+
+func _add_controls() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var back := Button.new()
+	back.text = "← GOLIATH"
+	back.position = Vector2(18, 15)
+	back.size = Vector2(170, 46)
+	back.pressed.connect(func(): get_tree().change_scene_to_file("res://hub.tscn"))
+	layer.add_child(back)
+	var left := Button.new()
+	left.text = "◀"
+	left.position = Vector2(20, 620)
+	left.size = Vector2(85, 65)
+	left.button_down.connect(func(): touch_axis = -1.0)
+	left.button_up.connect(func(): touch_axis = 0.0)
+	layer.add_child(left)
+	var right := Button.new()
+	right.text = "▶"
+	right.position = Vector2(115, 620)
+	right.size = Vector2(85, 65)
+	right.button_down.connect(func(): touch_axis = 1.0)
+	right.button_up.connect(func(): touch_axis = 0.0)
+	layer.add_child(right)
+	var jump := Button.new()
+	jump.text = "JUMP"
+	jump.position = Vector2(1060, 620)
+	jump.size = Vector2(180, 65)
+	jump.button_down.connect(func(): jump_requested = true)
+	layer.add_child(jump)
+	var attack := Button.new()
+	attack.text = "STRIKE"
+	attack.position = Vector2(860, 620)
+	attack.size = Vector2(180, 65)
+	attack.pressed.connect(_strike)
+	layer.add_child(attack)
+
+func _physics_process(delta: float) -> void:
+	if finished or failed:
+		if Input.is_key_pressed(KEY_ENTER):
+			get_tree().change_scene_to_file("res://hub.tscn")
+		return
+	mission_time += delta
+	damage_cooldown = maxf(0.0, damage_cooldown - delta)
+	var axis := touch_axis
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): axis = -1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): axis = 1.0
+	velocity.x = move_toward(velocity.x, axis * RUN_SPEED, 1800.0 * delta)
+	velocity.y += GRAVITY * delta
+	var old_y := player.y
+	player += velocity * delta
+	var grounded := false
+	for platform in platforms:
+		if player.x + 15 > platform.position.x and player.x - 15 < platform.end.x and old_y + 20 <= platform.position.y and player.y + 20 >= platform.position.y and velocity.y >= 0:
+			player.y = platform.position.y - 20
+			velocity.y = 0
+			grounded = true
+	if (jump_requested or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W)) and grounded:
+		velocity.y = JUMP_SPEED
+	jump_requested = false
+	for hazard in hazards:
+		if hazard.has_point(player) and damage_cooldown <= 0.0:
+			_take_damage(25)
+			damage_cooldown = 0.8
+			player.x = maxf(100.0, player.x - 150.0)
+			velocity.y = -240.0
+	for enemy in enemies:
+		if absf(float(enemy["x"]) - player.x) < 35 and absf(float(enemy["y"]) - player.y) < 48 and damage_cooldown <= 0.0:
+			_take_damage(10)
+			damage_cooldown = 0.8
+	camera_x = clampf(player.x - 400.0, 0.0, STAGE_LENGTH - 1280.0)
+	if player.x >= STAGE_LENGTH - 110.0:
+		finished = true
+		GameState.complete_stage(GameState.current_location.to_lower().replace(" ", "_") + "_relay", 150)
+		notice = "RELAY RESTORED // +150 CREDITS"
+
+func _strike() -> void:
+	for i in range(enemies.size() - 1, -1, -1):
+		if absf(float(enemies[i]["x"]) - player.x) < 105.0 and absf(float(enemies[i]["y"]) - player.y) < 90.0:
+			enemies[i]["hp"] = float(enemies[i]["hp"]) - 25.0
+			if float(enemies[i]["hp"]) <= 0.0:
+				enemies.remove_at(i)
+			notice = "PILOT MECH STRIKE CONNECTED"
+			return
+	notice = "Strike missed // close distance"
+
+func _take_damage(amount: int) -> void:
+	health -= amount
+	if health <= 0:
+		health = 0
+		failed = true
+		notice = "MISSION FAILED // Return to Goliath and redeploy"
+
+func _draw() -> void:
+	draw_rect(Rect2(0, 0, 1280, 720), Color("#0c1829"))
+	for x in range(0, 1280, 70):
+		draw_line(Vector2(x, 0), Vector2(x, 720), Color(0.2, 0.38, 0.5, 0.16), 1)
+	draw_rect(Rect2(0, 0, 1280, 115), Color("#142c43"))
+	draw_string(ThemeDB.fallback_font, Vector2(220, 43), str(GameState.current_location.to_upper()) + "  /  CAMPAIGN OPERATION 01", HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color("#e9f5ff"))
+	draw_string(ThemeDB.fallback_font, Vector2(220, 75), "Restore the relay network. Traverse the industrial approach and clear hostile patrols.", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#9dbbd5"))
+	for p in platforms:
+		var r := Rect2(p.position.x - camera_x, p.position.y, p.size.x, p.size.y)
+		draw_rect(r, Color("#36536a"))
+		draw_rect(Rect2(r.position, Vector2(r.size.x, 7)), Color("#54d9d1"))
+	for h in hazards:
+		var r := Rect2(h.position.x - camera_x, h.position.y, h.size.x, h.size.y)
+		draw_colored_polygon(PackedVector2Array([r.position + Vector2(0, r.size.y), r.position + Vector2(r.size.x * 0.5, 0), r.position + Vector2(r.size.x, r.size.y)]), Color("#ff657a"))
+	for enemy in enemies:
+		var p := Vector2(float(enemy["x"]) - camera_x, float(enemy["y"]))
+		draw_rect(Rect2(p - Vector2(18, 30), Vector2(36, 48)), Color("#ff806b"))
+		draw_rect(Rect2(p - Vector2(12, -5), Vector2(24, 8)), Color("#251b2b"))
+	var pp := Vector2(player.x - camera_x, player.y)
+	draw_rect(Rect2(pp - Vector2(15, 20), Vector2(30, 40)), Color("#36d9d1"))
+	draw_circle(pp + Vector2(0, -27), 13, Color("#e9f4ff"))
+	draw_rect(Rect2(20, 125, 220, 13), Color("#263b4f"))
+	draw_rect(Rect2(20, 125, 220.0 * float(health) / 100.0, 13), Color("#67e5a3"))
+	draw_string(ThemeDB.fallback_font, Vector2(20, 115), "PILOT INTEGRITY  %d" % health, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+	draw_rect(Rect2(330, 620, 500, 70), Color(0.02, 0.05, 0.1, 0.9))
+	draw_string(ThemeDB.fallback_font, Vector2(350, 650), notice, HORIZONTAL_ALIGNMENT_LEFT, 460, 15, Color("#fff0b8"))
+	draw_string(ThemeDB.fallback_font, Vector2(350, 676), "Move • jump • strike • reach the relay beacon", HORIZONTAL_ALIGNMENT_LEFT, 460, 13, Color("#a9c5df"))
+	if finished or failed:
+		draw_rect(Rect2(360, 240, 560, 150), Color(0.02, 0.05, 0.1, 0.95))
+		draw_string(ThemeDB.fallback_font, Vector2(430, 305), "OPERATION COMPLETE" if finished else "OPERATION FAILED", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("#ffe0a1"))
+		draw_string(ThemeDB.fallback_font, Vector2(430, 350), "Press Enter or return to the Goliath", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)

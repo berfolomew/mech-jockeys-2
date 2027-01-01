@@ -2,7 +2,7 @@ extends Node2D
 
 class_name LaneBattler
 
-const LANE_Y: Array[float] = [340.0, 450.0]
+const LANE_Y: Array[float] = [245.0, 345.0, 445.0, 545.0]
 const CARD_COSTS: Array[int] = [2, 3, 4]
 const CARD_NAMES: Array[String] = ["SPARK SCOUT", "BULWARK", "ARC CASTER"]
 var energy: float = 5.0
@@ -12,13 +12,28 @@ var towers: Array[Dictionary] = []
 var result_text: String = ""
 var selected_card: int = 0
 var notice: String = "Choose a card then a lane"
+var pilot_controlled := true
+var pilot_position := Vector2(430, 395)
+var pilot_attack_cooldown := 0.0
+var orb_timer := 2.0
+var resource_orbs: Array[Vector2] = []
 
 func _ready() -> void:
-	towers = [{"x":150.0,"y":395.0,"hp":220.0,"team":0,"name":"CORE"},{"x":1130.0,"y":395.0,"hp":220.0,"team":1,"name":"CORE"},{"x":330.0,"y":340.0,"hp":115.0,"team":0,"name":"SENTRY"},{"x":950.0,"y":340.0,"hp":115.0,"team":1,"name":"SENTRY"},{"x":330.0,"y":450.0,"hp":115.0,"team":0,"name":"SENTRY"},{"x":950.0,"y":450.0,"hp":115.0,"team":1,"name":"SENTRY"}]
+	towers = [{"x":150.0,"y":395.0,"hp":320.0,"team":0,"name":"CORE"},{"x":1130.0,"y":395.0,"hp":320.0,"team":1,"name":"CORE"}]
+	for lane in range(4):
+		towers.append({"x":330.0,"y":LANE_Y[lane],"hp":145.0,"team":0,"name":"SENTRY"})
+	for lane in range(4):
+		towers.append({"x":950.0,"y":LANE_Y[lane],"hp":145.0,"team":1,"name":"SENTRY"})
 	_add_ui()
 
 func _add_ui() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
+	var control_button := Button.new()
+	control_button.text = "PILOT: DIRECT CONTROL"
+	control_button.position = Vector2(250, 20)
+	control_button.size = Vector2(245, 48)
+	control_button.pressed.connect(_toggle_pilot_control)
+	layer.add_child(control_button)
 	add_child(layer)
 	var back: Button = Button.new()
 	back.text = "← MECH JOCKEYS"
@@ -28,16 +43,16 @@ func _add_ui() -> void:
 	layer.add_child(back)
 	for i in range(CARD_NAMES.size()):
 		var card_button: Button = Button.new()
-		card_button.position = Vector2(155 + i * 205, 625)
-		card_button.size = Vector2(205, 68)
+		card_button.position = Vector2(80 + i * 175, 625)
+		card_button.size = Vector2(165, 68)
 		card_button.text = "%s\n%d ENERGY" % [CARD_NAMES[i], CARD_COSTS[i]]
 		card_button.pressed.connect(_select_card.bind(i))
 		layer.add_child(card_button)
-	for lane in range(2):
+	for lane in range(4):
 		var lane_button: Button = Button.new()
-		lane_button.position = Vector2(800 + lane * 225, 625)
-		lane_button.size = Vector2(210, 68)
-		lane_button.text = "DEPLOY UPPER" if lane == 0 else "DEPLOY LOWER"
+		lane_button.position = Vector2(610 + lane * 160, 625)
+		lane_button.size = Vector2(150, 68)
+		lane_button.text = "ROAD %d" % (lane + 1)
 		lane_button.pressed.connect(_deploy.bind(lane))
 		layer.add_child(lane_button)
 
@@ -66,6 +81,12 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	energy = minf(10.0, energy + delta * 0.72)
+	_pilot_update(delta)
+	orb_timer -= delta
+	if orb_timer <= 0.0:
+		resource_orbs.append(Vector2(randf_range(390.0, 890.0), LANE_Y[randi_range(0, 3)] - 48.0))
+		orb_timer = 4.0
+	_update_orb_collection()
 	match_time = maxf(0.0, match_time - delta)
 	if match_time <= 0.0:
 		result_text = "TIME — BLUE WINS" if towers[0]["hp"] > towers[1]["hp"] else "TIME — AMBER WINS"
@@ -77,10 +98,58 @@ func _process(delta: float) -> void:
 		result_text = "BLUE TEAM WINS"
 	queue_redraw()
 
+func _toggle_pilot_control() -> void:
+	pilot_controlled = not pilot_controlled
+	notice = "DIRECT PILOT CONTROL — collect orbs and fight" if pilot_controlled else "GOLIATH COMMAND — Pilot Mech is autonomous"
+	queue_redraw()
+
+func _pilot_update(delta: float) -> void:
+	pilot_attack_cooldown = maxf(0.0, pilot_attack_cooldown - delta)
+	if pilot_controlled:
+		var axis := Input.get_axis("ui_left", "ui_right")
+		if Input.is_key_pressed(KEY_A): axis = -1.0
+		elif Input.is_key_pressed(KEY_D): axis = 1.0
+		var vertical := Input.get_axis("ui_up", "ui_down")
+		if Input.is_key_pressed(KEY_W): vertical = -1.0
+		elif Input.is_key_pressed(KEY_S): vertical = 1.0
+		pilot_position.x = clampf(pilot_position.x + axis * 290.0 * delta, 270.0, 1010.0)
+		pilot_position.y = clampf(pilot_position.y + vertical * 220.0 * delta, 250.0, 535.0)
+		if Input.is_key_pressed(KEY_F) and pilot_attack_cooldown <= 0.0:
+			_pilot_strike()
+			pilot_attack_cooldown = 0.55
+	else:
+		var target_x := 1030.0
+		for unit in units:
+			if int(unit["team"]) == 1:
+				target_x = minf(target_x, float(unit["x"]))
+		pilot_position.x = move_toward(pilot_position.x, target_x - 75.0, 125.0 * delta)
+		if pilot_attack_cooldown <= 0.0 and absf(target_x - pilot_position.x) < 120.0:
+			_pilot_strike()
+			pilot_attack_cooldown = 1.0
+
+func _pilot_strike() -> void:
+	for i in range(units.size() - 1, -1, -1):
+		if int(units[i]["team"]) == 1 and absf(float(units[i]["x"]) - pilot_position.x) < 100.0 and absf(float(LANE_Y[int(units[i]["lane"])]) - pilot_position.y) < 115.0:
+			units[i]["hp"] = float(units[i]["hp"]) - 28.0
+			if float(units[i]["hp"]) <= 0.0:
+				units.remove_at(i)
+			notice = "PILOT MECH HIT // enemy unit damaged"
+			return
+	notice = "Pilot strike missed"
+
+func _update_orb_collection() -> void:
+	if not pilot_controlled:
+		return
+	for i in range(resource_orbs.size() - 1, -1, -1):
+		if pilot_position.distance_to(resource_orbs[i]) < 48.0:
+			resource_orbs.remove_at(i)
+			energy = minf(10.0, energy + 1.5)
+			notice = "RESOURCE ORB COLLECTED // +1.5 ENERGY"
+
 func _ai_update(delta: float) -> void:
 	var timer: float = float(get_meta("ai_timer", 0.8)) - delta
 	if timer <= 0.0:
-		var lane: int = randi_range(0, 1)
+		var lane: int = randi_range(0, 3)
 		_spawn(1, lane, randi_range(0, 2))
 		timer = 2.0
 	set_meta("ai_timer", timer)
@@ -99,7 +168,7 @@ func _combat_update(delta: float) -> void:
 				if d < target_distance:
 					target_distance = d
 					target_unit = j
-		var lane_tower: int = 3 if team == 0 and lane == 0 else 5 if team == 0 else 2 if lane == 0 else 4
+		var lane_tower: int = 6 + lane if team == 0 else 2 + lane
 		var enemy_tower: int = lane_tower if float(towers[lane_tower]["hp"]) > 0.0 else (1 if team == 0 else 0)
 		var tower: Dictionary = towers[enemy_tower]
 		var tower_distance: float = absf(float(tower["x"]) - float(unit["x"]))
@@ -124,15 +193,17 @@ func _combat_update(delta: float) -> void:
 			units.remove_at(j)
 
 func _return_to_arena() -> void:
-	get_tree().change_scene_to_file("res://arena.tscn")
+	get_tree().change_scene_to_file("res://hub.tscn")
 
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 1280, 720), Color("#11182b"))
 	draw_rect(Rect2(70, 90, 1140, 500), Color("#305c52"))
 	draw_rect(Rect2(70, 90, 1140, 500), Color(0.08, 0.16, 0.2, 0.24), false, 3.0)
-	draw_rect(Rect2(80, 318, 1120, 44), Color("#3e7566"))
-	draw_rect(Rect2(80, 428, 1120, 44), Color("#3e7566"))
+	for lane_y in LANE_Y:
+		draw_rect(Rect2(80, lane_y - 22, 1120, 44), Color("#3e7566"))
+		draw_line(Vector2(80, lane_y - 24), Vector2(1200, lane_y - 24), Color("#77a78a"), 2.0)
 	draw_rect(Rect2(632, 90, 16, 500), Color("#2650a0"))
+	draw_string(ThemeDB.fallback_font, Vector2(600, 115), "FOUR-ROAD FRONT", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#c9e5ff"))
 	for tower in towers:
 		var tower_pos: Vector2 = Vector2(tower["x"], tower["y"])
 		var tint: Color = Color("#36d6d1") if tower["team"] == 0 else Color("#ff9868")
@@ -140,13 +211,21 @@ func _draw() -> void:
 		draw_rect(Rect2(tower_pos - size * 0.5, size), tint.darkened(0.45))
 		draw_rect(Rect2(tower_pos - size * 0.5 + Vector2(6, 6), size - Vector2(12, 12)), tint)
 		draw_string(ThemeDB.fallback_font, tower_pos + Vector2(-35, -size.y * 0.5 - 10), "%s %d" % [tower["name"], int(tower["hp"])], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	for orb in resource_orbs:
+		draw_circle(orb, 12, Color("#ffe08a"))
+		draw_circle(orb, 5, Color("#fff8d6"))
+	var mech_color := Color(str(GameState.mech.get("primary", "#23d8cf")))
+	draw_rect(Rect2(pilot_position - Vector2(17, 28), Vector2(34, 48)), mech_color)
+	draw_rect(Rect2(pilot_position - Vector2(12, 39), Vector2(24, 15)), Color("#eaf5ff"))
+	draw_circle(pilot_position + Vector2(0, -30), 12, mech_color.lightened(0.25))
+	draw_arc(pilot_position, 34, -1.1, 1.1, 18, Color("#fff0a8"), 3.0)
 	for unit in units:
 		var p: Vector2 = Vector2(unit["x"], LANE_Y[unit["lane"]])
 		var tint: Color = Color("#36d6d1") if unit["team"] == 0 else Color("#ff8069")
 		draw_circle(p, 19, tint.darkened(0.3))
 		draw_circle(p, 14, tint)
 		draw_rect(Rect2(p.x - 18, p.y - 27, 36.0 * clampf(float(unit["hp"]) / 140.0, 0.0, 1.0), 4), Color("#b0ffd5"))
-	draw_string(ThemeDB.fallback_font, Vector2(330, 48), "SCRAP CIRCUIT  /  LANE BRAWL", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#f1e8d4"))
+	draw_string(ThemeDB.fallback_font, Vector2(330, 48), "SCRAP CIRCUIT  /  PILOT + GOLIATH BATTLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#f1e8d4"))
 	draw_string(ThemeDB.fallback_font, Vector2(980, 48), "TIME %02d:%02d" % [int(match_time / 60.0), int(match_time) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, Vector2(500, 600), "ENERGY %.1f / 10     •     %s" % [energy, CARD_NAMES[selected_card]], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#ffdf8a"))
 	draw_string(ThemeDB.fallback_font, Vector2(430, 83), notice, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#e8f4ff"))

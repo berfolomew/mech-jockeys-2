@@ -92,7 +92,7 @@ func _clear_course() -> void:
 		queue_redraw()
 
 func _go_back() -> void:
-	get_tree().change_scene_to_file("res://arena.tscn")
+	get_tree().change_scene_to_file("res://hub.tscn")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not playing:

@@ -24,6 +24,12 @@ func _ready() -> void:
 
 func _add_game_switch_button() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
+	var home_button: Button = Button.new()
+	home_button.text = "COMMAND DECK"
+	home_button.position = Vector2(24, 20)
+	home_button.size = Vector2(170, 44)
+	home_button.pressed.connect(func(): get_tree().change_scene_to_file("res://hub.tscn"))
+	layer.add_child(home_button)
 	layer.name = "GameSwitchUI"
 	add_child(layer)
 	var button: Button = Button.new()

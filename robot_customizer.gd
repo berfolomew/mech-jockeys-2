@@ -14,6 +14,13 @@ var arm_level: int = 0
 var saved_text: String = ""
 
 func _ready() -> void:
+	primary_color = Color(str(GameState.mech.get("primary", "#23d8cf")))
+	accent_color = Color(str(GameState.mech.get("accent", "#f3c956")))
+	body_style = BODY_NAMES.find(str(GameState.mech.get("frame", "SCOUT")))
+	helmet_style = HELMET_NAMES.find(str(GameState.mech.get("head", "VISOR")))
+	if body_style < 0: body_style = 0
+	if helmet_style < 0: helmet_style = 0
+	arm_level = clampi(int(str(GameState.mech.get("arms", "MK-1")).trim_prefix("MK-")) - 1, 0, 2)
 	_add_ui()
 	queue_redraw()
 
@@ -100,11 +107,21 @@ func _cycle_arms() -> void:
 	queue_redraw()
 
 func _save_loadout() -> void:
+	var loadout := GameState.mech.duplicate(true)
+	loadout["frame"] = BODY_NAMES[body_style]
+	loadout["head"] = HELMET_NAMES[helmet_style]
+	loadout["arms"] = "MK-%d" % (arm_level + 1)
+	loadout["primary"] = primary_color.to_html(false)
+	loadout["accent"] = accent_color.to_html(false)
+	loadout["speed"] = 1.12 if body_style == 0 else 0.88 if body_style == 1 else 1.0
+	loadout["weight"] = 0.88 if body_style == 0 else 1.18 if body_style == 1 else 1.0
+	loadout["jump"] = 1.12 if body_style == 0 else 0.9 if body_style == 1 else 1.0
+	GameState.set_mech_loadout(loadout)
 	saved_text = "LOADOUT SAVED — %s / %s" % [BODY_NAMES[body_style], HELMET_NAMES[helmet_style]]
 	queue_redraw()
 
 func _go_back() -> void:
-	get_tree().change_scene_to_file("res://arena.tscn")
+	get_tree().change_scene_to_file("res://hub.tscn")
 
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 1280, 720), Color("#111a2d"))
