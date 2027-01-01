@@ -133,6 +133,7 @@ func _run_scene_smoke() -> void:
 	for prior_support in state.get("location_support"):
 		original_content_location_support.append(str(prior_support))
 	var original_content_morrow_rapport := int(state.get("morrow_rapport"))
+	var original_content_morrow_arc_stage := int(state.get("morrow_arc_stage"))
 	var original_content_morrow_history: Array[String] = []
 	for prior_morrow_event in state.get("morrow_history"):
 		original_content_morrow_history.append(str(prior_morrow_event))
@@ -227,6 +228,7 @@ func _run_scene_smoke() -> void:
 	state.set("owned_products", original_content_owned_products)
 	state.set("location_support", original_content_location_support)
 	state.set("morrow_rapport", original_content_morrow_rapport)
+	state.set("morrow_arc_stage", original_content_morrow_arc_stage)
 	state.set("morrow_history", original_content_morrow_history)
 	state.call("save_profile")
 	var invalid_boss_seed: Dictionary = boss_seed.duplicate(true)
@@ -1290,6 +1292,7 @@ func _run_scene_smoke() -> void:
 			var saved_active_variant := str(state.get("active_mission_variant"))
 			var saved_location := str(state.get("current_location"))
 			var saved_morrow_rapport := int(state.get("morrow_rapport"))
+			var saved_morrow_arc_stage := int(state.get("morrow_arc_stage"))
 			var saved_morrow_history: Array[String] = []
 			for prior_morrow_event in state.get("morrow_history"):
 				saved_morrow_history.append(str(prior_morrow_event))
@@ -1303,6 +1306,7 @@ func _run_scene_smoke() -> void:
 			state.set("active_mission_variant", saved_active_variant)
 			state.set("current_location", saved_location)
 			state.set("morrow_rapport", saved_morrow_rapport)
+			state.set("morrow_arc_stage", saved_morrow_arc_stage)
 			state.set("morrow_history", saved_morrow_history)
 			state.call("save_profile")
 			var contract_catalog_valid := contracts.size() == 12 and daily_contract_restriction_removed
