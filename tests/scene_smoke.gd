@@ -1296,6 +1296,20 @@ func _run_scene_smoke() -> void:
 			var medic_profile: Dictionary = instance.call("_boarder_profile", 5, false)
 			var jammer_profile: Dictionary = instance.call("_boarder_profile", 6, false)
 			var marksman_profile: Dictionary = instance.call("_boarder_profile", 7, false)
+			var shield_bearer_profile: Dictionary = instance.call("_boarder_profile", 8, false)
+			var saved_shield_enemies: Array[Dictionary] = instance.get("enemies").duplicate(true)
+			var shield_test_enemies: Array[Dictionary] = [
+				{"role":"SHIELD_BEARER","x":600.0,"deck":0,"squad_id":4},
+				{"role":"RAIDER","x":740.0,"deck":0,"squad_id":4},
+				{"role":"RAIDER","x":650.0,"deck":1,"squad_id":4},
+				{"role":"RAIDER","x":620.0,"deck":0,"squad_id":5}
+			]
+			instance.set("enemies", shield_test_enemies)
+			var shield_same_squad_cover := bool(instance.call("_shield_bearer_is_covering", shield_test_enemies[1]))
+			var shield_cross_deck_blocked := not bool(instance.call("_shield_bearer_is_covering", shield_test_enemies[2]))
+			var shield_cross_squad_blocked := not bool(instance.call("_shield_bearer_is_covering", shield_test_enemies[3]))
+			instance.set("enemies", saved_shield_enemies)
+			var shield_coverage_valid := shield_same_squad_cover and shield_cross_deck_blocked and shield_cross_squad_blocked and str(shield_bearer_profile.get("role", "")) == "SHIELD_BEARER"
 			var saved_projectiles: Array[Dictionary] = instance.get("boarding_projectiles").duplicate(true)
 			var saved_marksman_enemies: Array[Dictionary] = instance.get("enemies").duplicate(true)
 			var saved_marksman_player_x := float(instance.get("player_x"))
@@ -1336,12 +1350,12 @@ func _run_scene_smoke() -> void:
 			var healed_boarders: Array = instance.get("enemies")
 			var medic_healing_valid := medic_heal_triggered and absf(float(healed_boarders[1].get("hp", 0.0)) - 21.0) < 0.001 and absf(float(healed_boarders[2].get("hp", 0.0)) - 39.0) < 0.001 and absf(float(healed_boarders[3].get("hp", 0.0)) - 10.0) < 0.001 and absf(float(healed_boarders[4].get("hp", 0.0)) - 10.0) < 0.001
 			instance.set("enemies", original_medic_enemies)
-			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and str(marksman_profile.get("role", "")) == "MARKSMAN" and marksman_fired and medic_healing_valid and jammer_pressure_active and jammer_pressure_deck_local
+			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and str(marksman_profile.get("role", "")) == "MARKSMAN" and marksman_fired and shield_coverage_valid and medic_healing_valid and jammer_pressure_active and jammer_pressure_deck_local
 			var saboteur_tint: Color = instance.call("_boarder_tint", "SABOTEUR")
 			var demolitionist_tint: Color = instance.call("_boarder_tint", "DEMOLITIONIST")
 			var marksman_tint: Color = instance.call("_boarder_tint", "MARKSMAN")
 			var jammer_tint: Color = instance.call("_boarder_tint", "JAMMER")
-			var specialist_visuals_valid: bool = not saboteur_tint.is_equal_approx(demolitionist_tint) and not demolitionist_tint.is_equal_approx(instance.call("_boarder_tint", "HEAVY")) and not marksman_tint.is_equal_approx(jammer_tint)
+			var specialist_visuals_valid: bool = not saboteur_tint.is_equal_approx(demolitionist_tint) and not demolitionist_tint.is_equal_approx(instance.call("_boarder_tint", "HEAVY")) and not marksman_tint.is_equal_approx(jammer_tint) and not instance.call("_boarder_tint", "SHIELD_BEARER").is_equal_approx(marksman_tint)
 			if not specialist_roles_valid or not new_specialist_roles_valid or not specialist_visuals_valid:
 				push_error("LOGIC_SMOKE_FAIL // Boarding roles base=%s new=%s visuals=%s marksman=%s medic=%s jammer=%s" % [str(specialist_roles_valid), str(new_specialist_roles_valid), str(specialist_visuals_valid), str(marksman_fired), str(medic_healing_valid), str(jammer_pressure_active and jammer_pressure_deck_local)] + " notice=" + str(instance.get("notice")) + " proj=" + str((instance.get("boarding_projectiles") as Array).size()))
 				quit(1)
