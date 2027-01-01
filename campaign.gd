@@ -80,8 +80,48 @@ func _spawn_approved_boss(approved_boss: Dictionary, high_risk: bool) -> bool:
 	var approved_boss_name := str(approved_boss.get("boss_name", approved_boss.get("boss", "APPROVED REGIONAL BOSS")))
 	var approved_boss_phases := clampi(int(approved_boss.get("phase_count", 2)), 1, 3)
 	var approved_boss_hp := 240.0 + float(approved_boss_phases - 1) * 65.0 + (45.0 if high_risk else 0.0)
-	enemies.append({"x":3070.0,"y":478.0,"hp":approved_boss_hp,"max_hp":approved_boss_hp,"dir":-1.0,"boss":true,"name":approved_boss_name,"damage":(24 if not high_risk else 28)})
+	enemies.append({"x":3070.0,"y":478.0,"hp":approved_boss_hp,"max_hp":approved_boss_hp,"dir":-1.0,"boss":true,"name":approved_boss_name,"damage":(24 if not high_risk else 28),"approved_patterns":(approved_boss.get("attack_patterns", []) as Array).duplicate(true),"pattern_cycle":0})
 	return true
+
+func _spawn_approved_boss_pattern(enemy: Dictionary, phase: int, direction: float, boss_y: float) -> void:
+	var patterns: Array = enemy.get("approved_patterns", [])
+	if patterns.is_empty():
+		return
+	var pattern_index := int(enemy.get("pattern_cycle", 0)) % patterns.size()
+	var pattern := str(patterns[pattern_index])
+	enemy["pattern_cycle"] = pattern_index + 1
+	var empowered := phase >= 2
+	var spread_values: Array = [-1.0, 0.0, 1.0] if not empowered else [-2.0, -1.0, 0.0, 1.0, 2.0]
+	match pattern:
+		"SIGNAL SWEEP":
+			for spread in spread_values:
+				_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 20.0, direction * (300.0 if not empowered else 360.0), float(spread) * 42.0, 13 if not empowered else 17, 10.0, Color("#63d9f2"), "BEAM")
+		"RELAY PULSE":
+			for spread in spread_values:
+				_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (270.0 if not empowered else 315.0), float(spread) * 72.0, 14 if not empowered else 18, 11.0, Color("#b58cff"), "PULSE")
+		"ARC DISCHARGE":
+			for spread in spread_values:
+				_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 12.0, direction * 245.0, float(spread) * (120.0 if empowered else 95.0), 12 if not empowered else 16, 9.0, Color("#8be7f2"), "ARC")
+		"MAGNETIC PULL":
+			_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (190.0 if not empowered else 235.0), 0.0, 18 if not empowered else 22, 16.0, Color("#b58cff"), "MAGNETIC")
+		"DEBRIS FAN":
+			for spread in spread_values:
+				_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (235.0 if not empowered else 275.0), float(spread) * (125.0 if not empowered else 150.0), 12 if not empowered else 16, 10.0, Color("#c59cff"), "SHARD")
+		"CARGO DROP":
+			var drop_offsets: Array = [-38.0, 0.0, 38.0] if not empowered else [-58.0, -29.0, 0.0, 29.0, 58.0]
+			for offset in drop_offsets:
+				_spawn_enemy_projectile(float(enemy["x"]) + float(offset), 145.0, direction * 35.0, 285.0 if not empowered else 335.0, 14 if not empowered else 18, 12.0, Color("#e2c18c"), "DROP")
+		"PISTON SLAM":
+			_spawn_enemy_projectile(float(enemy["x"]), 500.0, direction * (360.0 if not empowered else 430.0), 0.0, 20 if not empowered else 25, 16.0, Color("#ff805f"), "SHOCKWAVE")
+		"FURNACE VENT":
+			var vent_offsets: Array = [-28.0, 28.0] if not empowered else [-48.0, 0.0, 48.0]
+			for offset in vent_offsets:
+				_spawn_enemy_projectile(float(enemy["x"]) + float(offset), 160.0, 0.0, 330.0 if not empowered else 390.0, 16 if not empowered else 21, 13.0, Color("#ff805f"), "VENT")
+		"ARMOR LOCK":
+			for spread in ([-1.0, 1.0] if not empowered else [-2.0, 0.0, 2.0]):
+				_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 16.0, direction * (185.0 if not empowered else 220.0), float(spread) * 36.0, 18 if not empowered else 23, 14.0, Color("#d6a85c"), "LOCK")
+
+func _build_stage() -> void:
 
 func _build_stage() -> void:
 	mission_boss_required = false
@@ -355,7 +395,9 @@ func _update_enemies(delta: float) -> void:
 				var boss_name := str(enemy.get("name", "BOSS"))
 				var boss_y := float(enemy["y"]) - 12.0
 				var first_projectile_index := projectiles.size()
-				if boss_name.contains("HARVESTER"):
+				if not (enemy.get("approved_patterns", []) as Array).is_empty():
+					_spawn_approved_boss_pattern(enemy, boss_phase, direction, boss_y)
+				elif boss_name.contains("HARVESTER"):
 					var shard_spreads: Array = [-1.0, 0.0, 1.0] if boss_phase == 1 else [-2.0, -1.0, 0.0, 1.0, 2.0]
 					for spread in shard_spreads:
 						_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (235.0 if boss_phase == 1 else 270.0), float(spread) * (135.0 if boss_phase == 1 else 115.0), 12 if boss_phase == 1 else 15, 10.0, Color("#c59cff"), "SHARD")
