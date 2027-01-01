@@ -9,6 +9,7 @@ var final_campaign_stage: int = 0
 var final_completed_stages: Array[String] = []
 var location_support: Array[String] = []
 var completed_stages: Array[String] = []
+var jockey := {"body":1,"mind":1,"perception":1,"body_xp":0,"mind_xp":0,"perception_xp":0}
 var mech := {
 	"name": "Warden",
 	"frame": "SCOUT",
@@ -112,6 +113,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "final_completed_stages", final_completed_stages)
 	cfg.set_value("profile", "location_support", location_support)
 	cfg.set_value("profile", "completed_stages", completed_stages)
+	cfg.set_value("profile", "jockey", jockey)
 	cfg.set_value("profile", "mech", mech)
 	cfg.set_value("profile", "goliath", goliath)
 	cfg.set_value("profile", "owned_products", owned_products)
@@ -141,6 +143,7 @@ func load_profile() -> void:
 	final_completed_stages = cfg.get_value("profile", "final_completed_stages", final_completed_stages)
 	location_support = cfg.get_value("profile", "location_support", location_support)
 	completed_stages = cfg.get_value("profile", "completed_stages", completed_stages)
+	jockey = cfg.get_value("profile", "jockey", jockey)
 	mech = cfg.get_value("profile", "mech", mech)
 	goliath = cfg.get_value("profile", "goliath", goliath)
 	owned_products = cfg.get_value("profile", "owned_products", owned_products)
@@ -183,6 +186,22 @@ func move_element_color(element: String) -> Color:
 func move_is_pogo_eligible(move_name: String) -> bool:
 	return POGO_ELIGIBLE.has(move_name)
 
+func jockey_level(stat: String) -> int:
+	return clampi(int(jockey.get(stat, 1)), 1, 5)
+
+func jockey_experience(stat: String) -> int:
+	return maxi(0, int(jockey.get(stat + "_xp", 0)))
+
+func award_jockey_experience(stat: String, amount: int) -> void:
+	if not ["body", "mind", "perception"].has(stat) or amount <= 0:
+		return
+	var xp_key := stat + "_xp"
+	jockey[xp_key] = int(jockey.get(xp_key, 0)) + amount
+	while jockey_level(stat) < 5 and int(jockey[xp_key]) >= jockey_level(stat) * 100:
+		jockey[xp_key] = int(jockey[xp_key]) - jockey_level(stat) * 100
+		jockey[stat] = jockey_level(stat) + 1
+	save_profile()
+
 func move_catalog_names() -> Array:
 	return MOVE_CATALOG.keys()
 
@@ -214,6 +233,8 @@ func complete_stage(stage_id: String, reward: int) -> void:
 		completed_stages.append(stage_id)
 		credits += reward
 		campaign_stage = mini(campaign_stage + 1, 3)
+		award_jockey_experience("body", 35)
+		award_jockey_experience("perception", 25)
 		var support_id := ""
 		match stage_id:
 			"kestrel_reach_operation_01": support_id = "kestrel_relay_authority"
@@ -233,11 +254,14 @@ func record_bounty_set(player_won: bool) -> void:
 	if player_won:
 		bounty_wins += 1
 		bounty_streak += 1
+		award_jockey_experience("body", 20)
+		award_jockey_experience("mind", 25)
 		bounty_best_streak = maxi(bounty_best_streak, bounty_streak)
 		credits += 75
 	else:
 		bounty_losses += 1
 		bounty_streak = 0
+		award_jockey_experience("mind", 10)
 	save_profile()
 
 func manufacturer_products() -> Array:
@@ -311,6 +335,8 @@ func complete_mission(mission_id: String, reward: int) -> void:
 	completed_missions.append(mission_id)
 	mission_count += 1
 	credits += reward
+	award_jockey_experience("perception", 35)
+	award_jockey_experience("mind", 20)
 	active_mission = ""
 	save_profile()
 
@@ -338,6 +364,8 @@ func repair_goliath_hull() -> int:
 func resolve_goliath_breach() -> void:
 	breach_active = false
 	breach_wave = 1
+	award_jockey_experience("body", 35)
+	award_jockey_experience("mind", 20)
 	goliath_integrity = maxi(goliath_integrity, 60)
 	save_profile()
 
@@ -349,8 +377,9 @@ func repair_pilot_mech() -> int:
 	var missing := 100 - pilot_integrity
 	if missing <= 0 or credits <= 0:
 		return 0
-	var restored := mini(missing, credits * 2)
-	var cost := int(ceil(float(restored) / 2.0))
+	var repair_efficiency := 2.0 * (1.0 + float(jockey_level("body") - 1) * 0.04)
+	var restored := mini(missing, int(float(credits) * repair_efficiency))
+	var cost := int(ceil(float(restored) / repair_efficiency))
 	credits -= cost
 	pilot_integrity += restored
 	save_profile()
@@ -400,6 +429,7 @@ func install_goliath_module(module_name: String, cost: int) -> bool:
 	var modules: Array = goliath.get("modules", [])
 	modules.append(module_name)
 	goliath["modules"] = modules
+	award_jockey_experience("mind", 30)
 	credits -= cost
 	save_profile()
 	return true

@@ -156,7 +156,7 @@ func _process(delta: float) -> void:
 	if result_text != "":
 		queue_redraw()
 		return
-	var command_regen := 0.55 * (1.2 if GameState.has_goliath_installation("Command Uplink") else 1.0)
+	var command_regen := 0.55 * (1.2 if GameState.has_goliath_installation("Command Uplink") else 1.0) * (1.0 + float(GameState.jockey_level("mind") - 1) * 0.02)
 	energy = minf(10.0, energy + delta * command_regen)
 	_pilot_update(delta)
 	orb_timer -= delta
@@ -322,6 +322,7 @@ func _hostile_is_revealed(hostile_position: Vector2) -> bool:
 	var vision_range := 300.0 + float(GameState.goliath_level("vision")) * 110.0
 	if GameState.has_location_support("kestrel_relay_authority"):
 		vision_range += 120.0
+	vision_range *= 1.0 + float(GameState.jockey_level("perception") - 1) * 0.03
 	if pilot_position.distance_to(hostile_position) <= vision_range:
 		return true
 	for unit in units:

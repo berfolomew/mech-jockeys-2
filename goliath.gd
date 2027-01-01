@@ -200,7 +200,7 @@ func _morrow_response(topic: String) -> String:
 		"SHIP STATUS":
 			return "MORROW: Hull integrity is %d percent. %d installations are online. %s I am maintaining deck telemetry and routing power around damaged systems." % [GameState.goliath_integrity, GameState.goliath.get("installed", []).size(), ("Boarders are inside the ship. I need you at the security console." if GameState.breach_active else "No hostile boarding signatures detected.")]
 		"PILOT STATUS":
-			return "MORROW: Your Pilot Mech is at %d percent integrity. Current frame: %s. Actuator output: %.2f. Your configured moves are %s. I recommend the Repair Gantry before another deployment if condition is low." % [GameState.pilot_integrity, str(GameState.mech.get("frame", "SCOUT")), float(GameState.mech.get("arm_power", 1.0)), ", ".join(GameState.get_mech_moves())]
+			return "MORROW: Your Pilot Mech is at %d percent integrity. Current frame: %s. Actuator output: %.2f. Jockey attributes: Body %d, Mind %d, Perception %d. Your configured moves are %s. I recommend the Repair Gantry before another deployment if condition is low." % [GameState.pilot_integrity, str(GameState.mech.get("frame", "SCOUT")), float(GameState.mech.get("arm_power", 1.0)), GameState.jockey_level("body"), GameState.jockey_level("mind"), GameState.jockey_level("perception"), ", ".join(GameState.get_mech_moves())]
 		"DEPLOYMENT ASSESSMENT":
 			var assignment := "No active field contract."
 			if GameState.active_mission != "":
