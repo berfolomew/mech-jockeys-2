@@ -579,7 +579,7 @@ func _sanitize_profile_string_array(value: Variant, maximum: int = 256) -> Array
 		return clean
 	for entry in value:
 		if entry is String and not entry.strip_edges().is_empty() and clean.size() < maximum:
-			var item := entry.strip_edges()
+			var item: String = entry.strip_edges()
 			if not clean.has(item):
 				clean.append(item)
 	return clean
