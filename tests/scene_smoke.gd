@@ -77,7 +77,12 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Modular Pilot Mech stat derivation")
 		quit(1)
 		return
-	print("LOGIC_SMOKE_PASS // move slots, derived stats and hull compatibility")
+	var charged_nova: Dictionary = state.call("move_data", "Charged Nova")
+	if str(charged_nova.get("kind", "")) != "PROJECTILE" or not charged_nova.has("startup_frames") or not charged_nova.has("hitbox") or int(charged_nova.get("pogo_delay_frames", 0)) != 10:
+		push_error("LOGIC_SMOKE_FAIL // Shared combat move specification metadata")
+		quit(1)
+		return
+	print("LOGIC_SMOKE_PASS // move slots, derived stats, hull compatibility and move metadata")
 	for scene_path in SCENES:
 		var packed := load(scene_path) as PackedScene
 		if packed == null:
