@@ -1990,12 +1990,26 @@ func _run_scene_smoke() -> void:
 			var planner_pickers: Array = planner_layer.find_children("*", "OptionButton", true, false) if planner_layer != null else []
 			var planner_layout: Array = planner_test_instance.call("_cutaway_compartment_layout")
 			var planner_ui_valid := planner_layer != null and planner_pickers.size() == planner_layout.size() and planner_pickers.size() > 0
+			var planner_door_buttons: Array = planner_layer.find_children("CompartmentDoor_*", "Button", true, false) if planner_layer != null else []
+			var planner_door_ui_valid := planner_door_buttons.size() == maxi(0, planner_layout.size() - 2)
 			var morrow_compartment_report := str(planner_test_instance.call("_morrow_response", "COMPARTMENT PLAN"))
-			var morrow_compartment_valid := morrow_compartment_report.contains("authored bays") and morrow_compartment_report.contains("physical vertical links")
+			var morrow_compartment_valid := morrow_compartment_report.contains("authored bays") and morrow_compartment_report.contains("physical vertical links") and morrow_compartment_report.contains("connected")
 			planner_test_instance.queue_free()
 			await process_frame
-			if not planner_ui_valid or not morrow_compartment_valid:
+			if not planner_ui_valid or not planner_door_ui_valid or not morrow_compartment_valid:
 				push_error("LOGIC_SMOKE_FAIL // Compartment planner UI or Morrow compartment report")
+				quit(1)
+				return
+			var original_door_goliath: Dictionary = state.get("goliath").duplicate(true)
+			var default_plan_connected := bool(state.call("goliath_compartment_plan_connected"))
+			var door_close_valid := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, false))
+			var closed_plan_disconnected := not bool(state.call("goliath_compartment_plan_connected"))
+			var door_reopen_valid := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, true))
+			var reopened_plan_connected := bool(state.call("goliath_compartment_plan_connected"))
+			var invalid_door_rejected := not bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Sensor Mast", 0, false))
+			state.set("goliath", original_door_goliath)
+			if not default_plan_connected or not door_close_valid or not closed_plan_disconnected or not door_reopen_valid or not reopened_plan_connected or not invalid_door_rejected:
+				push_error("LOGIC_SMOKE_FAIL // Compartment door graph default connectivity, isolation, reopen or invalid adjacency")
 				quit(1)
 				return
 			var original_defense_goliath: Dictionary = state.get("goliath").duplicate(true)

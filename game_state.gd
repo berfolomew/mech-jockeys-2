@@ -1875,6 +1875,126 @@ func set_goliath_compartment_role(module_name: String, deck: int, bay_index: int
 	save_profile()
 	return true
 
+func goliath_module_bay_count(module_name: String) -> int:
+	var modules: Array = goliath.get("modules", [])
+	var module_index := modules.find(module_name)
+	if module_index < 0:
+		return 0
+	var module_length := 1000.0 if module_index < 3 else float(goliath_module_spec(module_name).get("length", 420.0))
+	return clampi(int(ceil(module_length / 520.0)), 1, 3)
+
+func goliath_compartment_layout() -> Array[Dictionary]:
+	var layout: Array[Dictionary] = []
+	var modules: Array = goliath.get("modules", [])
+	var section_x := 0.0
+	for module_index in range(modules.size()):
+		var module_name := str(modules[module_index])
+		var module_length := 1000.0 if module_index < 3 else float(goliath_module_spec(module_name).get("length", 420.0))
+		var bay_count := clampi(int(ceil(module_length / 520.0)), 1, 3)
+		var bay_width := module_length / float(bay_count)
+		for deck in range(2):
+			for bay_index in range(bay_count):
+				layout.append({"module":module_name,"module_index":module_index,"deck":deck,"bay":bay_index,"x":section_x + bay_width * float(bay_index),"width":bay_width})
+		section_x += module_length
+	return layout
+
+func goliath_compartment_door_key(left_module: String, deck: int, left_bay: int, right_module: String, right_bay: int) -> String:
+	return "%s::D%d::B%d><%s::D%d::B%d" % [left_module, deck + 1, left_bay + 1, right_module, deck + 1, right_bay + 1]
+
+func goliath_compartment_door_open(left_module: String, deck: int, left_bay: int, right_module: String, right_bay: int) -> bool:
+	var doors: Dictionary = goliath.get("compartment_doors", {})
+	return bool(doors.get(goliath_compartment_door_key(left_module, deck, left_bay, right_module, right_bay), true))
+
+func set_goliath_compartment_door(left_module: String, deck: int, left_bay: int, right_module: String, right_bay: int, is_open: bool) -> bool:
+	var modules: Array = goliath.get("modules", [])
+	if deck < 0 or deck > 1:
+		return false
+	var left_module_index := modules.find(left_module)
+	var right_module_index := modules.find(right_module)
+	if left_module_index < 0 or right_module_index < 0:
+		return false
+	var left_count := goliath_module_bay_count(left_module)
+	var right_count := goliath_module_bay_count(right_module)
+	var adjacent := left_module_index == right_module_index and right_bay == left_bay + 1
+	if right_module_index == left_module_index + 1:
+		adjacent = left_bay == left_count - 1 and right_bay == 0
+	if left_bay < 0 or left_bay >= left_count or right_bay < 0 or right_bay >= right_count or not adjacent:
+		return false
+	var doors: Dictionary = goliath.get("compartment_doors", {}).duplicate(true)
+	doors[goliath_compartment_door_key(left_module, deck, left_bay, right_module, right_bay)] = is_open
+	goliath["compartment_doors"] = doors
+	save_profile()
+	return true
+
+func goliath_compartment_plan_connected() -> bool:
+	var layout := goliath_compartment_layout()
+	if layout.is_empty():
+		return false
+	var adjacency: Dictionary = {}
+	for compartment in layout:
+		var key := goliath_compartment_key(str(compartment["module"]), int(compartment["deck"]), int(compartment["bay"]))
+		adjacency[key] = []
+	for deck in range(2):
+		var deck_layout: Array[Dictionary] = []
+		for compartment in layout:
+			if int(compartment["deck"]) == deck:
+				deck_layout.append(compartment)
+		for index in range(deck_layout.size() - 1):
+			var left: Dictionary = deck_layout[index]
+			var right: Dictionary = deck_layout[index + 1]
+			var left_module := str(left["module"])
+			var right_module := str(right["module"])
+			var left_bay := int(left["bay"])
+			var right_bay := int(right["bay"])
+			if not goliath_compartment_door_open(left_module, deck, left_bay, right_module, right_bay):
+				continue
+			var left_key := goliath_compartment_key(left_module, deck, left_bay)
+			var right_key := goliath_compartment_key(right_module, deck, right_bay)
+			adjacency[left_key].append(right_key)
+			adjacency[right_key].append(left_key)
+	var connector_positions := goliath_deck_connector_positions()
+	for connector in connector_positions:
+		var lower_key := ""
+		var upper_key := ""
+		var connector_x := connector.x
+		for compartment in layout:
+			var start_x := float(compartment["x"])
+			var end_x := start_x + float(compartment["width"])
+			if connector_x < start_x or connector_x > end_x:
+				continue
+			var key := goliath_compartment_key(str(compartment["module"]), int(compartment["deck"]), int(compartment["bay"]))
+			if int(compartment["deck"]) == 0:
+				lower_key = key
+			else:
+				upper_key = key
+		if lower_key != "" and upper_key != "":
+			adjacency[lower_key].append(upper_key)
+			adjacency[upper_key].append(lower_key)
+	var start_key := ""
+	for connector in connector_positions:
+		for compartment in layout:
+			if int(compartment["deck"]) != 0:
+				continue
+			var start_x := float(compartment["x"])
+			if connector.x >= start_x and connector.x <= start_x + float(compartment["width"]):
+				start_key = goliath_compartment_key(str(compartment["module"]), 0, int(compartment["bay"]))
+				break
+		if start_key != "":
+			break
+	if start_key == "":
+		return false
+	var queue: Array[String] = [start_key]
+	var visited: Dictionary = {start_key:true}
+	while not queue.is_empty():
+		var current := queue.pop_front()
+		for neighbour in adjacency[current]:
+			var neighbour_key := str(neighbour)
+			if visited.has(neighbour_key):
+				continue
+			visited[neighbour_key] = true
+			queue.append(neighbour_key)
+	return visited.size() == adjacency.size()
+
 func goliath_interior_object_catalog() -> Dictionary:
 	return GOLIATH_INTERIOR_OBJECT_CATALOG.duplicate(true)
 

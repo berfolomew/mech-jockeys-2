@@ -241,27 +241,7 @@ func _toggle_cutaway() -> void:
 	queue_redraw()
 
 func _cutaway_compartment_layout() -> Array[Dictionary]:
-	var layout: Array[Dictionary] = []
-	var modules: Array = GameState.goliath.get("modules", [])
-	var section_x := 0.0
-	for module_index in range(modules.size()):
-		var module_name := str(modules[module_index])
-		var module_spec := GameState.goliath_module_spec(module_name)
-		var module_length := 1000.0 if module_index < 3 else float(module_spec.get("length", 420.0))
-		var bay_count := clampi(int(ceil(module_length / 520.0)), 1, 3)
-		for deck in range(2):
-			for bay_index in range(bay_count):
-				var bay_width := module_length / float(bay_count)
-				layout.append({
-					"module":module_name,
-					"module_index":module_index,
-					"deck":deck,
-					"bay":bay_index,
-					"x":section_x + bay_width * float(bay_index),
-					"width":bay_width
-				})
-		section_x += module_length
-	return layout
+	return GameState.goliath_compartment_layout()
 
 func _open_compartment_planner() -> void:
 	var existing := get_node_or_null("CompartmentPlannerLayer")
@@ -289,25 +269,45 @@ func _open_compartment_planner() -> void:
 	guidance.text = "Assign an operational purpose to each authored bay. Assignments stay with their hull section when modules are reordered. Physical vertical links are listed below; connector placement remains governed by the construction catalogue."
 	guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(guidance)
-	for compartment in _cutaway_compartment_layout():
-		var module_name := str(compartment["module"])
-		var deck := int(compartment["deck"])
-		var bay_index := int(compartment["bay"])
-		var row := HBoxContainer.new()
-		box.add_child(row)
-		var label := Label.new()
-		label.text = "DECK %d // %s // BAY %02d" % [deck + 1, module_name.to_upper(), bay_index + 1]
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(label)
-		var role_picker := OptionButton.new()
-		for role in GameState.GOLIATH_COMPARTMENT_ROLES:
-			role_picker.add_item(role)
-		var current_role := GameState.goliath_compartment_role(module_name, deck, bay_index)
-		role_picker.select(maxi(0, GameState.GOLIATH_COMPARTMENT_ROLES.find(current_role)))
-		role_picker.item_selected.connect(_set_compartment_role.bind(module_name, deck, bay_index))
-		role_picker.custom_minimum_size = Vector2(180.0, 38.0)
-		row.add_child(role_picker)
+	var layout := _cutaway_compartment_layout()
+	for deck in range(2):
+		var deck_layout: Array[Dictionary] = []
+		for compartment in layout:
+			if int(compartment["deck"]) == deck:
+				deck_layout.append(compartment)
+		for compartment_index in range(deck_layout.size()):
+			var compartment: Dictionary = deck_layout[compartment_index]
+			var module_name := str(compartment["module"])
+			var bay_index := int(compartment["bay"])
+			var row := HBoxContainer.new()
+			box.add_child(row)
+			var label := Label.new()
+			label.text = "DECK %d // %s // BAY %02d" % [deck + 1, module_name.to_upper(), bay_index + 1]
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			row.add_child(label)
+			var role_picker := OptionButton.new()
+			for role in GameState.GOLIATH_COMPARTMENT_ROLES:
+				role_picker.add_item(role)
+			var current_role := GameState.goliath_compartment_role(module_name, deck, bay_index)
+			role_picker.select(maxi(0, GameState.GOLIATH_COMPARTMENT_ROLES.find(current_role)))
+			role_picker.item_selected.connect(_set_compartment_role.bind(module_name, deck, bay_index))
+			role_picker.custom_minimum_size = Vector2(150.0, 38.0)
+			row.add_child(role_picker)
+			var door_button := Button.new()
+			door_button.name = "CompartmentDoor_D%d_B%d" % [deck + 1, compartment_index + 1]
+			door_button.custom_minimum_size = Vector2(145.0, 38.0)
+			if compartment_index + 1 < deck_layout.size():
+				var next_compartment: Dictionary = deck_layout[compartment_index + 1]
+				var next_module := str(next_compartment["module"])
+				var next_bay := int(next_compartment["bay"])
+				var door_open := GameState.goliath_compartment_door_open(module_name, deck, bay_index, next_module, next_bay)
+				door_button.text = "DOOR TO NEXT // " + ("OPEN" if door_open else "CLOSED")
+				door_button.pressed.connect(_toggle_compartment_door.bind(module_name, deck, bay_index, next_module, next_bay, door_button))
+			else:
+				door_button.text = "END OF DECK"
+				door_button.disabled = true
+			row.add_child(door_button)
 	var connector_positions: Array[Vector2] = GameState.goliath_deck_connector_positions()
 	var connector_label := Label.new()
 	var connector_descriptions: Array[String] = []
@@ -320,6 +320,13 @@ func _open_compartment_planner() -> void:
 	close.text = "CLOSE COMPARTMENT PLAN"
 	close.pressed.connect(func(): layer.queue_free())
 	box.add_child(close)
+
+func _toggle_compartment_door(left_module: String, deck: int, left_bay: int, right_module: String, right_bay: int, button: Button) -> void:
+	var next_open := not GameState.goliath_compartment_door_open(left_module, deck, left_bay, right_module, right_bay)
+	if GameState.set_goliath_compartment_door(left_module, deck, left_bay, right_module, right_bay, next_open):
+		button.text = "DOOR TO NEXT // " + ("OPEN" if next_open else "CLOSED")
+		notice = "%s BAY %d / %s BAY %d // DOOR %s" % [left_module.to_upper(), left_bay + 1, right_module.to_upper(), right_bay + 1, "OPEN" if next_open else "CLOSED"]
+		queue_redraw()
 
 func _set_compartment_role(selected_index_value: int, module_name: String, deck: int, bay_index: int) -> void:
 	if selected_index_value < 0 or selected_index_value >= GameState.GOLIATH_COMPARTMENT_ROLES.size():
@@ -821,7 +828,8 @@ func _morrow_response(topic: String) -> String:
 				role_summary.append("%s %d" % [str(role), int(role_totals[role])])
 			var connector_count := GameState.goliath_deck_connector_positions().size()
 			var assignment_summary := "Assigned functions: " + ", ".join(role_summary) + "." if not role_summary.is_empty() else "No bay functions have been assigned."
-			return "MORROW: The current two-deck plan contains %d authored bays. %d have assigned functions and %d remain unassigned. %s I detect %d physical vertical links. Use COMPARTMENT PLAN to assign operational roles; use the construction catalogue to install or reposition the actual connectors. I will not report a planned room as physically connected until a connector exists." % [layout.size(), assigned_count, unassigned_count, assignment_summary, connector_count]
+			var connectivity := "All planned compartments are connected through open doors and installed deck links." if GameState.goliath_compartment_plan_connected() else "At least one compartment is isolated by a closed door or missing vertical link."
+			return "MORROW: The current two-deck plan contains %d authored bays. %d have assigned functions and %d remain unassigned. %s I detect %d physical vertical links. %s Use COMPARTMENT PLAN to assign bay roles and open or close adjacent doors; use the construction catalogue to install or reposition vertical connectors." % [layout.size(), assigned_count, unassigned_count, assignment_summary, connector_count, connectivity]
 		"SYSTEM PRIORITY":
 			if GameState.breach_active:
 				return "MORROW: Priority one is containing the boarding party before it reaches the core. Priority two is preserving the Repair Gantry and defensive systems. I will keep the breach route marked. " + rapport_line
