@@ -736,6 +736,15 @@ func _draw() -> void:
 					draw_line(Vector2(lattice_x + 45, 430), Vector2(lattice_x + 90, 505), module_color, 3)
 		draw_string(ThemeDB.fallback_font, Vector2(section_x + 40, 565), module_name, HORIZONTAL_ALIGNMENT_LEFT, module_length - 60.0, 18, module_color)
 		draw_string(ThemeDB.fallback_font, Vector2(section_x + 40, 590), "%s  //  %s  //  %s" % [manufacturer, str(module_spec.get("material", "HULL COMPOSITE")), str(module_spec.get("model", "UNSPECIFIED"))], HORIZONTAL_ALIGNMENT_LEFT, module_length - 60.0, 12, Color("#a9c4d8"))
+		if module_index > 0:
+			var previous_spec := GameState.goliath_module_spec(str(modules[module_index - 1]))
+			var rear_port := str(previous_spec.get("rear_connector", "UNIVERSAL"))
+			var front_port := str(module_spec.get("front_connector", "UNIVERSAL"))
+			var joint_type := front_port if front_port != "UNIVERSAL" else rear_port
+			var joint_color := Color("#6de4db") if joint_type == "UNIVERSAL" else Color("#ffc66d")
+			draw_line(Vector2(section_x, 505), Vector2(section_x, 720), joint_color, 6.0)
+			draw_circle(Vector2(section_x, 505), 9.0, joint_color)
+			draw_string(ThemeDB.fallback_font, Vector2(section_x + 8.0, 615), "JOINT // " + joint_type, HORIZONTAL_ALIGNMENT_LEFT, 180.0, 11, joint_color)
 		deck_x += module_length
 	draw_line(Vector2(0, 505), Vector2(1280, 505), Color("#4fd6d0"), 4)
 	var upper_deck_width: float = _ship_length()
