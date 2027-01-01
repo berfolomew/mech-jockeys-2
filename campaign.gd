@@ -16,6 +16,7 @@ var damage_cooldown := 0.0
 var touch_axis := 0.0
 var jump_requested := false
 var enemies: Array[Dictionary] = []
+var projectiles: Array[Dictionary] = []
 var platforms: Array[Rect2] = []
 var hazards: Array[Rect2] = []
 var notice := "KESTREL REACH // Relay Station 01"
@@ -129,6 +130,80 @@ func _build_stage() -> void:
 		for i in range(enemies.size() - 1, -1, -1):
 			if bool(enemies[i].get("boss", false)):
 				enemies.remove_at(i)
+	for i in range(enemies.size()):
+		var enemy: Dictionary = enemies[i]
+		enemy["origin_x"] = float(enemy["x"])
+		enemy["attack_timer"] = randf_range(1.0, 2.4)
+		if bool(enemy.get("boss", false)):
+			enemy["type"] = "BOSS"
+			enemy["attack_timer"] = 1.8
+		else:
+			enemy["type"] = ["SCOUT", "SENTINEL", "SKIRMISHER"][i % 3]
+		enemies[i] = enemy
+
+func _spawn_enemy_projectile(x: float, y: float, vx: float, vy: float, damage: int, radius: float, color: Color, kind: String = "BOLT") -> void:
+	projectiles.append({"x":x,"y":y,"vx":vx,"vy":vy,"damage":damage,"radius":radius,"color":color,"life":4.0,"kind":kind})
+
+func _update_enemies(delta: float) -> void:
+	for i in range(enemies.size()):
+		var enemy: Dictionary = enemies[i]
+		var dx := player.x - float(enemy["x"])
+		var distance := absf(dx)
+		enemy["attack_timer"] = float(enemy.get("attack_timer", 1.5)) - delta
+		if bool(enemy.get("boss", false)):
+			if distance < 720.0 and float(enemy["attack_timer"]) <= 0.0:
+				var direction := signf(dx)
+				var boss_name := str(enemy.get("name", "BOSS"))
+				var boss_y := float(enemy["y"]) - 12.0
+				if boss_name.contains("HARVESTER"):
+					for spread in [-1.0, 0.0, 1.0]:
+						_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * 235.0, spread * 135.0, 12, 10.0, Color("#c59cff"), "SHARD")
+				elif boss_name.contains("COLOSSUS"):
+					_spawn_enemy_projectile(float(enemy["x"]), 500.0, direction * 360.0, 0.0, 19, 15.0, Color("#ff805f"), "SHOCKWAVE")
+				elif boss_name.contains("PRIME"):
+					for spread in [-1.0, 1.0]:
+						_spawn_enemy_projectile(float(enemy["x"]), boss_y + spread * 20.0, direction * 285.0, spread * 65.0, 15, 11.0, Color("#b58cff"), "HOMING")
+				elif boss_name.contains("CORE AVATAR"):
+					for spread in [-1.0, 0.0, 1.0]:
+						_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * 270.0, spread * 105.0, 16, 12.0, Color("#ff6fbd"), "PULSE")
+				elif boss_name.contains("GATEKEEPER"):
+					for spread in [-1.0, 0.0, 1.0]:
+						_spawn_enemy_projectile(float(enemy["x"]), boss_y + spread * 28.0, direction * 330.0, spread * 28.0, 14, 9.0, Color("#63d9f2"), "BEAM")
+				else:
+					_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * 300.0, 0.0, 14, 11.0, stage_accent, "PULSE")
+				enemy["attack_timer"] = 2.2 if boss_name.contains("CORE AVATAR") else 2.6
+		else:
+			var origin := float(enemy.get("origin_x", enemy["x"]))
+			var patrol_speed := 38.0 if str(enemy["type"]) == "SENTINEL" else (78.0 if str(enemy["type"]) == "SKIRMISHER" else 55.0)
+			enemy["x"] = float(enemy["x"]) + float(enemy["dir"]) * patrol_speed * delta
+			if absf(float(enemy["x"]) - origin) > 85.0:
+				enemy["dir"] = -float(enemy["dir"])
+			if distance < 520.0 and distance > 150.0 and float(enemy["attack_timer"]) <= 0.0:
+				var direction := signf(dx)
+				var enemy_color := Color("#e97878") if str(enemy["type"]) == "SKIRMISHER" else (Color("#d6a85c") if str(enemy["type"]) == "SENTINEL" else Color("#65c7ed"))
+				var speed := 245.0 if str(enemy["type"]) == "SCOUT" else 185.0
+				var aim_y := clampf((player.y - float(enemy["y"])) / maxf(1.0, distance), -0.5, 0.5)
+				_spawn_enemy_projectile(float(enemy["x"]), float(enemy["y"]) - 8.0, direction * speed, aim_y * speed, 8 if str(enemy["type"]) == "SCOUT" else 11, 7.0 if str(enemy["type"]) == "SCOUT" else 9.0, enemy_color)
+				enemy["attack_timer"] = 2.0 if str(enemy["type"]) == "SCOUT" else 2.7
+		enemies[i] = enemy
+
+func _update_projectiles(delta: float) -> void:
+	for i in range(projectiles.size() - 1, -1, -1):
+		var shot: Dictionary = projectiles[i]
+		shot["x"] = float(shot["x"]) + float(shot["vx"]) * delta
+		shot["y"] = float(shot["y"]) + float(shot["vy"]) * delta
+		shot["life"] = float(shot["life"]) - delta
+		if float(shot["life"]) <= 0.0 or float(shot["x"]) < camera_x - 100.0 or float(shot["x"]) > camera_x + 1400.0 or float(shot["y"]) < 100.0 or float(shot["y"]) > 650.0:
+			projectiles.remove_at(i)
+			continue
+		if absf(float(shot["x"]) - player.x) < float(shot["radius"]) + 18.0 and absf(float(shot["y"]) - player.y) < float(shot["radius"]) + 24.0 and damage_cooldown <= 0.0:
+			_take_damage(int(shot["damage"]))
+			damage_cooldown = 0.55
+			velocity.x = signf(float(shot["vx"])) * -180.0
+			velocity.y = -180.0
+			projectiles.remove_at(i)
+			continue
+		projectiles[i] = shot
 
 func _add_controls() -> void:
 	var layer := CanvasLayer.new()
@@ -204,6 +279,8 @@ func _physics_process(delta: float) -> void:
 	if (jump_requested or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W)) and grounded:
 		velocity.y = JUMP_SPEED * float(GameState.mech.get("jump", 1.0))
 	jump_requested = false
+	_update_enemies(delta)
+	_update_projectiles(delta)
 	for hazard in hazards:
 		if hazard.has_point(player) and damage_cooldown <= 0.0:
 			_take_damage(25)
@@ -328,6 +405,10 @@ func _draw() -> void:
 		draw_circle(objective_pos, 20.0, objective_color.darkened(0.25))
 		draw_circle(objective_pos, 12.0, objective_color)
 		draw_string(ThemeDB.fallback_font, objective_pos + Vector2(-48, -30), str(objective["name"]), HORIZONTAL_ALIGNMENT_LEFT, 120, 11, Color.WHITE)
+	for shot in projectiles:
+		var shot_pos := Vector2(float(shot["x"]) - camera_x, float(shot["y"]))
+		draw_circle(shot_pos, float(shot["radius"]), shot["color"])
+		draw_arc(shot_pos, float(shot["radius"]) + 4.0, 0.0, TAU, 16, Color(shot["color"]), 2.0)
 	for enemy in enemies:
 		var p := Vector2(float(enemy["x"]) - camera_x, float(enemy["y"]))
 		var is_boss := bool(enemy.get("boss", false))
