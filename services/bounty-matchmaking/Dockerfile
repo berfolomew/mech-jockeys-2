@@ -1,6 +1,6 @@
 FROM node:22-alpine
 WORKDIR /app
-COPY server.js relay.js start.js ./
+COPY server.js relay.js state_store.js start.js ./
 ENV PORT=8080
 ENV RELAY_PORT=24591
 EXPOSE 8080/tcp
