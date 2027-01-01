@@ -201,8 +201,14 @@ func _run_scene_smoke() -> void:
 	network_session.set("is_online", false)
 	network_session.set("is_host", false)
 	var endpoint_validation_valid := valid_ipv4_host and valid_ipv6_host and invalid_ipv6_host and valid_hostname and valid_localhost and invalid_host_empty and invalid_host_path and invalid_host_whitespace and valid_port_range and invalid_port_range and invalid_join_preserves_session and invalid_host_preserves_session
-	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid or not prediction_replay_valid or not leg_profile_valid or not part_specific_hitbox_valid:
-		push_error("LOGIC_SMOKE_FAIL // LAN=%s HOSTS=%s RATE=%s ENDPOINT=%s ACK=%s PREDICT=%s REPLAY=%s LIMB=%s HITBOX=%s" % [lan_beacon_valid, discovered_host_update_valid, network_rate_limit_valid, endpoint_validation_valid, prediction_buffer_ack_valid, local_prediction_valid, prediction_replay_valid, leg_profile_valid, part_specific_hitbox_valid])
+	var boarding_formation_probe: Node2D = load("res://boarding_defense.gd").new() as Node2D
+	var formation_center := float(boarding_formation_probe.call("_squad_formation_offset", 0, 0))
+	var formation_left := float(boarding_formation_probe.call("_squad_formation_offset", 0, 1))
+	var formation_right := float(boarding_formation_probe.call("_squad_formation_offset", 0, 2))
+	var mirrored_formation := float(boarding_formation_probe.call("_squad_formation_offset", 1, 1))
+	var boarding_formation_valid := is_zero_approx(formation_center) and is_equal_approx(formation_left, -formation_right) and is_equal_approx(formation_left, -mirrored_formation) and absf(float(boarding_formation_probe.call("_squad_formation_offset", 0, 3))) > absf(formation_left)
+	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid or not prediction_replay_valid or not leg_profile_valid or not part_specific_hitbox_valid or not boarding_formation_valid:
+		push_error("LOGIC_SMOKE_FAIL // LAN=%s HOSTS=%s RATE=%s ENDPOINT=%s ACK=%s PREDICT=%s REPLAY=%s LIMB=%s HITBOX=%s FORMATION=%s" % [lan_beacon_valid, discovered_host_update_valid, network_rate_limit_valid, endpoint_validation_valid, prediction_buffer_ack_valid, local_prediction_valid, prediction_replay_valid, leg_profile_valid, part_specific_hitbox_valid, boarding_formation_valid])
 		quit(1)
 		return
 	for script_path in SCRIPTS:
