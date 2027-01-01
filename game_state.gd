@@ -245,6 +245,7 @@ var morrow_history: Array[String] = []
 var jockey_skill_unlocks: Array[String] = []
 var pending_generated_content: Array[Dictionary] = []
 var investigation_notes: Array[Dictionary] = []
+var resolved_investigation_cases: Array[String] = []
 
 func _ready() -> void:
 	load_profile()
@@ -340,6 +341,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "jockey_skill_unlocks", jockey_skill_unlocks)
 	cfg.set_value("profile", "pending_generated_content", pending_generated_content)
 	cfg.set_value("profile", "investigation_notes", investigation_notes)
+	cfg.set_value("profile", "resolved_investigation_cases", resolved_investigation_cases)
 	cfg.save(SAVE_PATH)
 
 func load_profile() -> void:
@@ -388,6 +390,9 @@ func load_profile() -> void:
 		if typeof(content) == TYPE_DICTIONARY:
 			pending_generated_content.append((content as Dictionary).duplicate(true))
 	investigation_notes.clear()
+	resolved_investigation_cases.clear()
+	for case_id in cfg.get_value("profile", "resolved_investigation_cases", []):
+		resolved_investigation_cases.append(str(case_id))
 	for note in cfg.get_value("profile", "investigation_notes", []):
 		if typeof(note) == TYPE_DICTIONARY:
 			investigation_notes.append((note as Dictionary).duplicate(true))
@@ -819,6 +824,35 @@ func investigation_notes_for_mission(mission_id: String) -> Array[Dictionary]:
 		if str(note.get("mission_id", "")) == mission_id:
 			output.append(note.duplicate(true))
 	return output
+
+func investigation_case_ready(mission_id: String) -> bool:
+	if mission_id.is_empty() or resolved_investigation_cases.has(mission_id):
+		return false
+	var mission_prefix := mission_id.get_slice("_", 0)
+	var valid_choices: Array = INVESTIGATION_CHOICES.get(mission_prefix, [])
+	if valid_choices.size() != 3:
+		return false
+	for choice_id in valid_choices:
+		if not has_investigation_note(mission_id, str(choice_id)):
+			return false
+	return true
+
+func resolve_investigation_case(mission_id: String) -> bool:
+	if not investigation_case_ready(mission_id):
+		return false
+	var profile := mission_reward_profile(mission_id)
+	var organization_id := str(profile.get("organization_id", ""))
+	if organization_id.is_empty():
+		return false
+	resolved_investigation_cases.append(mission_id)
+	credits += 25
+	organization_standing[organization_id] = mini(20, organization_reputation(organization_id) + 1)
+	record_morrow_event("Case synthesis completed for " + mission_id + ". Three independent evidence paths now agree; the organization has a verified operational conclusion.", 2)
+	save_profile()
+	return true
+
+func investigation_case_resolved(mission_id: String) -> bool:
+	return resolved_investigation_cases.has(mission_id)
 
 func organization_reputation(organization_id: String) -> int:
 	return maxi(0, int(organization_standing.get(organization_id, 0)))
