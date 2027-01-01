@@ -551,7 +551,7 @@ func load_profile() -> void:
 
 func queue_generated_content(content: Dictionary) -> bool:
 	var content_id := str(content.get("id", "")).strip_edges()
-	if content_id.is_empty() or not _generated_candidate_valid(content):
+	if content_id.is_empty() or content.has("review_status") or not _generated_candidate_valid(content):
 		return false
 	for existing in pending_generated_content:
 		if str(existing.get("id", "")) == content_id:
