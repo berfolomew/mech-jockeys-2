@@ -676,6 +676,16 @@ func accept_mission(mission_id: String, location: String, variant: String) -> bo
 func organization_reputation(organization_id: String) -> int:
 	return maxi(0, int(organization_standing.get(organization_id, 0)))
 
+func mission_reward_profile(mission_id: String) -> Dictionary:
+	match mission_id:
+		"kestrel_signal_intercept", "kestrel_deadband_mapping", "kestrel_civic_relay_escort":
+			return {"organization_id":"kestrel_relay_authority","high_risk_product":"kestrel_lattice_optic","standing_product":"kestrel_wisp_frame","support_id":"kestrel_relay_authority"}
+		"vanta_wreck_recovery", "vanta_drone_recovery", "vanta_towline_breaker":
+			return {"organization_id":"vanta_salvage_cooperative","high_risk_product":"vanta_flux_arms","standing_product":"vanta_surveyor_head","support_id":"vanta_salvage_cooperative"}
+		"ashfall_foundry_sabotage", "ashfall_shift_evacuation", "ashfall_forge_audit":
+			return {"organization_id":"ashfall_freehold","high_risk_product":"ashfall_hammer_arms","standing_product":"ashfall_bastion_frame","support_id":"ashfall_foundry_freehold"}
+	return {}
+
 func complete_mission(mission_id: String, reward: int) -> void:
 	if mission_id == "":
 		return
@@ -686,56 +696,11 @@ func complete_mission(mission_id: String, reward: int) -> void:
 	record_morrow_event("Mission completed: " + mission_id.replace("_", " "), 2)
 	award_jockey_experience("perception", 35)
 	award_jockey_experience("mind", 20)
-	var organization_id := ""
-	var high_risk_product := ""
-	var standing_product := ""
-	var support_id := ""
-	match mission_id:
-		"kestrel_signal_intercept":
-			organization_id = "kestrel_relay_authority"
-			high_risk_product = "kestrel_lattice_optic"
-			standing_product = "kestrel_wisp_frame"
-			support_id = "kestrel_relay_authority"
-		"vanta_wreck_recovery":
-			organization_id = "vanta_salvage_cooperative"
-			high_risk_product = "vanta_flux_arms"
-			standing_product = "vanta_surveyor_head"
-			support_id = "vanta_salvage_cooperative"
-		"ashfall_foundry_sabotage":
-			organization_id = "ashfall_freehold"
-			high_risk_product = "ashfall_hammer_arms"
-			standing_product = "ashfall_bastion_frame"
-			support_id = "ashfall_foundry_freehold"
-		"kestrel_deadband_mapping":
-			organization_id = "kestrel_relay_authority"
-			high_risk_product = "kestrel_lattice_optic"
-			standing_product = "kestrel_wisp_frame"
-			support_id = "kestrel_relay_authority"
-		"kestrel_civic_relay_escort":
-			organization_id = "kestrel_relay_authority"
-			high_risk_product = "kestrel_wisp_frame"
-			standing_product = "kestrel_lattice_optic"
-			support_id = "kestrel_relay_authority"
-		"vanta_drone_recovery":
-			organization_id = "vanta_salvage_cooperative"
-			high_risk_product = "vanta_flux_arms"
-			standing_product = "vanta_surveyor_head"
-			support_id = "vanta_salvage_cooperative"
-		"vanta_towline_breaker":
-			organization_id = "vanta_salvage_cooperative"
-			high_risk_product = "vanta_surveyor_head"
-			standing_product = "vanta_flux_arms"
-			support_id = "vanta_salvage_cooperative"
-		"ashfall_shift_evacuation":
-			organization_id = "ashfall_freehold"
-			high_risk_product = "ashfall_hammer_arms"
-			standing_product = "ashfall_bastion_frame"
-			support_id = "ashfall_foundry_freehold"
-		"ashfall_forge_audit":
-			organization_id = "ashfall_freehold"
-			high_risk_product = "ashfall_bastion_frame"
-			standing_product = "ashfall_hammer_arms"
-			support_id = "ashfall_foundry_freehold"
+	var reward_profile := mission_reward_profile(mission_id)
+	var organization_id := str(reward_profile.get("organization_id", ""))
+	var high_risk_product := str(reward_profile.get("high_risk_product", ""))
+	var standing_product := str(reward_profile.get("standing_product", ""))
+	var support_id := str(reward_profile.get("support_id", ""))
 	if organization_id == "":
 		push_error("MISSION_REWARD_FAIL // No organization mapping for " + mission_id)
 		active_mission = ""
