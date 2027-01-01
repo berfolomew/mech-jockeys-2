@@ -19,6 +19,7 @@ var enemies: Array[Dictionary] = []
 var projectiles: Array[Dictionary] = []
 var player_traps: Array[Dictionary] = []
 var player_facing := 1.0
+var player_counter_timer := 0.0
 var platforms: Array[Rect2] = []
 var hazards: Array[Rect2] = []
 var notice := "KESTREL REACH // Relay Station 01"
@@ -226,6 +227,14 @@ func _update_projectiles(delta: float) -> void:
 			else:
 				projectiles[i] = shot
 			continue
+		if player_counter_timer > 0.0 and absf(float(shot["x"]) - player.x) < float(shot["radius"]) + 40.0 and absf(float(shot["y"]) - player.y) < float(shot["radius"]) + 45.0:
+			shot["owner"] = "PLAYER"
+			shot["vx"] = -float(shot["vx"]) * 1.25
+			shot["damage"] = float(shot["damage"]) * 1.5
+			shot["color"] = Color("#73e6de")
+			player_counter_timer = 0.0
+			projectiles[i] = shot
+			continue
 		if absf(float(shot["x"]) - player.x) < float(shot["radius"]) + 18.0 and absf(float(shot["y"]) - player.y) < float(shot["radius"]) + 24.0 and damage_cooldown <= 0.0:
 			_take_damage(int(shot["damage"]))
 			damage_cooldown = 0.55
@@ -317,6 +326,7 @@ func _physics_process(delta: float) -> void:
 			pending_strike = false
 			_resolve_campaign_strike(pending_move_name, pending_pogo)
 	damage_cooldown = maxf(0.0, damage_cooldown - delta)
+	player_counter_timer = maxf(0.0, player_counter_timer - delta)
 	var axis := touch_axis
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): axis = -1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): axis = 1.0
@@ -420,6 +430,10 @@ func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 		for spread in spreads:
 			projectiles.append({"owner":"PLAYER","x":player.x + player_facing * 38.0,"y":player.y - 18.0 + spread * 14.0,"vx":player_facing * speed,"vy":spread * 120.0,"radius":radius,"damage":damage,"life":3.0,"color":strike_flash_color,"move_name":move_name})
 		notice = "%s // PROJECTILE RELEASED" % move_name.to_upper()
+		return
+	if kind == "COUNTER":
+		player_counter_timer = 0.42
+		notice = "%s // COUNTER WINDOW ACTIVE" % move_name.to_upper()
 		return
 	if kind == "TRAP":
 		player_traps.append({"x":player.x + player_facing * float(move["reach"]) * 0.7,"y":player.y,"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":damage})
