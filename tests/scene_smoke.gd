@@ -1960,6 +1960,10 @@ func _run_scene_smoke() -> void:
 			var remote_connector_rejected: Dictionary = state.call("goliath_deck_connector_access", 700.0, 32.0)
 			var remote_connector_blocked := remote_connector_rejected.is_empty()
 			var connector_landing_test: Node2D = load("res://goliath.tscn").instantiate() as Node2D
+			connector_landing_test.set("player", Vector2(900.0, 500.0))
+			var occupied_vertical_link_blocks_closure := bool(connector_landing_test.call("_player_blocks_vertical_connector_closure", "Stairwell Connector"))
+			connector_landing_test.set("player", Vector2(980.0, 500.0))
+			var clear_vertical_link_allows_closure := not bool(connector_landing_test.call("_player_blocks_vertical_connector_closure", "Stairwell Connector"))
 			var safe_connector_landing := float(connector_landing_test.call("_safe_connector_landing_x", 435.0, 1, "DECK ELEVATOR"))
 			connector_landing_test.free()
 			var safe_connector_landing_valid := safe_connector_landing >= 100.0 and safe_connector_landing <= float(state.call("goliath_ship_length")) - 100.0
@@ -1985,7 +1989,7 @@ func _run_scene_smoke() -> void:
 			var compartment_door_breached := bool(state.call("goliath_compartment_door_open", "Command Spine", 0, 0, "Command Spine", 1))
 			state.set("goliath", original_compartment_door_state)
 			instance.set("enemies", [])
-			var compartment_door_boarding_valid := door_closed_for_boarding and closed_door_detected and compartment_door_breached and stairwell_access_valid and sealed_link_blocks_transfer and unknown_vertical_link_rejected and all_vertical_links_sealed_disconnected and elevator_reopen_restores_connectivity and reopened_link_restores_transfer and remote_connector_blocked and safe_connector_landing_valid
+			var compartment_door_boarding_valid := door_closed_for_boarding and closed_door_detected and compartment_door_breached and stairwell_access_valid and sealed_link_blocks_transfer and unknown_vertical_link_rejected and all_vertical_links_sealed_disconnected and elevator_reopen_restores_connectivity and reopened_link_restores_transfer and occupied_vertical_link_blocks_closure and clear_vertical_link_allows_closure and remote_connector_blocked and safe_connector_landing_valid
 			var path_enemy := {"deck":0,"target_deck":1,"target_x":900.0}
 			var lower_waypoint: Vector2 = instance.call("_boarder_waypoint", path_enemy)
 			path_enemy["deck"] = 1
