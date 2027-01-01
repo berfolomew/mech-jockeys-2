@@ -17,14 +17,23 @@ Mech Jockeys is a systems-driven mech combat and campaign game built in Godot 4.
 - Morrow, the Goliath ship intelligence, with interactive ship, pilot and deployment assessments.
 - Pilot Mech frame, head, arms, legs and reactor-core customization, manufacturer-unlocked parts and derived Speed/Weight/Jump/arm-output attributes.
 - Full 19-input move configuration backed by 40 authored move definitions with stable IDs, timing and hitbox metadata, elemental cosmetic variants, eligible delayed pogo variants and distinct projectile/barrage/pull/dash/counter/trap behaviors.
-- Side-view direct combat Bounty sets against a local rival opponent.
+- Side-view direct combat Bounty sets against a local rival or a direct-IP network opponent. The host simulates combat authoritatively; remote input is streamed to the host and state snapshots are sent to the client.
 - Four-road Goliath strategy battle with randomized premade battlefield columns, terrain effects, resource orbs and Pilot Mech control.
 - Regional platforming campaigns, daily field contracts and a three-stage linear endgame theatre.
 - Persistent Jockey Body/Mind/Perception progression, regional support relationships, campaign rewards and Bounty records.
 - Playable Goliath boarding defense with three escalating waves; boarders can disable physical installations, strategic effects shut down with them, and systems can be repaired from the Construction Bay.
 
+## Direct-IP Bounty prototype
+
+1. From the Command Deck, open **ONLINE BOUNTY // DIRECT IP**.
+2. One player selects **HOST BOUNTY MATCH**. The host listens on UDP port `24590`.
+3. The host shares a reachable IP address with the other player. Depending on the network, the host may need to allow/forward UDP port `24590` through its firewall/router.
+4. The other player enters that IP and selects **JOIN BOUNTY MATCH**.
+
+The host is authoritative for fighter simulation and round results. The client sends controls and its equipped loadout; the host returns state snapshots at approximately 30 Hz. This is an early direct-connection prototype: there is no public matchmaking, relay service, reconnection flow, latency compensation or anti-cheat layer.
+
 ## Build and verification
 
 Open `project.godot` in Godot 4.8. The GitHub Actions workflow `.github/workflows/godot-smoke.yml` imports/parses the project and launches the main scene headlessly.
 
-The current branch is an integration build. It is not a finished online release: online matchmaking, authoritative multiplayer, full animation/hitbox production, complete modular hull assembly, the full manufacturer/world simulation and broad AI-generated content pipelines remain future work.
+The current branch is an integration build, not a finished release. Public matchmaking, relay services, reconnection, latency compensation, anti-cheat, full animation/hitbox production, complete modular hull assembly, the full manufacturer/world simulation and broad AI-generated content pipelines remain future work.
