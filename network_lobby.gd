@@ -57,7 +57,7 @@ func _build_interface() -> void:
 	title.add_theme_color_override("font_color", Color("#6de4db"))
 	content.add_child(title)
 	var detail := Label.new()
-	detail.text = "Host a match or join a rival by IP address or hostname. Both players must use the same reachable UDP port (default %d). Local-network discovery and a configurable public matchmaking-service client are available; public service hosting and UDP relay infrastructure must be supplied separately." % NetworkSession.DEFAULT_PORT
+	detail.text = "Host a match or join a rival by IP address or hostname. Both players must use the same reachable UDP port (default %d). Local-network discovery and a configurable public matchmaking queue are available. Public quick matches assign one player as ENet host; that player's router/firewall must forward the selected UDP port." % NetworkSession.DEFAULT_PORT
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_theme_color_override("font_color", Color("#a8bad0"))
 	content.add_child(detail)
@@ -111,7 +111,7 @@ func _build_interface() -> void:
 	matchmaking_heading.add_theme_color_override("font_color", Color("#6de4db"))
 	content.add_child(matchmaking_heading)
 	var matchmaking_note := Label.new()
-	matchmaking_note.text = "Connect to a compatible matchmaking service. The service returns a matched host address and UDP port; direct-IP and LAN play remain available independently. Service URL and token are runtime-only."
+	matchmaking_note.text = "Connect to a self-hosted Bounty matchmaking service. The service assigns host/client roles and returns the host's public address and UDP port. The host must forward that UDP port; direct-IP and LAN play remain available. Service URL and token are runtime-only."
 	matchmaking_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	matchmaking_note.add_theme_color_override("font_color", Color("#a8bad0"))
 	content.add_child(matchmaking_note)
