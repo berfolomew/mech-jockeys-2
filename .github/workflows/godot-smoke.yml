@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Test Bounty matchmaking service
+        run: node --test services/bounty-matchmaking/server.test.js
       - name: Download Godot 4.8
         run: |
           curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o godot.zip
