@@ -423,7 +423,7 @@ func complete_mission(mission_id: String, reward: int) -> void:
 			high_risk_product = "ashfall_hammer_arms"
 			standing_product = "ashfall_bastion_frame"
 			support_id = "ashfall_foundry_freehold"
-	organization_standing[organization_id] = organization_reputation(organization_id) + (2 if active_mission_variant == "CONTROLLED" else 1)
+	organization_standing[organization_id] = mini(20, organization_reputation(organization_id) + (2 if active_mission_variant == "CONTROLLED" else 1))
 	if active_mission_variant == "HIGH-RISK" and high_risk_product != "" and not owned_products.has(high_risk_product):
 		owned_products.append(high_risk_product)
 	if organization_reputation(organization_id) >= 5:
