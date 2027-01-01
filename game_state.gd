@@ -2290,6 +2290,43 @@ func goliath_module_tags() -> Array[String]:
 func goliath_installation_requirement(installation: String) -> String:
 	return str(GOLIATH_INSTALLATION_REQUIREMENTS.get(installation, "GENERAL"))
 
+func _goliath_contour_offset_at(spec: Dictionary, contour_key: String, local_x: float) -> float:
+	var contour: Array = spec.get(contour_key, [])
+	if contour.size() < 2:
+		return 0.0
+	var x_positions: Array = spec.get("geometry_contour_x", [])
+	var normalized_x := clampf(local_x / maxf(1.0, float(spec.get("length", 420.0))) * 100.0, 0.0, 100.0)
+	for index in range(contour.size() - 1):
+		var left_x := float(x_positions[index]) if x_positions.size() == contour.size() else 100.0 * float(index) / float(contour.size() - 1)
+		var right_x := float(x_positions[index + 1]) if x_positions.size() == contour.size() else 100.0 * float(index + 1) / float(contour.size() - 1)
+		if normalized_x <= right_x:
+			var span := maxf(0.001, right_x - left_x)
+			var amount := clampf((normalized_x - left_x) / span, 0.0, 1.0)
+			return lerpf(float(contour[index]), float(contour[index + 1]), amount)
+	return float(contour[contour.size() - 1])
+
+func goliath_module_clearance_at_local_x(module_name: String, local_x: float) -> float:
+	var spec := goliath_module_spec(module_name)
+	var rated_clearance := float(spec.get("deck_clearance", 2.4))
+	var upper_contour: Array = spec.get("geometry_contour", [])
+	if upper_contour.size() < 2:
+		return rated_clearance
+	var upper_offset := _goliath_contour_offset_at(spec, "geometry_contour", local_x)
+	var lower_contour: Array = spec.get("geometry_lower_contour", [])
+	var lower_offset := _goliath_contour_offset_at(spec, "geometry_lower_contour", local_x) if lower_contour.size() == upper_contour.size() else 0.0
+	# The 80-unit neutral cross-section is the authored baseline; a narrowed local
+	# gap reduces usable clearance but geometry cannot exceed the section's rating.
+	var local_gap := maxf(0.0, 80.0 + lower_offset - upper_offset)
+	return minf(rated_clearance, rated_clearance * local_gap / 80.0)
+
+func goliath_module_clearance_for_footprint(module_name: String, local_x: float, footprint_width: float) -> float:
+	var minimum_clearance := INF
+	var safe_width := maxf(0.0, footprint_width)
+	for sample_index in range(5):
+		var sample_x := local_x + safe_width * float(sample_index) / 4.0
+		minimum_clearance = minf(minimum_clearance, goliath_module_clearance_at_local_x(module_name, sample_x))
+	return minimum_clearance if is_finite(minimum_clearance) else 0.0
+
 func goliath_module_clearance() -> float:
 	var clearance := 0.0
 	for module_name in goliath.get("modules", []):
@@ -2342,7 +2379,8 @@ func goliath_compatible_module_position(installation: String, footprint_width: f
 		var tags: Array = spec.get("install_tags", [])
 		if requirement != "GENERAL" and not tags.has(requirement):
 			continue
-		if float(spec.get("deck_clearance", 2.4)) < required_clearance:
+		var centered_start := (float(section["length"]) - footprint_width) * 0.5
+		if goliath_module_clearance_for_footprint(str(section["name"]), centered_start, footprint_width) < required_clearance:
 			continue
 		var capacity := int(spec.get("hardpoints", spec.get("slots", 1)))
 		if _goliath_section_hardpoints_used(str(section["name"]), installation) + required_hardpoints > capacity:
@@ -2359,7 +2397,7 @@ func can_place_goliath_installation(installation: String, position: Vector2, foo
 	var tags: Array = spec.get("install_tags", [])
 	if requirement != "GENERAL" and not tags.has(requirement):
 		return false
-	if float(spec.get("deck_clearance", 2.4)) < goliath_installation_min_clearance(installation):
+	if goliath_module_clearance_for_footprint(str(section["name"]), position.x - float(section["start"]), footprint_width) < goliath_installation_min_clearance(installation):
 		return false
 	var capacity := int(spec.get("hardpoints", spec.get("slots", 1)))
 	return _goliath_section_hardpoints_used(str(section["name"]), installation) + goliath_installation_hardpoint_cost(installation) <= capacity
