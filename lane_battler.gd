@@ -89,6 +89,9 @@ func _ready() -> void:
 	_build_battlefield_columns()
 	_add_ui()
 
+func battlefield_column_presets() -> Array:
+	return MAP_COLUMN_PRESETS.duplicate(true)
+
 func _build_battlefield_columns() -> void:
 	terrain_features.clear()
 	battlefield_columns.clear()
