@@ -348,6 +348,36 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://campaign.tscn":
+			var campaign_touch_press := InputEventScreenTouch.new()
+			campaign_touch_press.index = 11
+			campaign_touch_press.position = Vector2(160, 530)
+			campaign_touch_press.pressed = true
+			instance.call("_input", campaign_touch_press)
+			var campaign_touch_drag := InputEventScreenDrag.new()
+			campaign_touch_drag.index = 11
+			campaign_touch_drag.position = Vector2(248, 618)
+			instance.call("_input", campaign_touch_drag)
+			var campaign_joystick_valid := float(instance.get("touch_axis")) > 0.95 and float(instance.get("touch_vertical")) > 0.95
+			var campaign_touch_release := InputEventScreenTouch.new()
+			campaign_touch_release.index = 11
+			campaign_touch_release.position = Vector2(248, 618)
+			campaign_touch_release.pressed = false
+			instance.call("_input", campaign_touch_release)
+			var campaign_action_buttons := 0
+			for child in instance.get_children():
+				if child is CanvasLayer:
+					for control in child.get_children():
+						if control is Button and ["A", "B"].has(str(control.text)):
+							campaign_action_buttons += 1
+			var campaign_moves: Array = state.call("get_full_mech_moves")
+			instance.set("mission_mode", false)
+			instance.set("strike_cooldown_timer", 0.0)
+			instance.call("_strike", 4)
+			var campaign_b_slot := str(instance.get("pending_move_name")) == str(campaign_moves[4])
+			if not campaign_joystick_valid or campaign_action_buttons != 2 or not campaign_b_slot:
+				push_error("LOGIC_SMOKE_FAIL // Campaign joystick=%s buttons=%d Bslot=%s" % [str(campaign_joystick_valid), campaign_action_buttons, str(campaign_b_slot)])
+				quit(1)
+				return
 			instance.call("_resolve_campaign_strike", "Charged Nova", false)
 			instance.call("_resolve_campaign_strike", "Starfall Barrage", false)
 			instance.call("_resolve_campaign_strike", "Static Snare", false)
