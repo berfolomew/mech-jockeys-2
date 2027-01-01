@@ -46,6 +46,7 @@ func _build_interface() -> void:
 	address_label.text = "HOST IP ADDRESS"
 	content.add_child(address_label)
 	address_input = LineEdit.new()
+	address_input.name = "HostAddressInput"
 	address_input.placeholder_text = "Example: 192.168.1.25"
 	address_input.text = "127.0.0.1"
 	address_input.custom_minimum_size.y = 46
