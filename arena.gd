@@ -247,7 +247,7 @@ func _update_fighter(i: int, delta: float) -> void:
 				move_slot = 4
 			else:
 				move_slot = base_slot
-				if touch_axis > 0.0: move_slot = 1 if touch_attack_button == 0 else 5
+				if touch_axis != 0.0: move_slot = 1 if touch_attack_button == 0 else 5
 				elif touch_attack_direction > 0: move_slot = 2 if touch_attack_button == 0 else 6
 				elif touch_attack_direction < 0: move_slot = 3 if touch_attack_button == 0 else 7
 		elif f["grounded"] and Input.is_key_pressed(KEY_S):
@@ -260,12 +260,12 @@ func _update_fighter(i: int, delta: float) -> void:
 			elif Input.is_key_pressed(KEY_S): move_slot = 14
 		elif Input.is_key_pressed(KEY_F):
 			move_slot = 0
-			if Input.is_key_pressed(KEY_D): move_slot = 1
+			if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_A): move_slot = 1
 			elif Input.is_key_pressed(KEY_W): move_slot = 2
 			elif Input.is_key_pressed(KEY_K): move_slot = 3
 		elif Input.is_key_pressed(KEY_H):
 			move_slot = 4
-			if Input.is_key_pressed(KEY_D): move_slot = 5
+			if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_A): move_slot = 5
 			elif Input.is_key_pressed(KEY_W): move_slot = 6
 			elif Input.is_key_pressed(KEY_K): move_slot = 7
 		elif Input.is_key_pressed(KEY_T): move_slot = 2
