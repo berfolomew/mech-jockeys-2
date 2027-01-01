@@ -484,7 +484,7 @@ func approve_generated_content(content_id: String) -> bool:
 func approved_generated_deployments() -> Array[Dictionary]:
 	var output: Array[Dictionary] = []
 	for content in approved_generated_content:
-		if not ["MISSION", "BOSS"].has(str(content.get("category", ""))) or not _generated_candidate_valid(content):
+		if not ["MISSION", "BOSS", "STAGE"].has(str(content.get("category", ""))) or not _generated_candidate_valid(content):
 			continue
 		output.append(content.duplicate(true))
 	return output
@@ -500,6 +500,13 @@ func approved_generated_bosses() -> Array[Dictionary]:
 	var output: Array[Dictionary] = []
 	for content in approved_generated_deployments():
 		if str(content.get("category", "")) == "BOSS":
+			output.append(content)
+	return output
+
+func approved_generated_stages() -> Array[Dictionary]:
+	var output: Array[Dictionary] = []
+	for content in approved_generated_deployments():
+		if str(content.get("category", "")) == "STAGE":
 			output.append(content)
 	return output
 
@@ -1112,6 +1119,8 @@ func mission_reward_profile(mission_id: String) -> Dictionary:
 		var local_framework := framework.location_framework(location_id)
 		var local_products: Array = local_framework.get("reward_products", [])
 		var reward_product := str(content.get("reward_product", ""))
+		if reward_product.is_empty() and not local_products.is_empty():
+			reward_product = str(local_products[0])
 		var standing_product := reward_product
 		for product_id in local_products:
 			if str(product_id) != reward_product:
