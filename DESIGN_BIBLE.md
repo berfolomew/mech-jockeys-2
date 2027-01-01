@@ -146,7 +146,7 @@ The battlefield has four parallel roads with two connecting alley/back-road corr
 
 The current prototype has:
 - Four lane roads.
-- Four distinct randomly selected authored terrain columns per match from a sixteen-column environment library.
+- Four distinct randomly selected authored terrain columns per match from a twenty-four-column environment library.
 - Cover, hazard, boost, gravity-distortion, ion-interference and open terrain effects.
 - Resource orbs.
 - Support-unit deployment.
