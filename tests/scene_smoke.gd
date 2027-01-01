@@ -181,6 +181,7 @@ func _run_scene_smoke() -> void:
 		original_content_owned_products.append(str(prior_product))
 	var original_content_commissioned_products: Array[Dictionary] = state.get("commissioned_products").duplicate(true)
 	var original_content_mech: Dictionary = state.get("mech").duplicate(true)
+	var original_content_jockey: Dictionary = state.get("jockey").duplicate(true)
 	var original_content_location_support: Array[String] = []
 	for prior_support in state.get("location_support"):
 		original_content_location_support.append(str(prior_support))
@@ -222,6 +223,18 @@ func _run_scene_smoke() -> void:
 	var npc_outcome_persisted := str(npc_reloaded_outcome.get("choice", "")) == "SUPPORT"
 	var npc_duplicate_choice_rejected := not bool(state.call("resolve_generated_npc_opportunity", npc_id_for_opportunity, "SALVAGE"))
 	var npc_opportunity_branch_valid := approved_npc_ok and approved_npc_found and npc_support_choice_ok and npc_duplicate_choice_rejected and npc_outcome_persisted and str(npc_saved_outcome.get("choice", "")) == "SUPPORT" and int(state.call("organization_reputation", npc_org_id)) == npc_standing_before + 2 and int(state.get("credits")) == npc_credits_before + 25 and (state.get("location_support") as Array).has("kestrel_relay_authority") and (state.get("owned_products") as Array).has("kestrel_wisp_frame")
+	var training_npc_seed: Dictionary = world_framework.generate_seed("vanta_reach", "NPC", 1)
+	var training_npc_validation: Dictionary = world_framework.validate_generated_payload(training_npc_seed, {"title":"Rell Varo // Salvage Rig Specialist","summary":"A recovery specialist offers hands-on pilot training drawn from hazardous wreck work.","name":"Rell Varo","motivation":"Field experience matters more than a clean simulator record.","opportunity":"Trade the immediate salvage payout for practical training and a modest field stipend."})
+	var training_npc_payload: Dictionary = training_npc_validation.get("candidate", {}).duplicate(true)
+	var training_npc_approved := bool(training_npc_validation.get("accepted", false)) and bool(state.call("queue_generated_content", training_npc_payload)) and bool(state.call("approve_generated_content", str(training_npc_payload.get("id", ""))))
+	var training_npc_id := str(training_npc_payload.get("id", ""))
+	var training_body_before := int((state.get("jockey") as Dictionary).get("body_xp", 0))
+	var training_perception_before := int((state.get("jockey") as Dictionary).get("perception_xp", 0))
+	var training_credits_before := int(state.get("credits"))
+	var training_choice_ok := bool(state.call("resolve_generated_npc_opportunity", training_npc_id, "TRAIN"))
+	var training_outcome: Dictionary = state.call("generated_npc_opportunity_outcome", training_npc_id)
+	var training_choice_valid := training_npc_approved and training_choice_ok and str(training_outcome.get("choice", "")) == "TRAIN" and int((state.get("jockey") as Dictionary).get("body_xp", 0)) == training_body_before + 35 and int((state.get("jockey") as Dictionary).get("perception_xp", 0)) == training_perception_before + 20 and int(state.get("credits")) == training_credits_before + 15 and not bool(state.call("resolve_generated_npc_opportunity", training_npc_id, "SUPPORT"))
+	
 	var manufacturer_seed: Dictionary = world_framework.generate_seed("vanta_reach", "MANUFACTURER", 0)
 	var manufacturer_payload_validation: Dictionary = world_framework.validate_generated_payload(manufacturer_seed, {"title":"Recovered Frame Initiative","summary":"A salvage-derived frame family built around adaptable industrial components.","product_family":str(manufacturer_seed.get("product_family", "")),"design_philosophy":"Modular recovered hardware with field-serviceable assemblies."})
 	var approved_manufacturer_payload: Dictionary = manufacturer_payload_validation.get("candidate", {}).duplicate(true)
@@ -291,6 +304,7 @@ func _run_scene_smoke() -> void:
 	state.set("owned_products", original_content_owned_products)
 	state.set("commissioned_products", original_content_commissioned_products)
 	state.set("mech", original_content_mech)
+	state.set("jockey", original_content_jockey)
 	state.call("recalculate_mech_stats")
 	state.set("location_support", original_content_location_support)
 	state.set("morrow_rapport", original_content_morrow_rapport)
@@ -306,7 +320,7 @@ func _run_scene_smoke() -> void:
 	var invalid_stage_hazard := world_framework.validate_generated_payload(stage_seed, {"title":"Relay Restoration","summary":"A regional stage.","hazard_motifs":["unapproved void hazard"]})
 	var invalid_boss_phase_type := world_framework.validate_generated_payload(boss_seed, {"title":"Relay Warden","summary":"A regional boss.","phase_count":"2"})
 	var invalid_boss_hazard := world_framework.validate_generated_payload(boss_seed, {"title":"Relay Warden","summary":"A regional boss.","arena_hazards":["unapproved void hazard"]})
-	if not npc_opportunity_branch_valid or not bool(boss_seed.get("valid", false)) or not bool(boss_payload["accepted"]) or not invalid_boss_rejected or not bool(world_validation["valid"]) or not all_expanded_content_seeds_valid or not invalid_reward_rejected or not bool(accepted_payload["accepted"]) or bool(rejected_payload["accepted"]) or bool(unknown_field_payload["accepted"]) or bool(oversized_payload["accepted"]) or bool(malformed_approach_payload["accepted"]) or bool(malformed_framework_array_payload["accepted"]) or bool(invalid_layout_payload["accepted"]) or bool(invalid_approach_value["accepted"]) or bool(invalid_stage_hazard["accepted"]) or bool(invalid_boss_phase_type["accepted"]) or bool(invalid_boss_hazard["accepted"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
+	if not npc_opportunity_branch_valid or not training_choice_valid or not bool(boss_seed.get("valid", false)) or not bool(boss_payload["accepted"]) or not invalid_boss_rejected or not bool(world_validation["valid"]) or not all_expanded_content_seeds_valid or not invalid_reward_rejected or not bool(accepted_payload["accepted"]) or bool(rejected_payload["accepted"]) or bool(unknown_field_payload["accepted"]) or bool(oversized_payload["accepted"]) or bool(malformed_approach_payload["accepted"]) or bool(malformed_framework_array_payload["accepted"]) or bool(invalid_layout_payload["accepted"]) or bool(invalid_approach_value["accepted"]) or bool(invalid_stage_hazard["accepted"]) or bool(invalid_boss_phase_type["accepted"]) or bool(invalid_boss_hazard["accepted"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
 		push_error("LOGIC_SMOKE_FAIL // World content framework expanded regional seed libraries and lore constraints")
 		quit(1)
 		return
@@ -397,7 +411,7 @@ func _run_scene_smoke() -> void:
 		restored_approved_content.append((approved_item as Dictionary).duplicate(true))
 	state.call("save_profile")
 	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found or not approved_boss_ok or not approved_boss_found or not approved_boss_reward_valid or not generated_boss_spawned or not approved_pattern_cycle_valid or not final_patterns_valid or not final_phase_nova_valid or not approved_npc_ok or not approved_npc_found or not approved_manufacturer_ok or not approved_manufacturer_found or not commissioned_manufacturer_valid or not approved_stage_ok or not approved_stage_found or not approved_stage_reward_valid:
-		push_error("LOGIC_SMOKE_FAIL // Foundry pending=%s duplicate=%s archive=%s duplicate_approval=%s requeue=%s reject_queue=%s reject=%s removed=%s mission=%s reward=%s contract=%s boss_ok=%s boss_found=%s boss_reward=%s boss_spawn=%s" % [str(pending_queue_ok),str(duplicate_queue_rejected),str(approved_archive_valid),str(duplicate_approval_rejected),str(approved_content_requeue_rejected),str(rejection_queue_ok),str(rejection_ok),str(rejection_removed),str(approved_mission_found),str(generated_reward_grounded),str(approved_contract_found),str(approved_boss_ok),str(approved_boss_found),str(approved_boss_reward_valid),str(generated_boss_spawned)] + " boss_flag=" + str(generated_boss_flag) + " boss_found=" + str(generated_boss_found) + " stage_spawn_flag=" + str(generated_stage_boss_flag) + " commissioned_manufacturer=" + str(commissioned_manufacturer_valid) + " boss_patterns=" + str(approved_pattern_cycle_valid) + " final_counts=" + str(final_pattern_counts) + " final_valid=" + str(final_patterns_valid) + " nova3=" + str(final_phase_nova_valid))
+		push_error("LOGIC_SMOKE_FAIL // Foundry pending=%s duplicate=%s archive=%s duplicate_approval=%s requeue=%s reject_queue=%s reject=%s removed=%s mission=%s reward=%s contract=%s boss_ok=%s boss_found=%s boss_reward=%s boss_spawn=%s" % [str(pending_queue_ok),str(duplicate_queue_rejected),str(approved_archive_valid),str(duplicate_approval_rejected),str(approved_content_requeue_rejected),str(rejection_queue_ok),str(rejection_ok),str(rejection_removed),str(approved_mission_found),str(generated_reward_grounded),str(approved_contract_found),str(approved_boss_ok),str(approved_boss_found),str(approved_boss_reward_valid),str(generated_boss_spawned)] + " boss_flag=" + str(generated_boss_flag) + " boss_found=" + str(generated_boss_found) + " stage_spawn_flag=" + str(generated_stage_boss_flag) + " training_choice=" + str(training_choice_valid) + " commissioned_manufacturer=" + str(commissioned_manufacturer_valid) + " boss_patterns=" + str(approved_pattern_cycle_valid) + " final_counts=" + str(final_pattern_counts) + " final_valid=" + str(final_patterns_valid) + " nova3=" + str(final_phase_nova_valid))
 		quit(1)
 		return
 	var malformed_profile_defaults := {"level":2,"label":"Warden","flags":["A"]}

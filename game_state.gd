@@ -765,7 +765,7 @@ func generated_npc_opportunity_outcome(npc_id: String) -> Dictionary:
 
 func resolve_generated_npc_opportunity(npc_id: String, choice: String) -> bool:
 	var clean_id := npc_id.strip_edges()
-	if clean_id.is_empty() or generated_npc_outcomes.has(clean_id) or not ["SUPPORT", "SALVAGE"].has(choice):
+	if clean_id.is_empty() or generated_npc_outcomes.has(clean_id) or not ["SUPPORT", "SALVAGE", "TRAIN"].has(choice):
 		return false
 	for npc in approved_generated_npcs():
 		if str(npc.get("id", "")) != clean_id:
@@ -803,9 +803,27 @@ func resolve_generated_npc_opportunity(npc_id: String, choice: String) -> bool:
 				if standing_product != "" and not owned_products.has(standing_product):
 					owned_products.append(standing_product)
 				summary += " Standing threshold met: regional support is available and %s was added to your equipment inventory." % standing_product.replace("_", " ").to_upper()
-		else:
+		elif choice == "SALVAGE":
 			credits += 70
 			summary = "You accepted the recoverable salvage instead of making a standing commitment. 70 credits were issued."
+		else:
+			var role := str(npc.get("role", ""))
+			var primary_stat := "mind"
+			var secondary_stat := "perception"
+			match str(npc.get("location_id", "")):
+				"kestrel_reach":
+					primary_stat = "perception"
+					secondary_stat = "mind"
+				"vanta_reach":
+					primary_stat = "body"
+					secondary_stat = "perception"
+				"ashfall":
+					primary_stat = "body"
+					secondary_stat = "mind"
+			award_jockey_experience(primary_stat, 35)
+			award_jockey_experience(secondary_stat, 20)
+			credits += 15
+			summary = "You traded the immediate salvage windfall for field instruction from %s. Jockey training awarded: %s +35 XP, %s +20 XP, and 15 credits." % [role, primary_stat.to_upper(), secondary_stat.to_upper()]
 		generated_npc_outcomes[clean_id] = {"choice":choice,"summary":summary,"organization_id":organization_id}
 		record_morrow_event("Local contact opportunity resolved: " + str(npc.get("name", clean_id)) + " // " + choice, 1)
 		save_profile()

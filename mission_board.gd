@@ -254,6 +254,11 @@ func _show_generated_npc(npc: Dictionary) -> void:
 	salvage_choice.custom_minimum_size = Vector2(270, 58)
 	salvage_choice.pressed.connect(_resolve_generated_npc_opportunity.bind(npc, "SALVAGE"))
 	contact_choices.add_child(salvage_choice)
+	var training_choice := Button.new()
+	training_choice.text = "REQUEST FIELD TRAINING // 35 + 20 XP, 15 CR"
+	training_choice.custom_minimum_size = Vector2(330, 58)
+	training_choice.pressed.connect(_resolve_generated_npc_opportunity.bind(npc, "TRAIN"))
+	contact_choices.add_child(training_choice)
 
 func _resolve_generated_npc_opportunity(npc: Dictionary, choice: String) -> void:
 	var npc_id := str(npc.get("id", ""))
