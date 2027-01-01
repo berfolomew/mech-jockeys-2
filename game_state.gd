@@ -391,16 +391,19 @@ func jockey_level(stat: String) -> int:
 
 func jockey_skill_node_data() -> Array[Dictionary]:
 	return [
-		{"id":"signal_cartography","branch":"PERCEPTION","name":"Signal Cartography","location":"Kestrel Reach","description":"Completing the relay-restoration operation teaches the Jockey to read hostile signal gaps.","effect":"Pilot Mech threat-detection range +12%."},
-		{"id":"salvage_logistics","branch":"MIND","name":"Salvage Logistics","location":"Vanta Reach","description":"The wreck-recovery operation develops rapid resource assessment and deployment planning.","effect":"Collected material-orb energy +10%."},
-		{"id":"breach_conditioning","branch":"BODY","name":"Breach Conditioning","location":"Ashfall","description":"The foundry-sabotage operation builds the physical discipline required to survive close-quarters pressure.","effect":"Incoming Pilot Mech damage reduced by a further 8%."}
+		{"id":"signal_cartography","branch":"PERCEPTION","name":"Signal Cartography","location":"Kestrel Reach","description":"Completing the relay-restoration operation teaches the Jockey to read hostile signal gaps.","effect":"Pilot Mech threat-detection range +12%.","unlock_basis":"Complete the Kestrel Reach regional operation."},
+		{"id":"threat_signature_analysis","branch":"PERCEPTION","name":"Threat Signature Analysis","location":"FIELD EXPERIENCE","description":"Repeated reconnaissance work teaches the Jockey to distinguish active threats from background signal noise.","effect":"Pilot Mech threat-detection range +15%.","unlock_basis":"Reach Perception level 3 through field experience."},
+		{"id":"salvage_logistics","branch":"MIND","name":"Salvage Logistics","location":"Vanta Reach","description":"The wreck-recovery operation develops rapid resource assessment and deployment planning.","effect":"Collected material-orb energy +10%.","unlock_basis":"Complete the Vanta Reach regional operation."},
+		{"id":"command_cycle_optimization","branch":"MIND","name":"Command Cycle Optimization","location":"FIELD EXPERIENCE","description":"Repeated deployment planning improves command-cycle timing and reduces wasted decision latency.","effect":"Goliath command energy regeneration +12%.","unlock_basis":"Reach Mind level 3 through field experience."},
+		{"id":"breach_conditioning","branch":"BODY","name":"Breach Conditioning","location":"Ashfall","description":"The foundry-sabotage operation builds the physical discipline required to survive close-quarters pressure.","effect":"Incoming Pilot Mech damage reduced by a further 8%.","unlock_basis":"Complete the Ashfall regional operation."},
+		{"id":"field_repair_protocol","branch":"BODY","name":"Field Repair Protocol","location":"FIELD EXPERIENCE","description":"Repeated maintenance and recovery work teaches the Jockey to prioritize critical repairs and use available materials efficiently.","effect":"Repair Gantry credit efficiency +15%.","unlock_basis":"Reach Body level 3 through field experience."}
 	]
 
 func jockey_skill_node_unlocked(skill_id: String) -> bool:
 	return jockey_skill_unlocks.has(skill_id)
 
 func unlock_jockey_skill(skill_id: String) -> bool:
-	var valid_ids := ["signal_cartography", "salvage_logistics", "breach_conditioning"]
+	var valid_ids := ["signal_cartography", "salvage_logistics", "breach_conditioning", "threat_signature_analysis", "command_cycle_optimization", "field_repair_protocol"]
 	if not valid_ids.has(skill_id) or jockey_skill_unlocks.has(skill_id):
 		return false
 	jockey_skill_unlocks.append(skill_id)
@@ -409,10 +412,19 @@ func unlock_jockey_skill(skill_id: String) -> bool:
 	return true
 
 func jockey_sensor_multiplier() -> float:
-	return 1.12 if jockey_skill_node_unlocked("signal_cartography") else 1.0
+	var multiplier := 1.12 if jockey_skill_node_unlocked("signal_cartography") else 1.0
+	if jockey_skill_node_unlocked("threat_signature_analysis"):
+		multiplier *= 1.15
+	return multiplier
 
 func jockey_resource_multiplier() -> float:
 	return 1.10 if jockey_skill_node_unlocked("salvage_logistics") else 1.0
+
+func jockey_command_regen_multiplier() -> float:
+	return 1.12 if jockey_skill_node_unlocked("command_cycle_optimization") else 1.0
+
+func jockey_repair_multiplier() -> float:
+	return 1.15 if jockey_skill_node_unlocked("field_repair_protocol") else 1.0
 
 func jockey_damage_multiplier() -> float:
 	var multiplier := 1.0 - float(jockey_level("body") - 1) * 0.02
@@ -431,6 +443,10 @@ func award_jockey_experience(stat: String, amount: int) -> void:
 	while jockey_level(stat) < 5 and int(jockey[xp_key]) >= jockey_level(stat) * 100:
 		jockey[xp_key] = int(jockey[xp_key]) - jockey_level(stat) * 100
 		jockey[stat] = jockey_level(stat) + 1
+	if jockey_level(stat) >= 3:
+		var experience_node := {"body":"field_repair_protocol","mind":"command_cycle_optimization","perception":"threat_signature_analysis"}.get(stat, "")
+		if experience_node != "":
+			unlock_jockey_skill(str(experience_node))
 	save_profile()
 
 func move_catalog_names() -> Array:
@@ -784,7 +800,7 @@ func repair_pilot_mech() -> int:
 	var missing := 100 - pilot_integrity
 	if missing <= 0 or credits <= 0:
 		return 0
-	var repair_efficiency := 2.0 * (1.0 + float(jockey_level("body") - 1) * 0.04)
+	var repair_efficiency := 2.0 * (1.0 + float(jockey_level("body") - 1) * 0.04) * jockey_repair_multiplier()
 	var restored := mini(missing, int(float(credits) * repair_efficiency))
 	var cost := int(ceil(float(restored) / repair_efficiency))
 	credits -= cost
