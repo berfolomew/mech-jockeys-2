@@ -1082,6 +1082,14 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://boarding_defense.tscn":
+			var saboteur_profile: Dictionary = instance.call("_boarder_profile", 3, false)
+			var demolitionist_profile: Dictionary = instance.call("_boarder_profile", 4, false)
+			var coordinator_profile: Dictionary = instance.call("_boarder_profile", 0, true)
+			var specialist_roles_valid := str(saboteur_profile.get("role", "")) == "SABOTEUR" and int(saboteur_profile.get("damage", 0)) == 8 and str(demolitionist_profile.get("role", "")) == "DEMOLITIONIST" and int(demolitionist_profile.get("damage", 0)) == 12 and str(coordinator_profile.get("role", "")) == "COORDINATOR"
+			if not specialist_roles_valid:
+				push_error("LOGIC_SMOKE_FAIL // Distinct saboteur, demolitionist and coordinator boarding roles")
+				quit(1)
+				return
 			var boarding_touch := InputEventScreenTouch.new()
 			boarding_touch.index = 3
 			boarding_touch.position = Vector2(120, 520)
