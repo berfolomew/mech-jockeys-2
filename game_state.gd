@@ -286,6 +286,17 @@ func morrow_development_statement() -> String:
 		_:
 			return "We have established a shared operating doctrine. I can tailor forecasts to your record, but command authority remains yours. I will challenge a decision when the evidence warrants it."
 
+func morrow_shipwide_status() -> String:
+	if breach_active:
+		return "INTERNAL BREACH ACTIVE. Protect the core and disable boarder access to critical installations."
+	if goliath_integrity <= 30:
+		return "HULL INTEGRITY CRITICAL. Construction Bay repairs are the immediate priority."
+	if pilot_integrity <= 30:
+		return "PILOT INTEGRITY CRITICAL. Repair Gantry service is recommended before deployment."
+	if int(goliath.get("installed", []).size()) < goliath_installation_capacity():
+		return "Operational assessment: %d installation hardpoints remain available. Fabrication and compatibility are within nominal limits." % (goliath_installation_capacity() - goliath.get("installed", []).size())
+	return "Ship systems stable. %s doctrine active; deployment authority remains with the Jockey." % morrow_development_stage_name()
+
 func morrow_recent_event() -> String:
 	return morrow_history[morrow_history.size() - 1] if not morrow_history.is_empty() else "No recorded field events yet."
 
