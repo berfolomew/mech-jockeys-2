@@ -97,8 +97,9 @@ func _add_ui() -> void:
 	body_picker.position = Vector2(790, 320)
 	body_picker.size = Vector2(455, 44)
 	body_picker.name = "FrameClassPicker"
-	for item in BODY_NAMES:
+	for item in available_body_names:
 		body_picker.add_item(item)
+	body_picker.select(available_body_names.find(BODY_NAMES[body_style]))
 	body_picker.item_selected.connect(_set_body)
 	layer.add_child(body_picker)
 	var leg_label := Label.new()
