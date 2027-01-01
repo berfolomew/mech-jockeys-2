@@ -281,6 +281,7 @@ var jockey_skill_unlocks: Array[String] = []
 var pending_generated_content: Array[Dictionary] = []
 var approved_generated_content: Array[Dictionary] = []
 var generated_npc_outcomes: Dictionary = {}
+var generated_npc_recon_regions: Array[String] = []
 var manufacturer_part_mastery: Dictionary = {}
 var investigation_notes: Array[Dictionary] = []
 var resolved_investigation_cases: Array[String] = []
@@ -569,6 +570,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "pending_generated_content", pending_generated_content)
 	cfg.set_value("profile", "approved_generated_content", approved_generated_content)
 	cfg.set_value("profile", "generated_npc_outcomes", generated_npc_outcomes)
+	cfg.set_value("profile", "generated_npc_recon_regions", generated_npc_recon_regions)
 	cfg.set_value("profile", "manufacturer_part_mastery", manufacturer_part_mastery)
 	cfg.set_value("profile", "investigation_notes", investigation_notes)
 	cfg.set_value("profile", "resolved_investigation_cases", resolved_investigation_cases)
@@ -683,6 +685,7 @@ func load_profile() -> void:
 			approved_generated_content.append((content as Dictionary).duplicate(true))
 	var stored_npc_outcomes: Variant = cfg.get_value("profile", "generated_npc_outcomes", {})
 	generated_npc_outcomes = stored_npc_outcomes.duplicate(true) if typeof(stored_npc_outcomes) == TYPE_DICTIONARY else {}
+	generated_npc_recon_regions = _sanitize_profile_string_array(cfg.get_value("profile", "generated_npc_recon_regions", []), 3)
 	var stored_custom_courses: Variant = cfg.get_value("profile", "custom_courses", {})
 	custom_courses = _sanitize_saved_custom_courses(stored_custom_courses)
 	var stored_part_mastery: Variant = cfg.get_value("profile", "manufacturer_part_mastery", {})
@@ -792,7 +795,7 @@ func generated_npc_opportunity_outcome(npc_id: String) -> Dictionary:
 
 func resolve_generated_npc_opportunity(npc_id: String, choice: String) -> bool:
 	var clean_id := npc_id.strip_edges()
-	if clean_id.is_empty() or generated_npc_outcomes.has(clean_id) or not ["SUPPORT", "SALVAGE", "TRAIN"].has(choice):
+	if clean_id.is_empty() or generated_npc_outcomes.has(clean_id) or not ["SUPPORT", "SALVAGE", "TRAIN", "RECON"].has(choice):
 		return false
 	for npc in approved_generated_npcs():
 		if str(npc.get("id", "")) != clean_id:
@@ -833,6 +836,21 @@ func resolve_generated_npc_opportunity(npc_id: String, choice: String) -> bool:
 		elif choice == "SALVAGE":
 			credits += 70
 			summary = "You accepted the recoverable salvage instead of making a standing commitment. 70 credits were issued."
+		elif choice == "RECON":
+			var region_id := str(npc.get("location_id", ""))
+			if not ["kestrel_reach", "vanta_reach", "ashfall"].has(region_id) or generated_npc_recon_regions.has(region_id):
+				return false
+			generated_npc_recon_regions.append(region_id)
+			var recon_standing_before := organization_reputation(organization_id)
+			organization_standing[organization_id] = mini(20, recon_standing_before + 1)
+			credits += 20
+			summary = "You funded a local reconnaissance sweep. Regional patrol intelligence is now active across %s; standing increased by %d and 20 credits were issued." % [str(npc.get("location_name", region_id)), organization_reputation(organization_id) - recon_standing_before]
+			if organization_reputation(organization_id) >= 5:
+				if support_id != "" and not location_support.has(support_id):
+					location_support.append(support_id)
+				if standing_product != "" and not owned_products.has(standing_product):
+					owned_products.append(standing_product)
+				summary += " Standing threshold met: regional support and %s were unlocked." % standing_product.replace("_", " ").to_upper()
 		else:
 			var role := str(npc.get("role", ""))
 			var primary_stat := "mind"
@@ -1606,6 +1624,8 @@ func regional_investigation_intel_active(location: String) -> bool:
 		mission_prefix = "ashfall"
 	else:
 		return false
+	if generated_npc_recon_regions.has(mission_prefix):
+		return true
 	for case_id in resolved_investigation_cases:
 		if str(case_id).begins_with(mission_prefix + "_"):
 			return true
