@@ -148,8 +148,8 @@ func _open_build_menu() -> void:
 	layer.name = "BuildMenuLayer"
 	add_child(layer)
 	var panel := PanelContainer.new()
-	panel.position = Vector2(365, 145)
-	panel.size = Vector2(620, 535)
+	panel.position = Vector2(365, 80)
+	panel.size = Vector2(620, 600)
 	layer.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
@@ -162,6 +162,11 @@ func _open_build_menu() -> void:
 	info.text = "Ship capacity: %d systems. Hull modules increase capacity. Dismantling a purchased system refunds 50%%." % GameState.goliath_installation_capacity()
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(info)
+	var hull_repair := Button.new()
+	hull_repair.text = "REPAIR GOLIATH HULL // 2 CREDITS PER INTEGRITY // CURRENT %d%%" % GameState.goliath_integrity
+	hull_repair.disabled = GameState.goliath_integrity >= 100 or GameState.credits < 2
+	hull_repair.pressed.connect(_repair_goliath_hull)
+	box.add_child(hull_repair)
 	for item in [{"name":"Shield Projector","cost":180,"desc":"Raises your Goliath core's starting integrity by 30% in Scrap Circuit."},{"name":"Command Uplink","cost":220,"desc":"Improves passive command energy regeneration by 20%."},{"name":"Salvage Processor","cost":200,"desc":"Increases collected material-orb energy by 20%."}]:
 		var name := str(item["name"])
 		var button := Button.new()
@@ -279,6 +284,17 @@ func _commit_installation_position(index: int) -> void:
 		item["rect"] = r
 		interactables[index] = item
 		notice = "PLACEMENT REJECTED // KEEP CLEARANCE FROM OTHER SYSTEMS AND THE PILOT"
+	queue_redraw()
+
+func _repair_goliath_hull() -> void:
+	var restored := GameState.repair_goliath_hull()
+	if restored > 0:
+		notice = "GOLIATH HULL REPAIRED // +%d%% // CURRENT %d%%" % [restored, GameState.goliath_integrity]
+	else:
+		notice = "HULL REPAIR UNAVAILABLE // CHECK CREDITS OR HULL CONDITION"
+	var menu := get_node_or_null("BuildMenuLayer")
+	if menu != null:
+		menu.queue_free()
 	queue_redraw()
 
 func _build_module() -> void:

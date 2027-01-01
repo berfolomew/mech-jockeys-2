@@ -91,8 +91,12 @@ func damage_goliath_core(amount: int) -> void:
 	goliath_integrity = maxi(0, goliath_integrity - amount)
 	save_profile()
 
-func repair_goliath_core(amount: int) -> int:
-	var restored := mini(amount, 100 - goliath_integrity)
+func repair_goliath_hull() -> int:
+	var missing := 100 - goliath_integrity
+	var restored := mini(missing, int(credits / 2))
+	if restored <= 0:
+		return 0
+	credits -= restored * 2
 	goliath_integrity += restored
 	save_profile()
 	return restored
@@ -140,7 +144,7 @@ func goliath_placement(installation: String, fallback_x: float) -> float:
 	return float(placements.get(installation, fallback_x))
 
 func set_goliath_placement(installation: String, x_position: float) -> void:
-	var allowed := ["FABRICATION BAY", "REPAIR GANTRY", "RECON ARRAY", "RESOURCE RECLAIMER", "DEPLOYMENT CONSOLE", "COCKPIT", "CONSTRUCTION BAY", "SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR"]
+	var allowed := ["FABRICATION BAY", "REPAIR GANTRY", "RECON ARRAY", "SECURITY CONSOLE", "RESOURCE RECLAIMER", "DEPLOYMENT CONSOLE", "COCKPIT", "CONSTRUCTION BAY", "SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR"]
 	if not allowed.has(installation):
 		return
 	var placements: Dictionary = goliath.get("placements", {})
