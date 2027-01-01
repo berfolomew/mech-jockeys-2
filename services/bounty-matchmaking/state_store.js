@@ -55,7 +55,7 @@ function loadMatchState(file, options = {}) {
   const currentTime = now();
   for (const ticket of parsed.tickets) {
     if (parsed.version === 1 && ticket && typeof ticket === "object" && ticket.status === "matched") {
-      if (typeof ticket.id !== "string" || expiredIds.has(ticket.id)) {
+      if (typeof ticket.id !== "string" || !UUID_PATTERN.test(ticket.id) || tickets.has(ticket.id) || expiredIds.has(ticket.id)) {
         throw new Error("Legacy matchmaking state contains an invalid or duplicate ticket");
       }
       expiredIds.add(ticket.id);
