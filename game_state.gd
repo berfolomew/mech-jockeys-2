@@ -622,6 +622,13 @@ func set_goliath_placement(installation: String, x_position: float) -> void:
 	goliath["placements"] = placements
 	save_profile()
 
+func goliath_ship_length() -> float:
+	var modules: Array = goliath.get("modules", [])
+	var length := 3000.0
+	for i in range(3, modules.size()):
+		length += float(goliath_module_spec(str(modules[i])).get("length", 420))
+	return length
+
 func goliath_installation_capacity() -> int:
 	var modules: Array = goliath.get("modules", [])
 	var capacity := 6
@@ -649,8 +656,39 @@ func can_install_goliath_system(installation: String) -> bool:
 	var requirement := goliath_installation_requirement(installation)
 	return requirement == "GENERAL" or goliath_module_tags().has(requirement)
 
-func has_goliath_installation(installation: String) -> bool:
+func is_goliath_installation_built(installation: String) -> bool:
 	return goliath.get("installed", []).has(installation)
+
+func goliath_installation_integrity(installation: String) -> int:
+	var integrity: Dictionary = goliath.get("installation_integrity", {})
+	return clampi(int(integrity.get(installation, 100)), 0, 100)
+
+func has_goliath_installation(installation: String) -> bool:
+	return is_goliath_installation_built(installation) and goliath_installation_integrity(installation) > 0
+
+func damage_goliath_installation(installation: String, amount: int) -> int:
+	if not is_goliath_installation_built(installation):
+		return 0
+	var integrity: Dictionary = goliath.get("installation_integrity", {})
+	var next_integrity := maxi(0, goliath_installation_integrity(installation) - maxi(0, amount))
+	integrity[installation] = next_integrity
+	goliath["installation_integrity"] = integrity
+	save_profile()
+	return next_integrity
+
+func repair_goliath_installation(installation: String) -> int:
+	if not is_goliath_installation_built(installation):
+		return 0
+	var missing := 100 - goliath_installation_integrity(installation)
+	var restored := mini(missing, credits)
+	if restored <= 0:
+		return 0
+	credits -= restored
+	var integrity: Dictionary = goliath.get("installation_integrity", {})
+	integrity[installation] = goliath_installation_integrity(installation) + restored
+	goliath["installation_integrity"] = integrity
+	save_profile()
+	return restored
 
 func install_goliath_module(module_name: String, cost: int) -> bool:
 	if not GOLIATH_MODULE_CATALOG.has(module_name) or goliath.get("modules", []).has(module_name):
@@ -676,6 +714,9 @@ func dismantle_goliath_installation(installation: String) -> bool:
 	var refunds := {"Shield Projector":90, "Command Uplink":110, "Salvage Processor":100, "Bulkhead Grid":110, "Automated Sentry":140, "Signal Scrambler":120}
 	installed.erase(installation)
 	goliath["installed"] = installed
+	var integrity: Dictionary = goliath.get("installation_integrity", {})
+	integrity.erase(installation)
+	goliath["installation_integrity"] = integrity
 	credits += int(refunds.get(installation, 0))
 	save_profile()
 	return true
@@ -688,6 +729,9 @@ func build_goliath_installation(installation: String, cost: int) -> bool:
 		return false
 	installed.append(installation)
 	goliath["installed"] = installed
+	var integrity: Dictionary = goliath.get("installation_integrity", {})
+	integrity[installation] = 100
+	goliath["installation_integrity"] = integrity
 	credits -= cost
 	save_profile()
 	return true
