@@ -177,7 +177,7 @@ func _open_robot_customizer() -> void:
 	get_tree().change_scene_to_file("res://robot_customizer.tscn")
 
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
-	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_cooldown": 0.0, "attack_fired": false, "counter_timer": 0.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
+	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_cooldown": 0.0, "attack_fired": false, "counter_timer": 0.0, "counter_damage": 18.0, "counter_knockback": 470.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
 
 func _physics_process(delta: float) -> void:
 	if set_over:
@@ -411,7 +411,7 @@ func _resolve_attacks() -> void:
 		var j: int = 1 - i
 		var b: Dictionary = fighters[j]
 		if float(b.get("counter_timer", 0.0)) > 0.0 and float(a["attack"]) > 0.10 and float(a["attack"]) < 0.22 and not bool(a.get("attack_fired", false)):
-			_apply_arena_hit(i, 18.0, 470.0, signf(float(a["pos"].x) - float(b["pos"].x)), j, false)
+			_apply_arena_hit(i, float(b.get("counter_damage", 18.0)), float(b.get("counter_knockback", 470.0)), signf(float(a["pos"].x) - float(b["pos"].x)), j, false)
 			b["counter_timer"] = 0.0
 			var attacker_state: Dictionary = fighters[i]
 			attacker_state["attack_fired"] = true
@@ -468,6 +468,8 @@ func _resolve_attacks() -> void:
 				continue
 			if kind == "COUNTER":
 				a["counter_timer"] = 0.42
+				a["counter_damage"] = float(move["damage"]) * (float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0) * (1.5 if bool(a.get("attack_pogo", false)) else 1.0)
+				a["counter_knockback"] = float(move["knockback"])
 				a["attack_fired"] = true
 				fighters[i] = a
 				continue
