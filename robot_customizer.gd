@@ -5,7 +5,7 @@ class_name RobotCustomizer
 const PALETTES: Array[Color] = [Color("#23d8cf"), Color("#ff7968"), Color("#b58cff"), Color("#f3c956"), Color("#e7edf7"), Color("#75e68d")]
 const HELMET_NAMES: Array[String] = ["VISOR", "CREST", "ANTENNA", "DUAL FIN", "LATTICE", "SURVEYOR"]
 const BODY_NAMES: Array[String] = ["SCOUT", "TANK", "NOVA"]
-const LEG_NAMES: Array[String] = ["VECTOR", "ANCHOR", "HOVER"]
+const LEG_NAMES: Array[String] = ["STANDARD", "VECTOR", "ANCHOR", "HOVER"]
 const CORE_NAMES: Array[String] = ["MK-1", "MK-2", "MK-3"]
 
 var primary_color: Color = PALETTES[0]
@@ -220,11 +220,11 @@ func _draw_robot(center: Vector2) -> void:
 	var arm_width: float = 34.0 + arm_level * 10.0
 	draw_rect(Rect2(center + Vector2(-body_size.x * 0.5 - arm_width - 12, 8), Vector2(arm_width, 88)), primary_color.darkened(0.18))
 	draw_rect(Rect2(center + Vector2(body_size.x * 0.5 + 12, 8), Vector2(arm_width, 88)), primary_color.darkened(0.18))
-	var leg_width := 34.0 if leg_style == 0 else (50.0 if leg_style == 1 else 38.0)
-	var leg_height := 100.0 if leg_style != 2 else 82.0
+	var leg_width := 50.0 if leg_style == 2 else (38.0 if leg_style == 3 else 34.0)
+	var leg_height := 82.0 if leg_style == 3 else 100.0
 	draw_rect(Rect2(center + Vector2(-leg_width - 14.0, 148), Vector2(leg_width, leg_height)), primary_color.darkened(0.25))
 	draw_rect(Rect2(center + Vector2(14.0, 148), Vector2(leg_width, leg_height)), primary_color.darkened(0.25))
-	if leg_style == 2:
+	if leg_style == 3:
 		draw_circle(center + Vector2(-leg_width * 0.5 - 14.0, 240), 12.0, accent_color)
 		draw_circle(center + Vector2(leg_width * 0.5 + 14.0, 240), 12.0, accent_color)
 	draw_rect(Rect2(center + Vector2(-38, 18), Vector2(76, 40)), Color("#203247"))
