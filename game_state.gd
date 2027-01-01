@@ -1944,8 +1944,15 @@ func remove_goliath_module(module_name: String) -> bool:
 		removed_start += previous_length
 	var removed_length := float(module_spec.get("length", 420))
 	var removed_end := removed_start + removed_length
+	var default_positions := {
+		"DEPLOYMENT CONSOLE":1210.0,"REPAIR GANTRY":560.0,"RECON ARRAY":760.0,
+		"SHIELD PROJECTOR":1900.0,"COMMAND UPLINK":2120.0,"SALVAGE PROCESSOR":2340.0,
+		"BULKHEAD GRID":2560.0,"AUTOMATED SENTRY":2780.0,"SIGNAL SCRAMBLER":3000.0
+	}
 	for installation_name in goliath.get("installed", []):
-		var installed_position := goliath_placement_2d(str(installation_name), Vector2(-10000.0, 0.0))
+		var installation_key := str(installation_name).to_upper()
+		var fallback_x := float(default_positions.get(installation_key, -10000.0))
+		var installed_position := goliath_placement_2d(installation_key, Vector2(fallback_x, 0.0))
 		var installation_width := 145.0
 		if installed_position.x < removed_end and installed_position.x + installation_width > removed_start:
 			return false
@@ -1979,11 +1986,6 @@ func remove_goliath_module(module_name: String) -> bool:
 	if not goliath_module_connections_valid(next_modules):
 		return false
 	var next_length := goliath_ship_length() - removed_length
-	var default_positions := {
-		"DEPLOYMENT CONSOLE":1210.0,"REPAIR GANTRY":560.0,"RECON ARRAY":760.0,
-		"SHIELD PROJECTOR":1900.0,"COMMAND UPLINK":2120.0,"SALVAGE PROCESSOR":2340.0,
-		"BULKHEAD GRID":2560.0,"AUTOMATED SENTRY":2780.0,"SIGNAL SCRAMBLER":3000.0
-	}
 	var placements: Dictionary = goliath.get("placements", {}).duplicate(true)
 	var placements_2d: Dictionary = goliath.get("placements_2d", {}).duplicate(true)
 	var hardpoints_by_section: Dictionary = {}
