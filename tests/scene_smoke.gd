@@ -156,6 +156,18 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Hull module slots, geometry or manufacturer metadata")
 		quit(1)
 		return
+	if not bool(state.call("build_goliath_installation", "Shield Projector", 180)) or bool(state.call("remove_goliath_module", "Armored Bastion")):
+		push_error("LOGIC_SMOKE_FAIL // Hull removal must preserve installed system compatibility")
+		quit(1)
+		return
+	if not bool(state.call("dismantle_goliath_installation", "Shield Projector")) or not bool(state.call("remove_goliath_module", "Armored Bastion")):
+		push_error("LOGIC_SMOKE_FAIL // Safe hull module removal and refund")
+		quit(1)
+		return
+	if int(state.call("goliath_installation_capacity")) != 6 or absf(float(state.call("goliath_ship_length")) - 3000.0) > 0.001:
+		push_error("LOGIC_SMOKE_FAIL // Hull module removal geometry and hardpoint recalculation")
+		quit(1)
+		return
 	state.set("credits", saved_credits)
 	state.set("goliath", saved_goliath)
 	state.set("jockey", saved_jockey)
