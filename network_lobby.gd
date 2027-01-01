@@ -159,6 +159,141 @@ func _build_interface() -> void:
 		get_tree().change_scene_to_file("res://hub.tscn"))
 	content.add_child(back_button)
 
+
+func _process(delta: float) -> void:
+	if not matchmaking_active or matchmaking_request_active:
+		return
+	matchmaking_poll_timer -= delta
+	if matchmaking_poll_timer <= 0.0:
+		_poll_matchmaking_queue()
+
+func _matchmaking_headers() -> PackedStringArray:
+	var headers := PackedStringArray(["Content-Type: application/json"])
+	var token := matchmaking_token_input.text.strip_edges()
+	if not token.is_empty():
+		headers.append("Authorization: Bearer " + token)
+	return headers
+
+func _request_matchmaking_queue() -> void:
+	if matchmaking_request_active or matchmaking_active:
+		matchmaking_status.text = "MATCHMAKING REQUEST ALREADY ACTIVE"
+		return
+	var endpoint := matchmaking_endpoint_input.text.strip_edges().trim_suffix("/")
+	if not (endpoint.begins_with("https://") or endpoint.begins_with("http://")):
+		matchmaking_status.text = "INVALID SERVICE URL // ENTER AN HTTP(S) MATCHMAKING BASE URL"
+		matchmaking_status.add_theme_color_override("font_color", Color("#ff8069"))
+		return
+	matchmaking_base_url = endpoint
+	matchmaking_ticket = ""
+	var payload := {"game":NetworkSession.DISCOVERY_GAME,"protocol":NetworkSession.DISCOVERY_PROTOCOL,"mode":"BOUNTY","platform":OS.get_name(),"client":"MECH_JOCKEYS"}
+	var error := matchmaking_request.request(matchmaking_base_url + "/queue", _matchmaking_headers(), HTTPClient.METHOD_POST, JSON.stringify(payload))
+	if error != OK:
+		matchmaking_status.text = "MATCHMAKING REQUEST FAILED TO START // ERROR %d" % error
+		matchmaking_status.add_theme_color_override("font_color", Color("#ff8069"))
+		return
+	matchmaking_request_active = true
+	matchmaking_request_kind = "queue"
+	matchmaking_button.disabled = true
+	matchmaking_status.text = "PUBLIC MATCHMAKING // REQUESTING QUEUE ENTRY"
+	matchmaking_status.add_theme_color_override("font_color", Color("#ffc66d"))
+
+func _poll_matchmaking_queue() -> void:
+	if matchmaking_ticket.is_empty():
+		matchmaking_active = false
+		return
+	var error := matchmaking_request.request(matchmaking_base_url + "/queue/" + matchmaking_ticket, _matchmaking_headers(), HTTPClient.METHOD_GET)
+	if error != OK:
+		matchmaking_status.text = "MATCHMAKING POLL FAILED TO START // ERROR %d" % error
+		matchmaking_status.add_theme_color_override("font_color", Color("#ff8069"))
+		matchmaking_active = false
+		matchmaking_button.disabled = false
+		matchmaking_cancel_button.disabled = true
+		return
+	matchmaking_request_active = true
+	matchmaking_request_kind = "poll"
+
+func _cancel_matchmaking() -> void:
+	matchmaking_active = false
+	matchmaking_poll_timer = 0.0
+	matchmaking_cancel_button.disabled = true
+	matchmaking_button.disabled = false
+	if matchmaking_ticket.is_empty() or matchmaking_base_url.is_empty() or matchmaking_request_active:
+		matchmaking_status.text = "MATCHMAKING SEARCH CANCELLED LOCALLY"
+		return
+	var error := matchmaking_request.request(matchmaking_base_url + "/cancel", _matchmaking_headers(), HTTPClient.METHOD_POST, JSON.stringify({"ticket":matchmaking_ticket}))
+	if error == OK:
+		matchmaking_request_active = true
+		matchmaking_request_kind = "cancel"
+		matchmaking_status.text = "MATCHMAKING // CANCELLING QUEUE TICKET"
+	else:
+		matchmaking_status.text = "LOCAL SEARCH CANCELLED // SERVICE CANCEL ERROR %d" % error
+
+func _parse_matchmaking_payload(body: PackedByteArray) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {}
+	var payload: Dictionary = parsed
+	var state := str(payload.get("status", "")).to_lower()
+	var ticket := str(payload.get("ticket", ""))
+	if ticket.is_empty() or ticket.length() > 128:
+		return {}
+	for index in range(ticket.length()):
+		var code := ticket.unicode_at(index)
+		var allowed := (code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or code == 45 or code == 95
+		if not allowed:
+			return {}
+	if state == "waiting":
+		return {"status":"waiting","ticket":ticket}
+	if state == "matched":
+		var address := str(payload.get("address", "")).strip_edges()
+		var port := int(payload.get("port", 0))
+		if not bool(NetworkSession.call("_valid_host_address", address)) or not bool(NetworkSession.call("_valid_port", port)):
+			return {}
+		return {"status":"matched","ticket":ticket,"address":address,"port":port}
+	return {}
+
+func _on_matchmaking_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	matchmaking_request_active = false
+	if matchmaking_request_kind == "cancel":
+		matchmaking_request_kind = ""
+		matchmaking_status.text = "MATCHMAKING SEARCH CANCELLED"
+		return
+	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
+		matchmaking_active = false
+		matchmaking_button.disabled = false
+		matchmaking_cancel_button.disabled = true
+		matchmaking_status.text = "MATCHMAKING SERVICE FAILURE // TRANSPORT %d // HTTP %d" % [result, response_code]
+		matchmaking_status.add_theme_color_override("font_color", Color("#ff8069"))
+		return
+	var payload := _parse_matchmaking_payload(body)
+	if payload.is_empty():
+		matchmaking_active = false
+		matchmaking_button.disabled = false
+		matchmaking_cancel_button.disabled = true
+		matchmaking_status.text = "MATCHMAKING RESPONSE REJECTED // INVALID TICKET, STATUS OR ENDPOINT"
+		matchmaking_status.add_theme_color_override("font_color", Color("#ff8069"))
+		return
+	matchmaking_ticket = str(payload.get("ticket", ""))
+	if str(payload.get("status", "")) == "waiting":
+		matchmaking_active = true
+		matchmaking_poll_timer = 2.5
+		matchmaking_cancel_button.disabled = false
+		matchmaking_status.text = "PUBLIC MATCHMAKING // QUEUED // SEARCHING FOR RIVAL"
+		matchmaking_status.add_theme_color_override("font_color", Color("#ffc66d"))
+		return
+	matchmaking_active = false
+	matchmaking_button.disabled = false
+	matchmaking_cancel_button.disabled = true
+	var address := str(payload.get("address", ""))
+	var port := int(payload.get("port", NetworkSession.DEFAULT_PORT))
+	matchmaking_status.text = "MATCH FOUND // CONNECTING TO %s:%d" % [address, port]
+	if NetworkSession.join(address, port):
+		get_tree().change_scene_to_file("res://arena.tscn")
+	else:
+		matchmaking_status.text = "MATCH CONNECTION FAILED // " + NetworkSession.status_text
+		matchmaking_status.add_theme_color_override("font_color", Color("#ff8069"))
+	matchmaking_request_kind = ""
+
 func _discover_lan_hosts() -> void:
 	if NetworkSession.start_lan_discovery():
 		status_label.text = NetworkSession.status_text
