@@ -12,7 +12,8 @@ Generate a long random shared secret (at least 24 characters) and use the exact 
 - `RELAY_PORT=24591` — public UDP relay port.
 - `RELAY_HOST=relay.yourdomain.example` — public DNS name returned to game clients.
 - `RELAY_SHARED_SECRET` — shared HMAC key used to derive role-specific relay credentials.
-- `SERVICE_TOKEN` — optional bearer token required by the matchmaking HTTP API.
+- `SERVICE_TOKEN` — bearer token required by the matchmaking HTTP API.
+- `MATCH_STATE_FILE` — optional durable ticket/queue snapshot path. Set this to a file on persistent storage to recover waiting and matched tickets after an API process restart.
 
 Run directly:
 
@@ -20,7 +21,8 @@ Run directly:
 cd services/bounty-matchmaking
 PORT=8080 RELAY_PORT=24591 RELAY_HOST=relay.yourdomain.example \
 RELAY_SHARED_SECRET='replace-with-a-long-random-secret' \
-SERVICE_TOKEN='replace-with-a-separate-api-token' node start.js
+SERVICE_TOKEN='replace-with-a-separate-api-token' \\
+MATCH_STATE_FILE='/var/lib/mech-jockeys/matchmaking-state.json' node start.js
 ```
 
 Or build and run the container:
@@ -67,8 +69,8 @@ The relay enforces a maximum datagram size, role-specific HMAC credentials, one 
 - `GET /queue/:ticket` — returns waiting or matched state. Relay-enabled matches include relay host, UDP port, session ID and the caller's role-specific credential.
 - `POST /cancel` — accepts `{ticket:"..."}` and removes that ticket.
 
-Optional HTTP authentication uses `Authorization: Bearer <SERVICE_TOKEN>`. Tickets expire after 90 seconds; waiting tickets expire after 15 seconds without polling. Queue capacity is bounded and each source address is limited to 12 queue requests per minute by default. Queue and relay state are in memory; deploy one service instance unless shared state is added.
+Optional HTTP authentication uses `Authorization: Bearer <SERVICE_TOKEN>`. Tickets expire after 90 seconds; waiting tickets expire after 15 seconds without polling. Queue capacity is bounded and each source address is limited to 12 queue requests per minute by default. Ticket and queue state can be persisted with `MATCH_STATE_FILE`; relay endpoint registrations remain in memory. Deploy one service instance for this single-process prototype.
 
 ## Verification
 
-Run `node --test server.test.js` from this directory. Tests cover matchmaking, role-specific credential issuance, authentication, queue expiry, UDP registration rejection and bidirectional datagram forwarding.
+Run `node --test server.test.js` from this directory. Tests cover matchmaking, role-specific credential issuance, authentication, queue expiry, restart recovery, malformed state rejection, UDP registration rejection and bidirectional datagram forwarding.
