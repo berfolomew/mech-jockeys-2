@@ -1,0 +1,166 @@
+"use strict";
+
+const http = require("node:http");
+const crypto = require("node:crypto");
+
+const DEFAULT_PORT = 8080;
+const DEFAULT_GAME = "MECH_JOCKEYS_BOUNTY";
+const DEFAULT_PROTOCOL = 1;
+const TICKET_TTL_MS = 90_000;
+const MAX_BODY_BYTES = 16_384;
+
+function createService(options = {}) {
+  const tickets = new Map();
+  const queue = [];
+  const token = options.token ?? process.env.SERVICE_TOKEN ?? "";
+  const game = options.game ?? DEFAULT_GAME;
+  const protocol = options.protocol ?? DEFAULT_PROTOCOL;
+  const ttlMs = options.ttlMs ?? TICKET_TTL_MS;
+  const host = options.host ?? process.env.MATCH_HOST ?? "";
+  const port = Number(options.port ?? process.env.MATCH_PORT ?? 24590);
+  const now = options.now ?? Date.now;
+
+  function cleanExpired() {
+    const cutoff = now() - ttlMs;
+    for (const [id, ticket] of tickets) {
+      if (ticket.createdAt < cutoff) {
+        tickets.delete(id);
+        const index = queue.indexOf(id);
+        if (index >= 0) queue.splice(index, 1);
+      }
+    }
+  }
+
+  function authorized(req) {
+    if (!token) return true;
+    const supplied = String(req.headers.authorization || "");
+    const expected = `Bearer ${token}`;
+    const a = Buffer.from(supplied);
+    const b = Buffer.from(expected);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+
+  function send(res, status, body) {
+    const data = JSON.stringify(body);
+    res.writeHead(status, {
+      "content-type": "application/json; charset=utf-8",
+      "content-length": Buffer.byteLength(data),
+      "cache-control": "no-store",
+      "access-control-allow-origin": "*",
+      "access-control-allow-headers": "authorization, content-type",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+    });
+    res.end(data);
+  }
+
+  async function readBody(req) {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) throw new Error("body_too_large");
+      chunks.push(chunk);
+    }
+    const raw = Buffer.concat(chunks).toString("utf8");
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid_json");
+    return parsed;
+  }
+
+  function remoteAddress(req) {
+    const address = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+    return address;
+  }
+
+  function queueTicket(req, payload, res) {
+    cleanExpired();
+    if (payload.game !== game || payload.protocol !== protocol || payload.mode !== "BOUNTY") {
+      return send(res, 400, { error: "unsupported_game_or_protocol" });
+    }
+    if (!host && !remoteAddress(req)) return send(res, 503, { error: "host_address_unavailable" });
+    if (!Number.isInteger(payload.port) || payload.port < 1 || payload.port > 65535) {
+      return send(res, 400, { error: "invalid_host_port" });
+    }
+    const id = crypto.randomUUID();
+    const ticket = {
+      id,
+      createdAt: now(),
+      status: "waiting",
+      address: host || remoteAddress(req),
+      port: payload.port,
+      role: "host",
+    };
+    const waitingId = queue.find((candidate) => tickets.get(candidate)?.status === "waiting");
+    if (waitingId) {
+      const waiting = tickets.get(waitingId);
+      waiting.status = "matched";
+      const client = {
+        id,
+        createdAt: now(),
+        status: "matched",
+        address: waiting.address,
+        port: waiting.port,
+        role: "client",
+      };
+      tickets.set(id, client);
+      queue.splice(queue.indexOf(waitingId), 1);
+      return send(res, 200, { status: "waiting", ticket: id });
+    }
+    tickets.set(id, ticket);
+    queue.push(id);
+    return send(res, 200, { status: "waiting", ticket: id });
+  }
+
+  const server = http.createServer(async (req, res) => {
+    if (req.method === "OPTIONS") return send(res, 204, {});
+    if (!authorized(req)) return send(res, 401, { error: "unauthorized" });
+    const pathname = new URL(req.url, "http://localhost").pathname;
+    if (req.method === "GET" && pathname === "/health") {
+      cleanExpired();
+      return send(res, 200, { status: "ok", queued: queue.length });
+    }
+    if (req.method === "POST" && pathname === "/queue") {
+      try {
+        return queueTicket(req, await readBody(req), res);
+      } catch (error) {
+        return send(res, error.message === "body_too_large" ? 413 : 400, { error: error.message === "body_too_large" ? "body_too_large" : "invalid_json" });
+      }
+    }
+    const match = pathname.match(/^\/queue\/([a-f0-9-]{36})$/i);
+    if (req.method === "GET" && match) {
+      cleanExpired();
+      const ticket = tickets.get(match[1]);
+      if (!ticket) return send(res, 404, { error: "ticket_not_found_or_expired" });
+      if (ticket.status === "waiting") return send(res, 200, { status: "waiting", ticket: ticket.id });
+      return send(res, 200, { status: "matched", ticket: ticket.id, address: ticket.address, port: ticket.port, role: ticket.role });
+    }
+    if (req.method === "POST" && pathname === "/cancel") {
+      try {
+        const payload = await readBody(req);
+        const ticket = tickets.get(String(payload.ticket || ""));
+        if (ticket) {
+          tickets.delete(ticket.id);
+          const index = queue.indexOf(ticket.id);
+          if (index >= 0) queue.splice(index, 1);
+        }
+        return send(res, 200, { status: "cancelled" });
+      } catch {
+        return send(res, 400, { error: "invalid_json" });
+      }
+    }
+    return send(res, 404, { error: "not_found" });
+  });
+
+  return { server, tickets, queue };
+}
+
+if (require.main === module) {
+  const service = createService();
+  const port = Number(process.env.PORT || DEFAULT_PORT);
+  service.server.listen(port, "0.0.0.0", () => {
+    process.stdout.write(`Mech Jockeys matchmaking listening on :${port}\\n`);
+  });
+}
+
+module.exports = { createService, DEFAULT_GAME, DEFAULT_PROTOCOL, TICKET_TTL_MS };
