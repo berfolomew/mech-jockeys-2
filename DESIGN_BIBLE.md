@@ -253,7 +253,7 @@ Character direction:
 - Gives clear recommendations without taking control away from the Jockey.
 - Treats the Jockey as the decision-maker.
 
-Morrow currently has an interactive holographic presence in the Goliath interior and can discuss ship status, Pilot Mech status and deployment assessment. The character's deeper history, voice, personality arc and authority boundaries remain open to development.
+Morrow currently has an interactive holographic presence in the Goliath interior and can discuss ship status, Pilot Mech status, deployment assessment and system priorities. Its working characterization is a measured, evidence-led supervisory intelligence: concise, protective of ship and Pilot integrity, willing to disagree, and occasionally dry rather than sentimental. It advises but does not override the Jockey's deployment authority. Morrow keeps persistent operational memory of repairs, installations, mission outcomes, Bounty results and boarding events; operational rapport changes dialogue tone, and recent events inform status reports. A full character arc and voice implementation remain open.
 
 ## 11. World/content generation philosophy
 
@@ -286,7 +286,7 @@ The connected prototype is not the complete game. Current accounting of the majo
 8. **Partially implemented — regional progression.** Three nonlinear regular locations, a final linear campaign, three named mission contacts and controlled/high-risk mission branches are present. More stages, deeper branching outcomes, opportunities and mission contracts remain.
 9. **Partially implemented — manufacturer ecosystem.** Three manufacturers supply Pilot Mech products and Goliath hull/furnishing families. Specialized military equipment and a broader cross-category product economy remain.
 10. **Implemented at prototype level — Jockey Body, Mind and Perception.** All three stats gain experience and have gameplay effects; balancing and more unlock nodes remain.
-11. **Partially implemented — Morrow.** Contextual ship, pilot and deployment dialogue is present. A richer character arc, dialogue history and shipwide presence remain.
+11. **Partially implemented — Morrow.** A holographic presence, system-priority dialogue, persistent operational memory and rapport-sensitive status reports are present. A deeper character arc, voice and shipwide presence remain.
 12. **Not implemented — framework-driven AI content-generation tools.**
 
 ## 13. Project integrity

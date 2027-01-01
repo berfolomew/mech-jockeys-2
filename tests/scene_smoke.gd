@@ -306,11 +306,17 @@ func _run_scene_smoke() -> void:
 				return
 			state.call("set_pilot_integrity", 100)
 		if scene_path == "res://goliath.tscn":
+			var original_morrow_rapport := int(state.get("morrow_rapport"))
+			var original_morrow_history: Array = state.get("morrow_history").duplicate()
+			state.call("record_morrow_event", "Smoke test event", 3)
+			var morrow_memory_recorded := int(state.get("morrow_rapport")) == original_morrow_rapport + 3 and str(state.call("morrow_recent_event")) == "Smoke test event"
+			state.set("morrow_rapport", original_morrow_rapport)
+			state.set("morrow_history", original_morrow_history)
 			var ship_report := str(instance.call("_morrow_response", "SHIP STATUS"))
 			var pilot_report := str(instance.call("_morrow_response", "PILOT STATUS"))
 			var deployment_report := str(instance.call("_morrow_response", "DEPLOYMENT ASSESSMENT"))
 			var priority_report := str(instance.call("_morrow_response", "SYSTEM PRIORITY"))
-			if ship_report.is_empty() or pilot_report.is_empty() or deployment_report.is_empty() or priority_report.is_empty():
+			if not morrow_memory_recorded or ship_report.is_empty() or pilot_report.is_empty() or deployment_report.is_empty() or priority_report.is_empty() or not ship_report.contains("Operational rapport") or not deployment_report.contains("Most recent event"):
 				push_error("SCENE_SMOKE_FAIL // Morrow status dialogue")
 				quit(1)
 				return
