@@ -453,6 +453,7 @@ func _update_boarders(delta: float) -> void:
 					break
 		if _shield_bearer_is_covering(enemy):
 			squad_damage_multiplier *= 0.7
+		squad_damage_multiplier *= 1.0 - GameState.goliath_compartment_role_bonus("SECURITY")
 		if current_deck == player_deck and str(enemy.get("role", "")) == "MARKSMAN" and absf(x - player_x) >= 120.0 and absf(x - player_x) <= 360.0:
 			var ranged_timer := maxf(0.0, float(enemy.get("attack", 0.0)) - delta)
 			if ranged_timer <= 0.0 and player_hit_timer <= 0.0:

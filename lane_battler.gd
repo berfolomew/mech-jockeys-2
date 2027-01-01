@@ -379,6 +379,7 @@ func _process(delta: float) -> void:
 		enemy_support_disruption_type = ""
 	var command_regen := 0.55 * (1.2 if GameState.has_goliath_installation("Command Uplink") else 1.0) * (1.0 + float(GameState.jockey_level("mind") - 1) * 0.02) * GameState.jockey_command_regen_multiplier()
 	command_regen *= _terrain_energy_multiplier(_terrain_at(pilot_position.x, pilot_lane))
+	command_regen *= GameState.goliath_compartment_role_multiplier("COMMAND") * GameState.goliath_compartment_role_multiplier("POWER")
 	if player_support_disruption_timer > 0.0 and player_support_disruption_type == "COMMAND LINK":
 		command_regen *= 0.8
 	energy = minf(10.0, energy + delta * command_regen)

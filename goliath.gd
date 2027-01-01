@@ -318,6 +318,13 @@ func _open_compartment_planner() -> void:
 	guidance.text = "Assign an operational purpose to each authored bay. Assignments stay with their hull section when modules are reordered. Physical vertical links are listed below; connector placement remains governed by the construction catalogue."
 	guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(guidance)
+	var role_guide := Label.new()
+	role_guide.name = "CompartmentRoleGuide"
+	role_guide.text = "ROLE EFFECTS // COMMAND + POWER: ENERGY REGEN • FABRICATION: CUSTOM HULL COST • REPAIR + MEDICAL + UTILITY: PILOT REPAIR • CREW: JOCKEY XP • CARGO: RESOURCE INTAKE • SECURITY: BOARDING DAMAGE REDUCTION • SENSOR: SENSOR EFFECTIVENESS. EACH ASSIGNED BAY ADDS 2%, CAPPED AT 10% PER ROLE."
+	role_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	role_guide.add_theme_font_size_override("font_size", 11)
+	role_guide.add_theme_color_override("font_color", Color("#a8bad0"))
+	box.add_child(role_guide)
 	var layout := _cutaway_compartment_layout()
 	for deck in range(2):
 		var deck_layout: Array[Dictionary] = []
@@ -929,7 +936,7 @@ func _morrow_response(topic: String) -> String:
 					role_totals[role] = int(role_totals.get(role, 0)) + 1
 			var role_summary: Array[String] = []
 			for role in role_totals:
-				role_summary.append("%s %d" % [str(role), int(role_totals[role])])
+				role_summary.append("%s %d (+%d%%)" % [str(role), int(role_totals[role]), roundi(GameState.goliath_compartment_role_bonus(str(role)) * 100.0)])
 			var connector_count := GameState.goliath_deck_connector_positions().size()
 			var assignment_summary := "Assigned functions: " + ", ".join(role_summary) + "." if not role_summary.is_empty() else "No bay functions have been assigned."
 			var connectivity := "All planned compartments are connected through open doors and installed deck links." if GameState.goliath_compartment_plan_connected() else "At least one compartment is isolated by a closed door or missing vertical link."

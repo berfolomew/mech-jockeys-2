@@ -323,9 +323,11 @@ func _update_custom_quote(_value: float, quote: Label, length_input: SpinBox, he
 	for picker in geometry_part_pickers:
 		if picker.get_item_text(picker.selected) != "NONE":
 			component_count += 1
-	var cost := int(180 + length_input.value * 0.28 + height_input.value * 0.12 + hardpoints_input.value * 65 + component_count * 45)
+	var base_cost := int(180 + length_input.value * 0.28 + height_input.value * 0.12 + hardpoints_input.value * 65 + component_count * 45)
+	var cost := GameState.goliath_fabrication_cost(base_cost)
+	var fabrication_discount := roundi(GameState.goliath_compartment_role_bonus("FABRICATION") * 100.0)
 	var slots := 2 if int(hardpoints_input.value) >= 3 else 1
-	quote.text = "FABRICATION QUOTE // %d CR  •  %d HARDPOINTS  •  %d GEOMETRY COMPONENTS  •  %d CAPACITY SLOT(S)" % [cost, int(hardpoints_input.value), component_count, slots]
+	quote.text = "FABRICATION QUOTE // %d CR  •  %d%% BAY DISCOUNT  •  %d HARDPOINTS  •  %d GEOMETRY COMPONENTS  •  %d CAPACITY SLOT(S)" % [cost, fabrication_discount, int(hardpoints_input.value), component_count, slots]
 
 func _geometry_part_picker(control_name: String) -> OptionButton:
 	var picker := OptionButton.new()
