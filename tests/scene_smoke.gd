@@ -739,6 +739,12 @@ func _run_scene_smoke() -> void:
 	var original_custom_hull_credits := int(state.get("credits"))
 	state.set("credits", 3000)
 	var custom_hull_credits := int(state.get("credits"))
+	var dense_sixty_four_contour: Array[float] = []
+	for contour_index in range(64):
+		dense_sixty_four_contour.append(sin(float(contour_index) * PI / 63.0) * 35.0 - 20.0)
+	var dense_sixty_four_created := bool(state.call("commission_custom_goliath_section", "Dense Contour Survey", "Kestrel Dynamics", "Sensor Composite", 460.0, 320.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", [], {}, dense_sixty_four_contour))
+	var dense_sixty_four_spec: Dictionary = state.call("goliath_module_spec", "Dense Contour Survey")
+	var dense_sixty_four_removed := bool(state.call("remove_goliath_module", "Dense Contour Survey"))
 	var custom_hull_created := bool(state.call("commission_custom_goliath_section", "Aster Survey Wing", "Kestrel Dynamics", "Sensor Composite", 560.0, 340.0, 3.1, 2, "SENSOR", "UNIVERSAL", "SENSOR"))
 	var custom_hull_mismatch_rejected := not bool(state.call("commission_custom_goliath_section", "Mismatch Adapter", "Vanta Salvage Cooperative", "Recovered Rail Alloy", 420.0, 300.0, 2.8, 1, "CARGO", "INDUSTRIAL", "UNIVERSAL"))
 	var custom_hull_joint_offset_rejected := not bool(state.call("commission_custom_goliath_section", "Offset Coupler", "Vanta Salvage Cooperative", "Recovered Rail Alloy", 420.0, 300.0, 2.8, 1, "CARGO", "SENSOR", "INDUSTRIAL", [], {"front_offset":0.8}))
@@ -755,12 +761,6 @@ func _run_scene_smoke() -> void:
 	for contour_index in range(65):
 		sixteen_vertex_contour.append(0.0)
 	var oversized_contour_rejected := not bool(state.call("commission_custom_goliath_section", "Oversized Contour", "Kestrel Dynamics", "Sensor Composite", 460.0, 320.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", [], {}, sixteen_vertex_contour))
-	var dense_sixty_four_contour: Array[float] = []
-	for contour_index in range(64):
-		dense_sixty_four_contour.append(sin(float(contour_index) * PI / 63.0) * 35.0 - 20.0)
-	var dense_sixty_four_created := bool(state.call("commission_custom_goliath_section", "Dense Contour Survey", "Kestrel Dynamics", "Sensor Composite", 460.0, 320.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", [], {}, dense_sixty_four_contour))
-	var dense_sixty_four_spec: Dictionary = state.call("goliath_module_spec", "Dense Contour Survey")
-	var dense_sixty_four_removed := bool(state.call("remove_goliath_module", "Dense Contour Survey"))
 	var sixty_five_vertex_rejected := not bool(state.call("commission_custom_goliath_section", "Sixty Five Vertex", "Kestrel Dynamics", "Sensor Composite", 460.0, 320.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", [], {}, sixteen_vertex_contour))
 	var nonnumeric_contour_rejected := not bool(state.call("commission_custom_goliath_section", "Nonnumeric Contour", "Kestrel Dynamics", "Sensor Composite", 460.0, 320.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", [], {}, ["0", 0.0, 0.0]))
 	var oversized_component_list_rejected := not bool(state.call("commission_custom_goliath_section", "Oversized Components", "Kestrel Dynamics", "Sensor Composite", 460.0, 320.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", ["SIDE POD", "REINFORCED SPINE", "SENSOR MAST", "CARGO RAIL", "DOCKING GANTRY", "DEFENSE BULKHEAD", "SIDE POD"]))
