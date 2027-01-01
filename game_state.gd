@@ -875,6 +875,21 @@ func resolve_investigation_case(mission_id: String) -> bool:
 func investigation_case_resolved(mission_id: String) -> bool:
 	return resolved_investigation_cases.has(mission_id)
 
+func regional_investigation_intel_active(location: String) -> bool:
+	var mission_prefix := location.to_lower().replace(" ", "_")
+	if mission_prefix == "vanta_reach":
+		mission_prefix = "vanta"
+	elif mission_prefix == "kestrel_reach":
+		mission_prefix = "kestrel"
+	elif mission_prefix == "ashfall":
+		mission_prefix = "ashfall"
+	else:
+		return false
+	for case_id in resolved_investigation_cases:
+		if str(case_id).begins_with(mission_prefix + "_"):
+			return true
+	return false
+
 func organization_reputation(organization_id: String) -> int:
 	return maxi(0, int(organization_standing.get(organization_id, 0)))
 
