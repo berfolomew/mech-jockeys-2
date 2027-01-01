@@ -202,7 +202,7 @@ func _build_stage() -> void:
 				operation_reward = 100
 				var action_name := str(approved_mission.get("objective", "interact")).to_upper()
 				var target_name := str(approved_mission.get("target", approved_mission.get("boss_name", "LOCAL OBJECTIVE"))).to_upper()
-				var objective_positions: Array[float] = [650.0, 1850.0, 2750.0] if high_risk else [350.0, 1500.0, 2700.0]
+				var objective_positions = [650.0, 1850.0, 2750.0] if high_risk else [350.0, 1500.0, 2700.0]
 				for objective_index in range(objective_positions.size()):
 					mission_objectives.append({"x":objective_positions[objective_index],"name":"%s // %s %02d" % [action_name, target_name, objective_index + 1],"done":false})
 				if str(approved_mission.get("category", "")) == "BOSS":
