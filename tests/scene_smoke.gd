@@ -2,6 +2,7 @@ extends SceneTree
 
 const SCRIPTS := [
 	"res://game_state.gd",
+	"res://network_session.gd",
 	"res://hub.gd",
 	"res://goliath.gd",
 	"res://arena.gd",
@@ -26,7 +27,8 @@ const SCENES := [
 	"res://manufacturer_market.tscn",
 	"res://move_lab.tscn",
 	"res://robot_customizer.tscn",
-	"res://course_builder.tscn"
+	"res://course_builder.tscn",
+	"res://network_lobby.tscn"
 ]
 
 func _initialize() -> void:
@@ -39,6 +41,13 @@ func _run_scene_smoke() -> void:
 		state.name = "GameState"
 		state.set_script(load("res://game_state.gd"))
 		get_root().add_child(state)
+		await process_frame
+	var network_session: Node = get_root().get_node_or_null("NetworkSession")
+	if network_session == null:
+		network_session = Node.new()
+		network_session.name = "NetworkSession"
+		network_session.set_script(load("res://network_session.gd"))
+		get_root().add_child(network_session)
 		await process_frame
 	for script_path in SCRIPTS:
 		var script_resource := load(script_path) as Script
@@ -421,7 +430,7 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://network_lobby.tscn":
-			if bool(NetworkSession.is_online) or bool(NetworkSession.is_host) or int(NetworkSession.DEFAULT_PORT) <= 0:
+			if bool(network_session.get("is_online")) or bool(network_session.get("is_host")) or int(network_session.get("DEFAULT_PORT")) <= 0:
 				push_error("LOGIC_SMOKE_FAIL // Network lobby starts safely offline with a valid port")
 				quit(1)
 				return
