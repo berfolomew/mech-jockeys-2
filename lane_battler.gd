@@ -30,7 +30,11 @@ const MAP_COLUMN_PRESETS := [
 	{"name":"TIDAL GRAVITY WELL","lanes":["GRAVITY","ION","BOOST","HAZARD"]},
 	{"name":"FALLEN REACTOR SPAN","lanes":["RADIATION","GRAVITY","COVER","ION"]},
 	{"name":"MAG-LOCK FOUNDRY","lanes":["BOOST","ION","RADIATION","GRAVITY"]},
-	{"name":"SHATTERED DOCK APPROACH","lanes":["HAZARD","RADIATION","COVER","GRAVITY"]}
+	{"name":"SHATTERED DOCK APPROACH","lanes":["HAZARD","RADIATION","COVER","GRAVITY"]},
+	{"name":"CAPACITOR GARDEN","lanes":["OVERCHARGE","COVER","BOOST","EMP"]},
+	{"name":"BLACKOUT CAUSEWAY","lanes":["EMP","HAZARD","ION","OVERCHARGE"]},
+	{"name":"ARC-FED TRANSIT","lanes":["BOOST","OVERCHARGE","RADIATION","EMP"]},
+	{"name":"DEAD CORE EXCHANGE","lanes":["GRAVITY","EMP","COVER","OVERCHARGE"]}
 ]
 var energy: float = 5.0
 var match_time: float = 90.0
@@ -141,10 +145,15 @@ func _terrain_speed_multiplier(terrain: String) -> float:
 	match terrain:
 		"BOOST": return 1.35
 		"GRAVITY": return 0.65
+		"EMP": return 0.78
+		"OVERCHARGE": return 1.12
 	return 1.0
 
 func _terrain_energy_multiplier(terrain: String) -> float:
-	return 0.5 if terrain == "ION" else 1.0
+		if terrain == "ION": return 0.5
+	if terrain == "EMP": return 0.65
+	if terrain == "OVERCHARGE": return 1.45
+	return 1.0
 
 func _terrain_pilot_damage(terrain: String) -> int:
 	return 4 if terrain == "RADIATION" else 0
@@ -806,7 +815,7 @@ func _draw() -> void:
 		var fx := float(feature["x"])
 		var fy := LANE_Y[int(feature["lane"])]
 		var feature_type := str(feature["type"])
-		var feature_color := Color("#ff6c78") if feature_type == "HAZARD" else (Color("#68d8ed") if feature_type == "BOOST" else (Color("#a98be8") if feature_type == "GRAVITY" else (Color("#7c9dff") if feature_type == "ION" else (Color("#a6e56c") if feature_type == "RADIATION" else Color("#d6b477")))))
+		var feature_color := Color("#ff6c78") if feature_type == "HAZARD" else (Color("#68d8ed") if feature_type == "BOOST" else (Color("#a98be8") if feature_type == "GRAVITY" else (Color("#7c9dff") if feature_type == "ION" else (Color("#a6e56c") if feature_type == "RADIATION" else (Color("#e5c65b") if feature_type == "OVERCHARGE" else (Color("#7e8b9c") if feature_type == "EMP" else Color("#d6b477"))))))))
 		draw_rect(Rect2(fx - 38, fy - 25, 76, 50), feature_color.darkened(0.42))
 		draw_rect(Rect2(fx - 31, fy - 18, 62, 36), feature_color)
 		draw_string(ThemeDB.fallback_font, Vector2(fx - 35, fy + 5), feature_type, HORIZONTAL_ALIGNMENT_LEFT, 70, 10, Color("#142238"))
