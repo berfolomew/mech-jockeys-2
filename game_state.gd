@@ -250,7 +250,7 @@ func record_morrow_event(event_text: String, rapport_delta: int = 0) -> void:
 	var next_arc_stage := morrow_development_stage_for_rapport(morrow_rapport)
 	if next_arc_stage > morrow_arc_stage:
 		morrow_arc_stage = next_arc_stage
-		var milestone := ["CALIBRATION","COORDINATION","PROACTIVE TRUST","SHARED DOCTRINE"][morrow_arc_stage]
+		var milestone: String = ["CALIBRATION","COORDINATION","PROACTIVE TRUST","SHARED DOCTRINE"][morrow_arc_stage]
 		morrow_history.append("Morrow development milestone: " + milestone)
 		while morrow_history.size() > 8:
 			morrow_history.remove_at(0)
@@ -478,7 +478,7 @@ func award_jockey_experience(stat: String, amount: int) -> void:
 		jockey[xp_key] = int(jockey[xp_key]) - jockey_level(stat) * 100
 		jockey[stat] = jockey_level(stat) + 1
 	if jockey_level(stat) >= 3:
-		var experience_node := {"body":"field_repair_protocol","mind":"command_cycle_optimization","perception":"threat_signature_analysis"}.get(stat, "")
+		var experience_node: String = str({"body":"field_repair_protocol","mind":"command_cycle_optimization","perception":"threat_signature_analysis"}.get(stat, ""))
 		if experience_node != "":
 			unlock_jockey_skill(str(experience_node))
 	save_profile()
