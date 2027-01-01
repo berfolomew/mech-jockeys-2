@@ -6,9 +6,15 @@ var contact_heading: Label
 var contact_dialogue: Label
 
 const CONTRACTS := [
-	{"id":"kestrel_signal_intercept","location":"Kestrel Reach","name":"SIGNAL INTERCEPT","contact":"Kestrel Relay Authority","contact_name":"Mara Venn","contact_role":"RELAY MARSHAL","org_id":"kestrel_relay_authority","reward":95,"brief":"Recalibrate three relay nodes while hostile patrols contest the network.","color":"#54d9d1"},
-	{"id":"vanta_wreck_recovery","location":"Vanta Reach","name":"WRECK RECOVERY","contact":"Vanta Salvage Cooperative","contact_name":"Juno Rake","contact_role":"RECOVERY CHIEF","org_id":"vanta_salvage_cooperative","reward":125,"brief":"Recover three navigation-core fragments from a drifting wreck field.","color":"#b58cff"},
-	{"id":"ashfall_foundry_sabotage","location":"Ashfall","name":"FOUNDRY SABOTAGE","contact":"Ashfall Freehold","contact_name":"Dax Orin","contact_role":"FOUNDRY LIAISON","org_id":"ashfall_freehold","reward":145,"brief":"Disable three production relays before the foundry reinforces its perimeter.","color":"#ff8069"}
+	{"id":"kestrel_signal_intercept","location":"Kestrel Reach","name":"SIGNAL INTERCEPT","contact":"Kestrel Relay Authority","contact_name":"Mara Venn","contact_role":"RELAY MARSHAL","org_id":"kestrel_relay_authority","reward":95,"brief":"Recalibrate three relay nodes while hostile patrols contest the network.","color":"#54d9d1","contact_text":"Three relay nodes are falling out of sequence. Patrols are probing the gaps between our signal windows. Recalibrate all three and keep moving. Kestrel Dynamics built the lattice optics that can read these interference patterns.","standing_text":"You've earned our confidence. The Authority will keep a reconnaissance channel open for your next operation here."},
+	{"id":"kestrel_deadband_mapping","location":"Kestrel Reach","name":"DEADBAND CARTOGRAPHY","contact":"Kestrel Relay Authority","contact_name":"Tamsin Orr","contact_role":"SIGNAL CARTOGRAPHER","org_id":"kestrel_relay_authority","reward":110,"brief":"Map three unstable signal pockets before the relay network shifts its operating window.","color":"#6fcfc8","contact_text":"The deadband is moving. I need three field measurements before the next relay cycle makes this map obsolete. The readings will tell us whether the interference is natural or being shaped by someone.","standing_text":"Your measurements have improved our regional map. The cartography office will share early warnings about new signal gaps."},
+	{"id":"kestrel_civic_relay_escort","location":"Kestrel Reach","name":"CIVIC RELAY RESTORATION","contact":"Kestrel Relay Authority","contact_name":"Niko Arlen","contact_role":"CIVIC INFRASTRUCTURE LIAISON","org_id":"kestrel_relay_authority","reward":120,"brief":"Restore three civic relay checkpoints so local infrastructure can reconnect to the Authority.","color":"#6fcfc8","contact_text":"The civic network is isolated from the main relay. Restore the three checkpoint nodes and leave the route stable enough for local technicians to follow. This is infrastructure work, not a military sweep.","standing_text":"Civic crews now trust your work. Local infrastructure teams will prioritize your requests for field access."},
+	{"id":"vanta_wreck_recovery","location":"Vanta Reach","name":"WRECK RECOVERY","contact":"Vanta Salvage Cooperative","contact_name":"Juno Rake","contact_role":"RECOVERY CHIEF","org_id":"vanta_salvage_cooperative","reward":125,"brief":"Recover three navigation-core fragments from a drifting wreck field.","color":"#b58cff","contact_text":"The wreck is drifting through a debris stream. Its navigation core split into three recoverable fragments. Bring back the fragments intact; Vanta crews can rebuild the surrounding hardware into something useful.","standing_text":"Your crew has proved reliable. Our salvage teams will share their local recovery telemetry with you."},
+	{"id":"vanta_drone_recovery","location":"Vanta Reach","name":"RECOVERY DRONE BLACKBOXES","contact":"Vanta Salvage Cooperative","contact_name":"Pell Rusk","contact_role":"RECOVERY SYSTEMS BROKER","org_id":"vanta_salvage_cooperative","reward":135,"brief":"Recover three drone blackboxes from a wreck corridor before their stored flight data degrades.","color":"#a98de2","contact_text":"Three recovery drones went dark while towing a survey payload. Their blackboxes hold the last known route and the cause of the failure. Find the recorders; don't strip the frames until we know what happened.","standing_text":"Your recovery work is now trusted. Our brokers will offer first look at newly recovered technical stock."},
+	{"id":"vanta_towline_breaker","location":"Vanta Reach","name":"TOWLINE BREAKER","contact":"Vanta Salvage Cooperative","contact_name":"Sera Kelm","contact_role":"TOWING COORDINATOR","org_id":"vanta_salvage_cooperative","reward":145,"brief":"Disable three seized towline anchors and reopen a salvage corridor for cooperative crews.","color":"#a98de2","contact_text":"A private towing outfit locked down a corridor with seized anchors. The cooperative has the salvage rights, but our crews can't move until those clamps are released. Disable the anchors and leave the lane clear.","standing_text":"The corridor is open again. Cooperative dispatch will give your ship priority on contested salvage claims."},
+	{"id":"ashfall_foundry_sabotage","location":"Ashfall","name":"FOUNDRY SABOTAGE","contact":"Ashfall Freehold","contact_name":"Dax Orin","contact_role":"FOUNDRY LIAISON","org_id":"ashfall_freehold","reward":145,"brief":"Disable three production relays before the foundry reinforces its perimeter.","color":"#ff8069","contact_text":"The production relays synchronize the foundry line and its perimeter patrols. Disable all three before the next shift locks the district down. Ashfall Forgeworks can keep a heavy frame running when the work gets close.","standing_text":"The Freehold recognizes what you've done. Our people will coordinate local support while you're operating in Ashfall."},
+	{"id":"ashfall_shift_evacuation","location":"Ashfall","name":"SHIFT EVACUATION","contact":"Ashfall Freehold","contact_name":"Rhea Kade","contact_role":"SHIFT COORDINATOR","org_id":"ashfall_freehold","reward":155,"brief":"Recover three worker transponder records to coordinate a safe evacuation through the foundry district.","color":"#e99b72","contact_text":"A production shift was split when the perimeter locked down. Three worker transponders are still broadcasting from separate parts of the district. Recover their records so we can route the evacuation teams safely.","standing_text":"The shift crews remember who brought their people home. Their coordinators will provide local access and early warning on future deployments."},
+	{"id":"ashfall_forge_audit","location":"Ashfall","name":"FORGE MATERIAL AUDIT","contact":"Ashfall Freehold","contact_name":"Tovin Bale","contact_role":"MATERIALS AUDITOR","org_id":"ashfall_freehold","reward":165,"brief":"Secure three production records to trace missing alloy stock and expose the source of the foundry shortage.","color":"#e99b72","contact_text":"High-grade alloy is disappearing between intake and assembly. Secure three production records and I can trace the missing stock through the line. Someone is diverting material, but I need evidence before the Freehold confronts them.","standing_text":"Your audit exposed the diversion route. The Freehold will now share better material forecasts and trusted supplier introductions."}
 ]
 
 func _ready() -> void:
@@ -115,32 +121,31 @@ func _build() -> void:
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(filler)
 
+func contract_catalog() -> Array:
+	return CONTRACTS.duplicate(true)
+
+func _contract_by_id(mission_id: String) -> Dictionary:
+	for contract in CONTRACTS:
+		if str(contract["id"]) == mission_id:
+			return contract
+	return {}
+
 func _contact_briefing(mission_id: String) -> Dictionary:
-	var standing := 0
-	var briefing := {}
-	match mission_id:
-		"kestrel_signal_intercept":
-			standing = GameState.organization_reputation("kestrel_relay_authority")
-			briefing = {"name":"Mara Venn","role":"RELAY MARSHAL // KESTREL RELAY AUTHORITY","text":"Three relay nodes are falling out of sequence. Patrols are probing the gaps between our signal windows. Recalibrate all three and keep moving. Kestrel Dynamics built the lattice optics that can read these interference patterns."}
-			if standing >= 5:
-				briefing["text"] = str(briefing["text"]) + " You've earned our confidence. The Authority will keep a reconnaissance channel open for your next operation here."
-		"vanta_wreck_recovery":
-			standing = GameState.organization_reputation("vanta_salvage_cooperative")
-			briefing = {"name":"Juno Rake","role":"RECOVERY CHIEF // VANTA SALVAGE COOPERATIVE","text":"The wreck is drifting through a debris stream. Its navigation core split into three recoverable fragments. Bring back the fragments intact; Vanta crews can rebuild the surrounding hardware into something useful."}
-			if standing >= 5:
-				briefing["text"] = str(briefing["text"]) + " Your crew has proved reliable. Our salvage teams will share their local recovery telemetry with you."
-		"ashfall_foundry_sabotage":
-			standing = GameState.organization_reputation("ashfall_freehold")
-			briefing = {"name":"Dax Orin","role":"FOUNDRY LIAISON // ASHFALL FREEHOLD","text":"The production relays synchronize the foundry line and its perimeter patrols. Disable all three before the next shift locks the district down. Ashfall Forgeworks can keep a heavy frame running when the work gets close."}
-			if standing >= 5:
-				briefing["text"] = str(briefing["text"]) + " The Freehold recognizes what you've done. Our people will coordinate local support while you're operating in Ashfall."
-	return briefing
+	var contract := _contract_by_id(mission_id)
+	if contract.is_empty():
+		return {}
+	var standing := GameState.organization_reputation(str(contract["org_id"]))
+	var briefing_text := str(contract["contact_text"])
+	if standing >= 5:
+		briefing_text += " " + str(contract["standing_text"])
+	return {"name":str(contract["contact_name"]),"role":str(contract["contact_role"]) + " // " + str(contract["contact"]),"text":briefing_text}
 
 func _show_contact(mission_id: String) -> void:
 	var briefing := _contact_briefing(mission_id)
-	if briefing.is_empty():
+	var contract := _contract_by_id(mission_id)
+	if briefing.is_empty() or contract.is_empty():
 		return
-	contact_heading.text = "%s  //  %s  //  STANDING %d" % [str(briefing["name"]).to_upper(), str(briefing["role"]), GameState.organization_reputation(str({"kestrel_signal_intercept":"kestrel_relay_authority","vanta_wreck_recovery":"vanta_salvage_cooperative","ashfall_foundry_sabotage":"ashfall_freehold"}.get(mission_id, "")))]
+	contact_heading.text = "%s  //  %s  //  STANDING %d" % [str(briefing["name"]).to_upper(), str(briefing["role"]), GameState.organization_reputation(str(contract["org_id"]))]
 	contact_dialogue.text = str(briefing["text"])
 
 func _accept(mission_id: String, location: String, variant: String) -> void:
