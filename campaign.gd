@@ -194,6 +194,17 @@ func _build_stage() -> void:
 				operation_brief = "Stabilize three furnace regulators and destroy the overdriven Foundry Colossus guarding the production core."
 				operation_reward = 240
 				mission_objectives = [{"x":(650.0 if high_risk else 520.0),"name":("PRESSURE SCHEMA" if high_risk else "FURNACE REGULATOR A"),"done":false},{"x":(1650.0 if high_risk else 1500.0),"name":("COOLANT RECORD" if high_risk else "FURNACE REGULATOR B"),"done":false},{"x":(2850.0 if high_risk else 2600.0),"name":("CORE SHUTDOWN KEY" if high_risk else "FURNACE REGULATOR C"),"done":false}]
+		if mission_objectives.is_empty():
+			var approved_mission := GameState.approved_generated_mission(GameState.active_mission)
+			if not approved_mission.is_empty():
+				operation_name = str(approved_mission.get("title", "APPROVED FIELD OPERATION")).to_upper()
+				operation_brief = str(approved_mission.get("summary", "Complete the approved local deployment.")) + " OWNER-APPROVED WORLD FOUNDRY CONTRACT."
+				operation_reward = 100
+				var action_name := str(approved_mission.get("objective", "interact")).to_upper()
+				var target_name := str(approved_mission.get("target", "LOCAL OBJECTIVE")).to_upper()
+				var objective_positions: Array[float] = [650.0, 1850.0, 2750.0] if high_risk else [350.0, 1500.0, 2700.0]
+				for objective_index in range(objective_positions.size()):
+					mission_objectives.append({"x":objective_positions[objective_index],"name":"%s // %s %02d" % [action_name, target_name, objective_index + 1],"done":false})
 		_apply_mission_stage_layout(GameState.active_mission, high_risk)
 		var organization_id := "kestrel_relay_authority"
 		if GameState.current_location == "Vanta Reach":
