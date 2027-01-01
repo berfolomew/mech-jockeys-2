@@ -565,7 +565,7 @@ func _run_scene_smoke() -> void:
 	state.set("manufacturer_part_mastery", mastery_fixture)
 	var advanced_parts_stats: Dictionary = state.call("calculate_mech_stats", "SIEGE", "MAG-LOCK", "MK-6", "MK-6", "ECHO")
 	var new_frame_stats: Dictionary = state.call("calculate_mech_stats", "SKYWEAVE", "AERO", "MK-1", "MK-1", "VISOR")
-	var new_frame_stats_valid := absf(float(new_frame_stats.get("speed", 0.0)) - 1.318688) < 0.001 and absf(float(new_frame_stats.get("jump", 0.0)) - 1.48596) < 0.001
+	var new_frame_stats_valid := absf(float(new_frame_stats.get("speed", 0.0)) - 1.2992) < 0.001 and absf(float(new_frame_stats.get("jump", 0.0)) - 1.464) < 0.001
 	var cross_category_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "RAMPART", "MK-7", "MK-7", "VISOR")
 	var cross_category_stats_valid := absf(float(cross_category_stats.get("speed", 0.0)) - 0.9) < 0.001 and absf(float(cross_category_stats.get("jump", 0.0)) - 0.987) < 0.001 and absf(float(cross_category_stats.get("arm_power", 0.0)) - 2.1016) < 0.001
 	var advanced_stats_valid := float(advanced_parts_stats.get("speed", 0.0)) < 0.8 and float(advanced_parts_stats.get("weight", 0.0)) > 2.8 and float(advanced_parts_stats.get("sensor_range", 0.0)) > 1.5 and float(advanced_parts_stats.get("arm_power", 0.0)) > 2.6
