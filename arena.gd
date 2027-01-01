@@ -291,7 +291,7 @@ func _update_fighter(i: int, delta: float) -> void:
 			f["grab_timer"] = 0.16
 			f["grab_cooldown"] = 0.72
 			f["grab_direction"] = throw_direction
-			f["grab_move_slot"] = 15 if throw_direction == 0 else (16 if throw_direction > 0 else (17 if throw_direction < 0 else 18))
+			f["grab_move_slot"] = 15 if throw_direction == 0 else (18 if throw_direction == 2 else (16 if throw_direction > 0 else 17))
 		if shield and axis != 0.0 and float(f["dodge_cooldown"]) <= 0.0:
 			v.x = axis * 760.0
 			f["dodge_timer"] = 0.2
