@@ -1928,11 +1928,21 @@ func _run_scene_smoke() -> void:
 			var cancelled_arrange_items: Array = arrange_test_instance.get("interactables")
 			var cancelled_arrange_rect: Rect2 = cancelled_arrange_items[0]["rect"]
 			var arrange_cancel_valid := int(arrange_test_instance.get("dragging_index")) == -1 and cancelled_arrange_rect.position.is_equal_approx(Vector2(300.0, 340.0))
+			var rotation_original_goliath: Dictionary = state.get("goliath").duplicate(true)
+			arrange_test_instance.set("interactables", [{"name":"ROTATION TEST","rect":Rect2(600.0, 340.0, 80.0, 120.0),"interior_object":true,"mounting":"FLOOR"}])
+			arrange_test_instance.set("selected_index", 0)
+			arrange_test_instance.set("player", Vector2(300.0, 500.0))
+			arrange_test_instance.call("_rotate_selected_interactable")
+			var rotated_items: Array = arrange_test_instance.get("interactables")
+			var rotated_rect: Rect2 = rotated_items[0]["rect"]
+			var rotation_state: Dictionary = state.get("goliath").get("rotations_90", {})
+			var furnishing_rotation_valid := int(rotated_rect.size.x) == 120 and int(rotated_rect.size.y) == 80 and bool(rotation_state.get("ROTATION TEST", false))
+			state.set("goliath", rotation_original_goliath)
 			arrange_test_instance.set("interactables", original_arrange_items)
 			arrange_test_instance.queue_free()
 			await process_frame
-			if not extra_connector_valid or not deck_path_valid or not player_lift_valid or not arrange_cancel_valid:
-				push_error("LOGIC_SMOKE_FAIL // Two-deck routing, Pilot Mech transfer or deck-edit cancellation")
+			if not extra_connector_valid or not deck_path_valid or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid:
+				push_error("LOGIC_SMOKE_FAIL // Two-deck routing, Pilot Mech transfer, deck-edit cancellation or furnishing rotation")
 				quit(1)
 				return
 			var original_defense_goliath: Dictionary = state.get("goliath").duplicate(true)
