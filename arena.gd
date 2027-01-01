@@ -412,8 +412,9 @@ func _resolve_attacks() -> void:
 		if float(b.get("counter_timer", 0.0)) > 0.0 and float(a["attack"]) > 0.10 and float(a["attack"]) < 0.22 and not bool(a.get("attack_fired", false)):
 			_apply_arena_hit(i, 18.0, 470.0, -float(b["facing"]), j, false)
 			b["counter_timer"] = 0.0
-			a["attack_fired"] = true
-			fighters[i] = a
+			var attacker_state: Dictionary = fighters[i]
+			attacker_state["attack_fired"] = true
+			fighters[i] = attacker_state
 			fighters[j] = b
 			continue
 		if float(a["grab_timer"]) > 0.08 and float(a["grab_timer"]) < 0.16 and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
