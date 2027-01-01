@@ -239,6 +239,7 @@ var morrow_arc_stage: int = 0
 var morrow_history: Array[String] = []
 var jockey_skill_unlocks: Array[String] = []
 var pending_generated_content: Array[Dictionary] = []
+var investigation_notes: Array[Dictionary] = []
 
 func _ready() -> void:
 	load_profile()
@@ -333,6 +334,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "morrow_history", morrow_history)
 	cfg.set_value("profile", "jockey_skill_unlocks", jockey_skill_unlocks)
 	cfg.set_value("profile", "pending_generated_content", pending_generated_content)
+	cfg.set_value("profile", "investigation_notes", investigation_notes)
 	cfg.save(SAVE_PATH)
 
 func load_profile() -> void:
@@ -380,6 +382,10 @@ func load_profile() -> void:
 	for content in cfg.get_value("profile", "pending_generated_content", []):
 		if typeof(content) == TYPE_DICTIONARY:
 			pending_generated_content.append((content as Dictionary).duplicate(true))
+	investigation_notes.clear()
+	for note in cfg.get_value("profile", "investigation_notes", []):
+		if typeof(note) == TYPE_DICTIONARY:
+			investigation_notes.append((note as Dictionary).duplicate(true))
 	for stat in ["vision", "fabrication", "resource_intake"]:
 		if not goliath.has(stat):
 			goliath[stat] = 1
@@ -780,6 +786,32 @@ func accept_mission(mission_id: String, location: String, variant: String) -> bo
 	record_morrow_event("Mission accepted: " + mission_id.replace("_", " "), 1)
 	save_profile()
 	return true
+
+func has_investigation_note(mission_id: String, choice_id: String) -> bool:
+	var note_id := mission_id + "::" + choice_id
+	for note in investigation_notes:
+		if str(note.get("id", "")) == note_id:
+			return true
+	return false
+
+func record_investigation_note(mission_id: String, choice_id: String, organization_id: String, note_text: String) -> bool:
+	var clean_note := note_text.strip_edges()
+	if mission_id.is_empty() or choice_id.is_empty() or clean_note.is_empty() or organization_id.is_empty() or has_investigation_note(mission_id, choice_id):
+		return false
+	investigation_notes.append({"id":mission_id + "::" + choice_id,"mission_id":mission_id,"choice_id":choice_id,"organization_id":organization_id,"note":clean_note})
+	while investigation_notes.size() > 120:
+		investigation_notes.remove_at(0)
+	organization_standing[organization_id] = mini(20, organization_reputation(organization_id) + 1)
+	record_morrow_event("Evidence verified: " + clean_note, 1)
+	save_profile()
+	return true
+
+func investigation_notes_for_mission(mission_id: String) -> Array[Dictionary]:
+	var output: Array[Dictionary] = []
+	for note in investigation_notes:
+		if str(note.get("mission_id", "")) == mission_id:
+			output.append(note.duplicate(true))
+	return output
 
 func organization_reputation(organization_id: String) -> int:
 	return maxi(0, int(organization_standing.get(organization_id, 0)))
