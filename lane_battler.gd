@@ -3,8 +3,8 @@ extends Node2D
 class_name LaneBattler
 
 const LANE_Y: Array[float] = [245.0, 345.0, 445.0, 545.0]
-const CARD_COSTS: Array[int] = [2, 3, 4]
-const CARD_NAMES: Array[String] = ["SPARK SCOUT", "BULWARK", "ARC CASTER"]
+const CARD_COSTS: Array[int] = [2, 3, 4, 5]
+const CARD_NAMES: Array[String] = ["SPARK SCOUT", "BULWARK", "ARC CASTER", "SIGNAL SABOTEUR"]
 const MAP_COLUMN_PRESETS := [
 	{"name":"SCRAP FIELD","lanes":["COVER","HAZARD","OPEN","BOOST"]},
 	{"name":"RELAY SPINES","lanes":["BOOST","COVER","HAZARD","OPEN"]},
@@ -42,6 +42,10 @@ var touch_vertical := 0.0
 var enemy_core_destroyed := false
 var initial_player_core_hp := 320.0
 var enemy_final_pilot_spawned := false
+var player_support_disruption_timer := 0.0
+var player_support_disruption_type := ""
+var enemy_support_disruption_timer := 0.0
+var enemy_support_disruption_type := ""
 var enemy_pilot_respawn_timer := 0.0
 var enemy_pilot_respawn_pending := false
 var enemy_pilot_respawns := 0
@@ -140,8 +144,8 @@ func _add_ui() -> void:
 	layer.add_child(back)
 	for i in range(CARD_NAMES.size()):
 		var card_button: Button = Button.new()
-		card_button.position = Vector2(80 + i * 175, 625)
-		card_button.size = Vector2(165, 68)
+		card_button.position = Vector2(20 + i * 145, 625)
+		card_button.size = Vector2(135, 68)
 		card_button.text = "%s\n%d ENERGY" % [CARD_NAMES[i], CARD_COSTS[i]]
 		card_button.pressed.connect(_select_card.bind(i))
 		layer.add_child(card_button)
@@ -172,9 +176,25 @@ func _deploy(lane: int) -> void:
 func _spawn(team: int, lane: int, card: int) -> void:
 	var x: float = 225.0 if team == 0 else 1055.0
 	var fabrication_bonus := 1.0 + float(GameState.goliath_level("fabrication") - 1) * 0.12
-	if GameState.has_location_support("ashfall_foundry_freehold"):
+	if team == 0 and GameState.has_location_support("ashfall_foundry_freehold") and not _player_support_disrupted("ashfall_foundry_freehold"):
 		fabrication_bonus *= 1.1
-	units.append({"team":team,"lane":lane,"x":x,"hp":(85.0 + card * 28.0) * fabrication_bonus,"speed":68.0 if card == 1 else 82.0,"range":155.0 if card == 2 else 36.0,"damage":(17.0 if card == 1 else 13.0) * fabrication_bonus,"cooldown":0.0,"card":card})
+	if team == 1 and enemy_support_disruption_timer > 0.0 and enemy_support_disruption_type == "FABRICATION":
+		fabrication_bonus *= 0.9
+	var unit_hp := (85.0 + card * 28.0) * fabrication_bonus
+	var unit_speed := 68.0 if card == 1 else 82.0
+	var unit_range := 155.0 if card == 2 else 36.0
+	var unit_damage := (17.0 if card == 1 else 13.0) * fabrication_bonus
+	if card == 3:
+		unit_hp = 76.0
+		unit_speed = 112.0
+		unit_range = 26.0
+		unit_damage = 7.0
+	if team == 1 and enemy_support_disruption_timer > 0.0:
+		if enemy_support_disruption_type == "RECON":
+			unit_range *= 0.8
+		elif enemy_support_disruption_type == "RESOURCE":
+			unit_speed *= 0.9
+	units.append({"team":team,"lane":lane,"x":x,"hp":unit_hp,"speed":unit_speed,"range":unit_range,"damage":unit_damage,"cooldown":0.0,"card":card,"disrupts_support":card == 3})
 
 func _process(delta: float) -> void:
 	if breach_transition_pending:
@@ -187,7 +207,15 @@ func _process(delta: float) -> void:
 	if result_text != "":
 		queue_redraw()
 		return
+	player_support_disruption_timer = maxf(0.0, player_support_disruption_timer - delta)
+	if player_support_disruption_timer <= 0.0:
+		player_support_disruption_type = ""
+	enemy_support_disruption_timer = maxf(0.0, enemy_support_disruption_timer - delta)
+	if enemy_support_disruption_timer <= 0.0:
+		enemy_support_disruption_type = ""
 	var command_regen := 0.55 * (1.2 if GameState.has_goliath_installation("Command Uplink") else 1.0) * (1.0 + float(GameState.jockey_level("mind") - 1) * 0.02)
+	if player_support_disruption_timer > 0.0 and player_support_disruption_type == "COMMAND LINK":
+		command_regen *= 0.8
 	energy = minf(10.0, energy + delta * command_regen)
 	_pilot_update(delta)
 	orb_timer -= delta
@@ -393,7 +421,7 @@ func _update_orb_collection() -> void:
 			resource_orbs.remove_at(i)
 			var intake_bonus := (1.2 if GameState.has_goliath_installation("Salvage Processor") else 1.0) * (1.0 + float(GameState.goliath_level("resource_intake") - 1) * 0.25)
 			intake_bonus *= GameState.jockey_resource_multiplier()
-			if GameState.has_location_support("vanta_salvage_cooperative"):
+			if GameState.has_location_support("vanta_salvage_cooperative") and not _player_support_disrupted("vanta_salvage_cooperative"):
 				intake_bonus *= 1.2
 			var orb_value := 1.5 * intake_bonus
 			energy = minf(10.0, energy + orb_value)
@@ -448,7 +476,8 @@ func _ai_update(delta: float) -> void:
 	var timer: float = float(get_meta("ai_timer", 0.8)) - delta
 	if timer <= 0.0:
 		var lane: int = randi_range(0, 3)
-		_spawn(1, lane, randi_range(0, 2))
+		var enemy_card := 3 if randf() < 0.18 else randi_range(0, 2)
+		_spawn(1, lane, enemy_card)
 		timer = 2.5 if GameState.has_goliath_installation("Signal Scrambler") else 2.0
 	set_meta("ai_timer", timer)
 
@@ -472,6 +501,11 @@ func _combat_update(delta: float) -> void:
 		var tower_distance: float = absf(float(tower["x"]) - float(unit["x"]))
 		var cooldown: float = maxf(0.0, float(unit["cooldown"]) - delta)
 		var pilot_distance := Vector2(float(unit["x"]), LANE_Y[lane]).distance_to(pilot_position)
+		if bool(unit.get("disrupts_support", false)) and target_unit < 0 and tower_distance < 82.0:
+			_trigger_support_disruption(team)
+			unit["hp"] = 0.0
+			units[i] = unit
+			continue
 		if team == 1 and not pilot_destroyed and pilot_distance < float(unit["range"]) + 34.0:
 			if cooldown <= 0.0:
 				_damage_player_pilot(maxi(1, roundi(float(unit["damage"]) * 0.65)))
@@ -499,6 +533,26 @@ func _combat_update(delta: float) -> void:
 	for j in range(units.size() - 1, -1, -1):
 		if float(units[j]["hp"]) <= 0.0:
 			units.remove_at(j)
+
+func _player_support_disrupted(support_id: String) -> bool:
+	return player_support_disruption_timer > 0.0 and player_support_disruption_type == support_id
+
+func _trigger_support_disruption(attacking_team: int) -> void:
+	if attacking_team == 1:
+		var active_supports: Array[String] = []
+		for support_id in ["kestrel_relay_authority", "vanta_salvage_cooperative", "ashfall_foundry_freehold"]:
+			if GameState.has_location_support(support_id):
+				active_supports.append(support_id)
+		if active_supports.is_empty():
+			player_support_disruption_type = "COMMAND LINK"
+		else:
+			player_support_disruption_type = active_supports[randi_range(0, active_supports.size() - 1)]
+		player_support_disruption_timer = 12.0
+		notice = "ENEMY SIGNAL SABOTEUR // %s SUPPORT JAMMED FOR 12s" % player_support_disruption_type.replace("_", " ").to_upper()
+	else:
+		enemy_support_disruption_type = ["FABRICATION", "RECON", "RESOURCE"][randi_range(0, 2)]
+		enemy_support_disruption_timer = 12.0
+		notice = "ENEMY SUPPORT LINK DISRUPTED // %s DOWN FOR 12s" % enemy_support_disruption_type
 
 func _damage_player_pilot(amount: int) -> void:
 	if pilot_destroyed or amount <= 0:
@@ -532,7 +586,7 @@ func _hostile_is_revealed(hostile_position: Vector2) -> bool:
 	var vision_range := 300.0 + float(GameState.goliath_level("vision")) * 110.0
 	if pilot_controlled:
 		vision_range *= float(GameState.mech.get("sensor_range", 1.0))
-	if GameState.has_location_support("kestrel_relay_authority"):
+	if GameState.has_location_support("kestrel_relay_authority") and not _player_support_disrupted("kestrel_relay_authority"):
 		vision_range += 120.0
 	vision_range *= 1.0 + float(GameState.jockey_level("perception") - 1) * 0.03
 	vision_range *= GameState.jockey_sensor_multiplier()
@@ -617,6 +671,10 @@ func _draw() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(330, 48), "SCRAP CIRCUIT  /  PILOT + GOLIATH BATTLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#f1e8d4"))
 	draw_string(ThemeDB.fallback_font, Vector2(980, 48), "TIME %02d:%02d" % [int(match_time / 60.0), int(match_time) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, Vector2(500, 600), "ENERGY %.1f / 10     •     %s" % [energy, CARD_NAMES[selected_card]], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#ffdf8a"))
+	if player_support_disruption_timer > 0.0:
+		draw_string(ThemeDB.fallback_font, Vector2(500, 560), "SUPPORT JAMMED // %s // %.1fs" % [player_support_disruption_type.to_upper(), player_support_disruption_timer], HORIZONTAL_ALIGNMENT_LEFT, 550, 13, Color("#ff8069"))
+	elif enemy_support_disruption_timer > 0.0:
+		draw_string(ThemeDB.fallback_font, Vector2(500, 560), "ENEMY SUPPORT JAMMED // %s // %.1fs" % [enemy_support_disruption_type, enemy_support_disruption_timer], HORIZONTAL_ALIGNMENT_LEFT, 550, 13, Color("#74e6a5"))
 	draw_string(ThemeDB.fallback_font, Vector2(500, 580), "PILOT MECH  %s" % ("REPLACEMENT IN %.1f" % pilot_respawn_timer if pilot_destroyed else "%d / 100 INTEGRITY" % pilot_integrity), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#7ee7d2"))
 	draw_string(ThemeDB.fallback_font, Vector2(500, 625), "GOLIATH  VISION %d  /  FABRICATION %d  /  RESOURCE INTAKE %d" % [GameState.goliath_level("vision"), GameState.goliath_level("fabrication"), GameState.goliath_level("resource_intake")], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7e8"))
 	draw_string(ThemeDB.fallback_font, Vector2(430, 83), notice, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#e8f4ff"))
