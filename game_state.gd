@@ -229,6 +229,7 @@ var goliath_integrity: int = 100
 var breach_active: bool = false
 var breach_wave: int = 1
 var morrow_rapport: int = 50
+var morrow_arc_stage: int = 0
 var morrow_history: Array[String] = []
 var jockey_skill_unlocks: Array[String] = []
 
@@ -246,7 +247,37 @@ func record_morrow_event(event_text: String, rapport_delta: int = 0) -> void:
 		morrow_history.append(clean_event)
 	while morrow_history.size() > 8:
 		morrow_history.remove_at(0)
+	var next_arc_stage := morrow_development_stage_for_rapport(morrow_rapport)
+	if next_arc_stage > morrow_arc_stage:
+		morrow_arc_stage = next_arc_stage
+		var milestone := ["CALIBRATION","COORDINATION","PROACTIVE TRUST","SHARED DOCTRINE"][morrow_arc_stage]
+		morrow_history.append("Morrow development milestone: " + milestone)
+		while morrow_history.size() > 8:
+			morrow_history.remove_at(0)
 	save_profile()
+
+func morrow_development_stage_for_rapport(value: int) -> int:
+	if value >= 85:
+		return 3
+	if value >= 70:
+		return 2
+	if value >= 55:
+		return 1
+	return 0
+
+func morrow_development_stage_name() -> String:
+	return ["CALIBRATION", "COORDINATION", "PROACTIVE TRUST", "SHARED DOCTRINE"][clampi(morrow_arc_stage, 0, 3)]
+
+func morrow_development_statement() -> String:
+	match clampi(morrow_arc_stage, 0, 3):
+		0:
+			return "I am keeping my conclusions narrow. Verified telemetry first; assumptions only when clearly marked."
+		1:
+			return "Our operating pattern is becoming legible. I can coordinate recommendations around the decisions you consistently make."
+		2:
+			return "I am moving from reporting events to anticipating their consequences. I will flag risks before they become urgent, while leaving every deployment decision with you."
+		_:
+			return "We have established a shared operating doctrine. I can tailor forecasts to your record, but command authority remains yours. I will challenge a decision when the evidence warrants it."
 
 func morrow_recent_event() -> String:
 	return morrow_history[morrow_history.size() - 1] if not morrow_history.is_empty() else "No recorded field events yet."
@@ -280,6 +311,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "breach_active", breach_active)
 	cfg.set_value("profile", "breach_wave", breach_wave)
 	cfg.set_value("profile", "morrow_rapport", morrow_rapport)
+	cfg.set_value("profile", "morrow_arc_stage", morrow_arc_stage)
 	cfg.set_value("profile", "morrow_history", morrow_history)
 	cfg.set_value("profile", "jockey_skill_unlocks", jockey_skill_unlocks)
 	cfg.save(SAVE_PATH)
@@ -317,6 +349,8 @@ func load_profile() -> void:
 	breach_active = bool(cfg.get_value("profile", "breach_active", breach_active))
 	breach_wave = clampi(int(cfg.get_value("profile", "breach_wave", breach_wave)), 1, 3)
 	morrow_rapport = clampi(int(cfg.get_value("profile", "morrow_rapport", morrow_rapport)), 0, 100)
+	morrow_arc_stage = clampi(int(cfg.get_value("profile", "morrow_arc_stage", morrow_development_stage_for_rapport(morrow_rapport))), 0, 3)
+	morrow_arc_stage = maxi(morrow_arc_stage, morrow_development_stage_for_rapport(morrow_rapport))
 	morrow_history.clear()
 	for event in cfg.get_value("profile", "morrow_history", []):
 		morrow_history.append(str(event))
