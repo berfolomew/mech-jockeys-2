@@ -102,6 +102,13 @@ func _add_game_switch_button() -> void:
 	throw_down.button_down.connect(_set_touch_throw_direction.bind(-1))
 	throw_down.button_up.connect(_clear_touch_throw_direction)
 	layer.add_child(throw_down)
+	var throw_forward := Button.new()
+	throw_forward.text = "THROW →"
+	throw_forward.position = Vector2(770, 620)
+	throw_forward.size = Vector2(75, 65)
+	throw_forward.button_down.connect(_set_touch_throw_direction.bind(2))
+	throw_forward.button_up.connect(_clear_touch_throw_direction)
+	layer.add_child(throw_forward)
 	layer.name = "GameSwitchUI"
 	add_child(layer)
 	var button: Button = Button.new()
@@ -147,7 +154,7 @@ func _open_robot_customizer() -> void:
 	get_tree().change_scene_to_file("res://robot_customizer.tscn")
 
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
-	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_cooldown": 0.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
+	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_cooldown": 0.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
 
 func _physics_process(delta: float) -> void:
 	if set_over:
@@ -230,10 +237,11 @@ func _update_fighter(i: int, delta: float) -> void:
 		elif Input.is_key_pressed(KEY_V): move_slot = 3
 	var shield: bool = (Input.is_key_pressed(KEY_G) or touch_shield) if i == 0 else Input.is_key_pressed(KEY_PERIOD)
 	var grab: bool = (Input.is_key_pressed(KEY_R) or touch_grab) if i == 0 else Input.is_key_pressed(KEY_ENTER)
-	var throw_direction := touch_throw_direction if i == 0 else (1 if Input.is_key_pressed(KEY_UP) and grab else (-1 if Input.is_key_pressed(KEY_DOWN) and grab else 0))
+	var throw_direction := touch_throw_direction if i == 0 else (1 if Input.is_key_pressed(KEY_UP) and grab else (-1 if Input.is_key_pressed(KEY_DOWN) and grab else (2 if (Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)) and grab else 0)))
 	if grab and i == 0:
 		if Input.is_key_pressed(KEY_W): throw_direction = 1
 		elif Input.is_key_pressed(KEY_S): throw_direction = -1
+		elif axis != 0.0: throw_direction = 2
 		jump = false
 	elif grab and i == 1:
 		jump = false
@@ -283,6 +291,7 @@ func _update_fighter(i: int, delta: float) -> void:
 			f["grab_timer"] = 0.16
 			f["grab_cooldown"] = 0.72
 			f["grab_direction"] = throw_direction
+			f["grab_move_slot"] = 15 if throw_direction == 0 else (16 if throw_direction > 0 else (17 if throw_direction < 0 else 18))
 		if shield and axis != 0.0 and float(f["dodge_cooldown"]) <= 0.0:
 			v.x = axis * 760.0
 			f["dodge_timer"] = 0.2
@@ -317,14 +326,20 @@ func _resolve_attacks() -> void:
 		if float(a["grab_timer"]) > 0.08 and float(a["grab_timer"]) < 0.16 and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
 			var grab_delta: Vector2 = b["pos"] - a["pos"]
 			if grab_delta.length() < 68.0:
-				b["health"] = maxf(0.0, float(b["health"]) - 6.0)
 				var throw_direction := int(a.get("grab_direction", 0))
+				var throw_slot := int(a.get("grab_move_slot", 15))
+				var throw_move := GameState.move_data(GameState.get_full_mech_moves()[throw_slot]) if i == 0 else GameState.move_data("Driving Palm")
+				var throw_damage := float(throw_move["damage"]) * (float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0)
+				var throw_force := float(throw_move["knockback"])
+				b["health"] = maxf(0.0, float(b["health"]) - throw_damage)
 				if throw_direction > 0:
-					b["vel"] = Vector2(float(a["facing"]) * 140.0, -520.0)
+					b["vel"] = Vector2(float(a["facing"]) * throw_force * 0.25, -throw_force)
 				elif throw_direction < 0:
-					b["vel"] = Vector2(float(a["facing"]) * 280.0, 260.0)
+					b["vel"] = Vector2(float(a["facing"]) * throw_force * 0.55, throw_force * 0.48)
+				elif throw_direction == 2:
+					b["vel"] = Vector2(float(a["facing"]) * throw_force, -throw_force * 0.38)
 				else:
-					b["vel"] = Vector2(float(a["facing"]) * 420.0, -280.0)
+					b["vel"] = Vector2(float(a["facing"]) * 90.0, -110.0)
 				b["hitstun"] = 0.42
 				if float(b["health"]) <= 0.0:
 					b["stocks"] = int(b["stocks"]) - 1
