@@ -221,7 +221,10 @@ func _update_projectiles(delta: float) -> void:
 						enemies[enemy_index] = enemy
 					hit_enemy = true
 					break
-			projectiles.remove_at(i) if hit_enemy else projectiles.set(i, shot)
+			if hit_enemy:
+				projectiles.remove_at(i)
+			else:
+				projectiles[i] = shot
 			continue
 		if absf(float(shot["x"]) - player.x) < float(shot["radius"]) + 18.0 and absf(float(shot["y"]) - player.y) < float(shot["radius"]) + 24.0 and damage_cooldown <= 0.0:
 			_take_damage(int(shot["damage"]))
