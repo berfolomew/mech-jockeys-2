@@ -128,6 +128,7 @@ var breach_wave: int = 1
 
 func _ready() -> void:
 	load_profile()
+	recalculate_mech_stats()
 	_refresh_daily_mission_slot()
 
 func save_profile() -> void:
@@ -174,6 +175,8 @@ func load_profile() -> void:
 	completed_stages = cfg.get_value("profile", "completed_stages", completed_stages)
 	jockey = cfg.get_value("profile", "jockey", jockey)
 	mech = cfg.get_value("profile", "mech", mech)
+	if not mech.has("legs"): mech["legs"] = "VECTOR"
+	if not mech.has("core"): mech["core"] = "MK-1"
 	goliath = cfg.get_value("profile", "goliath", goliath)
 	owned_products = cfg.get_value("profile", "owned_products", owned_products)
 	bounty_wins = int(cfg.get_value("profile", "bounty_wins", bounty_wins))

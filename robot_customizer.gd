@@ -84,69 +84,50 @@ func _add_ui() -> void:
 		body_picker.add_item(item)
 	body_picker.item_selected.connect(_set_body)
 	layer.add_child(body_picker)
+	var leg_label := Label.new()
+	leg_label.text = "LEG ASSEMBLY"
+	leg_label.position = Vector2(790, 375)
+	layer.add_child(leg_label)
+	var leg_picker := OptionButton.new()
+	leg_picker.position = Vector2(790, 400)
+	leg_picker.size = Vector2(455, 44)
+	for item in LEG_NAMES:
+		leg_picker.add_item(item)
+	leg_picker.select(leg_style) if item == LEG_NAMES[leg_style] else null
+	leg_picker.item_selected.connect(_set_legs)
+	layer.add_child(leg_picker)
+	var core_label := Label.new()
+	core_label.text = "REACTOR CORE"
+	core_label.position = Vector2(790, 455)
+	layer.add_child(core_label)
+	var core_picker := OptionButton.new()
+	core_picker.position = Vector2(790, 480)
+	core_picker.size = Vector2(455, 44)
+	for item in CORE_NAMES:
+		core_picker.add_item(item)
+		core_picker.select(core_style) if item == CORE_NAMES[core_style] else null
+	core_picker.item_selected.connect(_set_core)
+	layer.add_child(core_picker)
 	var arm_button: Button = Button.new()
 	arm_button.text = "CYCLE ARM MODULE"
 	arm_button.name = "CycleArmButton"
-	arm_button.position = Vector2(790, 400)
+	arm_button.position = Vector2(790, 555)
 	arm_button.size = Vector2(220, 48)
 	arm_button.pressed.connect(_cycle_arms)
 	layer.add_child(arm_button)
 	var save_button: Button = Button.new()
 	save_button.text = "SAVE LOADOUT"
 	save_button.name = "SaveLoadoutButton"
-	save_button.position = Vector2(1025, 400)
+	save_button.position = Vector2(1025, 555)
 	save_button.size = Vector2(220, 48)
 	save_button.pressed.connect(_save_loadout)
 	layer.add_child(save_button)
-	var move_heading := Label.new()
-	move_heading.text = "COMBAT MOVE LOADOUT // FOUR CONFIGURABLE INPUTS"
-	move_heading.position = Vector2(790, 455)
-	move_heading.add_theme_font_size_override("font_size", 16)
-	layer.add_child(move_heading)
-	for slot in range(4):
-		var picker := OptionButton.new()
-		picker.position = Vector2(790, 485 + slot * 48)
-		picker.size = Vector2(245, 40)
-		for move_name in GameState.move_catalog_names():
-			picker.add_item(str(move_name))
-			if str(move_name) == selected_moves[slot]:
-				picker.select(picker.item_count - 1)
-		picker.item_selected.connect(_set_move.bind(slot))
-		layer.add_child(picker)
-		var element_picker := OptionButton.new()
-		element_picker.position = Vector2(1040, 485 + slot * 48)
-		element_picker.size = Vector2(115, 40)
-		for element in GameState.ELEMENTAL_VARIANTS:
-			element_picker.add_item(element)
-			if element == selected_elements[slot]:
-				element_picker.select(element_picker.item_count - 1)
-		element_picker.item_selected.connect(_set_element.bind(slot))
-		layer.add_child(element_picker)
-		var pogo := CheckButton.new()
-		pogo.text = "POGO"
-		pogo.position = Vector2(1160, 485 + slot * 48)
-		pogo.size = Vector2(85, 40)
-		pogo.button_pressed = selected_pogo[slot]
-		pogo.disabled = not GameState.move_is_pogo_eligible(selected_moves[slot])
-		pogo.toggled.connect(_set_pogo.bind(slot))
-		layer.add_child(pogo)
-		pogo_buttons.append(pogo)
-
-func _set_move(index: int, slot: int) -> void:
-	selected_moves[slot] = str(GameState.move_catalog_names()[index])
-	if not GameState.move_is_pogo_eligible(selected_moves[slot]):
-		selected_pogo[slot] = false
-	pogo_buttons[slot].disabled = not GameState.move_is_pogo_eligible(selected_moves[slot])
-	pogo_buttons[slot].button_pressed = selected_pogo[slot]
-	queue_redraw()
-
-func _set_element(index: int, slot: int) -> void:
-	selected_elements[slot] = GameState.ELEMENTAL_VARIANTS[index]
-	queue_redraw()
-
-func _set_pogo(enabled: bool, slot: int) -> void:
-	selected_pogo[slot] = enabled and GameState.move_is_pogo_eligible(selected_moves[slot])
-	queue_redraw()
+	var move_lab_button := Button.new()
+	move_lab_button.text = "OPEN FULL 19-INPUT MOVE LAB"
+	move_lab_button.position = Vector2(790, 620)
+	move_lab_button.size = Vector2(455, 46)
+	move_lab_button.pressed.connect(func(): get_tree().change_scene_to_file("res://move_lab.tscn"))
+	layer.add_child(move_lab_button)
 
 func _set_primary_color(color: Color) -> void:
 	primary_color = color
