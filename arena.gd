@@ -9,6 +9,8 @@ const BLAST_X: float = 980.0
 const BLAST_Y: float = -420.0
 
 var fighters: Array[Dictionary] = []
+var arena_projectiles: Array[Dictionary] = []
+var arena_traps: Array[Dictionary] = []
 var round_over: bool = false
 var winner: int = -1
 var message_timer: float = 0.0
@@ -175,7 +177,7 @@ func _open_robot_customizer() -> void:
 	get_tree().change_scene_to_file("res://robot_customizer.tscn")
 
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
-	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_cooldown": 0.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
+	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_cooldown": 0.0, "attack_fired": false, "counter_timer": 0.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
 
 func _physics_process(delta: float) -> void:
 	if set_over:
@@ -205,6 +207,8 @@ func _physics_process(delta: float) -> void:
 	for i in range(fighters.size()):
 		_update_fighter(i, delta)
 	_resolve_attacks()
+	_update_arena_projectiles(delta)
+	_update_arena_traps(delta)
 	_check_ringouts()
 	queue_redraw()
 
@@ -285,6 +289,7 @@ func _update_fighter(i: int, delta: float) -> void:
 	f["crouching"] = crouch_input and bool(f["grounded"]) and not grab
 	f["attack"] = maxf(0.0, float(f["attack"]) - delta)
 	f["attack_cooldown"] = maxf(0.0, float(f["attack_cooldown"]) - delta)
+	f["counter_timer"] = maxf(0.0, float(f.get("counter_timer", 0.0)) - delta)
 	f["grab_timer"] = maxf(0.0, float(f["grab_timer"]) - delta)
 	f["grab_cooldown"] = maxf(0.0, float(f["grab_cooldown"]) - delta)
 	f["dodge_timer"] = maxf(0.0, float(f["dodge_timer"]) - delta)
@@ -325,6 +330,7 @@ func _update_fighter(i: int, delta: float) -> void:
 			var pogo_enabled := GameState.get_mech_pogo_moves()[move_slot] if i == 0 else false
 			f["attack_pogo"] = pogo_enabled
 			f["attack"] = 0.23 + (10.0 / 60.0 if pogo_enabled else 0.0)
+			f["attack_fired"] = false
 			f["attack_cooldown"] = float(GameState.move_data(selected_name)["cooldown"]) + (10.0 / 60.0 if pogo_enabled else 0.0)
 		if grab and float(f["grab_cooldown"]) <= 0.0:
 			f["grab_timer"] = 0.16
@@ -357,11 +363,57 @@ func _update_fighter(i: int, delta: float) -> void:
 	f["vel"] = v
 	fighters[i] = f
 
+func _apply_arena_hit(target_index: int, damage: float, knockback: float, source_facing: float, source_index: int, guardable: bool = true) -> void:
+	var target: Dictionary = fighters[target_index]
+	var guard_factor := 0.22 if guardable and bool(target.get("guarding", false)) else 1.0
+	var knockback_factor := 0.28 if guardable and bool(target.get("guarding", false)) else 1.0
+	var weight_factor := float(GameState.mech.get("weight", 1.0)) if target_index == 0 else 1.0
+	target["health"] = maxf(0.0, float(target["health"]) - damage * guard_factor)
+	target["vel"] = Vector2(source_facing * knockback * knockback_factor / maxf(0.6, weight_factor), -300.0 * knockback_factor / maxf(0.6, weight_factor))
+	target["hitstun"] = 0.12 if guard_factor < 1.0 else 0.38
+	if float(target["health"]) <= 0.0:
+		target["stocks"] = int(target["stocks"]) - 1
+		if int(target["stocks"]) <= 0:
+			round_over = true
+			winner = source_index
+		else:
+			target["pos"] = target["spawn"]
+			target["vel"] = Vector2.ZERO
+			target["health"] = 100.0
+			target["invuln"] = 1.3
+			target["air_jumps"] = 1
+	target["grounded"] = false
+	fighters[target_index] = target
+
+func _spawn_move_projectile(owner: int, source: Dictionary, move: Dictionary, move_name: String, spread: float = 0.0) -> void:
+	var slot := int(source.get("move_slot", 0))
+	var element := GameState.get_mech_move_elements()[slot] if owner == 0 else "Neutral"
+	var arm_power := float(GameState.mech.get("arm_power", 1.0)) if owner == 0 else 1.0 + float(bounty_round - 1) * 0.12
+	var pogo_bonus := 1.5 if bool(source.get("attack_pogo", false)) else 1.0
+	var speed := float(move.get("projectile_speed", 480.0))
+	var direction := float(source["facing"])
+	var color := GameState.move_element_color(element) if owner == 0 else Color("#ff8b72")
+	arena_projectiles.append({"owner":owner,"x":float(source["pos"].x) + direction * 38.0,"y":float(source["pos"].y) - 18.0 + spread * 14.0,"vx":direction * speed,"vy":spread * 120.0,"radius":float(move.get("projectile_radius", 10.0)),"damage":float(move["damage"]) * arm_power * pogo_bonus,"knockback":float(move["knockback"]),"color":color,"life":3.0,"move_name":move_name})
+
+func _spawn_move_trap(owner: int, source: Dictionary, move: Dictionary, move_name: String) -> void:
+	var direction := float(source["facing"])
+	var slot := int(source.get("move_slot", 0))
+	var element := GameState.get_mech_move_elements()[slot] if owner == 0 else "Neutral"
+	var arm_power := float(GameState.mech.get("arm_power", 1.0)) if owner == 0 else 1.0 + float(bounty_round - 1) * 0.12
+	arena_traps.append({"owner":owner,"x":float(source["pos"].x) + direction * float(move["reach"]) * 0.7,"y":float(source["pos"].y),"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":float(move["damage"]) * arm_power,"knockback":float(move["knockback"]),"color":GameState.move_element_color(element) if owner == 0 else Color("#ff8b72"),"move_name":move_name})
+
 func _resolve_attacks() -> void:
 	for i in range(fighters.size()):
 		var a: Dictionary = fighters[i]
 		var j: int = 1 - i
 		var b: Dictionary = fighters[j]
+		if float(b.get("counter_timer", 0.0)) > 0.0 and float(a["attack"]) > 0.10 and not bool(a.get("attack_fired", false)):
+			_apply_arena_hit(i, 18.0, 470.0, -float(b["facing"]), j, false)
+			b["counter_timer"] = 0.0
+			a["attack_fired"] = true
+			fighters[i] = a
+			fighters[j] = b
+			continue
 		if float(a["grab_timer"]) > 0.08 and float(a["grab_timer"]) < 0.16 and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
 			var grab_delta: Vector2 = b["pos"] - a["pos"]
 			if grab_delta.length() < 68.0:
@@ -392,32 +444,81 @@ func _resolve_attacks() -> void:
 						b["invuln"] = 1.3
 				b["grounded"] = false
 				fighters[j] = b
-		if float(a["attack"]) > 0.10 and float(a["attack"]) < 0.22 and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
-			var delta_pos: Vector2 = b["pos"] - a["pos"]
+		if float(a["attack"]) > 0.10 and float(a["attack"]) < 0.22 and not bool(a.get("attack_fired", false)) and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
 			var move_name := GameState.get_full_mech_moves()[int(a.get("move_slot", 0))] if i == 0 else "Driving Palm"
 			var move := GameState.move_data(move_name)
+			var kind := str(move.get("kind", "MELEE"))
+			if kind == "PROJECTILE" or kind == "BARRAGE":
+				if kind == "BARRAGE":
+					for spread in [-1.0, 0.0, 1.0]:
+						_spawn_move_projectile(i, a, move, move_name, spread)
+				else:
+					_spawn_move_projectile(i, a, move, move_name)
+				a["attack_fired"] = true
+				fighters[i] = a
+				continue
+			if kind == "TRAP":
+				_spawn_move_trap(i, a, move, move_name)
+				a["attack_fired"] = true
+				fighters[i] = a
+				continue
+			if kind == "COUNTER":
+				a["counter_timer"] = 0.42
+				a["attack_fired"] = true
+				fighters[i] = a
+				continue
+			if kind == "PULL":
+				var pull_delta: Vector2 = b["pos"] - a["pos"]
+				if pull_delta.length() < float(move["reach"]) + 35.0 and absf(pull_delta.y) < 110.0:
+					b["vel"] = Vector2(-signf(pull_delta.x) * 430.0, -170.0)
+					_apply_arena_hit(j, float(move["damage"]) * (float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0), float(move["knockback"]), float(a["facing"]), i)
+				a["attack_fired"] = true
+				fighters[i] = a
+				continue
+			if kind == "DASH":
+				a["pos"] = Vector2(float(a["pos"].x) + float(a["facing"]) * 90.0, float(a["pos"].y))
+				a["vel"] = Vector2(float(a["facing"]) * 620.0, float(a["vel"].y))
+				fighters[i] = a
+			var delta_pos: Vector2 = b["pos"] - a["pos"]
 			var reach := float(move["reach"])
 			if absf(delta_pos.x - float(a["facing"]) * reach * 0.58) < reach * 0.68 and absf(delta_pos.y) < (48.0 if bool(b.get("crouching", false)) else 78.0):
 				var arm_power := float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0 + float(bounty_round - 1) * 0.12
 				var pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
-				var guard_factor := 0.22 if bool(b.get("guarding", false)) else 1.0
-				b["health"] = maxf(0.0, float(b["health"]) - float(move["damage"]) * arm_power * pogo_bonus * guard_factor)
-				var weight_factor := float(GameState.mech.get("weight", 1.0)) if j == 0 else 1.0
-				var knockback_factor := 0.28 if bool(b.get("guarding", false)) else 1.0
-				b["vel"] = Vector2(float(a["facing"]) * float(move["knockback"]) * knockback_factor / weight_factor, -360.0 * knockback_factor / weight_factor)
-				b["hitstun"] = 0.12 if bool(b.get("guarding", false)) else 0.38
-				if float(b["health"]) <= 0.0:
-					b["stocks"] = int(b["stocks"]) - 1
-					if int(b["stocks"]) <= 0:
-						round_over = true
-						winner = i
-					else:
-						b["pos"] = b["spawn"]
-						b["vel"] = Vector2.ZERO
-						b["health"] = 100.0
-						b["invuln"] = 1.3
-				b["grounded"] = false
-				fighters[j] = b
+				_apply_arena_hit(j, float(move["damage"]) * arm_power * pogo_bonus, float(move["knockback"]), float(a["facing"]), i)
+				a["attack_fired"] = true
+				fighters[i] = a
+
+func _update_arena_projectiles(delta: float) -> void:
+	for index in range(arena_projectiles.size() - 1, -1, -1):
+		var shot: Dictionary = arena_projectiles[index]
+		shot["x"] = float(shot["x"]) + float(shot["vx"]) * delta
+		shot["y"] = float(shot["y"]) + float(shot["vy"]) * delta
+		shot["life"] = float(shot["life"]) - delta
+		var target_index := 1 - int(shot["owner"])
+		var target: Dictionary = fighters[target_index]
+		if float(shot["life"]) <= 0.0 or float(shot["x"]) < 80.0 or float(shot["x"]) > 1200.0 or float(shot["y"]) < 80.0 or float(shot["y"]) > 650.0:
+			arena_projectiles.remove_at(index)
+			continue
+		if Vector2(float(shot["x"]), float(shot["y"])).distance_to(target["pos"]) < float(shot["radius"]) + 22.0 and float(target["invuln"]) <= 0.0:
+			_apply_arena_hit(target_index, float(shot["damage"]), float(shot["knockback"]), signf(float(shot["vx"])), int(shot["owner"]))
+			arena_projectiles.remove_at(index)
+			continue
+		arena_projectiles[index] = shot
+
+func _update_arena_traps(delta: float) -> void:
+	for index in range(arena_traps.size() - 1, -1, -1):
+		var trap: Dictionary = arena_traps[index]
+		trap["life"] = float(trap["life"]) - delta
+		var target_index := 1 - int(trap["owner"])
+		var target: Dictionary = fighters[target_index]
+		if Vector2(float(trap["x"]), float(trap["y"])).distance_to(target["pos"]) < float(trap["radius"]) and float(target["invuln"]) <= 0.0:
+			_apply_arena_hit(target_index, float(trap["damage"]), float(trap["knockback"]), signf(float(trap["x"]) - float(target["pos"].x)), int(trap["owner"]))
+			arena_traps.remove_at(index)
+			continue
+		if float(trap["life"]) <= 0.0:
+			arena_traps.remove_at(index)
+			continue
+		arena_traps[index] = trap
 
 func _check_ringouts() -> void:
 	for i in range(fighters.size()):
