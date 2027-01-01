@@ -307,6 +307,16 @@ func _resolve_attacks() -> void:
 				else:
 					b["vel"] = Vector2(float(a["facing"]) * 420.0, -280.0)
 				b["hitstun"] = 0.42
+				if float(b["health"]) <= 0.0:
+					b["stocks"] = int(b["stocks"]) - 1
+					if int(b["stocks"]) <= 0:
+						round_over = true
+						winner = i
+					else:
+						b["pos"] = b["spawn"]
+						b["vel"] = Vector2.ZERO
+						b["health"] = 100.0
+						b["invuln"] = 1.3
 				b["grounded"] = false
 				fighters[j] = b
 		if float(a["attack"]) > 0.10 and float(a["attack"]) < 0.22 and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
