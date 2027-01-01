@@ -242,6 +242,12 @@ func _update_palette() -> void:
 		palette_buttons[i].modulate = Color.WHITE if i == selected_tool else Color(0.68, 0.73, 0.84)
 
 func _toggle_play() -> void:
+	if not playing:
+		var validation := GameState.custom_course_validate(cells)
+		if not bool(validation.get("valid", false)):
+			play_message = "TEST BLOCKED // " + str(validation.get("reason", "INVALID COURSE"))
+			course_status_label.text = play_message
+			return
 	playing = not playing
 	if playing:
 		runner_x = GRID_ORIGIN.x + CELL * 1.5
@@ -308,6 +314,7 @@ func _process(delta: float) -> void:
 			touch_jump = false
 		runner_v.y += 1350.0 * delta
 		runner_x += runner_v.x * delta
+		_clamp_runner_to_course_bounds()
 		runner_y += runner_v.y * delta
 		_resolve_runner()
 		if runner_y > 610.0:
@@ -316,6 +323,12 @@ func _process(delta: float) -> void:
 			runner_v = Vector2.ZERO
 			play_message = "Reset! Avoid hazards and try again"
 		queue_redraw()
+
+func _clamp_runner_to_course_bounds() -> void:
+	var previous_x := runner_x
+	runner_x = clampf(runner_x, GRID_ORIGIN.x + 18.0, GRID_ORIGIN.x + float(GRID_W) * CELL - 18.0)
+	if not is_equal_approx(previous_x, runner_x):
+		runner_v.x = 0.0
 
 func _runner_on_ground() -> bool:
 	var feet_y: int = int(floor((runner_y + 18.0 - GRID_ORIGIN.y) / CELL))
