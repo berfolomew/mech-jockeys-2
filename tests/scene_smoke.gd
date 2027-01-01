@@ -1377,6 +1377,20 @@ func _run_scene_smoke() -> void:
 			var contour_center_clearance := float(state.call("goliath_module_clearance_at_local_x", "Clearance Probe", 230.0))
 			var contour_footprint_clearance := float(state.call("goliath_module_clearance_for_footprint", "Clearance Probe", 110.0, 240.0))
 			var hull_contour_clearance_valid := contour_edge_clearance > 2.9 and contour_center_clearance < 0.01 and contour_footprint_clearance < 0.01
+			var collision_probe_state: Dictionary = original_hull_state.duplicate(true)
+			var collision_probe_modules: Array = ["Command Spine", "Fabrication Wing", "Operations Annex", "Clearance Probe"]
+			collision_probe_state["modules"] = collision_probe_modules
+			collision_probe_state["module_specs"] = {"Clearance Probe":{"length":460.0,"deck_clearance":2.4,"geometry_contour":[0.0,80.0,0.0],"geometry_contour_x":[0.0,50.0,100.0],"geometry_lower_contour":[0.0,0.0,0.0]}}
+			state.set("goliath", collision_probe_state)
+			var hull_collision_probe: Node2D = load("res://goliath.tscn").instantiate() as Node2D
+			get_root().add_child(hull_collision_probe)
+			await process_frame
+			var hull_walk_start := float(hull_collision_probe.call("_clamp_player_to_hull_clearance", 3005.0, 3005.0, 0))
+			var hull_walk_blocked := float(hull_collision_probe.call("_clamp_player_to_hull_clearance", 3005.0, 3455.0, 0))
+			var hull_walk_exit := float(hull_collision_probe.call("_clamp_player_to_hull_clearance", 3230.0, 3455.0, 0))
+			var hull_body_clearance_valid := is_equal_approx(hull_walk_start, 3005.0) and hull_walk_blocked < 3455.0 and hull_walk_blocked > 3005.0 and hull_walk_exit > 3230.0
+			hull_collision_probe.queue_free()
+			await process_frame
 			state.set("goliath", original_hull_state)
 			var base_clearance := float(state.call("goliath_module_clearance"))
 			var signal_blocked_by_clearance := not bool(state.call("can_install_goliath_system", "Signal Scrambler"))
@@ -1398,8 +1412,8 @@ func _run_scene_smoke() -> void:
 			state.set("goliath", protected_hull_state)
 			var clearance_removal_blocked := not bool(state.call("remove_goliath_module", "Sensor Spine"))
 			state.set("goliath", original_hull_state)
-			if not signal_blocked_by_clearance or not signal_enabled_by_clearance or not clearance_removal_blocked or base_clearance >= 3.25 or expanded_clearance < 3.25 or not hull_contour_clearance_valid:
-				push_error("LOGIC_SMOKE_FAIL // Hull section and local contour clearance control installation compatibility")
+			if not signal_blocked_by_clearance or not signal_enabled_by_clearance or not clearance_removal_blocked or base_clearance >= 3.25 or expanded_clearance < 3.25 or not hull_contour_clearance_valid or not hull_body_clearance_valid:
+				push_error("LOGIC_SMOKE_FAIL // Hull section local clearance, footprint and player collision")
 				quit(1)
 				return
 			var interior_catalog: Dictionary = state.call("goliath_interior_object_catalog")
