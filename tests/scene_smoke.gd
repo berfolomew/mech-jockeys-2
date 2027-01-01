@@ -400,7 +400,7 @@ func _run_scene_smoke() -> void:
 			var counter_intercepts := counter_armed and float(counter_unit_after.get("hp", 100.0)) < 100.0 and int(instance.get("pilot_integrity")) == 100 and float(instance.get("pilot_counter_timer")) == 0.0
 			instance.set("units", saved_units)
 			if not lane_joystick_valid or lane_action_buttons != 2 or not b_slot_selected or not counter_intercepts:
-				push_error("LOGIC_SMOKE_FAIL // joystick=%s buttons=%d Bslot=%s counter=%s armed=%s hp=%s integrity=%s timer=%s" % [str(lane_joystick_valid), lane_action_buttons, str(b_slot_selected), str(counter_intercepts), str(counter_armed), str(counter_unit_after.get("hp", -1)), str(instance.get("pilot_integrity")), str(instance.get("pilot_counter_timer"))])
+				push_error("LOGIC_SMOKE_FAIL // joystick=%s buttons=%d Bslot=%s counter=%s armed=%s hp=%s integrity=%s timer=%s destroyed=%s pos=%s team=%s cooldown=%s" % [str(lane_joystick_valid), lane_action_buttons, str(b_slot_selected), str(counter_intercepts), str(counter_armed), str(counter_unit_after.get("hp", -1)), str(instance.get("pilot_integrity")), str(instance.get("pilot_counter_timer")), str(instance.get("pilot_destroyed")), str(instance.get("pilot_position")), str(counter_unit_after.get("team", -1)), str(counter_unit_after.get("cooldown", -1))])
 				quit(1)
 				return
 			instance.call("_resolve_pilot_strike", "Charged Nova", false)
