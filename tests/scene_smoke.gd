@@ -519,20 +519,24 @@ func _run_scene_smoke() -> void:
 			var authored_column_names: Dictionary = {}
 			var authored_column_shapes_valid := true
 			var gravity_column_count := 0
+			var ion_column_count := 0
 			for preset in authored_column_library:
 				var preset_name := str(preset.get("name", ""))
 				var preset_lanes: Array = preset.get("lanes", [])
 				if preset_name.is_empty() or authored_column_names.has(preset_name) or preset_lanes.size() != 4:
 					authored_column_shapes_valid = false
 				for lane_type in preset_lanes:
-					if not ["OPEN", "COVER", "HAZARD", "BOOST", "GRAVITY"].has(str(lane_type)):
+					if not ["OPEN", "COVER", "HAZARD", "BOOST", "GRAVITY", "ION"].has(str(lane_type)):
 						authored_column_shapes_valid = false
 				if preset_lanes.has("GRAVITY"):
 					gravity_column_count += 1
+				if preset_lanes.has("ION"):
+					ion_column_count += 1
 				authored_column_names[preset_name] = true
 			var gravity_speed_multiplier := float(instance.call("_terrain_speed_multiplier", "GRAVITY"))
 			var boost_speed_multiplier := float(instance.call("_terrain_speed_multiplier", "BOOST"))
-			var gravity_terrain_valid := gravity_column_count == 4 and absf(gravity_speed_multiplier - 0.65) < 0.001 and absf(boost_speed_multiplier - 1.35) < 0.001
+			var ion_energy_multiplier := float(instance.call("_terrain_energy_multiplier", "ION"))
+			var gravity_terrain_valid := gravity_column_count == 4 and ion_column_count == 3 and absf(gravity_speed_multiplier - 0.65) < 0.001 and absf(boost_speed_multiplier - 1.35) < 0.001 and absf(ion_energy_multiplier - 0.5) < 0.001
 			var selected_columns: Array = instance.get("battlefield_columns")
 			var unique_columns: Dictionary = {}
 			for column_name in selected_columns:
