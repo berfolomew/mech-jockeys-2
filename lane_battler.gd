@@ -20,6 +20,10 @@ var selected_card: int = 0
 var notice: String = "Choose a card then a lane"
 var pilot_controlled := true
 var pilot_position := Vector2(430, 395)
+var pilot_integrity := 100
+var pilot_destroyed := false
+var pilot_respawn_timer := 0.0
+var pilot_respawns := 0
 var pilot_attack_cooldown := 0.0
 var pilot_pending_strike := false
 var pilot_pending_timer := 0.0
@@ -44,6 +48,11 @@ func _ready() -> void:
 	var shield_multiplier := 1.3 if GameState.has_goliath_installation("Shield Projector") else 1.0
 	initial_player_core_hp = 320.0 * shield_multiplier
 	var core_integrity := initial_player_core_hp * float(GameState.goliath_integrity) / 100.0
+	pilot_integrity = GameState.pilot_integrity
+	if pilot_integrity <= 0 and core_integrity > 0.0:
+		pilot_integrity = 100
+		GameState.set_pilot_integrity(100)
+		notice = "GOLIATH CORE ONLINE // REPLACEMENT PILOT MECH DEPLOYED"
 	towers = [{"x":150.0,"y":395.0,"hp":core_integrity,"team":0,"name":"CORE"},{"x":1130.0,"y":395.0,"hp":320.0,"team":1,"name":"CORE"}]
 	for lane in range(4):
 		towers.append({"x":330.0,"y":LANE_Y[lane],"hp":145.0,"team":0,"name":"SENTRY"})
@@ -185,6 +194,7 @@ func _process(delta: float) -> void:
 		result_text = "TIME — BLUE WINS" if towers[0]["hp"] > towers[1]["hp"] else "TIME — AMBER WINS"
 	_ai_update(delta)
 	_combat_update(delta)
+	_update_pilot_respawn(delta)
 	_update_pilot_projectiles(delta)
 	_update_pilot_traps(delta)
 	if towers[0]["hp"] > 0.0:
@@ -209,6 +219,8 @@ func _toggle_pilot_control() -> void:
 	queue_redraw()
 
 func _pilot_update(delta: float) -> void:
+	if pilot_destroyed:
+		return
 	pilot_attack_cooldown = maxf(0.0, pilot_attack_cooldown - delta)
 	if pilot_pending_strike:
 		pilot_pending_timer -= delta
@@ -344,6 +356,8 @@ func _update_pilot_traps(delta: float) -> void:
 			pilot_traps[i] = trap
 
 func _update_orb_collection() -> void:
+	if pilot_destroyed:
+		return
 	if not pilot_controlled:
 		return
 	for i in range(resource_orbs.size() - 1, -1, -1):
@@ -398,7 +412,12 @@ func _combat_update(delta: float) -> void:
 		var tower: Dictionary = towers[enemy_tower]
 		var tower_distance: float = absf(float(tower["x"]) - float(unit["x"]))
 		var cooldown: float = maxf(0.0, float(unit["cooldown"]) - delta)
-		if target_unit >= 0 and target_distance < float(unit["range"]) + 25.0:
+		var pilot_distance := Vector2(float(unit["x"]), LANE_Y[lane]).distance_to(pilot_position)
+		if team == 1 and not pilot_destroyed and pilot_distance < float(unit["range"]) + 34.0:
+			if cooldown <= 0.0:
+				_damage_player_pilot(maxi(1, roundi(float(unit["damage"]) * 0.65)))
+				cooldown = 0.9
+		elif target_unit >= 0 and target_distance < float(unit["range"]) + 25.0:
 			if cooldown <= 0.0:
 				var enemy: Dictionary = units[target_unit]
 				var cover_factor := _terrain_damage_multiplier(float(enemy["x"]), int(enemy["lane"]))
@@ -421,6 +440,30 @@ func _combat_update(delta: float) -> void:
 	for j in range(units.size() - 1, -1, -1):
 		if float(units[j]["hp"]) <= 0.0:
 			units.remove_at(j)
+
+func _damage_player_pilot(amount: int) -> void:
+	if pilot_destroyed or amount <= 0:
+		return
+	pilot_integrity = maxi(0, pilot_integrity - amount)
+	GameState.set_pilot_integrity(pilot_integrity)
+	if pilot_integrity <= 0:
+		pilot_destroyed = true
+		pilot_respawn_timer = 3.0
+		pilot_pending_strike = false
+		notice = "PILOT MECH DESTROYED // GOLIATH CORE %s // REPLACEMENT INBOUND" % ("ONLINE" if towers[0]["hp"] > 0.0 else "OFFLINE")
+
+func _update_pilot_respawn(delta: float) -> void:
+	if not pilot_destroyed or towers.is_empty() or float(towers[0]["hp"]) <= 0.0:
+		return
+	pilot_respawn_timer = maxf(0.0, pilot_respawn_timer - delta)
+	if pilot_respawn_timer <= 0.0:
+		pilot_destroyed = false
+		pilot_integrity = 100
+		pilot_respawns += 1
+		pilot_position = Vector2(430, 395)
+		pilot_attack_cooldown = 0.5
+		GameState.set_pilot_integrity(100)
+		notice = "REPLACEMENT PILOT MECH DEPLOYED // CORE FABRICATION COMPLETE"
 
 func _hostile_is_revealed(hostile_position: Vector2) -> bool:
 	var vision_range := 300.0 + float(GameState.goliath_level("vision")) * 110.0
@@ -471,9 +514,15 @@ func _draw() -> void:
 		draw_circle(orb, 12, Color("#ffe08a"))
 		draw_circle(orb, 5, Color("#fff8d6"))
 	var mech_color := Color(str(GameState.mech.get("primary", "#23d8cf")))
-	draw_rect(Rect2(pilot_position - Vector2(17, 28), Vector2(34, 48)), mech_color)
-	draw_rect(Rect2(pilot_position - Vector2(12, 39), Vector2(24, 15)), Color("#eaf5ff"))
-	draw_circle(pilot_position + Vector2(0, -30), 12, mech_color.lightened(0.25))
+	if not pilot_destroyed:
+		draw_rect(Rect2(pilot_position - Vector2(17, 28), Vector2(34, 48)), mech_color)
+		draw_rect(Rect2(pilot_position - Vector2(12, 39), Vector2(24, 15)), Color("#eaf5ff"))
+		draw_circle(pilot_position + Vector2(0, -30), 12, mech_color.lightened(0.25))
+		draw_rect(Rect2(pilot_position + Vector2(-22, -53), Vector2(44, 5)), Color("#172333"))
+		draw_rect(Rect2(pilot_position + Vector2(-22, -53), Vector2(44.0 * float(pilot_integrity) / 100.0, 5)), Color("#65dfb0") if pilot_integrity > 35 else Color("#ff8c72"))
+	else:
+		draw_circle(pilot_position, 28, Color(0.8, 0.3, 0.25, 0.28))
+		draw_arc(pilot_position, 34, 0.0, TAU, 24, Color("#ff8069"), 3.0)
 	var pilot_reach := float(GameState.move_data(GameState.get_mech_moves()[0])["reach"]) * 0.55
 	var pilot_effect_color := GameState.move_element_color(GameState.get_mech_move_elements()[0])
 	if pilot_pending_strike:
@@ -502,6 +551,7 @@ func _draw() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(330, 48), "SCRAP CIRCUIT  /  PILOT + GOLIATH BATTLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#f1e8d4"))
 	draw_string(ThemeDB.fallback_font, Vector2(980, 48), "TIME %02d:%02d" % [int(match_time / 60.0), int(match_time) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, Vector2(500, 600), "ENERGY %.1f / 10     •     %s" % [energy, CARD_NAMES[selected_card]], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#ffdf8a"))
+	draw_string(ThemeDB.fallback_font, Vector2(500, 580), "PILOT MECH  %s" % ("REPLACEMENT IN %.1f" % pilot_respawn_timer if pilot_destroyed else "%d / 100 INTEGRITY" % pilot_integrity), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#7ee7d2"))
 	draw_string(ThemeDB.fallback_font, Vector2(500, 625), "GOLIATH  VISION %d  /  FABRICATION %d  /  RESOURCE INTAKE %d" % [GameState.goliath_level("vision"), GameState.goliath_level("fabrication"), GameState.goliath_level("resource_intake")], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7e8"))
 	draw_string(ThemeDB.fallback_font, Vector2(430, 83), notice, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#e8f4ff"))
 	if result_text != "":

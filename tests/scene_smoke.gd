@@ -265,6 +265,25 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Virtual joystick direction, crouch and release")
 				quit(1)
 				return
+		if scene_path == "res://lane_battler.tscn":
+			var original_pilot_integrity := int(state.get("pilot_integrity"))
+			instance.call("_damage_player_pilot", 125)
+			var pilot_destroyed_on_hit := bool(instance.get("pilot_destroyed")) and int(state.get("pilot_integrity")) == 0
+			instance.call("_update_pilot_respawn", 3.1)
+			var pilot_replaced := not bool(instance.get("pilot_destroyed")) and int(instance.get("pilot_integrity")) == 100 and int(instance.get("pilot_respawns")) == 1
+			instance.call("_damage_player_pilot", 125)
+			var defense_towers: Array = instance.get("towers")
+			var player_core: Dictionary = defense_towers[0]
+			player_core["hp"] = 0.0
+			defense_towers[0] = player_core
+			instance.set("towers", defense_towers)
+			instance.call("_update_pilot_respawn", 5.0)
+			var core_prevents_replacement := bool(instance.get("pilot_destroyed"))
+			state.set("pilot_integrity", original_pilot_integrity)
+			if not pilot_destroyed_on_hit or not pilot_replaced or not core_prevents_replacement:
+				push_error("LOGIC_SMOKE_FAIL // Pilot Mech destruction, core replacement and core-loss lockout")
+				quit(1)
+				return
 		if scene_path == "res://mission_board.tscn":
 			var kestrel_contact: Dictionary = instance.call("_contact_briefing", "kestrel_signal_intercept")
 			var vanta_contact: Dictionary = instance.call("_contact_briefing", "vanta_wreck_recovery")
