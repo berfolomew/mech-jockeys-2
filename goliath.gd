@@ -213,12 +213,17 @@ func _open_morrow_dialogue() -> void:
 	layer.name = "MorrowDialogue"
 	add_child(layer)
 	var panel := PanelContainer.new()
-	panel.position = Vector2(330, 145)
-	panel.size = Vector2(620, 430)
+	panel.position = Vector2(330, 70)
+	panel.size = Vector2(620, 580)
 	layer.add_child(panel)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(scroll)
 	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 12)
-	panel.add_child(box)
+	scroll.add_child(box)
 	var title := Label.new()
 	title.text = "MORROW  //  GOLIATH SHIP INTELLIGENCE"
 	title.add_theme_font_size_override("font_size", 20)
@@ -252,7 +257,7 @@ func _set_morrow_topic(topic: String) -> void:
 	var layer := get_node_or_null("MorrowDialogue")
 	if layer == null:
 		return
-	var dialogue := layer.get_node_or_null("PanelContainer/VBoxContainer/MorrowDialogueText") as Label
+	var dialogue := layer.get_node_or_null("PanelContainer/ScrollContainer/VBoxContainer/MorrowDialogueText") as Label
 	if dialogue != null:
 		dialogue.text = _morrow_response(topic)
 
