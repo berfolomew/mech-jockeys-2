@@ -308,6 +308,9 @@ func _update_boarders(delta: float) -> void:
 					enemy["x"] = clampf(x + player_facing * 82.0, 155.0, 1125.0)
 					player_counter_timer = 0.0
 					notice = "COUNTER CONNECTED // BOARDER INTERCEPTED"
+					if float(enemy["hp"]) <= 0.0:
+						enemies.remove_at(i)
+						continue
 				else:
 					var guard_multiplier := 0.35 if guard_active else 1.0
 					var adjusted_damage := maxi(1, roundi(float(enemy["damage"]) * GameState.jockey_damage_multiplier() * guard_multiplier))
