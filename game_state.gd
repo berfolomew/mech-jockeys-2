@@ -409,6 +409,8 @@ func custom_course_validate(course_cells: Dictionary) -> Dictionary:
 		return {"valid":false,"reason":"COURSE NEEDS EXACTLY ONE GOAL"}
 	if platform_count < 1:
 		return {"valid":false,"reason":"COURSE NEEDS AT LEAST ONE PLATFORM"}
+	if int(course_cells.get(Vector2i(1, 9), -1)) != 0:
+		return {"valid":false,"reason":"COURSE NEEDS A PLATFORM UNDER THE START POSITION"}
 	encoded.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
 		if int(a.x) == int(b.x):
 			return int(a.y) < int(b.y)
