@@ -238,7 +238,7 @@ Its three operations are strictly linear:
 2. Control Vault — Warden Prime.
 3. Central Heart — Meridian Core.
 
-The player cannot select a later final operation early. Progress persists between stages.
+The player cannot select a later final operation early. Progress persists between stages. Each final guardian has a distinct authored pattern identity: the Meridian Gatekeeper deploys the Meridian Lattice, Warden Prime uses the Vault Seal, and the Meridian Core Avatar releases the Heart Nova. Each guardian cycles its signature pattern with supporting regional patterns, escalates at half integrity, and enters a unique empowered phase at 25% integrity; the final phase widens attack coverage and increases projectile speed and damage. These encounters use the existing telegraph, projectile and three-phase boss framework rather than introducing new movement verbs or statistics.
 
 ## 9. Manufacturers and economy
 
