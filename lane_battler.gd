@@ -595,6 +595,16 @@ func _ai_update(delta: float) -> void:
 		timer = 2.5 if GameState.has_goliath_installation("Signal Scrambler") else 2.0
 	set_meta("ai_timer", timer)
 
+func _apply_pilot_counter(incoming_unit: Dictionary) -> Dictionary:
+	var unit := incoming_unit.duplicate(true)
+	if pilot_counter_timer <= 0.0:
+		return {"intercepted":false,"unit":unit}
+	unit["hp"] = float(unit.get("hp", 0.0)) - pilot_counter_damage
+	unit["x"] = clampf(float(unit.get("x", pilot_position.x)) + pilot_facing * 76.0, 195.0, 1085.0)
+	pilot_counter_timer = 0.0
+	notice = "PILOT MECH // COUNTER CONNECTED"
+	return {"intercepted":true,"unit":unit}
+
 func _combat_update(delta: float) -> void:
 	for i in range(units.size()):
 		var unit: Dictionary = units[i]
@@ -622,11 +632,9 @@ func _combat_update(delta: float) -> void:
 			continue
 		if team == 1 and not pilot_destroyed and pilot_distance < float(unit["range"]) + 34.0:
 			if cooldown <= 0.0:
-				if pilot_counter_timer > 0.0:
-					unit["hp"] = float(unit["hp"]) - pilot_counter_damage
-					unit["x"] = clampf(float(unit["x"]) + pilot_facing * 76.0, 195.0, 1085.0)
-					pilot_counter_timer = 0.0
-					notice = "PILOT MECH // COUNTER CONNECTED"
+				var counter_result := _apply_pilot_counter(unit)
+				if bool(counter_result.get("intercepted", false)):
+					unit = counter_result.get("unit", unit)
 				else:
 					_damage_player_pilot(maxi(1, roundi(float(unit["damage"]) * 0.65)))
 				cooldown = 0.9
