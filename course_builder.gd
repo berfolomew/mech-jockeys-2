@@ -20,6 +20,12 @@ var palette_buttons: Array[Button] = []
 var course_name_input: LineEdit
 var saved_course_list: OptionButton
 var course_status_label: Label
+var touch_left := false
+var touch_right := false
+var touch_jump := false
+var touch_left_button: Button
+var touch_right_button: Button
+var touch_jump_button: Button
 
 func _ready() -> void:
 	for x in range(GRID_W):
@@ -105,7 +111,28 @@ func _add_ui() -> void:
 	course_status_label.add_theme_color_override("font_color", Color("#93e179"))
 	layer.add_child(course_status_label)
 	_refresh_saved_courses()
+	touch_left_button = _make_touch_button(layer, "◀", Vector2(900, 625))
+	touch_right_button = _make_touch_button(layer, "▶", Vector2(990, 625))
+	touch_jump_button = _make_touch_button(layer, "JUMP", Vector2(1080, 625))
+	touch_left_button.button_down.connect(func(): touch_left = true)
+	touch_left_button.button_up.connect(func(): touch_left = false)
+	touch_right_button.button_down.connect(func(): touch_right = true)
+	touch_right_button.button_up.connect(func(): touch_right = false)
+	touch_jump_button.button_down.connect(func(): touch_jump = true)
+	touch_jump_button.button_up.connect(func(): touch_jump = false)
+	touch_left_button.visible = false
+	touch_right_button.visible = false
+	touch_jump_button.visible = false
 	_update_palette()
+
+func _make_touch_button(layer: CanvasLayer, label: String, button_position: Vector2) -> Button:
+	var button := Button.new()
+	button.text = label
+	button.custom_minimum_size = Vector2(78, 48)
+	button.position = button_position
+	button.size = Vector2(78, 48)
+	layer.add_child(button)
+	return button
 
 func _refresh_saved_courses() -> void:
 	saved_course_list.clear()
@@ -170,9 +197,15 @@ func _toggle_play() -> void:
 		runner_x = GRID_ORIGIN.x + CELL * 1.5
 		runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
 		runner_v = Vector2.ZERO
-		play_message = "A/D or arrows move • Space jumps • reach the green goal"
+		play_message = "Use the on-screen controls or A/D + Space • reach the green goal"
 	else:
+		touch_left = false
+		touch_right = false
+		touch_jump = false
 		play_message = "Course editor — choose a tile then tap the grid"
+	touch_left_button.visible = playing
+	touch_right_button.visible = playing
+	touch_jump_button.visible = playing
 	queue_redraw()
 
 func _clear_course() -> void:
@@ -213,12 +246,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if playing:
 		var axis: float = Input.get_axis("ui_left", "ui_right")
-		if Input.is_key_pressed(KEY_A):
+		if touch_left or Input.is_key_pressed(KEY_A):
 			axis = -1.0
-		elif Input.is_key_pressed(KEY_D):
+		elif touch_right or Input.is_key_pressed(KEY_D):
 			axis = 1.0
 		runner_v.x = move_toward(runner_v.x, axis * 260.0, 1400.0 * delta)
-		if (Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_action_just_pressed("ui_accept")) and _runner_on_ground():
+		if (touch_jump or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_action_just_pressed("ui_accept")) and _runner_on_ground():
 			runner_v.y = -540.0
 		runner_v.y += 1350.0 * delta
 		runner_x += runner_v.x * delta
