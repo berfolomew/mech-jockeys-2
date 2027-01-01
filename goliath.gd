@@ -11,6 +11,12 @@ var camera_x := 0.0
 var notice := "GOLIATH DECKS // Move with A/D or arrows. Tap stations to interact."
 var morrow_ambient_timer := 0.0
 var morrow_ambient_label: Label
+var morrow_auto_voice_enabled := false
+var morrow_auto_voice_button: Button
+var morrow_last_event_key := ""
+var morrow_pending_event_line := ""
+var morrow_event_check_timer := 0.0
+var morrow_event_voice_cooldown := 0.0
 var interactables := [
 	{"rect": Rect2(220, 390, 90, 100), "name": "DECK ELEVATOR", "detail": "Transfers the Pilot Jockey between the lower and upper service decks."},
 	{"rect": Rect2(360, 420, 100, 90), "name": "FABRICATION BAY", "detail": "Fabrication level improves the durability and effectiveness of deployed support units."},
@@ -32,6 +38,7 @@ var drag_start_position := Vector2.ZERO
 func _ready() -> void:
 	_sync_installation_positions()
 	_add_ui()
+	morrow_last_event_key = str(_morrow_event_state().get("key", "STABLE"))
 	queue_redraw()
 
 func _sync_installation_positions() -> void:
@@ -126,6 +133,14 @@ func _add_ui() -> void:
 	ambient_voice.add_theme_font_size_override("font_size", 11)
 	ambient_voice.pressed.connect(_speak_morrow_ambient_guidance)
 	layer.add_child(ambient_voice)
+	morrow_auto_voice_button = Button.new()
+	morrow_auto_voice_button.name = "MorrowAutoVoiceToggle"
+	morrow_auto_voice_button.text = "AUTO VOICE // OFF"
+	morrow_auto_voice_button.position = Vector2(880, 72)
+	morrow_auto_voice_button.size = Vector2(145, 38)
+	morrow_auto_voice_button.add_theme_font_size_override("font_size", 10)
+	morrow_auto_voice_button.pressed.connect(_toggle_morrow_auto_voice)
+	layer.add_child(morrow_auto_voice_button)
 	var morrow_call := Button.new()
 	morrow_call.name = "MorrowShipwideCallButton"
 	morrow_call.text = "CALL MORROW"
@@ -180,7 +195,63 @@ func _physics_process(delta: float) -> void:
 		morrow_ambient_timer = 1.0
 		if is_instance_valid(morrow_ambient_label):
 			morrow_ambient_label.text = _morrow_contextual_line()
+	_monitor_morrow_events(delta)
 	queue_redraw()
+
+func _toggle_morrow_auto_voice() -> void:
+	morrow_auto_voice_enabled = not morrow_auto_voice_enabled
+	if is_instance_valid(morrow_auto_voice_button):
+		morrow_auto_voice_button.text = "AUTO VOICE // ON" if morrow_auto_voice_enabled else "AUTO VOICE // OFF"
+	if not morrow_auto_voice_enabled:
+		morrow_pending_event_line = ""
+		DisplayServer.tts_stop()
+
+func _morrow_event_state() -> Dictionary:
+	if GameState.breach_active:
+		return {"key":"BOARDING_BREACH","line":"Morrow alert. Hostile boarders have entered the Goliath. Protect the core and intercept the breach team."}
+	if GameState.goliath_integrity <= 30:
+		return {"key":"HULL_CRITICAL","line":"Morrow alert. Goliath hull integrity is critical. Proceed to the Construction Bay for repairs."}
+	if GameState.pilot_integrity <= 30:
+		return {"key":"PILOT_CRITICAL","line":"Morrow alert. Pilot Mech integrity is critical. The Repair Gantry is recommended before redeployment."}
+	var disabled_systems: Array[String] = []
+	for system_name in GameState.goliath.get("installed", []):
+		if GameState.goliath_installation_integrity(str(system_name)) <= 0:
+			disabled_systems.append(str(system_name))
+	if not disabled_systems.is_empty():
+		return {"key":"INSTALLATIONS_OFFLINE:" + "|".join(disabled_systems),"line":"Morrow alert. Critical ship installations are offline: " + ", ".join(disabled_systems) + ". Review the Security Console and Construction Bay."}
+	return {"key":"STABLE","line":""}
+
+func _monitor_morrow_events(delta: float) -> void:
+	morrow_event_check_timer -= delta
+	morrow_event_voice_cooldown = maxf(0.0, morrow_event_voice_cooldown - delta)
+	if morrow_event_check_timer <= 0.0:
+		morrow_event_check_timer = 0.5
+		var event_state := _morrow_event_state()
+		var event_key := str(event_state.get("key", "STABLE"))
+		if event_key != morrow_last_event_key:
+			morrow_last_event_key = event_key
+			if morrow_auto_voice_enabled and event_key != "STABLE":
+				morrow_pending_event_line = str(event_state.get("line", ""))
+	if morrow_auto_voice_enabled and morrow_event_voice_cooldown <= 0.0 and not morrow_pending_event_line.is_empty():
+		_speak_morrow_event(morrow_pending_event_line)
+		morrow_pending_event_line = ""
+		morrow_event_voice_cooldown = 5.0
+
+func _speak_morrow_event(line: String) -> void:
+	var voices: Array = DisplayServer.tts_get_voices()
+	if voices.is_empty():
+		notice = "MORROW EVENT VOICE // NO SYSTEM SPEECH ENGINE AVAILABLE"
+		return
+	var voice_id := str(voices[0].get("id", ""))
+	for voice in voices:
+		if str(voice.get("language", "")).to_lower().begins_with("en"):
+			voice_id = str(voice.get("id", voice_id))
+			break
+	if voice_id.is_empty():
+		notice = "MORROW EVENT VOICE // NO COMPATIBLE VOICE FOUND"
+		return
+	DisplayServer.tts_speak(line, voice_id, 58, 0.9, 0.92, 1, true)
+	notice = "MORROW EVENT VOICE // PRIORITY ALERT TRANSMITTING"
 
 func _morrow_contextual_line() -> String:
 	if GameState.breach_active:
