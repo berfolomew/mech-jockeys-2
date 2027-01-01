@@ -483,7 +483,12 @@ func _morrow_response(topic: String) -> String:
 			var approved_count := GameState.approved_generated_content.size()
 			var pending_count := GameState.pending_generated_content.size()
 			var archive_summary := GameState.approved_generated_content_summary()
-			return "MORROW: The persistent World Foundry archive contains %d owner-approved entries. %s There are %d entries still awaiting review. Approval stores content for deliberate release; it does not automatically alter active missions or authored stages. Creative direction and publication authority remain with you. %s" % [approved_count, archive_summary, pending_count, rapport_line]
+			var approved_mission_count := GameState.approved_generated_missions().size()
+			var approved_boss_count := GameState.approved_generated_bosses().size()
+			var approved_stage_count := GameState.approved_generated_stages().size()
+			var approved_npc_count := GameState.approved_generated_npcs().size()
+			var approved_manufacturer_count := GameState.approved_generated_manufacturers().size()
+			return "MORROW: The persistent World Foundry archive contains %d owner-approved entries. %s There are %d entries still awaiting review. %d mission contracts and %d boss encounters are available on the mission board; %d approved stage contracts reuse existing authored regional layouts; %d named NPC contacts are available; and %d manufacturer development concepts are displayed without purchase effects. Creative direction and publication authority remain with you. %s" % [approved_count, archive_summary, pending_count, approved_mission_count, approved_boss_count, approved_stage_count, approved_npc_count, approved_manufacturer_count, rapport_line]
 		"HULL JOINT DIAGNOSTICS":
 			var modules: Array = GameState.goliath.get("modules", [])
 			var module_specs: Dictionary = GameState.goliath.get("module_specs", {})
