@@ -303,6 +303,12 @@ func _run_scene_smoke() -> void:
 	var approved_stage_reward: Dictionary = state.call("mission_reward_profile", str(approved_stage_payload.get("id", "")))
 	var approved_stage_reward_valid: bool = str(approved_stage_reward.get("organization_id", "")) == "ashfall_freehold" and not str(approved_stage_reward.get("high_risk_product", "")).is_empty()
 	var campaign_probe: Node = load("res://campaign.gd").new()
+	campaign_probe.set("mission_mode", false)
+	campaign_probe.set("operation_reward", 100)
+	campaign_probe.set("operation_brief", "REGIONAL TEST")
+	campaign_probe.set("enemies", [{ "x": 400.0, "y": 470.0, "hp": 100.0, "damage": 20.0 }])
+	campaign_probe.call("_apply_regional_patrol_intelligence")
+	var regional_recon_applies_to_campaign := bool(campaign_probe.get("investigation_intel_active")) and is_equal_approx(float((campaign_probe.get("enemies") as Array)[0].get("hp", 0.0)), 88.0) and is_equal_approx(float((campaign_probe.get("enemies") as Array)[0].get("damage", 0.0)), 18.0) and int(campaign_probe.get("operation_reward")) == 100 and str(campaign_probe.get("operation_brief")).contains("FUNDED REGIONAL RECON")
 	var generated_boss_flag := bool(campaign_probe.call("_spawn_approved_boss", approved_boss_payload, false))
 	var generated_stage_boss_flag := bool(campaign_probe.call("_spawn_approved_boss", approved_stage_payload, false))
 	var generated_boss_found := false
@@ -357,7 +363,7 @@ func _run_scene_smoke() -> void:
 	var invalid_stage_hazard := world_framework.validate_generated_payload(stage_seed, {"title":"Relay Restoration","summary":"A regional stage.","hazard_motifs":["unapproved void hazard"]})
 	var invalid_boss_phase_type := world_framework.validate_generated_payload(boss_seed, {"title":"Relay Warden","summary":"A regional boss.","phase_count":"2"})
 	var invalid_boss_hazard := world_framework.validate_generated_payload(boss_seed, {"title":"Relay Warden","summary":"A regional boss.","arena_hazards":["unapproved void hazard"]})
-	if not npc_opportunity_branch_valid or not training_choice_valid or not recon_choice_valid or not bool(boss_seed.get("valid", false)) or not bool(boss_payload["accepted"]) or not invalid_boss_rejected or not bool(world_validation["valid"]) or not all_expanded_content_seeds_valid or not invalid_reward_rejected or not bool(accepted_payload["accepted"]) or bool(rejected_payload["accepted"]) or bool(unknown_field_payload["accepted"]) or bool(oversized_payload["accepted"]) or bool(malformed_approach_payload["accepted"]) or bool(malformed_framework_array_payload["accepted"]) or bool(invalid_layout_payload["accepted"]) or bool(invalid_approach_value["accepted"]) or bool(invalid_stage_hazard["accepted"]) or bool(invalid_boss_phase_type["accepted"]) or bool(invalid_boss_hazard["accepted"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
+	if not npc_opportunity_branch_valid or not training_choice_valid or not recon_choice_valid or not regional_recon_applies_to_campaign or not bool(boss_seed.get("valid", false)) or not bool(boss_payload["accepted"]) or not invalid_boss_rejected or not bool(world_validation["valid"]) or not all_expanded_content_seeds_valid or not invalid_reward_rejected or not bool(accepted_payload["accepted"]) or bool(rejected_payload["accepted"]) or bool(unknown_field_payload["accepted"]) or bool(oversized_payload["accepted"]) or bool(malformed_approach_payload["accepted"]) or bool(malformed_framework_array_payload["accepted"]) or bool(invalid_layout_payload["accepted"]) or bool(invalid_approach_value["accepted"]) or bool(invalid_stage_hazard["accepted"]) or bool(invalid_boss_phase_type["accepted"]) or bool(invalid_boss_hazard["accepted"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
 		push_error("LOGIC_SMOKE_FAIL // World content framework expanded regional seed libraries and lore constraints")
 		quit(1)
 		return
