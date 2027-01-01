@@ -14,14 +14,14 @@ Mech Jockeys is a systems-driven mech combat and campaign game built in Godot 4.
 
 - Command Deck hub and persistent profile.
 - Two-deck walkable, expandable Goliath interior with an elevator, physical stations, touchscreen arrangement, manufacturer-specific hull modules, a dedicated visual Hull Assembly Bay, compatibility tags, installation integrity and repair systems.
-- Morrow, the Goliath ship intelligence, with interactive ship, pilot and deployment assessments, a persistent four-stage development arc and an operational event log.
-- Pilot Mech frame, head, arms, legs and reactor-core customization, manufacturer-unlocked parts and derived Speed/Weight/Jump/arm-output attributes.
+- Morrow, the Goliath ship intelligence, with an interactive holographic conversation, native device text-to-speech playback, a shipwide Command Deck relay, persistent four-stage development arc and operational event log.
+- Pilot Mech frame, head, arms, legs and reactor-core customization, a 22-product manufacturer network and derived Speed/Weight/Jump/arm-output attributes.
 - Full 19-input move configuration backed by 40 authored move definitions with stable IDs, timing and hitbox metadata, elemental cosmetic variants, eligible delayed pogo variants and distinct projectile/barrage/pull/dash/counter/trap behaviors.
 - Side-view direct combat Bounty sets against a local rival or a direct-IP network opponent. The host simulates combat authoritatively; remote input is streamed to the host and state snapshots are sent to the client. Touch play uses only A/B action buttons: tap for the selected move, hold A for grab/throw, and hold B for guard/dodge; joystick direction selects the contextual direction.
-- Four-road Goliath strategy battle with randomized premade battlefield columns, terrain effects, resource orbs, Pilot Mech control using a left virtual joystick and two configurable A/B move buttons, and touchscreen card drag-and-drop support-unit deployment.
+- Four-road Goliath strategy battle with eight authored battlefield columns (four distinct selections per match), terrain effects, resource orbs, Pilot Mech control using a left virtual joystick and two configurable A/B move buttons, and touchscreen card drag-and-drop support-unit deployment.
 - Regional platforming campaigns, daily field contracts and a three-stage linear endgame theatre. Campaign touch controls now share the left virtual joystick plus configurable A/B move buttons; joystick-up jumps and objective interaction is contextual at the objective.
 - Persistent Jockey Body/Mind/Perception progression with six skill nodes: three regional-operation unlocks and three level-three field-experience specializations for repair efficiency, command regeneration and threat detection; regional support relationships, campaign rewards and Bounty records.
-- Playable Goliath boarding defense with three escalating waves; boarders can disable physical installations, strategic effects shut down with them, and systems can be repaired from the Construction Bay.
+- Playable Goliath boarding defense with three escalating waves, multi-deck connector routing, shared joystick/A-B controls, contextual grab/throw and guard/dodge, specialized projectile/barrage/pull/dash/counter/trap moves, installation disablement and repair.
 
 ## World content framework
 
@@ -40,7 +40,7 @@ This is an agent-facing framework rather than an in-game AI service: it produces
 3. The host shares a reachable IP address with the other player. Depending on the network, the host may need to allow/forward UDP port `24590` through its firewall/router.
 4. The other player enters that IP and selects **JOIN BOUNTY MATCH**.
 
-The host is authoritative for fighter simulation and round results. The client sends controls and its equipped loadout; the host returns state snapshots at approximately 30 Hz. This is an early direct-connection prototype: there is no public matchmaking, relay service, reconnection flow, latency compensation or anti-cheat layer.
+The host is authoritative for fighter simulation and round results. The client sends controls and its equipped loadout; the host returns state snapshots at approximately 30 Hz. This is an early direct-connection prototype with limited automatic client reconnection attempts; there is no public matchmaking, relay service, latency compensation or anti-cheat layer.
 
 ## Build and verification
 
