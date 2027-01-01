@@ -1125,7 +1125,8 @@ func _draw() -> void:
 			draw_polyline(contour_points, module_color.lightened(0.15), 4.0, true)
 		var geometry_parts: Array = module_spec.get("geometry_parts", [])
 		for geometry_index in range(geometry_parts.size()):
-			var component_x := section_x + module_length * (0.2 + float(geometry_index) * 0.3)
+			var component_fraction := 0.5 if geometry_parts.size() == 1 else 0.1 + float(geometry_index) * 0.8 / float(geometry_parts.size() - 1)
+			var component_x := section_x + module_length * component_fraction
 			match str(geometry_parts[geometry_index]):
 				"SIDE POD":
 					draw_rect(Rect2(component_x - 34, 462, 68, 42), module_color.darkened(0.18))

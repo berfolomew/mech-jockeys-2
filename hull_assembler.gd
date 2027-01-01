@@ -252,30 +252,30 @@ func _refresh() -> void:
 	contour_controls_row.add_child(contour_count_label)
 	contour_controls_row.add_child(remove_contour_vertex)
 	body.add_child(contour_controls_row)
-	var geometry_part_a := _geometry_part_picker("CustomHullGeometryPartA")
-	geometry_part_a.select(2)
-	custom_grid.add_child(_field("GEOMETRY COMPONENT 1", geometry_part_a))
-	var geometry_part_b := _geometry_part_picker("CustomHullGeometryPartB")
-	custom_grid.add_child(_field("GEOMETRY COMPONENT 2", geometry_part_b))
-	var geometry_part_c := _geometry_part_picker("CustomHullGeometryPartC")
-	custom_grid.add_child(_field("GEOMETRY COMPONENT 3", geometry_part_c))
+	var geometry_part_pickers: Array[OptionButton] = []
+	for component_index in range(6):
+		var component_letter := char(65 + component_index)
+		var geometry_picker := _geometry_part_picker("CustomHullGeometryPart" + component_letter)
+		if component_index == 0:
+			geometry_picker.select(2)
+		custom_grid.add_child(_field("GEOMETRY COMPONENT %d" % (component_index + 1), geometry_picker))
+		geometry_part_pickers.append(geometry_picker)
 	var quote := Label.new()
 	quote.name = "CustomHullFabricationQuote"
 	quote.add_theme_color_override("font_color", Color("#ffc66d"))
 	quote.add_theme_font_size_override("font_size", 13)
 	body.add_child(quote)
-	length_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_a, geometry_part_b, geometry_part_c))
-	height_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_a, geometry_part_b, geometry_part_c))
-	hardpoints_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_a, geometry_part_b, geometry_part_c))
-	geometry_part_a.item_selected.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_a, geometry_part_b, geometry_part_c))
-	geometry_part_b.item_selected.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_a, geometry_part_b, geometry_part_c))
-	geometry_part_c.item_selected.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_a, geometry_part_b, geometry_part_c))
-	_update_custom_quote(0.0, quote, length_input, height_input, hardpoints_input, geometry_part_a, geometry_part_b, geometry_part_c)
+	length_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_pickers))
+	height_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_pickers))
+	hardpoints_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_pickers))
+	for geometry_picker in geometry_part_pickers:
+		geometry_picker.item_selected.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_pickers))
+	_update_custom_quote(0.0, quote, length_input, height_input, hardpoints_input, geometry_part_pickers)
 	var fabricate := Button.new()
 	fabricate.name = "CommissionCustomHullButton"
 	fabricate.text = "FABRICATE AND ATTACH CUSTOM SECTION"
 	fabricate.custom_minimum_size = Vector2(0, 54)
-	fabricate.pressed.connect(_commission_custom.bind(name_input, maker, material, profile, length_input, height_input, clearance_input, hardpoints_input, front_connector, rear_connector, geometry_part_a, geometry_part_b, geometry_part_c, front_offset, rear_offset, front_angle, rear_angle, passage_width, contour_controls))
+	fabricate.pressed.connect(_commission_custom.bind(name_input, maker, material, profile, length_input, height_input, clearance_input, hardpoints_input, front_connector, rear_connector, geometry_part_pickers, front_offset, rear_offset, front_angle, rear_angle, passage_width, contour_controls))
 	body.add_child(fabricate)
 	body.add_child(_heading("AVAILABLE EXPANSION SECTIONS"))
 	var catalog := GridContainer.new()
@@ -318,9 +318,9 @@ func _spin(minimum: float, maximum: float, initial: float, step: float) -> SpinB
 	control.rounded = step >= 1.0
 	return control
 
-func _update_custom_quote(_value: float, quote: Label, length_input: SpinBox, height_input: SpinBox, hardpoints_input: SpinBox, geometry_part_a: OptionButton, geometry_part_b: OptionButton, geometry_part_c: OptionButton) -> void:
+func _update_custom_quote(_value: float, quote: Label, length_input: SpinBox, height_input: SpinBox, hardpoints_input: SpinBox, geometry_part_pickers: Array[OptionButton]) -> void:
 	var component_count := 0
-	for picker in [geometry_part_a, geometry_part_b, geometry_part_c]:
+	for picker in geometry_part_pickers:
 		if picker.get_item_text(picker.selected) != "NONE":
 			component_count += 1
 	var cost := int(180 + length_input.value * 0.28 + height_input.value * 0.12 + hardpoints_input.value * 65 + component_count * 45)
@@ -341,9 +341,9 @@ func _connector_picker(control_name: String) -> OptionButton:
 		picker.add_item(connector)
 	return picker
 
-func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton, geometry_part_a: OptionButton, geometry_part_b: OptionButton, geometry_part_c: OptionButton, front_offset: SpinBox, rear_offset: SpinBox, front_angle: SpinBox, rear_angle: SpinBox, passage_width: SpinBox, contour_controls: Array[SpinBox]) -> void:
+func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton, geometry_part_pickers: Array[OptionButton], front_offset: SpinBox, rear_offset: SpinBox, front_angle: SpinBox, rear_angle: SpinBox, passage_width: SpinBox, contour_controls: Array[SpinBox]) -> void:
 	var geometry_parts: Array[String] = []
-	for picker in [geometry_part_a, geometry_part_b, geometry_part_c]:
+	for picker in geometry_part_pickers:
 		var part_name: String = picker.get_item_text(picker.selected)
 		if part_name != "NONE":
 			geometry_parts.append(part_name)

@@ -2073,7 +2073,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 	if absf(front_offset) > 1.0 or absf(rear_offset) > 1.0 or absf(front_angle) > 30.0 or absf(rear_angle) > 30.0 or passage_width < 1.6 or passage_width > 3.2:
 		return false
 	var allowed_geometry_parts := ["SIDE POD", "REINFORCED SPINE", "SENSOR MAST", "CARGO RAIL", "DOCKING GANTRY", "DEFENSE BULKHEAD"]
-	if geometry_parts.size() > 3:
+	if geometry_parts.size() > 6:
 		return false
 	if not geometry_contour.is_empty() and (geometry_contour.size() < 3 or geometry_contour.size() > 15):
 		return false
