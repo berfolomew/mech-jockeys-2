@@ -976,10 +976,11 @@ func _morrow_response(topic: String) -> String:
 			var role_summary: Array[String] = []
 			for role in role_totals:
 				role_summary.append("%s %d (+%d%%)" % [str(role), int(role_totals[role]), roundi(GameState.goliath_compartment_role_bonus(str(role)) * 100.0)])
-			var connector_count := GameState.goliath_deck_connector_positions().size()
+			var connector_records: Array[Dictionary] = GameState.goliath_deck_connector_records()
+			var open_connector_count := GameState.goliath_deck_connector_positions().size()
 			var assignment_summary := "Assigned functions: " + ", ".join(role_summary) + "." if not role_summary.is_empty() else "No bay functions have been assigned."
-			var connectivity := "All planned compartments are connected through open doors and installed deck links." if GameState.goliath_compartment_plan_connected() else "At least one compartment is isolated by a closed door or missing vertical link."
-			return "MORROW: The current two-deck plan contains %d authored bays. %d have assigned functions and %d remain unassigned. %s I detect %d physical vertical links. %s Use COMPARTMENT PLAN to assign bay roles and open or close adjacent doors; use the construction catalogue to install or reposition vertical connectors." % [layout.size(), assigned_count, unassigned_count, assignment_summary, connector_count, connectivity]
+			var connectivity := "All planned compartments are connected through open doors and vertical links." if GameState.goliath_compartment_plan_connected() else "At least one compartment is isolated by a closed door or sealed vertical link."
+			return "MORROW: The current two-deck plan contains %d authored bays. %d have assigned functions and %d remain unassigned. %s I detect %d installed vertical connectors, %d currently open. %s Use COMPARTMENT PLAN to assign bay roles, open or seal adjacent doors, and open or seal installed vertical links; use the construction catalogue to install or reposition connectors." % [layout.size(), assigned_count, unassigned_count, assignment_summary, connector_records.size(), open_connector_count, connectivity]
 		"SYSTEM PRIORITY":
 			if GameState.breach_active:
 				return "MORROW: Priority one is containing the boarding party before it reaches the core. Priority two is preserving the Repair Gantry and defensive systems. I will keep the breach route marked. " + rapport_line
