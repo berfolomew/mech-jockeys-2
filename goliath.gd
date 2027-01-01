@@ -280,7 +280,7 @@ func _open_build_menu() -> void:
 		button.disabled = GameState.is_goliath_installation_built(name) or GameState.goliath.get("installed", []).size() >= GameState.goliath_installation_capacity() or GameState.credits < int(item["cost"]) or not compatible
 		button.pressed.connect(_build_installation.bind(name, int(item["cost"])))
 		box.add_child(button)
-	for module_name in ["Auxiliary Deck", "Industrial Wing", "Command Annex", "Hangar Extension"]:
+	for module_name in ["Auxiliary Deck", "Industrial Wing", "Command Annex", "Hangar Extension", "Sensor Spine", "Cargo Cradle", "Armored Bastion", "Relay Gallery"]:
 		var module_spec := GameState.goliath_module_spec(module_name)
 		var module_cost := int(module_spec.get("cost", 300))
 		var module_button := Button.new()

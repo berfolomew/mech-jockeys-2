@@ -92,6 +92,12 @@ func _run_scene_smoke() -> void:
 		quit(1)
 		return
 	var industrial_spec: Dictionary = state.call("goliath_module_spec", "Industrial Wing")
+	var sensor_spine_spec: Dictionary = state.call("goliath_module_spec", "Sensor Spine")
+	var armored_bastion_spec: Dictionary = state.call("goliath_module_spec", "Armored Bastion")
+	if str(sensor_spine_spec.get("manufacturer", "")) != "Kestrel Dynamics" or not sensor_spine_spec.get("install_tags", []).has("SENSOR") or int(sensor_spine_spec.get("length", 0)) != 320 or int(armored_bastion_spec.get("slots", 0)) != 2 or not armored_bastion_spec.get("install_tags", []).has("DEFENSE"):
+		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer hull-section specifications")
+		quit(1)
+		return
 	var original_goliath: Dictionary = state.get("goliath").duplicate(true)
 	var test_goliath: Dictionary = original_goliath.duplicate(true)
 	var test_modules: Array = test_goliath.get("modules", []).duplicate()

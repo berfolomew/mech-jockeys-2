@@ -14,7 +14,11 @@ const GOLIATH_MODULE_CATALOG := {
 	"Auxiliary Deck":{"cost":300,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","length":420,"slots":1,"function":"Lightweight lattice-frame expansion for flexible installation placement.","install_tags":["GENERAL"]},
 	"Industrial Wing":{"cost":420,"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":420,"slots":1,"function":"Heavy fabrication and logistics section with reinforced load-bearing frames.","install_tags":["DEFENSE","FABRICATION"]},
 	"Command Annex":{"cost":500,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":420,"slots":1,"function":"Tactical planning and sensor coordination extension.","install_tags":["COMMAND","SENSOR"]},
-	"Hangar Extension":{"cost":600,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Carbon Frame","length":420,"slots":1,"function":"Adaptable launch cradle and maintenance section assembled from recovered hull stock.","install_tags":["SALVAGE","LAUNCH"]}
+	"Hangar Extension":{"cost":600,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Carbon Frame","length":420,"slots":1,"function":"Adaptable launch cradle and maintenance section assembled from recovered hull stock.","install_tags":["SALVAGE","LAUNCH"]},
+	"Sensor Spine":{"cost":480,"manufacturer":"Kestrel Dynamics","material":"Photonic Mesh Composite","length":320,"slots":1,"function":"Narrow, high-clearance sensor corridor that extends long-range tracking and sensor installation compatibility.","install_tags":["SENSOR","COMMAND"]},
+	"Cargo Cradle":{"cost":360,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Rail Alloy","length":500,"slots":1,"function":"Wide salvage-handling bay with reinforced cargo rails and recovery-system compatibility.","install_tags":["SALVAGE","LAUNCH"]},
+	"Armored Bastion":{"cost":700,"manufacturer":"Ashfall Forgeworks","material":"Layered Foundry Plate","length":360,"slots":2,"function":"Compact reinforced hull block with two heavy installation hardpoints and defensive-system compatibility.","install_tags":["DEFENSE","FABRICATION"]},
+	"Relay Gallery":{"cost":450,"manufacturer":"Kestrel Dynamics","material":"Lattice Signal Ceramic","length":460,"slots":1,"function":"Long-form communications gallery that supports command and sensor equipment.","install_tags":["COMMAND","SENSOR"]}
 }
 var credits: int = 250
 var current_location: String = "Kestrel Reach"
