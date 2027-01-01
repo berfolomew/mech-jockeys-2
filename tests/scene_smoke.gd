@@ -694,7 +694,10 @@ func _run_scene_smoke() -> void:
 			var saved_course_control := instance.find_child("SavedCourseList", true, false) as OptionButton
 			var load_course_button := instance.find_child("LoadCourseButton", true, false) as Button
 			var delete_course_button := instance.find_child("DeleteCourseButton", true, false) as Button
-			if course_name_control == null or save_course_button == null or saved_course_control == null or load_course_button == null or delete_course_button == null:
+			var touch_left_control := instance.find_child("◀", true, false) as Button
+			var touch_right_control := instance.find_child("▶", true, false) as Button
+			var touch_jump_control := instance.find_child("JUMP", true, false) as Button
+			if course_name_control == null or save_course_button == null or saved_course_control == null or load_course_button == null or delete_course_button == null or touch_left_control == null or touch_right_control == null or touch_jump_control == null:
 				push_error("SCENE_SMOKE_FAIL // Course Forge persistent library controls")
 				quit(1)
 				return
