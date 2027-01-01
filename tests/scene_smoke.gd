@@ -658,6 +658,13 @@ func _run_scene_smoke() -> void:
 			return
 		get_root().add_child(instance)
 		await process_frame
+		if scene_path == "res://network_lobby.tscn":
+			var network_port_input := instance.find_child("NetworkPortInput", true, false) as SpinBox
+			var network_port_control_valid := network_port_input != null and int(network_port_input.value) == 24590 and int(network_port_input.min_value) == 1 and int(network_port_input.max_value) == 65535
+			if not network_port_control_valid:
+				push_error("SCENE_SMOKE_FAIL // Configurable Bounty network port control")
+				quit(1)
+				return
 		if scene_path == "res://hub.tscn":
 			var morrow_relay := instance.find_child("MorrowShipwideRelay", true, false)
 			var morrow_report := instance.find_child("MorrowOperationalReport", true, false) as Label
