@@ -650,6 +650,15 @@ func _run_scene_smoke() -> void:
 					all_contracts_playable = false
 				if expected_mission_layouts.has(str(contract["id"])) and layout_id != str(expected_mission_layouts[str(contract["id"])]):
 					all_contracts_playable = false
+				for objective in objectives:
+					var objective_x := float(objective.get("x", -1.0))
+					var objective_on_platform := false
+					for platform in stage_platforms:
+						if objective_x >= platform.position.x and objective_x <= platform.end.x:
+							objective_on_platform = true
+							break
+					if not objective_on_platform:
+						all_contracts_playable = false
 				mission_instance.queue_free()
 				await process_frame
 			state.set("active_mission", original_active_mission)
