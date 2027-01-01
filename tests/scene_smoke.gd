@@ -1006,8 +1006,7 @@ func _run_scene_smoke() -> void:
 					state.set("active_mission_variant", str(variant))
 					var mission_scene := load("res://campaign.tscn") as PackedScene
 					var mission_instance := mission_scene.instantiate()
-					get_root().add_child(mission_instance)
-					await process_frame
+					mission_instance.call("_build_stage")
 					var objectives: Array = mission_instance.get("mission_objectives")
 					var layout_id := str(mission_instance.get("stage_layout_id"))
 					var stage_platforms: Array = mission_instance.get("platforms")
@@ -1027,8 +1026,7 @@ func _run_scene_smoke() -> void:
 						if not objective_on_platform:
 							all_contracts_playable = false
 							mission_test_failures.append("%s/%s objective %.0f has no platform" % [str(contract["id"]), str(variant), objective_x])
-					mission_instance.queue_free()
-					await process_frame
+					mission_instance.free()
 			var intel_cases: Array = state.get("resolved_investigation_cases")
 			var intel_case_backup: Array = intel_cases.duplicate()
 			intel_cases.clear()
