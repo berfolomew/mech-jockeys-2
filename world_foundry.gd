@@ -288,11 +288,18 @@ func _on_agent_request_completed(result: int, response_code: int, _headers: Pack
 	agent_request_status.add_theme_color_override("font_color", Color("#ffc66d"))
 	_ingest_payload(payload)
 
-func _extract_agent_payload(response_body: PackedByteArray) -> Dictionary:
-	var parsed: Variant = JSON.parse_string(response_body.get_string_from_utf8())
-	if typeof(parsed) != TYPE_DICTIONARY:
+func _parse_agent_json_dictionary(json_text: String) -> Dictionary:
+	if json_text.strip_edges().is_empty():
 		return {}
-	var response: Dictionary = parsed
+	var parser := JSON.new()
+	if parser.parse(json_text) != OK:
+		return {}
+	return parser.data as Dictionary if typeof(parser.data) == TYPE_DICTIONARY else {}
+
+func _extract_agent_payload(response_body: PackedByteArray) -> Dictionary:
+	var response := _parse_agent_json_dictionary(response_body.get_string_from_utf8())
+	if response.is_empty():
+		return {}
 	if response.has("choices"):
 		var choices: Variant = response.get("choices", [])
 		if typeof(choices) != TYPE_ARRAY or choices.is_empty() or typeof(choices[0]) != TYPE_DICTIONARY:
@@ -308,11 +315,9 @@ func _extract_agent_payload(response_body: PackedByteArray) -> Dictionary:
 				content = content.substr(first_newline + 1)
 			if content.ends_with(fence):
 				content = content.substr(0, content.length() - fence.length()).strip_edges()
-		var content_value: Variant = JSON.parse_string(content)
-		return content_value as Dictionary if typeof(content_value) == TYPE_DICTIONARY else {}
+		return _parse_agent_json_dictionary(content)
 	if response.has("output_text"):
-		var output_value: Variant = JSON.parse_string(str(response.get("output_text", "")))
-		return output_value as Dictionary if typeof(output_value) == TYPE_DICTIONARY else {}
+		return _parse_agent_json_dictionary(str(response.get("output_text", "")))
 	return response
 
 func _validate_and_queue_payload() -> void:
