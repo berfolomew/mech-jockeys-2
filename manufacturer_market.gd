@@ -160,7 +160,7 @@ func _update_commission_button(selected_index: int, concept_id: String, category
 	if selected_index < 0 or selected_index >= category_picker.item_count:
 		return
 	var category := category_picker.get_item_text(selected_index)
-	var category_price := {"HEAD":180,"FRAME":240,"LEGS":200,"CORE":230}.get(category, 200)
+	var category_price: int = int({"HEAD":180,"FRAME":240,"LEGS":200,"CORE":230}.get(category, 200))
 	var commissioned := GameState.has_commissioned_generated_product_for_category(concept_id, category)
 	commission_button.text = "PRODUCT COMMISSIONED" if commissioned else "COMMISSION %s // %d CR" % [category, int(category_price)]
 	commission_button.disabled = commissioned
