@@ -239,6 +239,26 @@ func _show_generated_npc(npc: Dictionary) -> void:
 	for child in contact_choices.get_children():
 		contact_choices.remove_child(child)
 		child.queue_free()
+	var npc_id := str(npc.get("id", ""))
+	var resolved: Dictionary = GameState.generated_npc_opportunity_outcome(npc_id)
+	if not resolved.is_empty():
+		contact_dialogue.text += "\n\nRESOLVED OPPORTUNITY // " + str(resolved.get("summary", "Outcome recorded."))
+		return
+	var support_choice := Button.new()
+	support_choice.text = "BACK THE ORGANIZATION // +2 STANDING, 25 CR"
+	support_choice.custom_minimum_size = Vector2(300, 58)
+	support_choice.pressed.connect(_resolve_generated_npc_opportunity.bind(npc, "SUPPORT"))
+	contact_choices.add_child(support_choice)
+	var salvage_choice := Button.new()
+	salvage_choice.text = "TAKE RECOVERED SALVAGE // 70 CR"
+	salvage_choice.custom_minimum_size = Vector2(270, 58)
+	salvage_choice.pressed.connect(_resolve_generated_npc_opportunity.bind(npc, "SALVAGE"))
+	contact_choices.add_child(salvage_choice)
+
+func _resolve_generated_npc_opportunity(npc: Dictionary, choice: String) -> void:
+	var npc_id := str(npc.get("id", ""))
+	if GameState.resolve_generated_npc_opportunity(npc_id, choice):
+		_show_generated_npc(npc)
 
 func _show_contact(mission_id: String) -> void:
 	var briefing := _contact_briefing(mission_id)
