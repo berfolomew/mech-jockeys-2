@@ -337,7 +337,7 @@ func _run_scene_smoke() -> void:
 		quit(1)
 		return
 	var arena_validator: Node = load("res://arena.gd").new()
-	var valid_network_packet := {"sequence":7,"axis":1.4,"vertical":-0.4,"jump":true,"attack":false,"move_slot":18,"shield":false,"grab":false,"crouch":false,"throw_direction":2,"loadout":{"stats":{"arm_power":8.0,"speed":1.2,"jump":0.9,"weight":1.0},"primary":"#22ccaa"}}
+	var valid_network_packet := {"sequence":7,"axis":1.4,"vertical":-0.4,"jump":true,"attack":false,"move_slot":18,"shield":false,"grab":false,"crouch":false,"throw_direction":2,"loadout":{"stats":{"arm_power":8.0,"arm_reach":1.14,"arm_width":1.15,"leg_stride":1.1,"leg_stance":0.95,"speed":1.2,"jump":0.9,"weight":1.0},"primary":"#22ccaa"}}
 	var sanitized_network_packet: Dictionary = arena_validator.call("_validate_remote_input_packet", valid_network_packet)
 	var invalid_sequence_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":"8"}) as Dictionary).is_empty()
 	var invalid_axis_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":8,"axis":"fast"}) as Dictionary).is_empty()
@@ -358,8 +358,11 @@ func _run_scene_smoke() -> void:
 	var hostile_loadout_rejected: bool = safe_hostile_moves.size() == GameState.MOVE_SLOT_NAMES.size() and safe_hostile_moves[0] != "UNAPPROVED MOVE" and not bool(safe_hostile_pogo[0]) and not safe_hostile_elements.has("UNAPPROVED ELEMENT") and float((safe_hostile_loadout.get("stats", {}) as Dictionary).get("speed", 0.0)) == 3.0
 	var remote_loadout_locked := bool(arena_validator.call("_accept_remote_loadout", sanitized_network_packet))
 	var remote_loadout_change_rejected := not bool(arena_validator.call("_accept_remote_loadout", sanitized_hostile_packet))
-	var locked_remote_stats: Dictionary = (arena_validator.get("remote_loadout") as Dictionary).get("stats", {})
-	var remote_loadout_immutable := is_equal_approx(float(locked_remote_stats.get("speed", 0.0)), 1.2)
+	var locked_remote_loadout: Dictionary = arena_validator.get("remote_loadout")
+	var locked_remote_stats: Dictionary = locked_remote_loadout.get("stats", {})
+	var locked_remote_fighters: Array = arena_validator.get("fighters")
+	var locked_remote_fighter: Dictionary = locked_remote_fighters[1]
+	var remote_loadout_immutable := is_equal_approx(float(locked_remote_stats.get("speed", 0.0)), 1.2) and is_equal_approx(float(locked_remote_fighter.get("arm_reach", 0.0)), 1.14) and is_equal_approx(float(locked_remote_fighter.get("arm_width", 0.0)), 1.15) and is_equal_approx(float(locked_remote_fighter.get("leg_stride", 0.0)), 1.1) and is_equal_approx(float(locked_remote_fighter.get("leg_stance", 0.0)), 0.95)
 	arena_validator.free()
 	if sanitized_network_packet.is_empty() or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not invalid_move_type_rejected or not invalid_boolean_type_rejected or not remote_rate_first or not remote_rate_burst_rejected or not remote_rate_recovered or not bounded_network_input or not hostile_loadout_rejected or not remote_loadout_locked or not remote_loadout_change_rejected or not remote_loadout_immutable:
 		push_error("LOGIC_SMOKE_FAIL // Network input packet validation and bounds")

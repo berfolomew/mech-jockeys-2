@@ -298,10 +298,21 @@ func _validate_remote_input_packet(packet: Dictionary) -> Dictionary:
 		var incoming_stats: Variant = incoming_loadout.get("stats", {})
 		if incoming_stats is Dictionary:
 			var stats: Dictionary = {}
-			for key in ["arm_power", "speed", "jump", "weight"]:
+			var stat_bounds := {
+				"arm_power":Vector2(0.25, 3.0),
+				"arm_reach":Vector2(0.9, 1.16),
+				"arm_width":Vector2(0.9, 1.18),
+				"leg_stride":Vector2(0.85, 1.2),
+				"leg_stance":Vector2(0.85, 1.3),
+				"speed":Vector2(0.25, 3.0),
+				"jump":Vector2(0.25, 3.0),
+				"weight":Vector2(0.25, 3.0)
+			}
+			for key in stat_bounds:
 				var raw_value: Variant = incoming_stats.get(key, 1.0)
+				var bounds: Vector2 = stat_bounds[key]
 				if typeof(raw_value) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(raw_value)):
-					stats[key] = clampf(float(raw_value), 0.25, 3.0)
+					stats[key] = clampf(float(raw_value), bounds.x, bounds.y)
 				else:
 					stats[key] = 1.0
 			clean_loadout["stats"] = stats
@@ -375,6 +386,12 @@ func _submit_remote_input(packet: Dictionary) -> void:
 
 
 
+func _bounded_remote_profile_stat(loadout: Dictionary, profile_stats: Dictionary, stat: String, fallback: float, minimum: float, maximum: float) -> float:
+	var value: Variant = loadout.get(stat, profile_stats.get(stat, fallback))
+	if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(value)):
+		return fallback
+	return clampf(float(value), minimum, maximum)
+
 func _accept_remote_loadout(packet: Dictionary) -> bool:
 	if not remote_loadout.is_empty():
 		return false
@@ -382,14 +399,15 @@ func _accept_remote_loadout(packet: Dictionary) -> bool:
 	if typeof(incoming_loadout) != TYPE_DICTIONARY or incoming_loadout.is_empty():
 		return false
 	remote_loadout = incoming_loadout.duplicate(true)
-	remote_loadout["arm_power"] = clampf(float(remote_loadout.get("arm_power", 1.0)), 0.75, 2.5)
-	remote_loadout["arm_reach"] = clampf(float(remote_loadout.get("arm_reach", 1.0)), 0.9, 1.16)
-	remote_loadout["arm_width"] = clampf(float(remote_loadout.get("arm_width", 1.0)), 0.9, 1.18)
-	remote_loadout["leg_stride"] = clampf(float(remote_loadout.get("leg_stride", 1.0)), 0.85, 1.2)
-	remote_loadout["leg_stance"] = clampf(float(remote_loadout.get("leg_stance", 1.0)), 0.85, 1.3)
-	remote_loadout["speed"] = clampf(float(remote_loadout.get("speed", 1.0)), 0.7, 1.4)
-	remote_loadout["jump"] = clampf(float(remote_loadout.get("jump", 1.0)), 0.7, 1.4)
-	remote_loadout["weight"] = clampf(float(remote_loadout.get("weight", 1.0)), 0.7, 1.6)
+	var profile_stats: Dictionary = remote_loadout.get("stats", {})
+	remote_loadout["arm_power"] = _bounded_remote_profile_stat(remote_loadout, profile_stats, "arm_power", 1.0, 0.75, 2.5)
+	remote_loadout["arm_reach"] = _bounded_remote_profile_stat(remote_loadout, profile_stats, "arm_reach", 1.0, 0.9, 1.16)
+	remote_loadout["arm_width"] = _bounded_remote_profile_stat(remote_loadout, profile_stats, "arm_width", 1.0, 0.9, 1.18)
+	remote_loadout["leg_stride"] = _bounded_remote_profile_stat(remote_loadout, profile_stats, "leg_stride", 1.0, 0.85, 1.2)
+	remote_loadout["leg_stance"] = _bounded_remote_profile_stat(remote_loadout, profile_stats, "leg_stance", 1.0, 0.85, 1.3)
+	remote_loadout["speed"] = _bounded_remote_profile_stat(remote_loadout, profile_stats, "speed", 1.0, 0.7, 1.4)
+	remote_loadout["jump"] = _bounded_remote_profile_stat(remote_loadout, profile_stats, "jump", 1.0, 0.7, 1.4)
+	remote_loadout["weight"] = _bounded_remote_profile_stat(remote_loadout, profile_stats, "weight", 1.0, 0.7, 1.6)
 	if fighters.size() > 1:
 		var remote_fighter: Dictionary = fighters[1]
 		for stat in ["arm_power", "arm_reach", "arm_width", "leg_stride", "leg_stance"]:
