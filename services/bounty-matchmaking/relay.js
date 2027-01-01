@@ -71,6 +71,7 @@ function createRelay(options = {}) {
         session = { host: null, client: null, createdAt: now(), updatedAt: now() };
         sessions.set(sessionId, session);
       }
+      const wasReady = Boolean(session.host && session.client);
       const key = endpointKey(rinfo);
       const existing = session[role];
       const endpointOwner = endpoints.get(key);
@@ -84,7 +85,7 @@ function createRelay(options = {}) {
       endpoints.set(key, { sessionId, role });
       session.updatedAt = currentTime;
       sendJson({ type: "MJ_RELAY_REGISTERED", role }, rinfo);
-      if (session.host && session.client) {
+      if (!wasReady && session.host && session.client) {
         sendJson({ type: "MJ_RELAY_READY" }, session.host);
         sendJson({ type: "MJ_RELAY_READY" }, session.client);
       }
