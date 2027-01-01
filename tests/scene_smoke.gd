@@ -303,12 +303,16 @@ func _run_scene_smoke() -> void:
 	var approved_stage_reward: Dictionary = state.call("mission_reward_profile", str(approved_stage_payload.get("id", "")))
 	var approved_stage_reward_valid: bool = str(approved_stage_reward.get("organization_id", "")) == "ashfall_freehold" and not str(approved_stage_reward.get("high_risk_product", "")).is_empty()
 	var campaign_probe: Node = load("res://campaign.gd").new()
+	var prior_campaign_test_location := str(state.get("current_location"))
+	state.set("current_location", "Ashfall")
 	campaign_probe.set("mission_mode", false)
 	campaign_probe.set("operation_reward", 100)
 	campaign_probe.set("operation_brief", "REGIONAL TEST")
-	campaign_probe.set("enemies", [{ "x": 400.0, "y": 470.0, "hp": 100.0, "damage": 20.0 }])
+	var campaign_probe_enemies: Array[Dictionary] = [{ "x": 400.0, "y": 470.0, "hp": 100.0, "damage": 20.0 }]
+	campaign_probe.set("enemies", campaign_probe_enemies)
 	campaign_probe.call("_apply_regional_patrol_intelligence")
 	var regional_recon_applies_to_campaign := bool(campaign_probe.get("investigation_intel_active")) and is_equal_approx(float((campaign_probe.get("enemies") as Array)[0].get("hp", 0.0)), 88.0) and is_equal_approx(float((campaign_probe.get("enemies") as Array)[0].get("damage", 0.0)), 18.0) and int(campaign_probe.get("operation_reward")) == 100 and str(campaign_probe.get("operation_brief")).contains("FUNDED REGIONAL RECON")
+	state.set("current_location", prior_campaign_test_location)
 	var generated_boss_flag := bool(campaign_probe.call("_spawn_approved_boss", approved_boss_payload, false))
 	var generated_stage_boss_flag := bool(campaign_probe.call("_spawn_approved_boss", approved_stage_payload, false))
 	var generated_boss_found := false
