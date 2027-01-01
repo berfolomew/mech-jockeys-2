@@ -1130,6 +1130,7 @@ func move_data(move_name: String) -> Dictionary:
 	move["active_frames"] = active_frames
 	move["recovery_frames"] = maxi(0, total_frames - startup_frames - active_frames)
 	move["hitbox"] = {"width":float(profile[2]),"height":float(profile[3]),"offset":Vector2(float(move["reach"]) * float(profile[4]), float(profile[5]))}
+	move["strike_part"] = "LEG" if move_name in ["Reverse Heel", "Ground Pulse", "Meteor Drop", "Sliding Rush", "Groundbreaker", "Rising Talon", "Shockwave Kick", "Falling Star", "Ember Sweep", "Quake Driver"] else "ARM"
 	move["movement"] = Vector2(float(profile[6]), 0.0)
 	move["pogo_delay_frames"] = 10
 	move["pogo_damage_multiplier"] = 1.5
