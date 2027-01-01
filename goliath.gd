@@ -222,6 +222,8 @@ func _set_morrow_topic(topic: String) -> void:
 		dialogue.text = _morrow_response(topic)
 
 func _morrow_response(topic: String) -> String:
+	var rapport_line := "Operational rapport: %d/100." % GameState.morrow_rapport
+	var recent_line := "Most recent event: " + GameState.morrow_recent_event() + "."
 	match topic:
 		"SHIP STATUS":
 			var online_count := 0
@@ -233,20 +235,32 @@ func _morrow_response(topic: String) -> String:
 				if integrity < 100:
 					damaged_systems.append("%s %d%%" % [str(system_name).to_upper(), integrity])
 			var repair_report := "All installed systems report nominal integrity." if damaged_systems.is_empty() else "Systems requiring repair: " + ", ".join(damaged_systems) + "."
-			return "MORROW: Hull integrity is %d percent. %d of %d installations are online. %s %s I am maintaining deck telemetry and routing power around damaged systems." % [GameState.goliath_integrity, online_count, GameState.goliath.get("installed", []).size(), repair_report, ("Boarders are inside the ship. I need you at the security console." if GameState.breach_active else "No hostile boarding signatures detected.")]
+			var response := "Hull integrity is %d percent. %d of %d installations are online. %s %s" % [GameState.goliath_integrity, online_count, GameState.goliath.get("installed", []).size(), repair_report, ("Boarders are inside the ship. I need you at the security console." if GameState.breach_active else "No hostile boarding signatures detected.")]
+			return "MORROW: %s I am maintaining deck telemetry and routing power around damaged systems. %s" % [response, rapport_line]
 		"PILOT STATUS":
-			return "MORROW: Your Pilot Mech is at %d percent integrity. Current frame: %s, legs: %s, core: %s. Actuator output: %.2f. Speed %.2f, weight %.2f, jump %.2f. Jockey attributes: Body %d, Mind %d, Perception %d. Your configured moves are %s. I recommend the Repair Gantry before another deployment if condition is low." % [GameState.pilot_integrity, str(GameState.mech.get("frame", "NOVA")), str(GameState.mech.get("legs", "STANDARD")), str(GameState.mech.get("core", "MK-1")), float(GameState.mech.get("arm_power", 1.0)), float(GameState.mech.get("speed", 1.0)), float(GameState.mech.get("weight", 1.0)), float(GameState.mech.get("jump", 1.0)), GameState.jockey_level("body"), GameState.jockey_level("mind"), GameState.jockey_level("perception"), ", ".join(GameState.get_mech_moves())]
+			var recommendation := "Your chassis is stable. No repair is currently required." if GameState.pilot_integrity >= 85 else ("I recommend the Repair Gantry before another deployment." if GameState.pilot_integrity < 55 else "Repairs are advisable before an extended operation.")
+			return "MORROW: Your Pilot Mech is at %d percent integrity. Current frame: %s, head: %s, legs: %s, arms: %s, core: %s. Actuator output: %.2f. Speed %.2f, weight %.2f, jump %.2f, sensor range %.2fx. Jockey attributes: Body %d, Mind %d, Perception %d. Your configured moves are %s. %s %s" % [GameState.pilot_integrity, str(GameState.mech.get("frame", "NOVA")), str(GameState.mech.get("head", "VISOR")), str(GameState.mech.get("legs", "STANDARD")), str(GameState.mech.get("arms", "MK-1")), str(GameState.mech.get("core", "MK-1")), float(GameState.mech.get("arm_power", 1.0)), float(GameState.mech.get("speed", 1.0)), float(GameState.mech.get("weight", 1.0)), float(GameState.mech.get("jump", 1.0)), float(GameState.mech.get("sensor_range", 1.0)), GameState.jockey_level("body"), GameState.jockey_level("mind"), GameState.jockey_level("perception"), ", ".join(GameState.get_mech_moves()), recommendation, rapport_line]
 		"DEPLOYMENT ASSESSMENT":
 			var assignment := "No active field contract."
 			if GameState.active_mission != "":
 				assignment = "Active contract: " + GameState.active_mission.replace("_", " ").to_upper()
-			return "MORROW: We are currently operating near %s. %s Regional campaign progress: %d of 3 locations. Final theatre progress: %d of 3 operations. Regional support relationships secured: %d. Organization standing: Kestrel %d, Vanta %d, Ashfall %d. I will keep the ship ready while you decide our next deployment." % [GameState.current_location, assignment, GameState.completed_stages.size(), GameState.final_campaign_stage, GameState.location_support.size(), GameState.organization_reputation("kestrel_relay_authority"), GameState.organization_reputation("vanta_salvage_cooperative"), GameState.organization_reputation("ashfall_freehold")]
+			return "MORROW: We are operating near %s. %s Regional campaign progress: %d of 3 locations. Final theatre progress: %d of 3 operations. Regional support relationships secured: %d. Organization standing: Kestrel %d, Vanta %d, Ashfall %d. %s %s I will keep the ship ready while you decide our next deployment." % [GameState.current_location, assignment, GameState.completed_stages.size(), GameState.final_campaign_stage, GameState.location_support.size(), GameState.organization_reputation("kestrel_relay_authority"), GameState.organization_reputation("vanta_salvage_cooperative"), GameState.organization_reputation("ashfall_foundry_freehold"), rapport_line, recent_line]
+		"SYSTEM PRIORITY":
+			if GameState.breach_active:
+				return "MORROW: Priority one is containing the boarding party before it reaches the core. Priority two is preserving the Repair Gantry and defensive systems. I will keep the breach route marked. " + rapport_line
+			if GameState.goliath_integrity < 60:
+				return "MORROW: Priority one is Goliath hull repair. Current hull integrity is %d percent. Installation expansion can wait until the ship is structurally sound." % GameState.goliath_integrity
+			if GameState.pilot_integrity < 55:
+				return "MORROW: Priority one is Pilot Mech repair. Your current integrity is %d percent. I recommend delaying deployment until the chassis is serviceable." % GameState.pilot_integrity
+			return "MORROW: No critical system is below its operating threshold. The next priority is the active contract or whichever hull module best supports your chosen deployment. " + recent_line
 		_:
 			if GameState.breach_active:
-				return "MORROW: I have sealed two bulkheads, but the boarders are advancing toward the core. You are the only Pilot Mech currently aboard. I need you to intercept them."
-			if GameState.pilot_integrity < 55:
-				return "MORROW: Your frame is carrying significant damage. I can route you to the Repair Gantry. We can wait until you are ready."
-			return "MORROW: I have the drive, the deck and our deployment records. I will keep the Goliath operational and tell you what I can verify. Where should we begin?"
+				return "MORROW: I have sealed two bulkheads, but the boarders are advancing toward the core. I need you to intercept them. " + rapport_line
+			if GameState.morrow_rapport < 35:
+				return "MORROW: Our operating rhythm is not yet established. I will give you verified telemetry and direct recommendations, not reassurance. " + recent_line
+			if GameState.morrow_rapport >= 75:
+				return "MORROW: I have learned your preference for direct deployment. I will surface the most relevant risks first and keep the Goliath ready. " + recent_line
+			return "MORROW: I have the drive, the deck and our deployment records. I will keep the Goliath operational and tell you what I can verify. " + recent_line
 
 func _open_build_menu() -> void:
 	var layer := get_node_or_null("BuildMenuLayer")
