@@ -128,6 +128,7 @@ func _add_ui() -> void:
 func _make_touch_button(layer: CanvasLayer, label: String, button_position: Vector2) -> Button:
 	var button := Button.new()
 	button.text = label
+	button.name = "TouchControl_" + label.replace("◀", "Left").replace("▶", "Right").replace("JUMP", "Jump")
 	button.custom_minimum_size = Vector2(78, 48)
 	button.position = button_position
 	button.size = Vector2(78, 48)
