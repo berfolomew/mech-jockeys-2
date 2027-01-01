@@ -19,6 +19,8 @@ var orb_timer := 2.0
 var resource_orbs: Array[Vector2] = []
 var touch_axis := 0.0
 var touch_vertical := 0.0
+var enemy_core_destroyed := false
+var enemy_final_pilot_spawned := false
 
 func _ready() -> void:
 	var core_integrity := 320.0 * (1.3 if GameState.has_goliath_installation("Shield Projector") else 1.0)
@@ -126,16 +128,21 @@ func _process(delta: float) -> void:
 		resource_orbs.append(Vector2(randf_range(390.0, 890.0), LANE_Y[randi_range(0, 3)] - 48.0))
 		orb_timer = 4.0
 	_update_orb_collection()
-	match_time = maxf(0.0, match_time - delta)
-	if match_time <= 0.0:
+	if not enemy_core_destroyed:
+		match_time = maxf(0.0, match_time - delta)
+	if match_time <= 0.0 and not enemy_core_destroyed:
 		result_text = "TIME — BLUE WINS" if towers[0]["hp"] > towers[1]["hp"] else "TIME — AMBER WINS"
 	_ai_update(delta)
 	_combat_update(delta)
 	if towers[0]["hp"] <= 0.0:
 		GameState.begin_goliath_breach()
 		result_text = "AMBER TEAM WINS // GOLIATH BOARDING ALERT"
-	elif towers[1]["hp"] <= 0.0:
-		result_text = "BLUE TEAM WINS"
+	elif towers[1]["hp"] <= 0.0 and not enemy_core_destroyed:
+		enemy_core_destroyed = true
+		_spawn_final_pilot()
+		notice = "ENEMY GOLIATH CORE DESTROYED // ELIMINATE ITS FINAL PILOT"
+	if enemy_core_destroyed and not _enemy_final_pilot_alive():
+		result_text = "BLUE TEAM WINS // FINAL PILOT ELIMINATED"
 	queue_redraw()
 
 func _toggle_pilot_control() -> void:
@@ -188,7 +195,22 @@ func _update_orb_collection() -> void:
 			energy = minf(10.0, energy + orb_value)
 			notice = "RESOURCE ORB COLLECTED // +%.1f ENERGY" % orb_value
 
+func _spawn_final_pilot() -> void:
+	if enemy_final_pilot_spawned:
+		return
+	enemy_final_pilot_spawned = true
+	var lane := randi_range(0, 3)
+	units.append({"team":1,"lane":lane,"x":1055.0,"hp":260.0,"speed":54.0,"range":125.0,"damage":24.0,"cooldown":0.0,"card":2,"final_pilot":true,"name":"FINAL PILOT"})
+
+func _enemy_final_pilot_alive() -> bool:
+	for unit in units:
+		if bool(unit.get("final_pilot", false)):
+			return true
+	return false
+
 func _ai_update(delta: float) -> void:
+	if enemy_core_destroyed:
+		return
 	var timer: float = float(get_meta("ai_timer", 0.8)) - delta
 	if timer <= 0.0:
 		var lane: int = randi_range(0, 3)
@@ -275,13 +297,15 @@ func _draw() -> void:
 	var tracked_hostiles := 0
 	for unit in units:
 		var p: Vector2 = Vector2(unit["x"], LANE_Y[int(unit["lane"])])
-		if int(unit["team"]) == 1 and not _hostile_is_revealed(p):
+		if int(unit["team"]) == 1 and not bool(unit.get("final_pilot", false)) and not _hostile_is_revealed(p):
 			continue
 		if int(unit["team"]) == 1:
 			tracked_hostiles += 1
 		var tint: Color = Color("#36d6d1") if unit["team"] == 0 else Color("#ff8069")
-		draw_circle(p, 19, tint.darkened(0.3))
-		draw_circle(p, 14, tint)
+		draw_circle(p, 25 if bool(unit.get("final_pilot", false)) else 19, tint.darkened(0.3))
+		draw_circle(p, 19 if bool(unit.get("final_pilot", false)) else 14, tint)
+		if bool(unit.get("final_pilot", false)):
+			draw_string(ThemeDB.fallback_font, p + Vector2(-52, -34), "FINAL PILOT", HORIZONTAL_ALIGNMENT_LEFT, 110, 12, Color("#fff0a8"))
 		draw_rect(Rect2(p.x - 18, p.y - 27, 36.0 * clampf(float(unit["hp"]) / 140.0, 0.0, 1.0), 4), Color("#b0ffd5"))
 	draw_string(ThemeDB.fallback_font, Vector2(800, 83), "RECON TRACKING  %d HOSTILES" % tracked_hostiles, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#a9d7ff"))
 	draw_string(ThemeDB.fallback_font, Vector2(330, 48), "SCRAP CIRCUIT  /  PILOT + GOLIATH BATTLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#f1e8d4"))
