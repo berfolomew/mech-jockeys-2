@@ -150,6 +150,7 @@ func _run_scene_smoke() -> void:
 	var generated_boss_enemy: Dictionary = (campaign_probe.get("enemies") as Array)[0]
 	campaign_probe.call("_spawn_approved_boss_pattern", generated_boss_enemy, 1, -1.0, 466.0)
 	var first_approved_pattern_count := (campaign_probe.get("projectiles") as Array).size()
+	generated_boss_enemy["pattern_cycle"] = 1
 	campaign_probe.call("_spawn_approved_boss_pattern", generated_boss_enemy, 2, -1.0, 466.0)
 	var approved_pattern_cycle_valid: bool = first_approved_pattern_count == 3 and (campaign_probe.get("projectiles") as Array).size() == 8 and str(((campaign_probe.get("projectiles") as Array)[0]).get("kind", "")) == "BEAM"
 	campaign_probe.free()
