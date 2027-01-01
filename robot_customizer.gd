@@ -4,7 +4,7 @@ class_name RobotCustomizer
 
 const PALETTES: Array[Color] = [Color("#23d8cf"), Color("#ff7968"), Color("#b58cff"), Color("#f3c956"), Color("#e7edf7"), Color("#75e68d")]
 const HELMET_NAMES: Array[String] = ["VISOR", "CREST", "ANTENNA", "DUAL FIN", "LATTICE", "SURVEYOR", "PRISM", "MOSAIC", "ECHO"]
-const BODY_NAMES: Array[String] = ["SCOUT", "TANK", "NOVA", "RANGER", "STRIDER", "SIEGE"]
+const BODY_NAMES: Array[String] = ["SCOUT", "TANK", "NOVA", "RANGER", "STRIDER", "SIEGE", "SKYWEAVE", "PATCHWORK", "BREACHBREAKER"]
 const LEG_NAMES: Array[String] = ["STANDARD", "VECTOR", "ANCHOR", "HOVER", "CRAWLER", "AERO", "MAG-LOCK"]
 const CORE_NAMES: Array[String] = ["MK-1", "MK-2", "MK-3", "MK-4", "MK-5", "MK-6"]
 
@@ -350,7 +350,7 @@ func _draw_mech_leg(hip: Vector2, knee: Vector2, ankle: Vector2, width: float, s
 			draw_colored_polygon(PackedVector2Array([ankle + Vector2(-width * 0.52, -2.0), ankle + Vector2(-width * 0.78, 17.0), ankle + Vector2(width * 0.78, 17.0), ankle + Vector2(width * 0.52, -2.0)]), primary_color.darkened(0.15))
 
 func _draw_robot(center: Vector2) -> void:
-	var body_size: Vector2 = Vector2(148, 176) if body_style == 0 else Vector2(198, 206) if body_style == 1 or body_style == 5 else (Vector2(154, 192) if body_style == 4 else (Vector2(168, 185) if body_style == 3 else Vector2(162, 185)))
+	var body_size: Vector2 = Vector2(148, 176) if body_style == 0 else Vector2(198, 206) if body_style == 1 or body_style == 5 or body_style == 8 else (Vector2(154, 192) if body_style == 4 or body_style == 6 else (Vector2(168, 185) if body_style == 3 or body_style == 7 else Vector2(162, 185)))
 	var body_rect: Rect2 = Rect2(center + Vector2(-body_size.x * 0.5, -20), body_size)
 	draw_rect(body_rect, primary_color.darkened(0.32))
 	draw_rect(body_rect.grow(-9.0), primary_color)
