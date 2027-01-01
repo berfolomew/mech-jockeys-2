@@ -1631,6 +1631,10 @@ func regional_investigation_intel_active(location: String) -> bool:
 			return true
 	return false
 
+func generated_npc_recon_available(location_id: String) -> bool:
+	var clean_region := location_id.strip_edges().to_lower()
+	return ["kestrel_reach", "vanta_reach", "ashfall"].has(clean_region) and not generated_npc_recon_regions.has(clean_region) and not regional_investigation_intel_active(clean_region)
+
 func organization_reputation(organization_id: String) -> int:
 	return maxi(0, int(organization_standing.get(organization_id, 0)))
 
