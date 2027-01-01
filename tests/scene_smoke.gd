@@ -64,7 +64,15 @@ func _run_scene_smoke() -> void:
 		quit(1)
 		return
 	var industrial_spec: Dictionary = state.call("goliath_module_spec", "Industrial Wing")
-	if not industrial_spec.get("install_tags", []).has("DEFENSE"):
+	var original_goliath: Dictionary = state.get("goliath").duplicate(true)
+	var test_goliath: Dictionary = original_goliath.duplicate(true)
+	var test_modules: Array = test_goliath.get("modules", []).duplicate()
+	test_modules.append("Industrial Wing")
+	test_goliath["modules"] = test_modules
+	state.set("goliath", test_goliath)
+	var industrial_compatibility_ok := bool(state.call("can_install_goliath_system", "Shield Projector")) and int(state.call("goliath_installation_capacity")) == 7
+	state.set("goliath", original_goliath)
+	if not industrial_spec.get("install_tags", []).has("DEFENSE") or not industrial_compatibility_ok:
 		push_error("LOGIC_SMOKE_FAIL // Hull module compatibility metadata")
 		quit(1)
 		return
