@@ -28,6 +28,9 @@ var goliath := {
 }
 var mission_count: int = 0
 var pilot_integrity: int = 100
+var goliath_integrity: int = 100
+var breach_active: bool = false
+var breach_wave: int = 1
 
 func _ready() -> void:
 	load_profile()
@@ -42,6 +45,9 @@ func save_profile() -> void:
 	cfg.set_value("profile", "goliath", goliath)
 	cfg.set_value("profile", "mission_count", mission_count)
 	cfg.set_value("profile", "pilot_integrity", pilot_integrity)
+	cfg.set_value("profile", "goliath_integrity", goliath_integrity)
+	cfg.set_value("profile", "breach_active", breach_active)
+	cfg.set_value("profile", "breach_wave", breach_wave)
 	cfg.save(SAVE_PATH)
 
 func load_profile() -> void:
@@ -56,6 +62,9 @@ func load_profile() -> void:
 	goliath = cfg.get_value("profile", "goliath", goliath)
 	mission_count = int(cfg.get_value("profile", "mission_count", mission_count))
 	pilot_integrity = clampi(int(cfg.get_value("profile", "pilot_integrity", pilot_integrity)), 0, 100)
+	goliath_integrity = clampi(int(cfg.get_value("profile", "goliath_integrity", goliath_integrity)), 0, 100)
+	breach_active = bool(cfg.get_value("profile", "breach_active", breach_active))
+	breach_wave = clampi(int(cfg.get_value("profile", "breach_wave", breach_wave)), 1, 3)
 	for stat in ["vision", "fabrication", "resource_intake"]:
 		if not goliath.has(stat):
 			goliath[stat] = 1
@@ -70,6 +79,29 @@ func complete_stage(stage_id: String, reward: int) -> void:
 		credits += reward
 		campaign_stage = mini(campaign_stage + 1, 3)
 		save_profile()
+
+func begin_goliath_breach() -> void:
+	if not breach_active:
+		breach_active = true
+		breach_wave = 1
+		goliath_integrity = maxi(goliath_integrity, 45)
+		save_profile()
+
+func damage_goliath_core(amount: int) -> void:
+	goliath_integrity = maxi(0, goliath_integrity - amount)
+	save_profile()
+
+func repair_goliath_core(amount: int) -> int:
+	var restored := mini(amount, 100 - goliath_integrity)
+	goliath_integrity += restored
+	save_profile()
+	return restored
+
+func resolve_goliath_breach() -> void:
+	breach_active = false
+	breach_wave = 1
+	goliath_integrity = maxi(goliath_integrity, 60)
+	save_profile()
 
 func set_pilot_integrity(value: int) -> void:
 	pilot_integrity = clampi(value, 0, 100)

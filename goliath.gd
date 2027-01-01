@@ -15,7 +15,8 @@ var interactables := [
 	{"rect": Rect2(1010, 420, 110, 90), "name": "RESOURCE RECLAIMER", "detail": "Resource Intake improves the yield from battlefield material orbs."},
 	{"rect": Rect2(1210, 420, 110, 90), "name": "DEPLOYMENT CONSOLE", "detail": "Launch the live four-road Goliath battle. Fabrication and resource intake upgrades apply."},
 	{"rect": Rect2(1640, 390, 130, 120), "name": "COCKPIT", "detail": "The cockpit is your travel gateway. Choose a destination and deploy on a mission."},
-	{"rect": Rect2(1400, 405, 125, 105), "name": "CONSTRUCTION BAY", "detail": "Install additional Goliath systems. New installations persist and alter battlefield performance."}
+	{"rect": Rect2(1400, 405, 125, 105), "name": "CONSTRUCTION BAY", "detail": "Install additional Goliath systems. New installations persist and alter battlefield performance."},
+	{"rect": Rect2(1880, 405, 125, 105), "name": "SECURITY CONSOLE", "detail": "Shipboard security, breach alerts and internal defense deployment."}
 ]
 var touch_axis := 0.0
 var arrange_mode := false
@@ -127,6 +128,11 @@ func _interact() -> void:
 					get_tree().change_scene_to_file("res://campaign.tscn")
 				"CONSTRUCTION BAY":
 					_open_build_menu()
+				"SECURITY CONSOLE":
+					if GameState.breach_active:
+						get_tree().change_scene_to_file("res://boarding_defense.tscn")
+					else:
+						notice = "SECURITY CONSOLE // ALL DECKS SECURE // NO ACTIVE BOARDING ALERT"
 				"SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR":
 					notice = str(item["name"]) + " // " + str(item["detail"]) + " // STATUS: ONLINE"
 			queue_redraw()

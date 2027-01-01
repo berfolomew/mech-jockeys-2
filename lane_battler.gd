@@ -132,7 +132,8 @@ func _process(delta: float) -> void:
 	_ai_update(delta)
 	_combat_update(delta)
 	if towers[0]["hp"] <= 0.0:
-		result_text = "AMBER TEAM WINS"
+		GameState.begin_goliath_breach()
+		result_text = "AMBER TEAM WINS // GOLIATH BOARDING ALERT"
 	elif towers[1]["hp"] <= 0.0:
 		result_text = "BLUE TEAM WINS"
 	queue_redraw()

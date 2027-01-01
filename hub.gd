@@ -141,6 +141,11 @@ func _build_interface() -> void:
 	ashfall.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ashfall.pressed.connect(func(): _travel_to("Ashfall"))
 	travel_row.add_child(ashfall)
+	var defense := _make_button("SHIPBOARD DEFENSE", "Respond to an active boarding alert")
+	defense.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	defense.disabled = not GameState.breach_active
+	defense.pressed.connect(func(): get_tree().change_scene_to_file("res://goliath.tscn"))
+	travel_row.add_child(defense)
 	var battle := _make_button("GOLIATH WAR ROOM", "Strategic deployment prototype")
 	battle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	battle.pressed.connect(func(): get_tree().change_scene_to_file("res://lane_battler.tscn"))
