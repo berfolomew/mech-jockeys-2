@@ -246,11 +246,10 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _goliath_player_can_occupy_x(world_x: float, deck: int) -> bool:
-	if deck != 0:
-		return true
-	# Validate the full horizontal body footprint, not only its center. Sampling
-	# across the 36-unit collider prevents the player clipping through narrow
-	# contour shoulders or a low-clearance adjacent hull section.
+	if deck < 0 or deck > 1:
+		return false
+	# Both decks use the complete horizontal body footprint against the paired
+	# upper/lower hull contours. A center-only test permits shoulder clipping.
 	const BODY_HALF_WIDTH := 18.0
 	for sample_index in range(5):
 		var sample_x := world_x - BODY_HALF_WIDTH + BODY_HALF_WIDTH * 2.0 * float(sample_index) / 4.0
@@ -264,8 +263,6 @@ func _goliath_player_can_occupy_x(world_x: float, deck: int) -> bool:
 	return true
 
 func _goliath_player_minimum_y(world_x: float, deck: int) -> float:
-	if deck != 0:
-		return (320.0 if deck == 1 else 500.0) - GOLIATH_PLAYER_BODY_HEIGHT
 	const BODY_HALF_WIDTH := 18.0
 	var maximum_ceiling_y := -INF
 	for sample_index in range(5):
@@ -296,11 +293,11 @@ func _clamp_player_to_hull_clearance(previous_x: float, desired_x: float, deck: 
 
 func _goliath_ceiling_y_at(world_x: float, deck: int) -> float:
 	var floor_y := 320.0 if deck == 1 else 500.0
-	if deck != 0:
-		return 132.0
+	if deck < 0 or deck > 1:
+		return floor_y - 80.0
 	var section := GameState.goliath_module_section_at_x(world_x)
 	if section.is_empty():
-		return 425.0
+		return floor_y - 75.0
 	var local_x := world_x - float(section.get("start", 0.0))
 	var clearance := GameState.goliath_module_clearance_at_local_x(str(section.get("name", "")), local_x)
 	return floor_y - clearance / 2.4 * 80.0
