@@ -367,7 +367,7 @@ func _open_morrow_dialogue() -> void:
 	dialogue.custom_minimum_size = Vector2(0, 115)
 	dialogue.add_theme_font_size_override("font_size", 17)
 	box.add_child(dialogue)
-	for topic in ["SHIP STATUS", "PILOT STATUS", "DEPLOYMENT ASSESSMENT", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG", "VERIFIED CASE INTELLIGENCE", "HULL JOINT DIAGNOSTICS", "APPROVED CONTENT ARCHIVE"]:
+	for topic in ["SHIP STATUS", "PILOT STATUS", "JOCKEY DEVELOPMENT", "MANUFACTURER NETWORK", "DEPLOYMENT ASSESSMENT", "FIELD CONTRACT", "BOARDING DOCTRINE", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG", "VERIFIED CASE INTELLIGENCE", "HULL JOINT DIAGNOSTICS", "APPROVED CONTENT ARCHIVE"]:
 		var topic_button := Button.new()
 		topic_button.text = topic
 		topic_button.custom_minimum_size = Vector2(0, 48)
@@ -466,6 +466,56 @@ func _morrow_response(topic: String) -> String:
 		"PILOT STATUS":
 			var recommendation := "Your chassis is stable. No repair is currently required." if GameState.pilot_integrity >= 85 else ("I recommend the Repair Gantry before another deployment." if GameState.pilot_integrity < 55 else "Repairs are advisable before an extended operation.")
 			return "MORROW: Your Pilot Mech is at %d percent integrity. Current frame: %s, head: %s, legs: %s, arms: %s, core: %s. Actuator output: %.2f. Speed %.2f, weight %.2f, jump %.2f, sensor range %.2fx. Jockey attributes: Body %d, Mind %d, Perception %d. Your configured moves are %s. %s %s" % [GameState.pilot_integrity, str(GameState.mech.get("frame", "NOVA")), str(GameState.mech.get("head", "VISOR")), str(GameState.mech.get("legs", "STANDARD")), str(GameState.mech.get("arms", "MK-1")), str(GameState.mech.get("core", "MK-1")), float(GameState.mech.get("arm_power", 1.0)), float(GameState.mech.get("speed", 1.0)), float(GameState.mech.get("weight", 1.0)), float(GameState.mech.get("jump", 1.0)), float(GameState.mech.get("sensor_range", 1.0)), GameState.jockey_level("body"), GameState.jockey_level("mind"), GameState.jockey_level("perception"), ", ".join(GameState.get_mech_moves()), recommendation, rapport_line]
+		"JOCKEY DEVELOPMENT":
+			var body_level := GameState.jockey_level("body")
+			var mind_level := GameState.jockey_level("mind")
+			var perception_level := GameState.jockey_level("perception")
+			var unlock_count := GameState.jockey_skill_unlocks.size()
+			var lowest_attribute := "BODY"
+			var lowest_level := body_level
+			if mind_level < lowest_level:
+				lowest_attribute = "MIND"
+				lowest_level = mind_level
+			if perception_level < lowest_level:
+				lowest_attribute = "PERCEPTION"
+				lowest_level = perception_level
+			var capstone_advice := "Your next efficient investment is %s. Its level is currently %d; the mastery capstone also requires the corresponding regional operation." % [lowest_attribute, lowest_level]
+			if body_level >= 5 and mind_level >= 5 and perception_level >= 5:
+				capstone_advice = "All three attributes have reached expert level. Your remaining mastery work is tied to the three regional operation capstones."
+			return "MORROW: Your Jockey development is Body %d, Mind %d and Perception %d, with %d persistent skill unlocks. %s I will distinguish the pilot's judgment and conditioning from the chassis hardware; they solve different problems. %s" % [body_level, mind_level, perception_level, unlock_count, capstone_advice, rapport_line]
+		"MANUFACTURER NETWORK":
+			var product_total := GameState.manufacturer_products().size()
+			var owned_total := 0
+			for product in GameState.manufacturer_products():
+				if GameState.has_manufacturer_product(str(product.get("id", ""))):
+					owned_total += 1
+			var kestrel_standing := GameState.organization_reputation("kestrel_relay_authority")
+			var vanta_standing := GameState.organization_reputation("vanta_salvage_cooperative")
+			var ashfall_standing := GameState.organization_reputation("ashfall_foundry_freehold")
+			var leading_manufacturer := "KESTREL"
+			var leading_standing := kestrel_standing
+			if vanta_standing > leading_standing:
+				leading_manufacturer = "VANTA"
+				leading_standing = vanta_standing
+			if ashfall_standing > leading_standing:
+				leading_manufacturer = "ASHFALL"
+				leading_standing = ashfall_standing
+			return "MORROW: The catalog contains %d standard products; %d are in your persistent inventory. Your strongest organization relationship is %s at %d standing. Kestrel specializes in precision sensors and mobility, Vanta in recovered adaptable systems, and Ashfall in heavy fabrication. Compare a part's derived chassis effect before spending credits; manufacturer identity alone does not make it the correct fit. %s" % [product_total, owned_total, leading_manufacturer, leading_standing, rapport_line]
+		"FIELD CONTRACT":
+			var contract_text := "No active contract is selected. The cockpit can open the campaign board."
+			if GameState.active_mission != "":
+				contract_text = "Active contract: %s. Approach: %s. Location: %s. " % [GameState.active_mission.replace("_", " ").to_upper(), (GameState.active_mission_variant if GameState.active_mission_variant != "" else "STANDARD"), GameState.current_location]
+				contract_text += "I recommend checking the operation briefing for objective order and known hostile signatures before launch."
+			var completion_text := "%d regular stages and %d final-theatre operations completed." % [GameState.completed_stages.size(), GameState.final_campaign_stage]
+			return "MORROW: %s %s Your route and organization relationships affect what becomes available next; I will not confuse a completed objective with a secured regional relationship. %s" % [contract_text, completion_text, recent_line]
+		"BOARDING DOCTRINE":
+			var connector_count := GameState.goliath_deck_connector_positions().size()
+			var online_defenses: Array[String] = []
+			for defense_name in ["Automated Sentry", "Bulkhead Grid", "Shield Projector", "Signal Scrambler"]:
+				if GameState.has_goliath_installation(defense_name):
+					online_defenses.append(defense_name.to_upper())
+			var defense_summary := "No optional defensive systems are currently online." if online_defenses.is_empty() else "Online defenses: " + ", ".join(online_defenses) + "."
+			return "MORROW: Your two service decks have %d physical transfer points, including the built-in elevator. %s Keep the Pilot Mech mobile between the core and vulnerable installations. Bulkheads buy time, sentries pressure attackers, shields protect the core, and signal disruption delays reinforcement. A defense is only useful while its installation remains operational. %s" % [connector_count, defense_summary, rapport_line]
 		"DEPLOYMENT ASSESSMENT":
 			var assignment := "No active field contract."
 			if GameState.active_mission != "":
