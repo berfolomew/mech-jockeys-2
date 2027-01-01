@@ -187,6 +187,7 @@ func _show_contact(mission_id: String) -> void:
 
 func _refresh_investigation_choices(contract: Dictionary) -> void:
 	for child in contact_choices.get_children():
+		contact_choices.remove_child(child)
 		child.queue_free()
 	var paths: Array = INVESTIGATION_PATHS.get(str(contract.get("location", "")), [])
 	for path in paths:
