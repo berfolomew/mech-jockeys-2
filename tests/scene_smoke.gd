@@ -618,6 +618,7 @@ func _run_scene_smoke() -> void:
 			var contracts: Array = instance.call("contract_catalog")
 			var contract_catalog_valid := contracts.size() == 9
 			var contract_ids: Dictionary = {}
+			var mission_test_failures: Array[String] = []
 			for contract in contracts:
 				var mission_id := str(contract.get("id", ""))
 				var briefing: Dictionary = instance.call("_contact_briefing", mission_id)
@@ -626,6 +627,7 @@ func _run_scene_smoke() -> void:
 				var standing_product: Dictionary = state.call("manufacturer_product_spec", str(reward_profile.get("standing_product", "")))
 				if mission_id.is_empty() or contract_ids.has(mission_id) or briefing.is_empty() or str(briefing.get("name", "")).is_empty() or str(briefing.get("text", "")).is_empty() or str(reward_profile.get("organization_id", "")) != str(contract.get("org_id", "")) or high_risk_product.is_empty() or standing_product.is_empty() or str(high_risk_product.get("manufacturer", "")) != str(standing_product.get("manufacturer", "")):
 					contract_catalog_valid = false
+					mission_test_failures.append("contract/reward " + mission_id)
 				contract_ids[mission_id] = true
 			var kestrel_contact: Dictionary = instance.call("_contact_briefing", "kestrel_signal_intercept")
 			var vanta_contact: Dictionary = instance.call("_contact_briefing", "vanta_wreck_recovery")
@@ -666,7 +668,7 @@ func _run_scene_smoke() -> void:
 			state.set("active_mission_variant", original_active_variant)
 			state.set("current_location", original_location)
 			if not contract_catalog_valid or not all_contracts_playable or str(kestrel_contact.get("name", "")) != "Mara Venn" or str(vanta_contact.get("name", "")) != "Juno Rake" or str(ashfall_contact.get("name", "")) != "Dax Orin":
-				push_error("LOGIC_SMOKE_FAIL // Nine regional NPC contracts and campaign objective wiring")
+				push_error("LOGIC_SMOKE_FAIL // Nine regional NPC contracts and campaign objective wiring // " + "; ".join(mission_test_failures))
 				quit(1)
 				return
 		if scene_path == "res://boarding_defense.tscn":
