@@ -164,7 +164,7 @@ The current prototype provides a local rival opponent and a best-of-three Bounty
 - First to two round wins takes the set.
 - Rival pressure increases across consecutive rounds.
 - Set wins/losses, current streak, best streak and credits persist.
-- Touchscreen controls use a left virtual joystick for movement, jumping and crouching, plus only two configurable A/B action buttons. Direction and stance contextualize the selected move; grab, throw, block and dodge are not separate touchscreen buttons.
+- Touchscreen controls use a left virtual joystick for movement, jumping and crouching, plus only two configurable A/B action buttons. Direction and stance contextualize the selected move; holding A invokes grab/throw and holding B invokes guard/dodge, with joystick direction selecting the contextual direction. Grab, throw, block and dodge are not separate touchscreen buttons.
 
 The current rival is a local CPU-controlled opponent. Online matchmaking, network synchronization, server authority, anti-cheat and live PvP services are not implemented yet.
 
