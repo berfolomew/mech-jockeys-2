@@ -480,9 +480,10 @@ func _run_scene_smoke() -> void:
 				if str(shot.get("owner", "ENEMY")) == "PLAYER":
 					campaign_player_shots += 1
 			var campaign_traps: Array = instance.get("player_traps")
-			var campaign_pre_telegraph_enemies: Array = instance.get("enemies").duplicate(true)
+			var campaign_pre_telegraph_enemies: Array[Dictionary] = instance.get("enemies").duplicate(true)
 			var campaign_player_position: Vector2 = instance.get("player")
-			instance.set("enemies", [{"x":campaign_player_position.x + 160.0,"y":campaign_player_position.y,"hp":220.0,"max_hp":220.0,"boss":true,"name":"SMOKE WARDEN","attack_timer":0.5}])
+			var campaign_boss_test_enemies: Array[Dictionary] = [{"x":campaign_player_position.x + 160.0,"y":campaign_player_position.y,"hp":220.0,"max_hp":220.0,"boss":true,"name":"SMOKE WARDEN","attack_timer":0.5}]
+			instance.set("enemies", campaign_boss_test_enemies)
 			instance.call("_update_enemies", 0.1)
 			var campaign_telegraph_enemies: Array = instance.get("enemies")
 			var campaign_boss_telegraph := not campaign_telegraph_enemies.is_empty() and bool(campaign_telegraph_enemies[0].get("attack_telegraph", false))
