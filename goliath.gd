@@ -59,21 +59,25 @@ func _sync_installation_positions() -> void:
 			continue
 		var object_spec := GameState.goliath_interior_object_spec(object_name)
 		var object_size: Vector2 = object_spec.get("size", Vector2(100, 90))
-		var default_position := _find_default_object_position(object_size)
+		var object_mounting := str(object_spec.get("mounting", "FLOOR"))
+		var default_position := _find_default_object_position(object_size, object_mounting)
 		var object_position := GameState.goliath_placement_2d(object_name, default_position)
 		var saved_positions: Dictionary = GameState.goliath.get("placements_2d", {})
 		if not saved_positions.has(object_name):
 			GameState.set_goliath_placement_2d(object_name, object_position)
-		interactables.append({"rect":Rect2(object_position, object_size),"name":object_name,"detail":str(object_spec.get("function", "")),"interior_object":true,"deck_connector":object_spec.has("connector_type"),"connector_type":str(object_spec.get("connector_type", ""))})
+		interactables.append({"rect":Rect2(object_position, object_size),"name":object_name,"detail":str(object_spec.get("function", "")),"interior_object":true,"mounting":object_mounting,"occupancy":str(object_spec.get("occupancy", "BLOCKING")),"blocks_floor":GameState.goliath_interior_object_blocks_floor(object_name),"deck_connector":object_spec.has("connector_type"),"connector_type":str(object_spec.get("connector_type", ""))})
 
-func _find_default_object_position(object_size: Vector2) -> Vector2:
+func _find_default_object_position(object_size: Vector2, mounting: String = "FLOOR") -> Vector2:
 	var max_x := maxf(180.0, GameState.goliath_ship_length() - object_size.x - 100.0)
 	for floor_y in [320.0, 505.0]:
 		var x := 180.0
 		while x <= max_x:
-			var candidate := Rect2(Vector2(x, float(floor_y) - object_size.y), object_size)
+			var wall_offset := 10.0 if mounting == "WALL" else 0.0
+			var candidate := Rect2(Vector2(x, float(floor_y) - object_size.y - wall_offset), object_size)
 			var blocked := false
 			for item in interactables:
+				if str(item.get("mounting", "FLOOR")) != mounting:
+					continue
 				var existing_rect: Rect2 = item["rect"]
 				if candidate.intersects(existing_rect.grow(18.0)):
 					blocked = true
@@ -81,7 +85,7 @@ func _find_default_object_position(object_size: Vector2) -> Vector2:
 			if not blocked:
 				return candidate.position
 			x += 40.0
-	return Vector2(180.0, 320.0 - object_size.y)
+	return Vector2(180.0, 320.0 - object_size.y - (10.0 if mounting == "WALL" else 0.0))
 
 func _has_interactable(item_name: String) -> bool:
 	for item in interactables:
@@ -462,7 +466,8 @@ func _input(event: InputEvent) -> void:
 		var r: Rect2 = item["rect"]
 		r.position.x = clampf(world_pointer.x - drag_offset.x, 220.0, _ship_length() - r.size.x - 220.0)
 		var interior_object := bool(item.get("interior_object", false))
-		r.position.y = _clamp_interior_object_y(world_pointer.y - drag_offset.y, interior_object, r.size.y)
+		var mounting := str(item.get("mounting", "FLOOR"))
+		r.position.y = _clamp_wall_object_y(world_pointer.y - drag_offset.y, r.size.y) if mounting == "WALL" else _clamp_interior_object_y(world_pointer.y - drag_offset.y, interior_object, r.size.y)
 		item["rect"] = r
 		interactables[dragging_index] = item
 		queue_redraw()
@@ -481,18 +486,28 @@ func _clamp_interior_object_y(desired_y: float, interior_object: bool, object_he
 	var lower_max := 505.0 - object_height
 	return clampf(desired_y, maxf(270.0, lower_max - 50.0), lower_max)
 
+func _clamp_wall_object_y(desired_y: float, object_height: float) -> float:
+	if desired_y < 330.0:
+		var upper_max := 320.0 - object_height - 10.0
+		return clampf(desired_y, maxf(150.0, upper_max - 45.0), upper_max)
+	var lower_max := 505.0 - object_height - 10.0
+	return clampf(desired_y, maxf(280.0, lower_max - 45.0), lower_max)
+
 func _commit_installation_position(index: int) -> void:
 	var item: Dictionary = interactables[index]
 	var r: Rect2 = item["rect"]
 	var snapped_x: float = round(r.position.x / 30.0) * 30.0
 	var snapped_y: float = round(r.position.y / 20.0) * 20.0
 	var interior_object := bool(item.get("interior_object", false))
+	var mounting := str(item.get("mounting", "FLOOR"))
 	snapped_x = clampf(snapped_x, 220.0, _ship_length() - r.size.x - 220.0)
-	snapped_y = _clamp_interior_object_y(snapped_y, interior_object, r.size.y)
+	snapped_y = _clamp_wall_object_y(snapped_y, r.size.y) if mounting == "WALL" else _clamp_interior_object_y(snapped_y, interior_object, r.size.y)
 	var candidate := Rect2(Vector2(snapped_x, snapped_y), r.size)
 	var valid := true
 	for i in range(interactables.size()):
 		if i == index:
+			continue
+		if str(interactables[i].get("mounting", "FLOOR")) != mounting:
 			continue
 		var other: Rect2 = interactables[i]["rect"]
 		if candidate.grow(18.0).intersects(other.grow(18.0)):
@@ -688,6 +703,11 @@ func _draw() -> void:
 			var object_color := Color(str(object_spec.get("color", "#8ca9bd")))
 			draw_rect(screen, object_color.darkened(0.45))
 			draw_rect(screen.grow(-7.0), object_color)
+			if str(object_spec.get("mounting", "FLOOR")) == "WALL":
+				draw_rect(Rect2(screen.position + Vector2(8, 5), Vector2(screen.size.x - 16, 7)), Color("#273b4b"))
+				for bracket in range(2):
+					var bracket_x := 18.0 + float(bracket) * (screen.size.x - 36.0)
+					draw_line(screen.position + Vector2(bracket_x, 0), screen.position + Vector2(bracket_x, 12), Color("#d5e7ef"), 3.0)
 			if str(item["name"]) == "Telemetry Workstation":
 				draw_rect(Rect2(screen.position + Vector2(12, 12), Vector2(screen.size.x - 24, 38)), Color("#102c3e"))
 				draw_line(screen.position + Vector2(18, 42), screen.position + Vector2(screen.size.x - 18, 42), Color("#6ff1dd"), 2.0)
