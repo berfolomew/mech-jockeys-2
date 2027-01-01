@@ -5,13 +5,31 @@ var port_input: SpinBox
 var status_label: Label
 var host_list: OptionButton
 var discover_button: Button
+var matchmaking_endpoint_input: LineEdit
+var matchmaking_token_input: LineEdit
+var matchmaking_button: Button
+var matchmaking_cancel_button: Button
+var matchmaking_status: Label
+var matchmaking_request: HTTPRequest
+var matchmaking_base_url := ""
+var matchmaking_ticket := ""
+var matchmaking_active := false
+var matchmaking_request_active := false
+var matchmaking_request_kind := ""
+var matchmaking_poll_timer := 0.0
 
 func _ready() -> void:
+	matchmaking_request = HTTPRequest.new()
+	matchmaking_request.timeout = 20.0
+	add_child(matchmaking_request)
+	matchmaking_request.request_completed.connect(_on_matchmaking_request_completed)
 	_build_interface()
 	NetworkSession.lan_hosts_updated.connect(_refresh_discovered_hosts)
 
 func _exit_tree() -> void:
 	NetworkSession.stop_lan_discovery()
+	if matchmaking_request != null and matchmaking_request_active:
+		matchmaking_request.cancel_request()
 
 func _build_interface() -> void:
 	var background := ColorRect.new()
@@ -86,6 +104,49 @@ func _build_interface() -> void:
 	join_button.custom_minimum_size.y = 58
 	join_button.pressed.connect(_join_match)
 	content.add_child(join_button)
+	var matchmaking_heading := Label.new()
+	matchmaking_heading.text = "PUBLIC MATCHMAKING // SERVICE CONNECTION"
+	matchmaking_heading.add_theme_font_size_override("font_size", 18)
+	matchmaking_heading.add_theme_color_override("font_color", Color("#6de4db"))
+	content.add_child(matchmaking_heading)
+	var matchmaking_note := Label.new()
+	matchmaking_note.text = "Connect to a compatible matchmaking service. The service returns a matched host address and UDP port; direct-IP and LAN play remain available independently. Service URL and token are runtime-only."
+	matchmaking_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	matchmaking_note.add_theme_color_override("font_color", Color("#a8bad0"))
+	content.add_child(matchmaking_note)
+	matchmaking_endpoint_input = LineEdit.new()
+	matchmaking_endpoint_input.name = "MatchmakingServiceEndpoint"
+	matchmaking_endpoint_input.placeholder_text = "https://service.example/api/matchmaking"
+	matchmaking_endpoint_input.custom_minimum_size.y = 42
+	content.add_child(matchmaking_endpoint_input)
+	matchmaking_token_input = LineEdit.new()
+	matchmaking_token_input.name = "MatchmakingServiceToken"
+	matchmaking_token_input.placeholder_text = "OPTIONAL SERVICE BEARER TOKEN"
+	matchmaking_token_input.secret = true
+	matchmaking_token_input.custom_minimum_size.y = 42
+	content.add_child(matchmaking_token_input)
+	var matchmaking_actions := HBoxContainer.new()
+	matchmaking_actions.add_theme_constant_override("separation", 8)
+	content.add_child(matchmaking_actions)
+	matchmaking_button = Button.new()
+	matchmaking_button.name = "QuickMatchButton"
+	matchmaking_button.text = "FIND PUBLIC MATCH"
+	matchmaking_button.custom_minimum_size = Vector2(210, 48)
+	matchmaking_button.pressed.connect(_request_matchmaking_queue)
+	matchmaking_actions.add_child(matchmaking_button)
+	matchmaking_cancel_button = Button.new()
+	matchmaking_cancel_button.name = "CancelMatchmakingButton"
+	matchmaking_cancel_button.text = "CANCEL SEARCH"
+	matchmaking_cancel_button.custom_minimum_size = Vector2(160, 48)
+	matchmaking_cancel_button.disabled = true
+	matchmaking_cancel_button.pressed.connect(_cancel_matchmaking)
+	matchmaking_actions.add_child(matchmaking_cancel_button)
+	matchmaking_status = Label.new()
+	matchmaking_status.name = "MatchmakingStatus"
+	matchmaking_status.text = "PUBLIC MATCHMAKING // NOT CONNECTED"
+	matchmaking_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	matchmaking_status.add_theme_color_override("font_color", Color("#a8bad0"))
+	content.add_child(matchmaking_status)
 	status_label = Label.new()
 	status_label.text = NetworkSession.status_text
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
