@@ -1250,10 +1250,23 @@ func _run_scene_smoke() -> void:
 			instance.call("_update_boarders", 0.1)
 			var damaged_bulkhead := int(state.call("goliath_installation_integrity", "Bulkhead Grid"))
 			var disabled_bulkhead := int(state.call("damage_goliath_installation", "Bulkhead Grid", 100))
+			var saved_role_bulkheads: Array[Dictionary] = instance.get("bulkheads").duplicate(true)
+			var demolitionist_test_bulkheads: Array[Dictionary] = [{"x":760.0,"deck":0,"hp":120.0,"max_hp":120.0,"open":false}]
+			instance.set("bulkheads", demolitionist_test_bulkheads)
+			var demolitionist_test_enemy: Array[Dictionary] = [{"x":780.0,"deck":0,"hp":72.0,"max_hp":72.0,"speed":0.0,"damage":12,"name":"DEMOLITIONIST","role":"DEMOLITIONIST","attack":0.0,"target_x":500.0,"target_deck":0,"target_installation":""}]
+			instance.set("enemies", demolitionist_test_enemy)
+			instance.call("_update_boarders", 0.1)
+			var demolitionist_bulkhead_integrity := float(instance.get("bulkheads")[0].get("hp", 0.0))
+			var saboteur_test_enemy: Array[Dictionary] = [{"x":500.0,"deck":0,"hp":46.0,"max_hp":46.0,"speed":68.0,"damage":8,"name":"SABOTEUR","role":"SABOTEUR","attack":0.0,"target_x":500.0,"target_deck":0,"target_installation":"Command Uplink"}]
+			instance.set("enemies", saboteur_test_enemy)
+			instance.call("_update_boarders", 0.1)
+			var saboteur_installation_integrity := int(state.call("goliath_installation_integrity", "Command Uplink"))
+			instance.set("bulkheads", saved_role_bulkheads)
+			var specialist_damage_valid := is_equal_approx(demolitionist_bulkhead_integrity, 84.0) and saboteur_installation_integrity == 78
 			var fallback_target := str(instance.call("_preferred_installation_target", "BREACHER"))
 			state.set("goliath", original_defense_goliath)
-			if raider_target != "Recon Array" or breacher_target != "Bulkhead Grid" or demolitionist_target != "Bulkhead Grid" or reinforcement_interval <= 1.23 or absf(defense_damage - 1.488) > 0.001 or absf(core_damage_multiplier - 0.525) > 0.001 or damaged_bulkhead != 78 or disabled_bulkhead != 0 or fallback_target != "Shield Projector":
-				push_error("LOGIC_SMOKE_FAIL // Boarding targets: %s / %s / %s; interval %.3f; strike %.3f; core multiplier %.3f; bulkhead %d; disabled %d; fallback %s" % [raider_target, breacher_target, demolitionist_target, reinforcement_interval, defense_damage, core_damage_multiplier, damaged_bulkhead, disabled_bulkhead, fallback_target])
+			if raider_target != "Recon Array" or breacher_target != "Bulkhead Grid" or demolitionist_target != "Bulkhead Grid" or reinforcement_interval <= 1.23 or absf(defense_damage - 1.488) > 0.001 or absf(core_damage_multiplier - 0.525) > 0.001 or damaged_bulkhead != 78 or disabled_bulkhead != 0 or fallback_target != "Shield Projector" or not specialist_damage_valid:
+				push_error("LOGIC_SMOKE_FAIL // Boarding targets: %s / %s / %s; interval %.3f; strike %.3f; core multiplier %.3f; bulkhead %d; disabled %d; fallback %s; specialist damage valid=%s" % [raider_target, breacher_target, demolitionist_target, reinforcement_interval, defense_damage, core_damage_multiplier, damaged_bulkhead, disabled_bulkhead, fallback_target, str(specialist_damage_valid)])
 				quit(1)
 				return
 		instance.queue_free()
