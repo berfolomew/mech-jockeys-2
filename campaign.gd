@@ -430,7 +430,7 @@ func _update_enemies(delta: float) -> void:
 				if boss_phase >= 2:
 					for shot_index in range(first_projectile_index, projectiles.size()):
 						var boss_shot: Dictionary = projectiles[shot_index]
-						boss_shot["damage"] = roundi(float(boss_shot.get("damage", 1)) * (1.25 if boss_phase >= 3 else 1.1))
+						boss_shot["damage"] = roundi(float(boss_shot.get("damage", 1)) * (1.35 if boss_phase >= 3 else 1.1))
 						if boss_phase >= 3:
 							boss_shot["vx"] = float(boss_shot.get("vx", 0.0)) * 1.12
 							boss_shot["vy"] = float(boss_shot.get("vy", 0.0)) * 1.12
