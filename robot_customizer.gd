@@ -214,11 +214,7 @@ func _cycle_arms() -> void:
 	queue_redraw()
 
 func _product_for_part(category: String, part_name: String) -> Dictionary:
-	for product in GameState.MANUFACTURER_PRODUCTS:
-		var equip: Dictionary = product.get("equip", {})
-		if str(product.get("category", "")) == category and str(equip.get(_equip_key_for_category(category), "")) == part_name:
-			return product.duplicate(true)
-	return {}
+	return GameState.call("manufacturer_product_for_part", category, part_name) as Dictionary
 
 func _equip_key_for_category(category: String) -> String:
 	match category:
