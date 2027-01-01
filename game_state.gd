@@ -190,6 +190,18 @@ func purchase_manufacturer_product(product_id: String) -> bool:
 		return true
 	return false
 
+func equip_manufacturer_product(product_id: String) -> bool:
+	if not owned_products.has(product_id):
+		return false
+	for product in MANUFACTURER_PRODUCTS:
+		if str(product["id"]) == product_id:
+			var equipment: Dictionary = product["equip"]
+			for stat in equipment:
+				mech[stat] = equipment[stat]
+			save_profile()
+			return true
+	return false
+
 func regular_campaign_complete() -> bool:
 	return completed_stages.has("kestrel_reach_operation_01") and completed_stages.has("vanta_reach_operation_01") and completed_stages.has("ashfall_operation_01")
 

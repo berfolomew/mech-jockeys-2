@@ -96,7 +96,7 @@ func _populate() -> void:
 		buy.custom_minimum_size = Vector2(210, 60)
 		var owned := GameState.has_manufacturer_product(str(product["id"]))
 		buy.text = "OWNED // EQUIPPED" if owned and _is_equipped(product) else ("OWNED // EQUIP" if owned else "PURCHASE // %d CR" % int(product["price"]))
-		buy.disabled = owned or GameState.credits < int(product["price"])
+		buy.disabled = (owned and _is_equipped(product)) or (not owned and GameState.credits < int(product["price"]))
 		buy.pressed.connect(_purchase.bind(str(product["id"])))
 		line.add_child(buy)
 	var credits_label := get_node_or_null("CreditsLabel") as Label
@@ -111,5 +111,5 @@ func _is_equipped(product: Dictionary) -> bool:
 	return true
 
 func _purchase(product_id: String) -> void:
-	if GameState.purchase_manufacturer_product(product_id):
+	if GameState.purchase_manufacturer_product(product_id) or GameState.equip_manufacturer_product(product_id):
 		_populate()

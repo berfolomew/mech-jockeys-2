@@ -187,4 +187,14 @@ func _draw_robot(center: Vector2) -> void:
 	elif helmet_style == 3:
 		draw_colored_polygon(PackedVector2Array([center + Vector2(-70, -118), center + Vector2(-125, -166), center + Vector2(-60, -150)]), accent_color)
 		draw_colored_polygon(PackedVector2Array([center + Vector2(70, -118), center + Vector2(125, -166), center + Vector2(60, -150)]), accent_color)
+	elif helmet_style == 4:
+		for offset in [-34.0, 0.0, 34.0]:
+			draw_line(center + Vector2(offset, -158), center + Vector2(offset, -210), accent_color, 5.0)
+			draw_line(center + Vector2(offset - 12, -180), center + Vector2(offset + 12, -180), accent_color, 3.0)
+	elif helmet_style == 5:
+		draw_line(center + Vector2(-52, -154), center + Vector2(-75, -205), accent_color, 6.0)
+		draw_line(center + Vector2(0, -154), center + Vector2(0, -220), accent_color, 6.0)
+		draw_line(center + Vector2(52, -154), center + Vector2(75, -205), accent_color, 6.0)
+		for offset in [-75.0, 0.0, 75.0]:
+			draw_circle(center + Vector2(offset, -205.0 if offset != 0.0 else -220.0), 9.0, accent_color)
 	draw_line(Vector2(center.x - 210, center.y + 274), Vector2(center.x + 210, center.y + 274), Color("#6783a2"), 3.0)
