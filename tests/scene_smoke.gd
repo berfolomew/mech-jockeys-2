@@ -57,6 +57,21 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Manufacturer part unlock gating")
 		quit(1)
 		return
+	var original_part_credits := int(state.get("credits"))
+	var original_owned_parts: Array = state.get("owned_products").duplicate()
+	var original_mech_loadout: Dictionary = state.get("mech").duplicate(true)
+	state.set("credits", 1000)
+	var prism_purchase_ok := bool(state.call("purchase_manufacturer_product", "kestrel_prism_optic"))
+	var prism_unlocked_after := bool(state.call("is_mech_part_unlocked", "head", "PRISM"))
+	var prism_sensor_equipped := absf(float(state.get("mech").get("sensor_range", 0.0)) - 1.32) < 0.001
+	state.set("credits", original_part_credits)
+	state.set("owned_products", original_owned_parts)
+	state.set("mech", original_mech_loadout)
+	state.call("recalculate_mech_stats")
+	if not prism_purchase_ok or not prism_unlocked_after or not prism_sensor_equipped:
+		push_error("LOGIC_SMOKE_FAIL // Manufacturer purchase, head unlock and sensor stat equip")
+		quit(1)
+		return
 	if float(advanced_stats["sensor_range"]) <= float(default_sensor_stats["sensor_range"]) or float(advanced_stats["arm_power"]) <= float(baseline_stats["arm_power"]) or float(advanced_stats["weight"]) <= float(baseline_stats["weight"]) or expanded_products.size() < 16:
 		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer parts and sensor/weight/power stat mapping")
 		quit(1)
