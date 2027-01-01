@@ -676,23 +676,28 @@ func _run_scene_smoke() -> void:
 			var authored_column_shapes_valid := true
 			var gravity_column_count := 0
 			var ion_column_count := 0
+			var radiation_column_count := 0
 			for preset in authored_column_library:
 				var preset_name := str(preset.get("name", ""))
 				var preset_lanes: Array = preset.get("lanes", [])
 				if preset_name.is_empty() or authored_column_names.has(preset_name) or preset_lanes.size() != 4:
 					authored_column_shapes_valid = false
 				for lane_type in preset_lanes:
-					if not ["OPEN", "COVER", "HAZARD", "BOOST", "GRAVITY", "ION"].has(str(lane_type)):
+					if not ["OPEN", "COVER", "HAZARD", "BOOST", "GRAVITY", "ION", "RADIATION"].has(str(lane_type)):
 						authored_column_shapes_valid = false
 				if preset_lanes.has("GRAVITY"):
 					gravity_column_count += 1
 				if preset_lanes.has("ION"):
 					ion_column_count += 1
+				if preset_lanes.has("RADIATION"):
+					radiation_column_count += 1
 				authored_column_names[preset_name] = true
 			var gravity_speed_multiplier := float(instance.call("_terrain_speed_multiplier", "GRAVITY"))
 			var boost_speed_multiplier := float(instance.call("_terrain_speed_multiplier", "BOOST"))
 			var ion_energy_multiplier := float(instance.call("_terrain_energy_multiplier", "ION"))
-			var gravity_terrain_valid := gravity_column_count == 4 and ion_column_count == 3 and absf(gravity_speed_multiplier - 0.65) < 0.001 and absf(boost_speed_multiplier - 1.35) < 0.001 and absf(ion_energy_multiplier - 0.5) < 0.001
+			var radiation_damage := int(instance.call("_terrain_pilot_damage", "RADIATION"))
+			var radiation_terrain_valid := radiation_column_count == 4 and radiation_damage == 4 and int(instance.call("_terrain_pilot_damage", "OPEN")) == 0
+			var gravity_terrain_valid := gravity_column_count == 4 and ion_column_count == 3 and absf(gravity_speed_multiplier - 0.65) < 0.001 and absf(boost_speed_multiplier - 1.35) < 0.001 and absf(ion_energy_multiplier - 0.5) < 0.001 and radiation_terrain_valid
 			var selected_columns: Array = instance.get("battlefield_columns")
 			var unique_columns: Dictionary = {}
 			for column_name in selected_columns:
@@ -704,8 +709,8 @@ func _run_scene_smoke() -> void:
 			instance.set("pilot_position", Vector2(650.0, 445.0))
 			var open_road_lane_change_blocked := not bool(instance.call("_pilot_near_lane_connector"))
 			instance.set("pilot_position", Vector2(430.0, 445.0))
-			if authored_column_library.size() != 16 or authored_column_names.size() != 16 or not authored_column_shapes_valid or not gravity_terrain_valid or selected_columns.size() != 4 or unique_columns.size() != 4 or not connector_layout_valid or not connector_lane_access_valid or not open_road_lane_change_blocked:
-				push_error("LOGIC_SMOKE_FAIL // Sixteen authored columns, gravity-distortion terrain, four distinct selections and restricted varied back-road connectors")
+			if authored_column_library.size() != 20 or authored_column_names.size() != 20 or not authored_column_shapes_valid or not gravity_terrain_valid or selected_columns.size() != 4 or unique_columns.size() != 4 or not connector_layout_valid or not connector_lane_access_valid or not open_road_lane_change_blocked:
+				push_error("LOGIC_SMOKE_FAIL // Twenty authored columns, radiation-damage terrain, gravity distortion, four distinct selections and restricted varied back-road connectors")
 				quit(1)
 				return
 			var lane_touch_press := InputEventScreenTouch.new()
