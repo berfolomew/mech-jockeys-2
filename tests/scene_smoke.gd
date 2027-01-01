@@ -68,6 +68,15 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Hull module compatibility metadata")
 		quit(1)
 		return
+	if not bool(state.call("is_mech_part_unlocked", "frame", "NOVA")) or bool(state.call("is_mech_part_unlocked", "legs", "ANCHOR")):
+		push_error("LOGIC_SMOKE_FAIL // Manufacturer component ownership gating")
+		quit(1)
+		return
+	var heavy_stats: Dictionary = state.call("calculate_mech_stats", "TANK", "ANCHOR", "MK-3", "MK-3")
+	if float(heavy_stats["speed"]) >= float(baseline_stats["speed"]) or float(heavy_stats["arm_power"]) <= float(baseline_stats["arm_power"]):
+		push_error("LOGIC_SMOKE_FAIL // Modular Pilot Mech stat derivation")
+		quit(1)
+		return
 	print("LOGIC_SMOKE_PASS // move slots, derived stats and hull compatibility")
 	for scene_path in SCENES:
 		var packed := load(scene_path) as PackedScene
