@@ -878,6 +878,19 @@ func _run_scene_smoke() -> void:
 				push_error("SCENE_SMOKE_FAIL // Bounty projectile/trap/recovery or part geometry local=%s remote=%s accepted=%s" % [str(arena_local_geometry_valid), str(remote_geometry_valid), str(remote_profile_accepted)])
 				quit(1)
 				return
+		if scene_path == "res://robot_customizer.tscn":
+			var original_preview_mech: Dictionary = state.mech.duplicate(true)
+			state.mech["arm_reach"] = 1.14
+			state.mech["arm_width"] = 1.15
+			state.mech["leg_stride"] = 1.1
+			state.mech["leg_stance"] = 0.95
+			var preview_geometry: Dictionary = instance.call("_preview_geometry_scales")
+			var preview_geometry_valid := absf(float(preview_geometry.get("arm_reach", 0.0)) - 1.14) < 0.001 and absf(float(preview_geometry.get("arm_width", 0.0)) - 1.15) < 0.001 and absf(float(preview_geometry.get("leg_stride", 0.0)) - 1.1) < 0.001 and absf(float(preview_geometry.get("leg_stance", 0.0)) - 0.95) < 0.001
+			state.set("mech", original_preview_mech)
+			if not preview_geometry_valid:
+				push_error("SCENE_SMOKE_FAIL // Avatar lab preview does not reflect equipped arm and leg geometry")
+				quit(1)
+				return
 		if scene_path == "res://campaign.tscn":
 			var campaign_touch_press := InputEventScreenTouch.new()
 			campaign_touch_press.index = 11
