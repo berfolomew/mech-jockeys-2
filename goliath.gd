@@ -1373,6 +1373,20 @@ func _clamp_wall_object_y(desired_y: float, object_height: float) -> float:
 	var lower_max := 505.0 - object_height - 10.0
 	return clampf(desired_y, maxf(280.0, lower_max - 45.0), lower_max)
 
+func _goliath_footprint_fits_hull(candidate: Rect2, deck: int, minimum_clearance: float = GOLIATH_MIN_WALKABLE_CLEARANCE) -> bool:
+	if deck != 0:
+		return true
+	for sample_index in range(5):
+		var sample_x := candidate.position.x + candidate.size.x * float(sample_index) / 4.0
+		var section := GameState.goliath_module_section_at_x(sample_x)
+		if section.is_empty():
+			return false
+		var local_x := sample_x - float(section.get("start", 0.0))
+		var clearance := GameState.goliath_module_clearance_at_local_x(str(section.get("name", "")), local_x)
+		if clearance < minimum_clearance:
+			return false
+	return true
+
 func _is_interactable_placement_valid(index: int, candidate: Rect2) -> bool:
 	if index < 0 or index >= interactables.size():
 		return false
@@ -1380,6 +1394,12 @@ func _is_interactable_placement_valid(index: int, candidate: Rect2) -> bool:
 	var mounting := str(item.get("mounting", "FLOOR"))
 	if candidate.position.x < 220.0 or candidate.end.x > _ship_length() - 220.0:
 		return false
+	if bool(item.get("interior_object", false)):
+		var deck := 1 if candidate.get_center().y < 330.0 else 0
+		var object_spec := GameState.goliath_interior_object_spec(str(item.get("name", "")))
+		var required_clearance := float(object_spec.get("clearance", GOLIATH_MIN_WALKABLE_CLEARANCE))
+		if not _goliath_footprint_fits_hull(candidate, deck, required_clearance):
+			return false
 	if absf(candidate.get_center().x - player.x) < 110.0:
 		return false
 	for i in range(interactables.size()):
