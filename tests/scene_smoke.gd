@@ -2119,6 +2119,8 @@ func _run_scene_smoke() -> void:
 			var role_guide_label := planner_layer.find_child("CompartmentRoleGuide", true, false) as Label if planner_layer != null else null
 			var planner_ui_valid := planner_layer != null and planner_layout.size() > 0 and role_guide_label != null and role_guide_label.text.contains("FABRICATION") and role_guide_label.text.contains("SECURITY")
 			var planner_door_ui_valid := planner_ui_valid
+			var elevator_link_button := planner_layer.find_child("VerticalLink_DECKELEVATOR", true, false) as Button if planner_layer != null else null
+			var vertical_link_ui_valid := elevator_link_button != null and elevator_link_button.text == "LINK // OPEN"
 			var connectivity_label := planner_test_instance.get("compartment_connectivity_label") as Label
 			var original_planner_goliath: Dictionary = state.get("goliath").duplicate(true)
 			var initial_connectivity_ui_valid := connectivity_label != null and connectivity_label.text.contains("ALL COMPARTMENTS REACHABLE")
@@ -2154,7 +2156,7 @@ func _run_scene_smoke() -> void:
 			state.set("goliath", original_planner_goliath)
 			planner_test_instance.queue_free()
 			await process_frame
-			if not planner_ui_valid or not planner_door_ui_valid or not initial_connectivity_ui_valid or not planner_door_close_valid or not closed_connectivity_ui_valid or not planner_door_reopen_valid or not reopened_connectivity_ui_valid or not morrow_compartment_valid or not planner_door_close_for_walk or not closed_door_blocks_pilot or not planner_door_reopen_for_walk or not open_door_allows_pilot or not reverse_closed_door_valid or not upper_deck_door_independent or not occupied_threshold_blocks_closure or not clear_threshold_allows_closure or not other_deck_does_not_block_closure:
+			if not planner_ui_valid or not planner_door_ui_valid or not vertical_link_ui_valid or not initial_connectivity_ui_valid or not planner_door_close_valid or not closed_connectivity_ui_valid or not planner_door_reopen_valid or not reopened_connectivity_ui_valid or not morrow_compartment_valid or not planner_door_close_for_walk or not closed_door_blocks_pilot or not planner_door_reopen_for_walk or not open_door_allows_pilot or not reverse_closed_door_valid or not upper_deck_door_independent or not occupied_threshold_blocks_closure or not clear_threshold_allows_closure or not other_deck_does_not_block_closure:
 				push_error("LOGIC_SMOKE_FAIL // planner=%s doorui=%s initial=%s close=%s closed=%s reopen=%s reopened=%s morrow=%s walk_block=%s walk_open=%s reverse=%s upper=%s label=%s report=%s" % [str(planner_ui_valid), str(planner_door_ui_valid), str(initial_connectivity_ui_valid), str(planner_door_close_valid), str(closed_connectivity_ui_valid), str(planner_door_reopen_valid), str(reopened_connectivity_ui_valid), str(morrow_compartment_valid), str(planner_door_close_for_walk and closed_door_blocks_pilot), str(open_door_allows_pilot), str(reverse_closed_door_valid), str(upper_deck_door_independent), str(connectivity_label.text if connectivity_label != null else "MISSING"), morrow_compartment_report])
 				quit(1)
 				return
