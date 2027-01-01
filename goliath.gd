@@ -709,6 +709,50 @@ func _draw() -> void:
 				draw_rect(Rect2(screen.position + Vector2(8, screen.size.y * 0.62), Vector2(screen.size.x - 16, 13)), Color("#e7bd76"))
 				draw_line(screen.position + Vector2(24, screen.size.y * 0.62), screen.position + Vector2(24, screen.size.y - 5), Color("#273847"), 5.0)
 				draw_line(screen.position + Vector2(screen.size.x - 24, screen.size.y * 0.62), screen.position + Vector2(screen.size.x - 24, screen.size.y - 5), Color("#273847"), 5.0)
+			else:
+				var object_category := str(object_spec.get("category", "LOGISTICS"))
+				match object_category:
+					"COMMAND":
+						draw_rect(Rect2(screen.position + Vector2(12, 12), Vector2(screen.size.x - 24, screen.size.y * 0.38)), Color("#102c3e"))
+						for line_index in range(3):
+							draw_line(screen.position + Vector2(18, 24 + line_index * 12), screen.position + Vector2(screen.size.x - 18, 24 + line_index * 12), object_color.lightened(0.2), 2.0)
+					"MEDICAL":
+						var center := screen.get_center()
+						draw_rect(Rect2(center - Vector2(8, 27), Vector2(16, 54)), Color("#eafff7"))
+						draw_rect(Rect2(center - Vector2(27, 8), Vector2(54, 16)), Color("#eafff7"))
+					"SENSOR":
+						var antenna_x := screen.get_center().x
+					draw_line(Vector2(antenna_x, screen.position.y + screen.size.y - 12), Vector2(antenna_x, screen.position.y + 18), Color("#d8f8ff"), 3.0)
+						draw_arc(Vector2(antenna_x, screen.position.y + 22), 20.0, -2.4, -0.7, 16, Color("#d8f8ff"), 2.0)
+						draw_arc(Vector2(antenna_x, screen.position.y + 22), 34.0, -2.4, -0.7, 16, Color("#d8f8ff"), 2.0)
+					"LOGISTICS":
+						for shelf in range(1, 4):
+							draw_line(screen.position + Vector2(8, float(shelf) * screen.size.y / 4.0), screen.position + Vector2(screen.size.x - 8, float(shelf) * screen.size.y / 4.0), Color("#e3d4ff"), 3.0)
+					"SALVAGE":
+						for drone in range(3):
+							draw_circle(screen.position + Vector2(28 + drone * 42, screen.size.y * 0.5), 10.0, Color("#e8d9ff"))
+							draw_line(screen.position + Vector2(28 + drone * 42, screen.size.y * 0.5 + 12), screen.position + Vector2(28 + drone * 42, screen.size.y - 8), Color("#3e3158"), 2.0)
+					"DEFENSE":
+						draw_rect(Rect2(screen.position + Vector2(12, 12), Vector2(screen.size.x - 24, screen.size.y - 24)), Color("#2d3d4d"))
+						for light_index in range(3):
+							draw_circle(screen.position + Vector2(25 + light_index * 22, screen.size.y * 0.5), 6.0, Color("#ffcf79"))
+					"NAVIGATION":
+						for grid_x in range(1, 4):
+							draw_line(screen.position + Vector2(float(grid_x) * screen.size.x / 4.0, 12), screen.position + Vector2(float(grid_x) * screen.size.x / 4.0, screen.size.y - 12), Color("#c8efff"), 1.5)
+						for grid_y in range(1, 3):
+							draw_line(screen.position + Vector2(12, float(grid_y) * screen.size.y / 3.0), screen.position + Vector2(screen.size.x - 12, float(grid_y) * screen.size.y / 3.0), Color("#c8efff"), 1.5)
+					"MAINTENANCE":
+						draw_line(screen.position + Vector2(18, screen.size.y * 0.3), screen.position + Vector2(screen.size.x - 18, screen.size.y * 0.3), Color("#f4d9a3"), 4.0)
+						draw_line(screen.position + Vector2(18, screen.size.y * 0.3), screen.position + Vector2(18, screen.size.y - 12), Color("#34414c"), 5.0)
+						draw_line(screen.position + Vector2(screen.size.x - 18, screen.size.y * 0.3), screen.position + Vector2(screen.size.x - 18, screen.size.y - 12), Color("#34414c"), 5.0)
+					"POWER":
+						for meter in range(4):
+							draw_rect(Rect2(screen.position + Vector2(18 + meter * 17, 20), Vector2(10, screen.size.y - 40)), Color("#e5f6ff") if meter < 3 else Color("#f2c66d"))
+					"ENVIRONMENT":
+						draw_line(screen.position + Vector2(14, 22), screen.position + Vector2(screen.size.x - 14, 22), Color("#e8c5a7"), 5.0)
+						draw_line(screen.position + Vector2(14, 22), screen.position + Vector2(14, screen.size.y - 18), Color("#e8c5a7"), 5.0)
+						for vent in range(3):
+							draw_line(screen.position + Vector2(26 + vent * 24, screen.size.y - 18), screen.position + Vector2(26 + vent * 24, screen.size.y - 34), Color("#c4e9e9"), 3.0)
 		else:
 			if str(item["name"]) == "MORROW // SHIP INTELLIGENCE":
 				draw_circle(screen.get_center(), 50, Color(0.28, 0.85, 0.85, 0.13))
