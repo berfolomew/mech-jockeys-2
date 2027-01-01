@@ -60,7 +60,10 @@ var network_prediction_input_sequence := 0
 var network_prediction_inputs: Array[Dictionary] = []
 var network_predicted_fighter: Dictionary = {}
 var network_was_connected := false
+var authoritative_target_history: Array[Dictionary] = []
 const NETWORK_PREDICTION_BUFFER_LIMIT := 180
+const NETWORK_LAG_COMPENSATION_WINDOW_MS := 250
+const NETWORK_TARGET_HISTORY_LIMIT := 36
 
 func _ready() -> void:
 	fighters = [
@@ -267,6 +270,7 @@ func _build_network_input() -> Dictionary:
 		"grab":touch_grab or Input.is_key_pressed(KEY_ENTER),
 		"crouch":touch_crouch or Input.is_key_pressed(KEY_DOWN),
 		"throw_direction":network_throw_direction,
+		"server_time_ms":Time.get_ticks_msec() + NetworkSession.server_clock_offset_ms if NetworkSession.latency_ms >= 0 else -1,
 		"loadout":{"moves":GameState.get_full_mech_moves(),"pogo":GameState.get_mech_pogo_moves(),"elements":GameState.get_mech_move_elements(),"stats":GameState.mech.duplicate(true),"primary":str(GameState.mech.get("primary", "#ff705f"))}
 	}
 
@@ -296,6 +300,13 @@ func _validate_remote_input_packet(packet: Dictionary) -> Dictionary:
 		return {}
 	var throw_direction := int(throw_direction_value)
 	if throw_direction < -1 or throw_direction > 2:
+		return {}
+	var server_time_value: Variant = packet.get("server_time_ms", -1)
+	if typeof(server_time_value) != TYPE_INT:
+		return {}
+	var server_time_ms := int(server_time_value)
+	var server_now_ms := Time.get_ticks_msec()
+	if server_time_ms >= 0 and (server_time_ms > server_now_ms + 100 or server_now_ms - server_time_ms > 350):
 		return {}
 	for boolean_field in ["jump", "attack", "shield", "grab", "crouch"]:
 		if packet.has(boolean_field) and typeof(packet[boolean_field]) != TYPE_BOOL:
@@ -362,6 +373,7 @@ func _validate_remote_input_packet(packet: Dictionary) -> Dictionary:
 		"grab": bool(packet.get("grab", false)),
 		"crouch": bool(packet.get("crouch", false)),
 		"throw_direction": throw_direction,
+		"server_time_ms": server_time_ms,
 		"loadout": clean_loadout
 	}
 
@@ -646,6 +658,8 @@ func _physics_process(delta: float) -> void:
 		return
 	for i in range(fighters.size()):
 		_update_fighter(i, delta)
+	if NetworkSession.has_remote_peer():
+		_record_authoritative_target_state()
 	_resolve_attacks()
 	_update_arena_projectiles(delta)
 	_update_arena_traps(delta)
@@ -794,6 +808,7 @@ func _update_fighter(i: int, delta: float) -> void:
 			f["attack_active"] = float(move_profile["active_frames"]) / 60.0
 			f["attack"] = float(move_profile["cooldown_frames"]) / 60.0 + pogo_delay
 			f["attack_fired"] = false
+			f["attack_server_time_ms"] = int(remote_input.get("server_time_ms", -1)) if i == 1 and remote_controlled else Time.get_ticks_msec()
 			f["strike_part"] = str(move_profile.get("strike_part", "ARM"))
 			f["attack_cooldown"] = float(move_profile["cooldown"]) + pogo_delay
 		if grab and float(f["grab_cooldown"]) <= 0.0:
@@ -892,11 +907,48 @@ func _arena_attack_is_active(fighter: Dictionary) -> bool:
 	var active_end := active_start + float(fighter.get("attack_active", 0.06))
 	return elapsed >= active_start and elapsed < active_end
 
+func _record_authoritative_target_state() -> void:
+	if fighters.is_empty():
+		return
+	var target: Dictionary = fighters[0]
+	authoritative_target_history.append({
+		"time_ms":Time.get_ticks_msec(),
+		"pos":target.get("pos", Vector2.ZERO),
+		"crouching":bool(target.get("crouching", false)),
+		"guarding":bool(target.get("guarding", false))
+	})
+	while authoritative_target_history.size() > NETWORK_TARGET_HISTORY_LIMIT:
+		authoritative_target_history.remove_at(0)
+	var cutoff := Time.get_ticks_msec() - NETWORK_LAG_COMPENSATION_WINDOW_MS - 50
+	while authoritative_target_history.size() > 1 and int(authoritative_target_history[0].get("time_ms", 0)) < cutoff:
+		authoritative_target_history.remove_at(0)
+
+func _historical_target_state(requested_time_ms: int) -> Dictionary:
+	if authoritative_target_history.is_empty():
+		return {}
+	var now_ms := Time.get_ticks_msec()
+	var bounded_time := clampi(requested_time_ms, now_ms - NETWORK_LAG_COMPENSATION_WINDOW_MS, now_ms)
+	var best: Dictionary = {}
+	var best_distance := 2147483647
+	for sample in authoritative_target_history:
+		var distance := absi(int(sample.get("time_ms", 0)) - bounded_time)
+		if distance < best_distance:
+			best_distance = distance
+			best = sample
+	return best.duplicate(true) if best_distance <= 75 else {}
+
 func _resolve_attacks() -> void:
 	for i in range(fighters.size()):
 		var a: Dictionary = fighters[i]
 		var j: int = 1 - i
 		var b: Dictionary = fighters[j]
+		var hit_target: Dictionary = b
+		if i == 1 and NetworkSession.has_remote_peer():
+			var attack_server_time := int(a.get("attack_server_time_ms", -1))
+			if attack_server_time >= 0:
+				var historical := _historical_target_state(attack_server_time + int(float(a.get("attack_startup", 0.0)) * 1000.0))
+				if not historical.is_empty():
+					hit_target = historical
 		if float(b.get("counter_timer", 0.0)) > 0.0 and _arena_attack_is_active(a) and not bool(a.get("attack_fired", false)):
 			_apply_arena_hit(i, float(b.get("counter_damage", 18.0)), float(b.get("counter_knockback", 470.0)), signf(float(a["pos"].x) - float(b["pos"].x)), j, false)
 			b["counter_timer"] = 0.0
@@ -906,7 +958,7 @@ func _resolve_attacks() -> void:
 			fighters[j] = b
 			continue
 		if float(a["grab_timer"]) > 0.08 and float(a["grab_timer"]) < 0.16 and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
-			var grab_delta: Vector2 = b["pos"] - a["pos"]
+			var grab_delta: Vector2 = hit_target["pos"] - a["pos"]
 			if grab_delta.length() < 68.0 * clampf(float(a.get("arm_reach", 1.0)), 0.9, 1.16):
 				var throw_direction := int(a.get("grab_direction", 0))
 				var throw_slot := int(a.get("grab_move_slot", 15))
@@ -972,7 +1024,7 @@ func _resolve_attacks() -> void:
 				fighters[i] = a
 				continue
 			if kind == "PULL":
-				var pull_delta: Vector2 = b["pos"] - a["pos"]
+				var pull_delta: Vector2 = hit_target["pos"] - a["pos"]
 				if pull_delta.length() < float(move["reach"]) * clampf(float(a.get("arm_reach", 1.0)), 0.9, 1.16) + 35.0 and absf(pull_delta.y) < 110.0:
 					var pull_pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
 					_apply_arena_hit(j, float(move["damage"]) * _fighter_arm_power(i, a) * pull_pogo_bonus, float(move["knockback"]), float(a["facing"]), i)
@@ -995,8 +1047,8 @@ func _resolve_attacks() -> void:
 			var hitbox_width_scale := arm_width_scale if strike_part == "ARM" else clampf(float(a.get("leg_stride", 1.0)), 0.85, 1.2)
 			var hitbox_height_scale := arm_width_scale if strike_part == "ARM" else clampf(float(a.get("leg_stance", 1.0)), 0.85, 1.3)
 			var hitbox_center := _fighter_attack_hitbox_center(a, move)
-			var delta_pos: Vector2 = b["pos"] - hitbox_center
-			var target_height := 48.0 if bool(b.get("crouching", false)) else 64.0
+			var delta_pos: Vector2 = hit_target["pos"] - hitbox_center
+			var target_height := 48.0 if bool(hit_target.get("crouching", false)) else 64.0
 			if absf(delta_pos.x) < float(hitbox["width"]) * hitbox_width_scale * 0.5 + 18.0 and absf(delta_pos.y) < (float(hitbox["height"]) * hitbox_height_scale + target_height) * 0.5:
 				var arm_power := float(a.get("arm_power", 1.0 + float(bounty_round - 1) * 0.12))
 				var pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
