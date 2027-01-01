@@ -155,7 +155,8 @@ func _run_scene_smoke() -> void:
 			var ship_report := str(instance.call("_morrow_response", "SHIP STATUS"))
 			var pilot_report := str(instance.call("_morrow_response", "PILOT STATUS"))
 			var deployment_report := str(instance.call("_morrow_response", "DEPLOYMENT ASSESSMENT"))
-			if ship_report.is_empty() or pilot_report.is_empty() or deployment_report.is_empty():
+			var priority_report := str(instance.call("_morrow_response", "SYSTEM PRIORITY"))
+			if ship_report.is_empty() or pilot_report.is_empty() or deployment_report.is_empty() or priority_report.is_empty():
 				push_error("SCENE_SMOKE_FAIL // Morrow status dialogue")
 				quit(1)
 				return
