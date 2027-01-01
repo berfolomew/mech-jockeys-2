@@ -192,6 +192,7 @@ func _refresh() -> void:
 	var rear_connector := _connector_picker("CustomHullRearConnector")
 	custom_grid.add_child(_field("REAR ATTACHMENT PORT", rear_connector))
 	var geometry_part_a := _geometry_part_picker("CustomHullGeometryPartA")
+	geometry_part_a.select(2)
 	custom_grid.add_child(_field("GEOMETRY COMPONENT 1", geometry_part_a))
 	var geometry_part_b := _geometry_part_picker("CustomHullGeometryPartB")
 	custom_grid.add_child(_field("GEOMETRY COMPONENT 2", geometry_part_b))
