@@ -3,6 +3,7 @@ extends SceneTree
 const SCRIPTS := [
 	"res://game_state.gd",
 	"res://network_session.gd",
+	"res://skill_tree.gd",
 	"res://hub.gd",
 	"res://goliath.gd",
 	"res://arena.gd",
@@ -28,7 +29,8 @@ const SCENES := [
 	"res://move_lab.tscn",
 	"res://robot_customizer.tscn",
 	"res://course_builder.tscn",
-	"res://network_lobby.tscn"
+	"res://network_lobby.tscn",
+	"res://skill_tree.tscn"
 ]
 
 func _initialize() -> void:
@@ -59,12 +61,20 @@ func _run_scene_smoke() -> void:
 	var baseline_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1")
 	var original_skill_unlocks: Array = state.get("jockey_skill_unlocks").duplicate()
 	var original_skill_rapport := int(state.get("morrow_rapport"))
+	var original_skill_history: Array = state.get("morrow_history").duplicate()
 	var skill_nodes: Array = state.call("jockey_skill_node_data")
 	var skill_unlock_ok := bool(state.call("unlock_jockey_skill", "signal_cartography"))
 	var skill_sensor_bonus := absf(float(state.call("jockey_sensor_multiplier")) - 1.12) < 0.001
 	var skill_node_count_ok := skill_nodes.size() == 3
-	state.set("jockey_skill_unlocks", original_skill_unlocks)
+	var restored_skill_unlocks: Array = state.get("jockey_skill_unlocks")
+	restored_skill_unlocks.clear()
+	for skill_id in original_skill_unlocks:
+		restored_skill_unlocks.append(str(skill_id))
 	state.set("morrow_rapport", original_skill_rapport)
+	var restored_skill_history: Array = state.get("morrow_history")
+	restored_skill_history.clear()
+	for event in original_skill_history:
+		restored_skill_history.append(str(event))
 	if not skill_unlock_ok or not skill_sensor_bonus or not skill_node_count_ok:
 		push_error("LOGIC_SMOKE_FAIL // Stage-linked Jockey skill tree unlock and effect")
 		quit(1)

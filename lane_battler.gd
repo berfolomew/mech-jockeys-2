@@ -392,6 +392,7 @@ func _update_orb_collection() -> void:
 		if pilot_position.distance_to(resource_orbs[i]) < 48.0:
 			resource_orbs.remove_at(i)
 			var intake_bonus := (1.2 if GameState.has_goliath_installation("Salvage Processor") else 1.0) * (1.0 + float(GameState.goliath_level("resource_intake") - 1) * 0.25)
+			intake_bonus *= GameState.jockey_resource_multiplier()
 			if GameState.has_location_support("vanta_salvage_cooperative"):
 				intake_bonus *= 1.2
 			var orb_value := 1.5 * intake_bonus
@@ -534,6 +535,7 @@ func _hostile_is_revealed(hostile_position: Vector2) -> bool:
 	if GameState.has_location_support("kestrel_relay_authority"):
 		vision_range += 120.0
 	vision_range *= 1.0 + float(GameState.jockey_level("perception") - 1) * 0.03
+	vision_range *= GameState.jockey_sensor_multiplier()
 	if pilot_position.distance_to(hostile_position) <= vision_range:
 		return true
 	for unit in units:
