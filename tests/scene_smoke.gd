@@ -94,7 +94,25 @@ func _run_scene_smoke() -> void:
 	var skill_nodes: Array = state.call("jockey_skill_node_data")
 	var skill_unlock_ok := bool(state.call("unlock_jockey_skill", "signal_cartography"))
 	var skill_sensor_bonus := absf(float(state.call("jockey_sensor_multiplier")) - 1.12) < 0.001
-	var skill_node_count_ok := skill_nodes.size() == 3
+	var skill_node_count_ok := skill_nodes.size() == 6
+	var original_jockey_for_skill_test: Dictionary = state.get("jockey").duplicate(true)
+	var experience_unlocks: Array = state.get("jockey_skill_unlocks")
+	experience_unlocks.clear()
+	var experience_test_jockey: Dictionary = original_jockey_for_skill_test.duplicate(true)
+	for stat_name in ["body", "mind", "perception"]:
+		experience_test_jockey[stat_name] = 1
+		experience_test_jockey[stat_name + "_xp"] = 0
+	state.set("jockey", experience_test_jockey)
+	state.call("award_jockey_experience", "body", 300)
+	state.call("award_jockey_experience", "mind", 300)
+	state.call("award_jockey_experience", "perception", 300)
+	var experience_nodes_unlocked := bool(state.call("jockey_skill_node_unlocked", "field_repair_protocol")) and bool(state.call("jockey_skill_node_unlocked", "command_cycle_optimization")) and bool(state.call("jockey_skill_node_unlocked", "threat_signature_analysis"))
+	var experience_effects_valid := absf(float(state.call("jockey_repair_multiplier")) - 1.15) < 0.001 and absf(float(state.call("jockey_command_regen_multiplier")) - 1.12) < 0.001 and absf(float(state.call("jockey_sensor_multiplier")) - 1.15) < 0.001
+	state.set("jockey", original_jockey_for_skill_test)
+	var restored_experience_unlocks: Array = state.get("jockey_skill_unlocks")
+	restored_experience_unlocks.clear()
+	for skill_id in original_skill_unlocks:
+		restored_experience_unlocks.append(str(skill_id))
 	var restored_skill_unlocks: Array = state.get("jockey_skill_unlocks")
 	restored_skill_unlocks.clear()
 	for skill_id in original_skill_unlocks:
@@ -104,7 +122,7 @@ func _run_scene_smoke() -> void:
 	restored_skill_history.clear()
 	for event in original_skill_history:
 		restored_skill_history.append(str(event))
-	if not skill_unlock_ok or not skill_sensor_bonus or not skill_node_count_ok:
+	if not skill_unlock_ok or not skill_sensor_bonus or not skill_node_count_ok or not experience_nodes_unlocked or not experience_effects_valid:
 		push_error("LOGIC_SMOKE_FAIL // Stage-linked Jockey skill tree unlock and effect")
 		quit(1)
 		return
