@@ -1064,6 +1064,20 @@ func _run_scene_smoke() -> void:
 			instance.set("enemies", [])
 			instance.set("spawned", original_spawned_count)
 			var saved_boarding_enemies: Array = instance.get("enemies").duplicate(true)
+			var saved_squad_player_x := float(instance.get("player_x"))
+			var saved_squad_player_deck := int(instance.get("player_deck"))
+			instance.set("player_x", 300.0)
+			instance.set("player_deck", 1)
+			instance.set("enemies", [
+				{"x":500.0,"deck":0,"hp":34.0,"max_hp":34.0,"speed":100.0,"damage":7,"name":"RAIDER","attack":0.0,"target_x":1100.0,"target_deck":0,"target_installation":"","coordinator":false,"squad_id":1},
+				{"x":650.0,"deck":0,"hp":86.0,"max_hp":86.0,"speed":46.0,"damage":10,"name":"BREACH COORDINATOR","attack":0.0,"target_x":1100.0,"target_deck":0,"target_installation":"","coordinator":true,"squad_id":1}
+			])
+			instance.call("_update_boarders", 0.1)
+			var squad_speed_enemies: Array = instance.get("enemies")
+			var squad_speed_valid := squad_speed_enemies.size() == 2 and is_equal_approx(float(squad_speed_enemies[0].get("x", 0.0)), 511.8)
+			instance.set("enemies", saved_boarding_enemies)
+			instance.set("player_x", saved_squad_player_x)
+			instance.set("player_deck", saved_squad_player_deck)
 			var saved_boarding_x := float(instance.get("player_x"))
 			instance.set("player_x", 400.0)
 			instance.set("player_deck", 0)
@@ -1087,7 +1101,7 @@ func _run_scene_smoke() -> void:
 			var boarding_pull_valid: bool = pulled_boarders.is_empty() or float(pulled_boarders[0].get("x", 520.0)) < 520.0
 			instance.set("enemies", saved_boarding_enemies)
 			instance.set("player_x", saved_boarding_x)
-			if not boarding_projectile_valid or not boarding_trap_valid or not boarding_counter_valid or not boarding_dash_valid or not boarding_pull_valid or not boarding_startup_synced or not boarding_active_synced or not coordinator_target_valid:
+			if not boarding_projectile_valid or not boarding_trap_valid or not boarding_counter_valid or not boarding_dash_valid or not boarding_pull_valid or not boarding_startup_synced or not boarding_active_synced or not coordinator_target_valid or not squad_speed_valid:
 				push_error("LOGIC_SMOKE_FAIL // Boarding move behaviors projectile=%s trap=%s counter=%s dash=%s pull=%s" % [str(boarding_projectile_valid), str(boarding_trap_valid), str(boarding_counter_valid), str(boarding_dash_valid), str(boarding_pull_valid)])
 				quit(1)
 				return
