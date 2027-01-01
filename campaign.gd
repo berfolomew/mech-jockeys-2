@@ -74,10 +74,10 @@ func _ready() -> void:
 	queue_redraw()
 
 func _spawn_approved_boss(approved_boss: Dictionary, high_risk: bool) -> bool:
-	if str(approved_boss.get("category", "")) != "BOSS":
+	if not ["BOSS", "STAGE"].has(str(approved_boss.get("category", ""))):
 		return false
 	mission_boss_required = true
-	var approved_boss_name := str(approved_boss.get("boss_name", "APPROVED REGIONAL BOSS"))
+	var approved_boss_name := str(approved_boss.get("boss_name", approved_boss.get("boss", "APPROVED REGIONAL BOSS")))
 	var approved_boss_phases := clampi(int(approved_boss.get("phase_count", 2)), 1, 3)
 	var approved_boss_hp := 240.0 + float(approved_boss_phases - 1) * 65.0 + (45.0 if high_risk else 0.0)
 	enemies.append({"x":3070.0,"y":478.0,"hp":approved_boss_hp,"max_hp":approved_boss_hp,"dir":-1.0,"boss":true,"name":approved_boss_name,"damage":(24 if not high_risk else 28)})
@@ -215,7 +215,7 @@ func _build_stage() -> void:
 				var objective_positions = [650.0, 1850.0, 2750.0] if high_risk else [350.0, 1500.0, 2700.0]
 				for objective_index in range(objective_positions.size()):
 					mission_objectives.append({"x":objective_positions[objective_index],"name":"%s // %s %02d" % [action_name, target_name, objective_index + 1],"done":false})
-				if str(approved_mission.get("category", "")) == "BOSS":
+				if ["BOSS", "STAGE"].has(str(approved_mission.get("category", ""))):
 					_spawn_approved_boss(approved_mission, high_risk)
 		_apply_mission_stage_layout(GameState.active_mission, high_risk)
 		var organization_id := "kestrel_relay_authority"
