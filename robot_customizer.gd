@@ -132,6 +132,7 @@ func _save_loadout() -> void:
 	loadout["frame"] = BODY_NAMES[body_style]
 	loadout["head"] = HELMET_NAMES[helmet_style]
 	loadout["arms"] = "MK-%d" % (arm_level + 1)
+	loadout["arm_power"] = [1.0, 1.08, 1.16][arm_level]
 	loadout["primary"] = primary_color.to_html(false)
 	loadout["accent"] = accent_color.to_html(false)
 	loadout["moves"] = selected_moves.duplicate()

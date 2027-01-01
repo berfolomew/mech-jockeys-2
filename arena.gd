@@ -199,7 +199,8 @@ func _resolve_attacks() -> void:
 			var move := GameState.move_data(move_name)
 			var reach := float(move["reach"])
 			if absf(delta_pos.x - float(a["facing"]) * reach * 0.58) < reach * 0.68 and absf(delta_pos.y) < 78.0:
-				b["health"] = maxf(0.0, float(b["health"]) - float(move["damage"]))
+				var arm_power := float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0
+				b["health"] = maxf(0.0, float(b["health"]) - float(move["damage"]) * arm_power)
 				var weight_factor := float(GameState.mech.get("weight", 1.0)) if j == 0 else 1.0
 				b["vel"] = Vector2(float(a["facing"]) * float(move["knockback"]) / weight_factor, -360.0 / weight_factor)
 				b["hitstun"] = 0.38
@@ -248,6 +249,8 @@ func _draw() -> void:
 		_draw_fighter(f)
 	draw_string(ThemeDB.fallback_font, Vector2(34, 38), "MECH JOCKEYS  /  RINGOUT LAB", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#e5f1ff"))
 	draw_string(ThemeDB.fallback_font, Vector2(34, 65), "P1  A/D move  W jump  F/H/T/V moves  G guard     P2  ←/→ move  ↑ jump  / strike", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#a9c4e5"))
+	var move_names := GameState.get_mech_moves()
+	draw_string(ThemeDB.fallback_font, Vector2(34, 88), "A: %s   B: %s   UP: %s   DOWN: %s" % [move_names[0], move_names[1], move_names[2], move_names[3]], HORIZONTAL_ALIGNMENT_LEFT, 900, 13, Color("#f3c66f"))
 	if round_over:
 		draw_rect(Rect2(320, 260, 640, 150), Color(0.02, 0.04, 0.09, 0.92))
 		draw_string(ThemeDB.fallback_font, Vector2(410, 320), "P%d TAKES THE SET" % (winner + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color("#fff0b8"))

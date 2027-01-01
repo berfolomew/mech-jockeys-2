@@ -108,7 +108,7 @@ func _physics_process(delta: float) -> void:
 	var axis := touch_axis
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): axis = -1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): axis = 1.0
-	velocity.x = move_toward(velocity.x, axis * RUN_SPEED, 1800.0 * delta)
+	velocity.x = move_toward(velocity.x, axis * RUN_SPEED * float(GameState.mech.get("speed", 1.0)), 1800.0 * delta)
 	velocity.y += GRAVITY * delta
 	var old_y := player.y
 	player += velocity * delta
@@ -119,7 +119,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y = 0
 			grounded = true
 	if (jump_requested or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W)) and grounded:
-		velocity.y = JUMP_SPEED
+		velocity.y = JUMP_SPEED * float(GameState.mech.get("jump", 1.0))
 	jump_requested = false
 	for hazard in hazards:
 		if hazard.has_point(player) and damage_cooldown <= 0.0:
@@ -148,7 +148,7 @@ func _strike() -> void:
 	for i in range(enemies.size() - 1, -1, -1):
 		var move := GameState.move_data(GameState.get_mech_moves()[0])
 		if absf(float(enemies[i]["x"]) - player.x) < float(move["reach"]) + 20.0 and absf(float(enemies[i]["y"]) - player.y) < 90.0:
-			enemies[i]["hp"] = float(enemies[i]["hp"]) - float(move["damage"])
+			enemies[i]["hp"] = float(enemies[i]["hp"]) - float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0))
 			if float(enemies[i]["hp"]) <= 0.0:
 				if bool(enemies[i].get("boss", false)):
 					boss_defeated = true
