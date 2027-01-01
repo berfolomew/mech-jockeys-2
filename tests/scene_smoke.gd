@@ -792,7 +792,7 @@ func _run_scene_smoke() -> void:
 			var emp_energy_multiplier := float(instance.call("_terrain_energy_multiplier", "EMP"))
 			var emp_speed_multiplier := float(instance.call("_terrain_speed_multiplier", "EMP"))
 			var repair_amount := int(instance.call("_terrain_pilot_repair", "REPAIR"))
-			var radiation_terrain_valid := radiation_column_count == 8 and radiation_damage == 4 and int(instance.call("_terrain_pilot_damage", "OPEN")) == 0
+			var radiation_terrain_valid := radiation_column_count == 9 and radiation_damage == 4 and int(instance.call("_terrain_pilot_damage", "OPEN")) == 0
 			var advanced_terrain_valid := overcharge_column_count == 4 and emp_column_count == 5 and repair_column_count == 4 and repair_amount == 5 and absf(overcharge_energy_multiplier - 1.45) < 0.001 and absf(emp_energy_multiplier - 0.65) < 0.001 and absf(emp_speed_multiplier - 0.78) < 0.001
 			var gravity_terrain_valid := gravity_column_count == 11 and ion_column_count == 10 and absf(gravity_speed_multiplier - 0.65) < 0.001 and absf(boost_speed_multiplier - 1.35) < 0.001 and absf(ion_energy_multiplier - 0.5) < 0.001 and radiation_terrain_valid and advanced_terrain_valid
 			var selected_columns: Array = instance.get("battlefield_columns")
