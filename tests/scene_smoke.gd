@@ -637,30 +637,31 @@ func _run_scene_smoke() -> void:
 			var expected_mission_layouts := {"kestrel_deadband_mapping":"kestrel_deadband_cartography","kestrel_civic_relay_escort":"kestrel_civic_relay","vanta_drone_recovery":"vanta_drone_blackbox_recovery","vanta_towline_breaker":"vanta_towline_breaker","ashfall_shift_evacuation":"ashfall_shift_evacuation","ashfall_forge_audit":"ashfall_forge_material_audit"}
 			for contract in contracts:
 				state.set("active_mission", str(contract["id"]))
-				state.set("active_mission_variant", "HIGH-RISK")
 				state.set("current_location", str(contract["location"]))
-				var mission_scene := load("res://campaign.tscn") as PackedScene
-				var mission_instance := mission_scene.instantiate()
-				get_root().add_child(mission_instance)
-				await process_frame
-				var objectives: Array = mission_instance.get("mission_objectives")
-				var layout_id := str(mission_instance.get("stage_layout_id"))
-				var stage_platforms: Array = mission_instance.get("platforms")
-				if objectives.size() != 3 or not bool(mission_instance.get("mission_mode")) or layout_id.is_empty() or stage_platforms.size() < 7:
-					all_contracts_playable = false
-				if expected_mission_layouts.has(str(contract["id"])) and layout_id != str(expected_mission_layouts[str(contract["id"])]):
-					all_contracts_playable = false
-				for objective in objectives:
-					var objective_x := float(objective.get("x", -1.0))
-					var objective_on_platform := false
-					for platform in stage_platforms:
-						if objective_x >= platform.position.x and objective_x <= platform.end.x:
-							objective_on_platform = true
-							break
-					if not objective_on_platform:
+				for variant in ["CONTROLLED", "HIGH-RISK"]:
+					state.set("active_mission_variant", str(variant))
+					var mission_scene := load("res://campaign.tscn") as PackedScene
+					var mission_instance := mission_scene.instantiate()
+					get_root().add_child(mission_instance)
+					await process_frame
+					var objectives: Array = mission_instance.get("mission_objectives")
+					var layout_id := str(mission_instance.get("stage_layout_id"))
+					var stage_platforms: Array = mission_instance.get("platforms")
+					if objectives.size() != 3 or not bool(mission_instance.get("mission_mode")) or layout_id.is_empty() or stage_platforms.size() < 7:
 						all_contracts_playable = false
-				mission_instance.queue_free()
-				await process_frame
+					if expected_mission_layouts.has(str(contract["id"])) and layout_id != str(expected_mission_layouts[str(contract["id"])]):
+						all_contracts_playable = false
+					for objective in objectives:
+						var objective_x := float(objective.get("x", -1.0))
+						var objective_on_platform := false
+						for platform in stage_platforms:
+							if objective_x >= platform.position.x and objective_x <= platform.end.x:
+								objective_on_platform = true
+								break
+						if not objective_on_platform:
+							all_contracts_playable = false
+					mission_instance.queue_free()
+					await process_frame
 			state.set("active_mission", original_active_mission)
 			state.set("active_mission_variant", original_active_variant)
 			state.set("current_location", original_location)
