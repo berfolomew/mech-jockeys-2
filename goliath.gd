@@ -236,7 +236,7 @@ func _open_morrow_dialogue() -> void:
 	dialogue.custom_minimum_size = Vector2(0, 115)
 	dialogue.add_theme_font_size_override("font_size", 17)
 	box.add_child(dialogue)
-	for topic in ["SHIP STATUS", "PILOT STATUS", "DEPLOYMENT ASSESSMENT", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG", "VERIFIED CASE INTELLIGENCE"]:
+	for topic in ["SHIP STATUS", "PILOT STATUS", "DEPLOYMENT ASSESSMENT", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG", "VERIFIED CASE INTELLIGENCE", "HULL JOINT DIAGNOSTICS"]:
 		var topic_button := Button.new()
 		topic_button.text = topic
 		topic_button.custom_minimum_size = Vector2(0, 48)
@@ -327,6 +327,22 @@ func _morrow_response(topic: String) -> String:
 				history_lines.append("• " + str(history[index]))
 			var log_text := "No field events have been recorded." if history_lines.is_empty() else "\n".join(history_lines)
 			return "MORROW // DEVELOPMENT: %s\n%s\n\nMORROW: %s\n\n%s" % [GameState.morrow_development_stage_name(), GameState.morrow_development_statement(), log_text, rapport_line]
+		"HULL JOINT DIAGNOSTICS":
+			var modules: Array = GameState.goliath.get("modules", [])
+			var module_specs: Dictionary = GameState.goliath.get("module_specs", {})
+			var structural_valid := GameState.goliath_module_connections_valid(modules, module_specs)
+			var joint_reports: Array[String] = []
+			for index in range(1, modules.size()):
+				var left_spec := GameState.goliath_module_spec(str(modules[index - 1]))
+				var right_spec := GameState.goliath_module_spec(str(modules[index]))
+				var left_name := str(modules[index - 1])
+				var right_name := str(modules[index])
+				var offset_delta := absf(float(left_spec.get("rear_port_offset", 0.0)) - float(right_spec.get("front_port_offset", 0.0)))
+				var angle_delta := absf(float(left_spec.get("rear_port_angle", 0.0)) - float(right_spec.get("front_port_angle", 0.0)))
+				var width_delta := absf(float(left_spec.get("rear_port_width", 2.4)) - float(right_spec.get("front_port_width", 2.4)))
+				joint_reports.append("%s → %s: Δoffset %.1f / Δangle %.0f° / Δwidth %.1f" % [left_name, right_name, offset_delta, angle_delta, width_delta])
+			var joint_summary := "No expansion joints installed." if joint_reports.is_empty() else "Joint survey: " + "; ".join(joint_reports) + "."
+			return "MORROW: Hull connection integrity is %s across %d physical sections. %s Universal tolerance: offset ≤0.5 deck units, angle ≤10 degrees and passage-width difference ≤0.5. I have retained the manufacturer connector-family checks. %s" % ["NOMINAL" if structural_valid else "OUT OF SPECIFICATION", modules.size(), joint_summary, rapport_line]
 		"VERIFIED CASE INTELLIGENCE":
 			var resolved_cases: Array = GameState.get("resolved_investigation_cases")
 			var notes: Array = GameState.get("investigation_notes")
