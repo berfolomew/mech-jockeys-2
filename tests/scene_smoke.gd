@@ -847,6 +847,28 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Boarding joystick=%s A/B=%d guard=%s" % [str(boarding_joystick_valid), boarding_buttons, str(boarding_guard_valid)])
 				quit(1)
 				return
+			var saved_boarding_enemies: Array = instance.get("enemies").duplicate(true)
+			var saved_boarding_x := float(instance.get("player_x"))
+			instance.set("player_x", 400.0)
+			instance.set("player_deck", 0)
+			instance.set("enemies", [{"x":520.0,"deck":0,"hp":120.0,"max_hp":120.0,"name":"SMOKE RAIDER","speed":0.0,"damage":1,"attack":2.0,"target_x":118.0,"target_deck":0,"target_installation":""}])
+			instance.call("_resolve_boarding_strike", "Charged Nova", false)
+			var boarding_projectile_valid: bool = not instance.get("boarding_projectiles").is_empty()
+			instance.call("_resolve_boarding_strike", "Static Snare", false)
+			var boarding_trap_valid: bool = not instance.get("boarding_traps").is_empty()
+			instance.call("_resolve_boarding_strike", "Counter Bloom", false)
+			var boarding_counter_valid: bool = float(instance.get("player_counter_timer")) > 0.0
+			instance.call("_resolve_boarding_strike", "Rift Step", false)
+			var boarding_dash_valid: bool = float(instance.get("player_x")) > 400.0
+			instance.set("player_x", 400.0)
+			instance.call("_resolve_boarding_strike", "Gravity Well", false)
+			var boarding_pull_valid: bool = float(instance.get("enemies")[0].get("x", 520.0)) < 520.0
+			instance.set("enemies", saved_boarding_enemies)
+			instance.set("player_x", saved_boarding_x)
+			if not boarding_projectile_valid or not boarding_trap_valid or not boarding_counter_valid or not boarding_dash_valid or not boarding_pull_valid:
+				push_error("LOGIC_SMOKE_FAIL // Boarding move behaviors projectile=%s trap=%s counter=%s dash=%s pull=%s" % [str(boarding_projectile_valid), str(boarding_trap_valid), str(boarding_counter_valid), str(boarding_dash_valid), str(boarding_pull_valid)])
+				quit(1)
+				return
 			var original_connector_goliath: Dictionary = state.get("goliath").duplicate(true)
 			var connector_goliath: Dictionary = original_connector_goliath.duplicate(true)
 			var connector_objects: Array = connector_goliath.get("interior_objects", []).duplicate()
