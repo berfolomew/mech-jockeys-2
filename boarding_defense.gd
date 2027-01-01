@@ -11,6 +11,15 @@ var player_deck := 0
 var elevator_latched := false
 var player_facing := 1.0
 var move_axis := 0.0
+var move_vertical := 0.0
+var move_touch_index := -1
+var move_touch_origin := Vector2.ZERO
+var action_button := -1
+var action_hold_time := 0.0
+var action_context_triggered := false
+var guard_active := false
+var player_grounded := true
+const ACTION_CONTEXT_HOLD := 0.28
 var player_attack_timer := 0.0
 var player_hit_timer := 0.0
 var player_pending_strike := false
@@ -42,20 +51,30 @@ func _add_controls() -> void:
 	back.size = Vector2(190, 48)
 	back.pressed.connect(func(): get_tree().change_scene_to_file("res://goliath.tscn"))
 	layer.add_child(back)
-	var left := Button.new()
-	left.text = "◀"
-	left.position = Vector2(22, 620)
-	left.size = Vector2(90, 65)
-	left.button_down.connect(func(): move_axis = -1.0; player_facing = -1.0)
-	left.button_up.connect(func(): move_axis = 0.0)
-	layer.add_child(left)
-	var right := Button.new()
-	right.text = "▶"
-	right.position = Vector2(120, 620)
-	right.size = Vector2(90, 65)
-	right.button_down.connect(func(): move_axis = 1.0; player_facing = 1.0)
-	right.button_up.connect(func(): move_axis = 0.0)
-	layer.add_child(right)
+	var joystick_hint := Label.new()
+	joystick_hint.text = "PILOT JOYSTICK"
+	joystick_hint.position = Vector2(18, 585)
+	joystick_hint.size = Vector2(210, 26)
+	joystick_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	joystick_hint.add_theme_font_size_override("font_size", 12)
+	joystick_hint.add_theme_color_override("font_color", Color("#9ec6d7"))
+	layer.add_child(joystick_hint)
+	var action_a := Button.new()
+	action_a.text = "A"
+	action_a.position = Vector2(1010, 610)
+	action_a.size = Vector2(92, 76)
+	action_a.add_theme_font_size_override("font_size", 24)
+	action_a.button_down.connect(_begin_action.bind(0))
+	action_a.button_up.connect(_release_action.bind(0))
+	layer.add_child(action_a)
+	var action_b := Button.new()
+	action_b.text = "B"
+	action_b.position = Vector2(1115, 610)
+	action_b.size = Vector2(92, 76)
+	action_b.add_theme_font_size_override("font_size", 24)
+	action_b.button_down.connect(_begin_action.bind(1))
+	action_b.button_up.connect(_release_action.bind(1))
+	layer.add_child(action_b)
 	var elevator := Button.new()
 	elevator.text = "ELEVATOR"
 	elevator.position = Vector2(460, 620)
@@ -70,7 +89,98 @@ func _add_controls() -> void:
 	layer.add_child(strike)
 	add_child(layer)
 
+func _input(event: InputEvent) -> void:
+	if result != "":
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed and event.position.x < 265.0 and event.position.y > 420.0:
+			move_touch_index = event.index
+			move_touch_origin = event.position
+			move_axis = 0.0
+			move_vertical = 0.0
+		elif not event.pressed and event.index == move_touch_index:
+			move_touch_index = -1
+			move_axis = 0.0
+			move_vertical = 0.0
+	elif event is InputEventScreenDrag and event.index == move_touch_index:
+		var offset: Vector2 = event.position - move_touch_origin
+		move_axis = clampf(offset.x / 88.0, -1.0, 1.0)
+		move_vertical = clampf(offset.y / 88.0, -1.0, 1.0)
+		if absf(move_axis) > 0.2:
+			player_facing = signf(move_axis)
+		if move_vertical < -0.65 and absf(player_x - _elevator_x(player_x)) <= 90.0:
+			_switch_player_deck()
+
+func _begin_action(slot: int) -> void:
+	action_button = slot
+	action_hold_time = 0.0
+	action_context_triggered = false
+	guard_active = false
+
+func _release_action(slot: int) -> void:
+	if action_button >= 0 and not action_context_triggered:
+		var move_slot := action_button * 4
+		if move_vertical < -0.35:
+			move_slot += 2
+		elif move_vertical > 0.35:
+			move_slot += 3
+		elif absf(move_axis) > 0.35:
+			move_slot += 1
+		_strike(move_slot)
+	action_button = -1
+	action_hold_time = 0.0
+	action_context_triggered = false
+	guard_active = false
+
+func _update_action_context(delta: float) -> void:
+	if action_button < 0 or action_context_triggered:
+		return
+	action_hold_time += delta
+	if action_hold_time < ACTION_CONTEXT_HOLD:
+		return
+	action_context_triggered = true
+	if action_button == 0:
+		var target_index := _nearest_boarder_index(76.0)
+		if target_index >= 0:
+			var target: Dictionary = enemies[target_index]
+			var throw_slot := 15
+			if move_vertical < -0.35: throw_slot = 16
+			elif move_vertical > 0.35: throw_slot = 17
+			elif absf(move_axis) > 0.35: throw_slot = 18
+			var moves := GameState.get_full_mech_moves()
+			if throw_slot < moves.size():
+				var throw_name := str(moves[throw_slot])
+				var profile := GameState.move_data(throw_name)
+				target["hp"] = float(target.get("hp", 0.0)) - float(profile.get("damage", 10.0)) * float(GameState.mech.get("arm_power", 1.0))
+				var distance := float(profile.get("knockback", 300.0)) * 0.32
+				target["x"] = clampf(player_x + player_facing * distance, 155.0, 1125.0)
+				if float(target["hp"]) <= 0.0:
+					enemies.remove_at(target_index)
+				else:
+					enemies[target_index] = target
+				notice = "GRAB / THROW // %s" % throw_name.to_upper()
+		else:
+			notice = "GRAB MISSED // NO BOARDER IN REACH"
+	else:
+		guard_active = true
+		if absf(move_axis) > 0.25:
+			player_x = clampf(player_x + move_axis * 115.0, 155.0, 1125.0)
+			notice = "GUARD / EVASIVE DASH"
+
+func _nearest_boarder_index(reach: float) -> int:
+	var nearest_index := -1
+	var nearest_distance := INF
+	for i in range(enemies.size()):
+		if int(enemies[i].get("deck", 0)) != player_deck:
+			continue
+		var distance := absf(float(enemies[i].get("x", 0.0)) - player_x)
+		if distance < reach and distance < nearest_distance:
+			nearest_distance = distance
+			nearest_index = i
+	return nearest_index
+
 func _process(delta: float) -> void:
+	_update_action_context(delta)
 	if result != "":
 		queue_redraw()
 		return
@@ -82,6 +192,8 @@ func _process(delta: float) -> void:
 			_resolve_boarding_strike(pending_move_name, pending_pogo)
 	player_hit_timer = maxf(0.0, player_hit_timer - delta)
 	player_x = clampf(player_x + move_axis * 310.0 * float(GameState.mech.get("speed", 1.0)) * delta, 155.0, 1125.0)
+	if absf(move_axis) > 0.15:
+		player_facing = signf(move_axis)
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		player_x = maxf(155.0, player_x - 310.0 * float(GameState.mech.get("speed", 1.0)) * delta)
 		player_facing = -1.0
@@ -89,7 +201,7 @@ func _process(delta: float) -> void:
 		player_x = minf(1125.0, player_x + 310.0 * float(GameState.mech.get("speed", 1.0)) * delta)
 		player_facing = 1.0
 	if Input.is_key_pressed(KEY_F) and player_attack_timer <= 0.0:
-		_strike()
+		_strike(0)
 	if Input.is_key_pressed(KEY_W) and not elevator_latched:
 		_switch_player_deck()
 		elevator_latched = true
@@ -184,7 +296,8 @@ func _update_boarders(delta: float) -> void:
 		if current_deck == player_deck and absf(x - player_x) < 56.0:
 			var timer := maxf(0.0, float(enemy["attack"]) - delta)
 			if timer <= 0.0 and player_hit_timer <= 0.0:
-				var adjusted_damage := maxi(1, roundi(float(enemy["damage"]) * GameState.jockey_damage_multiplier()))
+				var guard_multiplier := 0.35 if guard_active else 1.0
+				var adjusted_damage := maxi(1, roundi(float(enemy["damage"]) * GameState.jockey_damage_multiplier() * guard_multiplier))
 				player_integrity = maxi(0, player_integrity - adjusted_damage)
 				GameState.set_pilot_integrity(player_integrity)
 				player_hit_timer = 0.85
@@ -278,11 +391,14 @@ func _ship_defenses() -> void:
 	else:
 		enemies[target_index] = target
 
-func _strike() -> void:
+func _strike(move_slot: int = 0) -> void:
 	if result != "" or player_attack_timer > 0.0 or player_pending_strike:
 		return
-	pending_move_name = GameState.get_mech_moves()[0]
-	pending_pogo = GameState.get_mech_pogo_moves()[0] and GameState.move_is_pogo_eligible(pending_move_name)
+	var moves := GameState.get_full_mech_moves()
+	var pogo_slots := GameState.get_mech_pogo_moves()
+	var selected_slot := clampi(move_slot, 0, moves.size() - 1)
+	pending_move_name = str(moves[selected_slot])
+	pending_pogo = selected_slot < pogo_slots.size() and bool(pogo_slots[selected_slot]) and GameState.move_is_pogo_eligible(pending_move_name)
 	var move := GameState.move_data(pending_move_name)
 	player_attack_timer = float(move["cooldown"]) + (10.0 / 60.0 if pending_pogo else 0.0)
 	if pending_pogo:
