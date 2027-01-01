@@ -306,6 +306,9 @@ func _run_scene_smoke() -> void:
 			pilot_test_core["hp"] = 100.0
 			pilot_test_towers[0] = pilot_test_core
 			instance.set("towers", pilot_test_towers)
+			state.set("pilot_integrity", 100)
+			instance.set("pilot_integrity", 100)
+			instance.set("pilot_destroyed", false)
 			var starting_pilot_hp := int(instance.get("pilot_integrity"))
 			instance.call("_damage_player_pilot", 20)
 			var pilot_damage_applied := int(instance.get("pilot_integrity")) < starting_pilot_hp
