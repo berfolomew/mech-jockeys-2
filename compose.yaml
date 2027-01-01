@@ -9,8 +9,11 @@ services:
       RELAY_HOST: "${RELAY_HOST:?Set RELAY_HOST in .env}"
       RELAY_SHARED_SECRET: "${RELAY_SHARED_SECRET:?Set RELAY_SHARED_SECRET in .env}"
       SERVICE_TOKEN: "${SERVICE_TOKEN:?Set SERVICE_TOKEN in .env}"
+      MATCH_STATE_FILE: "/data/matchmaking-state.json"
     expose:
       - "8080"
+    volumes:
+      - matchmaking_data:/data
     ports:
       - "${RELAY_PORT:-24591}:${RELAY_PORT:-24591}/udp"
     healthcheck:
@@ -38,3 +41,4 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  matchmaking_data:
