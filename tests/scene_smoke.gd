@@ -1420,7 +1420,7 @@ func _run_scene_smoke() -> void:
 			var clearance_removal_blocked := not bool(state.call("remove_goliath_module", "Sensor Spine"))
 			state.set("goliath", original_hull_state)
 			if not signal_blocked_by_clearance or not signal_enabled_by_clearance or not clearance_removal_blocked or base_clearance >= 3.25 or expanded_clearance < 3.25 or not hull_contour_clearance_valid or not hull_body_clearance_valid:
-				push_error("LOGIC_SMOKE_FAIL // Hull section local clearance, footprint and player collision")
+				push_error("LOGIC_SMOKE_FAIL // Hull clearance start=%s blocked=%s exit=%s edge=%s center=%s min_y=%s ceiling=%s furnishing=%s upper=%s footprint=%s" % [str(hull_walk_start), str(hull_walk_blocked), str(hull_walk_exit), str(contour_body_edge_blocked), str(contour_body_center_is_clear), str(contour_body_minimum_y), str(hull_collision_probe.call("_goliath_ceiling_y_at", 3020.0, 0)), str(furnishing_footprint_blocked), str(furnishing_footprint_upper_deck_valid), str(state.call("goliath_module_clearance_for_footprint", "Clearance Probe", 20.0, 60.0))])
 				quit(1)
 				return
 			var interior_catalog: Dictionary = state.call("goliath_interior_object_catalog")
