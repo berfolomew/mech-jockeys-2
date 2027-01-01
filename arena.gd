@@ -559,7 +559,8 @@ func _predict_network_client_step(packet: Dictionary, delta: float) -> void:
 		network_prediction_inputs.pop_front()
 	_update_fighter(1, delta)
 	network_predicted_fighter = fighters[1].duplicate(true)
-	rpc_id(1, "_submit_remote_input", packet)
+	if NetworkSession.client_connected():
+		rpc_id(1, "_submit_remote_input", packet)
 
 func _build_network_snapshot() -> Dictionary:
 	network_snapshot_sequence += 1
