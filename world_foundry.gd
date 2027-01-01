@@ -8,6 +8,11 @@ var output: TextEdit
 var validation_label: Label
 var returned_payload_input: TextEdit
 var ingestion_label: Label
+var review_select: OptionButton
+var review_details: Label
+var review_status: Label
+var approve_button: Button
+var reject_button: Button
 var current_brief := ""
 
 func _ready() -> void:
@@ -127,6 +132,38 @@ func _build_interface() -> void:
 	ingestion_label.text = "PENDING OWNER REVIEW // %d" % GameState.pending_generated_content.size()
 	ingestion_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ingestion_row.add_child(ingestion_label)
+	var review_heading := Label.new()
+	review_heading.text = "OWNER REVIEW // APPROVE OR REJECT VALIDATED CONTENT"
+	review_heading.add_theme_font_size_override("font_size", 17)
+	review_heading.add_theme_color_override("font_color", Color("#ffc66d"))
+	root.add_child(review_heading)
+	var review_row := HBoxContainer.new()
+	review_row.add_theme_constant_override("separation", 10)
+	root.add_child(review_row)
+	review_select = OptionButton.new()
+	review_select.custom_minimum_size.x = 330
+	review_select.item_selected.connect(_on_review_selected)
+	review_row.add_child(review_select)
+	approve_button = Button.new()
+	approve_button.text = "APPROVE FOR ARCHIVE"
+	approve_button.custom_minimum_size = Vector2(190, 42)
+	approve_button.pressed.connect(_approve_selected_content)
+	review_row.add_child(approve_button)
+	reject_button = Button.new()
+	reject_button.text = "REJECT"
+	reject_button.custom_minimum_size = Vector2(120, 42)
+	reject_button.pressed.connect(_reject_selected_content)
+	review_row.add_child(reject_button)
+	review_details = Label.new()
+	review_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	review_details.custom_minimum_size.y = 64
+	review_details.add_theme_color_override("font_color", Color("#c5d7e6"))
+	root.add_child(review_details)
+	review_status = Label.new()
+	review_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	review_status.add_theme_color_override("font_color", Color("#74e6a5"))
+	root.add_child(review_status)
+	_refresh_review_queue()
 
 func _generate_seed() -> void:
 	var location_ids := framework.location_ids()
@@ -168,6 +205,54 @@ func _validate_and_queue_payload() -> void:
 	ingestion_label.text = "VALIDATION PASS // QUEUED FOR OWNER REVIEW // %d PENDING" % GameState.pending_generated_content.size()
 	ingestion_label.add_theme_color_override("font_color", Color("#74e6a5"))
 	returned_payload_input.clear()
+	_refresh_review_queue()
+
+func _refresh_review_queue() -> void:
+	if not is_instance_valid(review_select):
+		return
+	review_select.clear()
+	for index in range(GameState.pending_generated_content.size()):
+		var content: Dictionary = GameState.pending_generated_content[index]
+		review_select.add_item("%s // %s" % [str(content.get("category", "UNKNOWN")), str(content.get("title", "UNTITLED"))])
+	if GameState.pending_generated_content.is_empty():
+		review_details.text = "No pending content. Approved archive entries: %d." % GameState.approved_generated_content.size()
+	else:
+		review_select.select(0)
+		_on_review_selected(0)
+	var has_pending := not GameState.pending_generated_content.is_empty()
+	approve_button.disabled = not has_pending
+	reject_button.disabled = not has_pending
+	review_status.text = "PENDING REVIEW // %d     APPROVED ARCHIVE // %d" % [GameState.pending_generated_content.size(), GameState.approved_generated_content.size()]
+
+func _on_review_selected(index: int) -> void:
+	if index < 0 or index >= GameState.pending_generated_content.size():
+		review_details.text = "No content selected."
+		return
+	var content: Dictionary = GameState.pending_generated_content[index]
+	review_details.text = "%s // %s\n%s\nLOCATION: %s   ORGANIZATION: %s" % [str(content.get("category", "UNKNOWN")), str(content.get("title", "UNTITLED")), str(content.get("summary", "")), str(content.get("location_name", "UNASSIGNED")), str(content.get("organization", "UNASSIGNED"))]
+
+func _approve_selected_content() -> void:
+	var index := review_select.selected
+	if index < 0 or index >= GameState.pending_generated_content.size():
+		return
+	var content_id := str(GameState.pending_generated_content[index].get("id", ""))
+	if GameState.approve_generated_content(content_id):
+		ingestion_label.text = "OWNER APPROVED // SAVED TO CONTENT ARCHIVE"
+		ingestion_label.add_theme_color_override("font_color", Color("#74e6a5"))
+	else:
+		ingestion_label.text = "APPROVAL REJECTED // CONTENT FAILED FINAL VALIDATION"
+		ingestion_label.add_theme_color_override("font_color", Color("#ff8069"))
+	_refresh_review_queue()
+
+func _reject_selected_content() -> void:
+	var index := review_select.selected
+	if index < 0 or index >= GameState.pending_generated_content.size():
+		return
+	var content_id := str(GameState.pending_generated_content[index].get("id", ""))
+	if GameState.reject_generated_content(content_id):
+		ingestion_label.text = "OWNER REJECTED // CONTENT REMOVED FROM REVIEW QUEUE"
+		ingestion_label.add_theme_color_override("font_color", Color("#ff8069"))
+	_refresh_review_queue()
 
 func _next_seed() -> void:
 	ordinal_input.value = minf(999.0, ordinal_input.value + 1.0)
