@@ -478,8 +478,9 @@ func _run_scene_smoke() -> void:
 	var timestamp_packet_valid := int((arena_validator.call("_validate_remote_input_packet", timed_network_packet) as Dictionary).get("server_time_ms", -1)) == server_clock_now
 	var stale_timestamp_rejected := (arena_validator.call("_validate_remote_input_packet", stale_network_packet) as Dictionary).is_empty()
 	var future_timestamp_rejected := (arena_validator.call("_validate_remote_input_packet", future_network_packet) as Dictionary).is_empty()
-	arena_validator.set("authoritative_target_history", [{"time_ms":server_clock_now - 80,"pos":Vector2(440.0, 360.0),"crouching":true,"guarding":false},{"time_ms":server_clock_now - 40,"pos":Vector2(460.0, 360.0),"crouching":false,"guarding":true}])
-	var rewound_target: Dictionary = arena_validator.call("_historical_target_state", server_clock_now - 80)
+	var history_clock_now := Time.get_ticks_msec()
+	arena_validator.set("authoritative_target_history", [{"time_ms":history_clock_now,"pos":Vector2(440.0, 360.0),"crouching":true,"guarding":false},{"time_ms":history_clock_now + 40,"pos":Vector2(460.0, 360.0),"crouching":false,"guarding":true}])
+	var rewound_target: Dictionary = arena_validator.call("_historical_target_state", history_clock_now)
 	var bounded_lag_compensation_valid := Vector2(rewound_target.get("pos", Vector2.ZERO)) == Vector2(440.0, 360.0) and bool(rewound_target.get("crouching", false)) and not bool(rewound_target.get("guarding", true))
 	var invalid_sequence_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":"8"}) as Dictionary).is_empty()
 	var invalid_axis_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":8,"axis":"fast"}) as Dictionary).is_empty()
