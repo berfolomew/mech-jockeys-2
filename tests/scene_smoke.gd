@@ -1918,8 +1918,12 @@ func _run_scene_smoke() -> void:
 			var closed_door_detected := not closed_door_route.is_empty() and str(closed_door_route.get("left_module", "")) == "Command Spine" and int(closed_door_route.get("left_bay", -1)) == 0
 			instance.set("player_x", 1100.0)
 			instance.set("player_deck", 1)
+			instance.set("player_integrity", 100)
+			instance.set("result", "")
 			instance.set("bulkheads", [])
-			instance.set("enemies", [{"role":"BREACHER","x":door_screen_x + 20.0,"deck":0,"target_deck":0,"target_x":door_screen_x - 100.0,"attack":0.0,"damage":12,"hp":100.0,"max_hp":100.0,"squad_id":9}])
+			instance.set("compartment_door_breach_progress", {})
+			instance.set("enemies", [{"name":"BREACHER","role":"BREACHER","x":door_screen_x,"deck":0,"target_deck":0,"target_x":door_screen_x - 100.0,"speed":90.0,"attack":0.0,"damage":12,"hp":100.0,"max_hp":100.0,"squad_id":9}])
+			instance.call("_update_boarders", 1.1)
 			instance.call("_update_boarders", 1.1)
 			instance.call("_update_boarders", 1.1)
 			var compartment_door_breached := bool(state.call("goliath_compartment_door_open", "Command Spine", 0, 0, "Command Spine", 1))
