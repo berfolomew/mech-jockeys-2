@@ -676,7 +676,8 @@ func _run_scene_smoke() -> void:
 			phase_three_fixture[0]["hp"] = 50.0
 			phase_three_fixture[0]["attack_timer"] = 1.5
 			instance.set("enemies", phase_three_fixture)
-			instance.set("projectiles", [])
+			var campaign_phase_three_projectiles: Array = instance.get("projectiles")
+			campaign_phase_three_projectiles.clear()
 			instance.call("_update_enemies", 0.1)
 			var campaign_phase_three_enemies: Array = instance.get("enemies")
 			var campaign_phase_three_transition_valid := not campaign_phase_three_enemies.is_empty() and int(campaign_phase_three_enemies[0].get("boss_phase", 0)) == 3 and str(instance.get("notice")).contains("PHASE THREE")
