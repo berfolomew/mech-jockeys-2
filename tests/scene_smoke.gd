@@ -345,8 +345,9 @@ func _run_scene_smoke() -> void:
 	mission_board_probe.free()
 	var duplicate_approval_rejected := not bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
 	var approved_content_requeue_rejected := not bool(state.call("queue_generated_content", pending_payload))
-	var rejected_candidate: Dictionary = pending_payload.duplicate(true)
-	rejected_candidate["id"] = str(rejected_candidate.get("id", "")) + "_reject"
+	var rejection_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "MISSION", 2)
+	var rejection_validation: Dictionary = world_framework.validate_generated_payload(rejection_seed, {"summary":"A separate relay recovery contract reserved for the rejection-path test."})
+	var rejected_candidate: Dictionary = (rejection_validation.get("candidate", {}) as Dictionary).duplicate(true)
 	var rejection_queue_ok := bool(state.call("queue_generated_content", rejected_candidate))
 	var rejection_ok := bool(state.call("reject_generated_content", str(rejected_candidate.get("id", ""))))
 	var rejection_removed := true
