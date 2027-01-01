@@ -110,7 +110,7 @@ The current prototype includes:
 - Shield Projector, Command Uplink, Salvage Processor, Bulkhead Grid, Automated Sentry and Signal Scrambler as purchasable systems.
 - Goliath hull integrity and credit-funded repair.
 
-The prototype hull-section system is a foundation for the full modular hull assembler; it is not yet the complete part-by-part hull construction editor.
+A dedicated visual Hull Assembly Bay is now accessible from the Command Deck. It presents the assembled section sequence as manufacturer-coded physical module cards with geometry, length, structural class and hardpoint information, and exposes install, reorder and safe-removal actions. This is the first visual assembly stage; a freeform part-by-part attachment editor, custom hull geometry authoring and interior cutaway planning remain.
 
 ### Infiltration and defense
 A hostile force can reach and breach the Goliath, navigate its physical interior and attack the core or installations. Destroying the Pilot Mech alone does not end the strategic conflict.
