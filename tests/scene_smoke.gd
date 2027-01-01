@@ -126,6 +126,12 @@ func _run_scene_smoke() -> void:
 	var original_npc_outcomes: Dictionary = state.get("generated_npc_outcomes").duplicate(true)
 	var original_org_standing: Dictionary = state.get("organization_standing").duplicate(true)
 	var original_content_credits := int(state.get("credits"))
+	var original_content_owned_products: Array[String] = []
+	for prior_product in state.get("owned_products"):
+		original_content_owned_products.append(str(prior_product))
+	var original_content_location_support: Array[String] = []
+	for prior_support in state.get("location_support"):
+		original_content_location_support.append(str(prior_support))
 	var original_content_morrow_rapport := int(state.get("morrow_rapport"))
 	var original_content_morrow_history: Array[String] = []
 	for prior_morrow_event in state.get("morrow_history"):
@@ -151,12 +157,13 @@ func _run_scene_smoke() -> void:
 			approved_npc_found = true
 	var npc_id_for_opportunity := str(approved_npc_payload.get("id", ""))
 	var npc_org_id := "kestrel_relay_authority"
+	state.get("organization_standing")[npc_org_id] = 4
 	var npc_standing_before := int(state.call("organization_reputation", npc_org_id))
 	var npc_credits_before := int(state.get("credits"))
 	var npc_support_choice_ok := bool(state.call("resolve_generated_npc_opportunity", npc_id_for_opportunity, "SUPPORT"))
 	var npc_saved_outcome: Dictionary = state.call("generated_npc_opportunity_outcome", npc_id_for_opportunity)
 	var npc_duplicate_choice_rejected := not bool(state.call("resolve_generated_npc_opportunity", npc_id_for_opportunity, "SALVAGE"))
-	var npc_opportunity_branch_valid := approved_npc_ok and approved_npc_found and npc_support_choice_ok and npc_duplicate_choice_rejected and str(npc_saved_outcome.get("choice", "")) == "SUPPORT" and int(state.call("organization_reputation", npc_org_id)) == npc_standing_before + 2 and int(state.get("credits")) == npc_credits_before + 25
+	var npc_opportunity_branch_valid := approved_npc_ok and approved_npc_found and npc_support_choice_ok and npc_duplicate_choice_rejected and str(npc_saved_outcome.get("choice", "")) == "SUPPORT" and int(state.call("organization_reputation", npc_org_id)) == npc_standing_before + 2 and int(state.get("credits")) == npc_credits_before + 25 and (state.get("location_support") as Array).has("kestrel_relay_authority") and (state.get("owned_products") as Array).has("kestrel_wisp_frame")
 	var manufacturer_seed: Dictionary = world_framework.generate_seed("vanta_reach", "MANUFACTURER", 0)
 	var manufacturer_payload_validation: Dictionary = world_framework.validate_generated_payload(manufacturer_seed, {"title":"Recovered Frame Initiative","summary":"A salvage-derived frame family built around adaptable industrial components.","product_family":str(manufacturer_seed.get("product_family", "")),"design_philosophy":"Modular recovered hardware with field-serviceable assemblies."})
 	var approved_manufacturer_payload: Dictionary = manufacturer_payload_validation.get("candidate", {}).duplicate(true)
@@ -212,6 +219,8 @@ func _run_scene_smoke() -> void:
 	state.set("generated_npc_outcomes", original_npc_outcomes)
 	state.set("organization_standing", original_org_standing)
 	state.set("credits", original_content_credits)
+	state.set("owned_products", original_content_owned_products)
+	state.set("location_support", original_content_location_support)
 	state.set("morrow_rapport", original_content_morrow_rapport)
 	state.set("morrow_history", original_content_morrow_history)
 	state.call("save_profile")
