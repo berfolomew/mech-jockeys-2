@@ -1101,7 +1101,13 @@ func _run_scene_smoke() -> void:
 					var stage_platforms: Array = mission_instance.get("platforms")
 					var requires_boss := ["kestrel_warden_hunt", "vanta_harvester_hunt", "ashfall_colossus_hunt"].has(str(contract["id"]))
 					var boss_requirement_valid := bool(mission_instance.get("mission_boss_required")) == requires_boss and (not requires_boss or bool(mission_instance.call("_boss_is_alive")))
-					if objectives.size() != 3 or not bool(mission_instance.get("mission_mode")) or layout_id.is_empty() or stage_platforms.size() < 7 or not boss_requirement_valid:
+					var regional_dynamic_hazards: Array = mission_instance.get("dynamic_hazards")
+					var dynamic_hazard_kind := "ARC" if str(contract["location"]) == "Kestrel Reach" else ("MAGNETIC" if str(contract["location"]) == "Vanta Reach" else "VENT")
+					var dynamic_hazard_valid := regional_dynamic_hazards.size() == 3
+					for dynamic_hazard in regional_dynamic_hazards:
+						if str(dynamic_hazard.get("kind", "")) != dynamic_hazard_kind or str(dynamic_hazard.get("phase", "")) != "COOLDOWN":
+							dynamic_hazard_valid = false
+					if objectives.size() != 3 or not bool(mission_instance.get("mission_mode")) or layout_id.is_empty() or stage_platforms.size() < 7 or not boss_requirement_valid or not dynamic_hazard_valid:
 						all_contracts_playable = false
 						mission_test_failures.append("%s/%s objectives=%d mission=%s layout=%s platforms=%d" % [str(contract["id"]), str(variant), objectives.size(), str(mission_instance.get("mission_mode")), layout_id, stage_platforms.size()])
 					if expected_mission_layouts.has(str(contract["id"])) and layout_id != str(expected_mission_layouts[str(contract["id"])]):
