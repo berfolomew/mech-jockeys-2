@@ -846,7 +846,10 @@ func _draw() -> void:
 		if not is_boss:
 			draw_string(ThemeDB.fallback_font, p + Vector2(-34, -34), str(enemy.get("type", "SCOUT")), HORIZONTAL_ALIGNMENT_LEFT, 70, 10, Color("#d7e9f8"))
 		if is_boss:
-			draw_string(ThemeDB.fallback_font, p + Vector2(-90, -62), str(enemy.get("name", "BOSS")), HORIZONTAL_ALIGNMENT_LEFT, 180, 14, Color("#ffe7a5"))
+			var boss_label := str(enemy.get("name", "BOSS"))
+			if int(enemy.get("boss_phase", 1)) >= 2:
+				boss_label += " // PHASE II"
+			draw_string(ThemeDB.fallback_font, p + Vector2(-110, -62), boss_label, HORIZONTAL_ALIGNMENT_LEFT, 220, 14, Color("#ffe7a5"))
 			draw_rect(Rect2(p.x - 45, p.y - 72, 90, 6), Color("#39252b"))
 			draw_rect(Rect2(p.x - 45, p.y - 72, 90.0 * clampf(float(enemy["hp"]) / float(enemy.get("max_hp", 190.0)), 0.0, 1.0), 6), Color("#ff9c6e"))
 		if bool(enemy.get("attack_telegraph", false)):
