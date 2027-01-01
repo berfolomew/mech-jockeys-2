@@ -979,14 +979,17 @@ func _draw() -> void:
 					draw_line(Vector2(lattice_x, 505), Vector2(lattice_x + 45, 430), module_color, 3)
 					draw_line(Vector2(lattice_x + 45, 430), Vector2(lattice_x + 90, 505), module_color, 3)
 		var contour: Array = module_spec.get("geometry_contour", [])
-		if contour.size() == 3:
-			var contour_points := PackedVector2Array([
-				Vector2(section_x, 505.0),
-				Vector2(section_x, 425.0 + float(contour[0])),
-				Vector2(section_x + module_length * 0.5, 425.0 + float(contour[1])),
-				Vector2(section_x + module_length, 425.0 + float(contour[2])),
-				Vector2(section_x + module_length, 505.0)
-			])
+		if contour.size() in [3, 5]:
+			var contour_points := PackedVector2Array([Vector2(section_x, 505.0)])
+			if contour.size() == 5:
+				for contour_index in range(5):
+					var contour_x := section_x + module_length * float(contour_index) / 4.0
+					contour_points.append(Vector2(contour_x, 425.0 + float(contour[contour_index])))
+			else:
+				contour_points.append(Vector2(section_x, 425.0 + float(contour[0])))
+				contour_points.append(Vector2(section_x + module_length * 0.5, 425.0 + float(contour[1])))
+				contour_points.append(Vector2(section_x + module_length, 425.0 + float(contour[2])))
+			contour_points.append(Vector2(section_x + module_length, 505.0))
 			draw_colored_polygon(contour_points, Color(module_color.r, module_color.g, module_color.b, 0.18))
 			draw_polyline(contour_points, module_color.lightened(0.15), 4.0, true)
 		var geometry_parts: Array = module_spec.get("geometry_parts", [])
