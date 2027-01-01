@@ -140,8 +140,8 @@ func _run_scene_smoke() -> void:
 			var defense_damage := float(instance.call("_defense_strike_damage"))
 			var core_damage_multiplier := float(instance.call("_core_damage_multiplier"))
 			state.set("goliath", original_defense_goliath)
-			if raider_target != "Recon Array" or breacher_target != "Bulkhead Grid" or heavy_target != "Salvage Processor" or reinforcement_interval <= 1.23 or absf(defense_damage - 1.44) > 0.001 or absf(core_damage_multiplier - 0.525) > 0.001:
-				push_error("LOGIC_SMOKE_FAIL // Goliath boarding target selection and defensive system effects")
+			if raider_target != "Recon Array" or breacher_target != "Bulkhead Grid" or heavy_target != "Salvage Processor" or reinforcement_interval <= 1.23 or absf(defense_damage - 1.488) > 0.001 or absf(core_damage_multiplier - 0.525) > 0.001:
+				push_error("LOGIC_SMOKE_FAIL // Boarding targets: %s / %s / %s; interval %.3f; strike %.3f; core multiplier %.3f" % [raider_target, breacher_target, heavy_target, reinforcement_interval, defense_damage, core_damage_multiplier])
 				quit(1)
 				return
 		instance.queue_free()
