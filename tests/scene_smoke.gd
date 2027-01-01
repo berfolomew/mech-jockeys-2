@@ -421,6 +421,8 @@ func _run_scene_smoke() -> void:
 			instance.set("strike_cooldown_timer", 0.0)
 			instance.call("_strike", 4)
 			var campaign_b_slot := str(instance.get("pending_move_name")) == str(campaign_moves[4])
+			var campaign_b_move: Dictionary = state.call("move_data", str(campaign_moves[4]))
+			var campaign_startup_synced := bool(instance.get("pending_strike")) and absf(float(instance.get("pending_strike_timer")) - float(campaign_b_move.get("startup_frames", 1)) / 60.0) < 0.001
 			instance.set("pending_strike", false)
 			instance.set("strike_cooldown_timer", 0.0)
 			instance.call("_strike", 8)
@@ -446,6 +448,8 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 			instance.call("_resolve_campaign_strike", "Charged Nova", false)
+			var charged_move: Dictionary = state.call("move_data", "Charged Nova")
+			var campaign_active_synced := absf(float(instance.get("strike_flash_timer")) - float(charged_move.get("active_frames", 4)) / 60.0) < 0.001 and absf(float(instance.get("strike_flash_width")) - float(charged_move.get("hitbox", {}).get("width", 0.0))) < 0.001
 			instance.call("_resolve_campaign_strike", "Starfall Barrage", false)
 			instance.call("_resolve_campaign_strike", "Static Snare", false)
 			var campaign_shots: Array = instance.get("projectiles")
@@ -454,8 +458,8 @@ func _run_scene_smoke() -> void:
 				if str(shot.get("owner", "ENEMY")) == "PLAYER":
 					campaign_player_shots += 1
 			var campaign_traps: Array = instance.get("player_traps")
-			if campaign_player_shots != 4 or campaign_traps.size() != 1:
-				push_error("SCENE_SMOKE_FAIL // Campaign projectile, barrage and trap moves")
+			if campaign_player_shots != 4 or campaign_traps.size() != 1 or not campaign_startup_synced or not campaign_active_synced:
+				push_error("SCENE_SMOKE_FAIL // Campaign projectile, barrage, trap and frame-synchronized hitboxes")
 				quit(1)
 				return
 		if scene_path == "res://lane_battler.tscn":
