@@ -453,8 +453,9 @@ func _run_scene_smoke() -> void:
 			instance.set("strike_cooldown_timer", 0.0)
 			instance.call("_strike", 10)
 			var campaign_air_slot := str(instance.get("pending_move_name")) == str(campaign_moves[10])
-			var campaign_saved_enemies: Array = instance.get("enemies").duplicate(true)
-			instance.set("enemies", [{"x":float(instance.get("player").x) + 38.0,"y":float(instance.get("player").y),"hp":120.0,"name":"SMOKE PATROL","boss":false}])
+			var campaign_saved_enemies: Array[Dictionary] = instance.get("enemies").duplicate(true)
+			var campaign_touch_enemies: Array[Dictionary] = [{"x":float(instance.get("player").x) + 38.0,"y":float(instance.get("player").y),"hp":120.0,"name":"SMOKE PATROL","boss":false}]
+			instance.set("enemies", campaign_touch_enemies)
 			instance.call("_begin_touch_action", 0)
 			instance.call("_update_touch_action_context", 0.3)
 			var campaign_grab_valid: bool = bool(instance.get("touch_grab"))
@@ -1055,13 +1056,16 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Boarding joystick=%s A/B=%d guard=%s" % [str(boarding_joystick_valid), boarding_buttons, str(boarding_guard_valid)])
 				quit(1)
 				return
-			var saved_bulkheads: Array = instance.get("bulkheads").duplicate(true)
-			instance.set("bulkheads", [{"x":760.0,"deck":0,"hp":120.0,"max_hp":120.0,"open":false}])
-			instance.set("enemies", [{"x":780.0,"deck":0,"hp":40.0,"max_hp":40.0,"speed":0.0,"damage":7,"name":"BULKHEAD TEST BREACHER","attack":0.0,"target_x":500.0,"target_deck":0,"target_installation":""}])
+			var saved_bulkheads: Array[Dictionary] = instance.get("bulkheads").duplicate(true)
+			var bulkhead_test_state: Array[Dictionary] = [{"x":760.0,"deck":0,"hp":120.0,"max_hp":120.0,"open":false}]
+			var bulkhead_test_enemies: Array[Dictionary] = [{"x":780.0,"deck":0,"hp":40.0,"max_hp":40.0,"speed":0.0,"damage":7,"name":"BULKHEAD TEST BREACHER","attack":0.0,"target_x":500.0,"target_deck":0,"target_installation":""}]
+			instance.set("bulkheads", bulkhead_test_state)
+			instance.set("enemies", bulkhead_test_enemies)
 			instance.call("_update_boarders", 0.1)
 			var boarder_bulkhead_damage := float(instance.get("bulkheads")[0].get("hp", 120.0)) < 120.0
 			var boarder_held_at_bulkhead := absf(float(instance.get("enemies")[0].get("x", 0.0)) - 780.0) < 0.1
-			instance.set("enemies", [])
+			var no_bulkhead_test_enemies: Array[Dictionary] = []
+			instance.set("enemies", no_bulkhead_test_enemies)
 			instance.set("player_x", 700.0)
 			instance.set("player_deck", 0)
 			instance.set("player_facing", 1.0)
@@ -1074,7 +1078,8 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 			var original_spawned_count := int(instance.get("spawned"))
-			instance.set("enemies", [])
+			var no_coordinator_test_enemies: Array[Dictionary] = []
+			instance.set("enemies", no_coordinator_test_enemies)
 			instance.set("spawned", 0)
 			for spawn_index in range(5):
 				instance.call("_spawn_boarder")
@@ -1084,17 +1089,19 @@ func _run_scene_smoke() -> void:
 				if bool(boarder.get("coordinator", false)) and str(boarder.get("name", "")) == "BREACH COORDINATOR":
 					coordinator_found = true
 			var coordinator_target_valid := coordinator_found and coordinated_boarders.size() == 5
-			instance.set("enemies", [])
+			var no_saved_boarding_enemies: Array[Dictionary] = []
+			instance.set("enemies", no_saved_boarding_enemies)
 			instance.set("spawned", original_spawned_count)
-			var saved_boarding_enemies: Array = instance.get("enemies").duplicate(true)
+			var saved_boarding_enemies: Array[Dictionary] = instance.get("enemies").duplicate(true)
 			var saved_squad_player_x := float(instance.get("player_x"))
 			var saved_squad_player_deck := int(instance.get("player_deck"))
 			instance.set("player_x", 300.0)
 			instance.set("player_deck", 1)
-			instance.set("enemies", [
+			var squad_test_enemies: Array[Dictionary] = [
 				{"x":500.0,"deck":0,"hp":34.0,"max_hp":34.0,"speed":100.0,"damage":7,"name":"RAIDER","attack":0.0,"target_x":1100.0,"target_deck":0,"target_installation":"","coordinator":false,"squad_id":1},
 				{"x":650.0,"deck":0,"hp":86.0,"max_hp":86.0,"speed":46.0,"damage":10,"name":"BREACH COORDINATOR","attack":0.0,"target_x":1100.0,"target_deck":0,"target_installation":"","coordinator":true,"squad_id":1}
-			])
+			]
+			instance.set("enemies", squad_test_enemies)
 			instance.call("_update_boarders", 0.1)
 			var squad_speed_enemies: Array = instance.get("enemies")
 			var squad_speed_valid := squad_speed_enemies.size() == 2 and is_equal_approx(float(squad_speed_enemies[0].get("x", 0.0)), 511.8)
@@ -1104,7 +1111,8 @@ func _run_scene_smoke() -> void:
 			var saved_boarding_x := float(instance.get("player_x"))
 			instance.set("player_x", 400.0)
 			instance.set("player_deck", 0)
-			instance.set("enemies", [{"x":520.0,"deck":0,"hp":120.0,"max_hp":120.0,"name":"SMOKE RAIDER","speed":0.0,"damage":1,"attack":2.0,"target_x":118.0,"target_deck":0,"target_installation":""}])
+			var boarding_smoke_enemies: Array[Dictionary] = [{"x":520.0,"deck":0,"hp":120.0,"max_hp":120.0,"name":"SMOKE RAIDER","speed":0.0,"damage":1,"attack":2.0,"target_x":118.0,"target_deck":0,"target_installation":""}]
+			instance.set("enemies", boarding_smoke_enemies)
 			instance.call("_strike", 4)
 			var boarding_move: Dictionary = state.call("move_data", str(state.call("get_full_mech_moves")[4]))
 			var boarding_startup_synced := bool(instance.get("player_pending_strike")) and absf(float(instance.get("pending_strike_timer")) - float(boarding_move.get("startup_frames", 1)) / 60.0) < 0.001
