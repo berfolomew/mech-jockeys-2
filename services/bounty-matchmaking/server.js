@@ -132,6 +132,8 @@ function createService(options = {}) {
       }
       const waitingIndex = queue.indexOf(waitingId);
       const waitingSnapshot = { ...waiting };
+      const transportKey = relayEnabled ? crypto.randomBytes(32).toString("hex") : "";
+      if (relayEnabled) waiting.transport_key = transportKey;
       const client = {
         id,
         createdAt: now(),
@@ -143,6 +145,7 @@ function createService(options = {}) {
       };
       if (relayEnabled) {
         client.relay = { relay_host: relayHost, relay_port: relayPort, relay_session: waiting.relay.relay_session, relay_token: createRelayCredential(relaySecret, waiting.relay.relay_session, "client") };
+        client.transport_key = transportKey;
       }
       tickets.set(id, client);
       queue.splice(waitingIndex, 1);
@@ -201,7 +204,7 @@ function createService(options = {}) {
         }
         return send(res, 200, { status: "waiting", ticket: ticket.id });
       }
-      return send(res, 200, { status: "matched", ticket: ticket.id, address: ticket.address, port: ticket.port, role: ticket.role, ...(ticket.relay || {}) });
+      return send(res, 200, { status: "matched", ticket: ticket.id, address: ticket.address, port: ticket.port, role: ticket.role, ...(ticket.relay || {}), ...(ticket.transport_key ? { transport_key: ticket.transport_key } : {}) });
     }
     if (req.method === "POST" && pathname === "/cancel") {
       try {
