@@ -80,7 +80,8 @@ func _build() -> void:
 			effect.add_theme_color_override("font_color", Color("#ffc66d"))
 			details.add_child(effect)
 			var status := Label.new()
-			status.text = "UNLOCKED // FIELD EXPERIENCE VERIFIED" if GameState.jockey_skill_node_unlocked(str(node["id"])) else "LOCKED // COMPLETE THE ASSOCIATED REGIONAL OPERATION"
+			var unlock_basis := str(node.get("unlock_basis", "Complete the associated regional operation."))
+			status.text = "UNLOCKED // FIELD EXPERIENCE VERIFIED" if GameState.jockey_skill_node_unlocked(str(node["id"])) else "LOCKED // " + unlock_basis.to_upper()
 			status.add_theme_color_override("font_color", Color("#74e6a5") if GameState.jockey_skill_node_unlocked(str(node["id"])) else Color("#a8bad0"))
 			details.add_child(status)
 		var filler := Control.new()
