@@ -289,6 +289,66 @@ func _draw() -> void:
 	if saved_text != "":
 		draw_string(ThemeDB.fallback_font, Vector2(790, 680), saved_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#a6f2af"))
 
+func _draw_mech_joint(position: Vector2, radius: float) -> void:
+	draw_circle(position, radius + 4.0, primary_color.darkened(0.48))
+	draw_circle(position, radius, accent_color.darkened(0.2))
+	draw_circle(position, radius * 0.42, Color("#d9eff5"))
+	draw_line(position + Vector2(-radius * 0.65, 0), position + Vector2(radius * 0.65, 0), Color("#263b51"), 2.0)
+
+func _draw_mech_limb(shoulder: Vector2, elbow: Vector2, wrist: Vector2, width: float, tier: int) -> void:
+	var upper := PackedVector2Array([
+		shoulder + Vector2(-width * 0.5, -8.0),
+		shoulder + Vector2(width * 0.5, -8.0),
+		elbow + Vector2(width * 0.42, 5.0),
+		elbow + Vector2(-width * 0.42, 5.0)
+	])
+	var lower := PackedVector2Array([
+		elbow + Vector2(-width * 0.36, 4.0),
+		elbow + Vector2(width * 0.36, 4.0),
+		wrist + Vector2(width * 0.48, 4.0),
+		wrist + Vector2(-width * 0.48, 4.0)
+	])
+	draw_colored_polygon(upper, primary_color.darkened(0.2))
+	draw_polyline(upper, primary_color.lightened(0.16), 3.0, true)
+	draw_colored_polygon(lower, primary_color.darkened(0.32))
+	draw_polyline(lower, primary_color.lightened(0.08), 3.0, true)
+	var piston_offset := width * 0.22
+	draw_line(shoulder + Vector2(-piston_offset, 9.0), elbow + Vector2(-piston_offset * 0.5, -2.0), Color("#263b51"), 7.0)
+	draw_line(shoulder + Vector2(-piston_offset, 9.0), elbow + Vector2(-piston_offset * 0.5, -2.0), accent_color, 2.0)
+	draw_line(elbow + Vector2(piston_offset * 0.5, 7.0), wrist + Vector2(piston_offset * 0.5, -2.0), Color("#263b51"), 6.0)
+	if tier >= 4:
+		draw_line(shoulder + Vector2(-width * 0.42, 14.0), elbow + Vector2(-width * 0.32, 18.0), Color("#e8f5ff"), 3.0)
+		draw_line(shoulder + Vector2(width * 0.42, 14.0), elbow + Vector2(width * 0.32, 18.0), Color("#e8f5ff"), 3.0)
+
+func _draw_mech_leg(hip: Vector2, knee: Vector2, ankle: Vector2, width: float, style: int) -> void:
+	var shin_width := width * (0.82 if style in [2, 4, 6] else 0.7)
+	var thigh := PackedVector2Array([
+		hip + Vector2(-width * 0.5, 0),
+		hip + Vector2(width * 0.5, 0),
+		knee + Vector2(shin_width * 0.5, 8.0),
+		knee + Vector2(-shin_width * 0.5, 8.0)
+	])
+	var shin := PackedVector2Array([
+		knee + Vector2(-shin_width * 0.5, 3.0),
+		knee + Vector2(shin_width * 0.5, 3.0),
+		ankle + Vector2(shin_width * 0.42, 0),
+		ankle + Vector2(-shin_width * 0.42, 0)
+	])
+	draw_colored_polygon(thigh, primary_color.darkened(0.25))
+	draw_polyline(thigh, primary_color.lightened(0.12), 3.0, true)
+	draw_colored_polygon(shin, primary_color.darkened(0.38))
+	draw_polyline(shin, primary_color.lightened(0.06), 3.0, true)
+	draw_line(hip + Vector2(-width * 0.25, 14.0), knee + Vector2(-shin_width * 0.22, -4.0), accent_color.darkened(0.2), 5.0)
+	draw_line(knee + Vector2(shin_width * 0.22, 8.0), ankle + Vector2(shin_width * 0.18, -2.0), Color("#d6e8f2"), 3.0)
+	match style:
+		2, 6:
+			draw_rect(Rect2(ankle + Vector2(-width * 0.72, -3.0), Vector2(width * 1.44, 18.0)), accent_color.darkened(0.18))
+			draw_line(ankle + Vector2(-width * 0.62, 15.0), ankle + Vector2(width * 0.62, 15.0), Color("#dff6ff"), 3.0)
+		3, 5:
+			draw_colored_polygon(PackedVector2Array([ankle + Vector2(-width * 0.45, -2.0), ankle + Vector2(-width * 0.8, 20.0), ankle + Vector2(width * 0.8, 20.0), ankle + Vector2(width * 0.45, -2.0)]), accent_color.darkened(0.1))
+		_:
+			draw_colored_polygon(PackedVector2Array([ankle + Vector2(-width * 0.52, -2.0), ankle + Vector2(-width * 0.78, 17.0), ankle + Vector2(width * 0.78, 17.0), ankle + Vector2(width * 0.52, -2.0)]), primary_color.darkened(0.15))
+
 func _draw_robot(center: Vector2) -> void:
 	var body_size: Vector2 = Vector2(148, 176) if body_style == 0 else Vector2(198, 206) if body_style == 1 or body_style == 5 else (Vector2(154, 192) if body_style == 4 else (Vector2(168, 185) if body_style == 3 else Vector2(162, 185)))
 	var body_rect: Rect2 = Rect2(center + Vector2(-body_size.x * 0.5, -20), body_size)
@@ -301,23 +361,38 @@ func _draw_robot(center: Vector2) -> void:
 	draw_rect(Rect2(center + Vector2(-45, -120), Vector2(90, 13)), accent_color)
 	draw_rect(Rect2(center + Vector2(-58, -6), Vector2(116, 45)), accent_color.darkened(0.1))
 	draw_circle(center + Vector2(0, 16), 12, Color("#f5fbff"))
+	var servo_phase := sin(preview_time * 1.7) * 2.5
 	var arm_width: float = 34.0 + arm_level * 10.0
-	draw_rect(Rect2(center + Vector2(-body_size.x * 0.5 - arm_width - 12, 8), Vector2(arm_width, 88)), primary_color.darkened(0.18))
-	draw_rect(Rect2(center + Vector2(body_size.x * 0.5 + 12, 8), Vector2(arm_width, 88)), primary_color.darkened(0.18))
 	var left_shoulder := center + Vector2(-body_size.x * 0.5 - 12.0, 18.0)
 	var right_shoulder := center + Vector2(body_size.x * 0.5 + 12.0, 18.0)
-	draw_circle(left_shoulder, 15.0 + arm_level * 1.5, accent_color.darkened(0.18))
-	draw_circle(right_shoulder, 15.0 + arm_level * 1.5, accent_color.darkened(0.18))
-	var actuator_width := 10.0 + arm_level * 2.0
-	draw_rect(Rect2(left_shoulder + Vector2(-actuator_width * 0.5, 28.0), Vector2(actuator_width, 46.0)), accent_color)
-	draw_rect(Rect2(right_shoulder + Vector2(-actuator_width * 0.5, 28.0), Vector2(actuator_width, 46.0)), accent_color)
+	var left_elbow := left_shoulder + Vector2(-3.0, 58.0 + servo_phase)
+	var right_elbow := right_shoulder + Vector2(3.0, 58.0 - servo_phase)
+	var left_wrist := left_elbow + Vector2(-2.0, 39.0)
+	var right_wrist := right_elbow + Vector2(2.0, 39.0)
+	_draw_mech_limb(left_shoulder, left_elbow, left_wrist, arm_width, arm_level)
+	_draw_mech_limb(right_shoulder, right_elbow, right_wrist, arm_width, arm_level)
+	_draw_mech_joint(left_shoulder, 17.0 + arm_level * 1.5)
+	_draw_mech_joint(left_elbow, 12.0 + arm_level)
+	_draw_mech_joint(right_shoulder, 17.0 + arm_level * 1.5)
+	_draw_mech_joint(right_elbow, 12.0 + arm_level)
 	if arm_level >= 3:
-		draw_line(left_shoulder + Vector2(-arm_width * 0.5, 70.0), left_shoulder + Vector2(arm_width * 0.5, 70.0), Color("#e8f5ff"), 4.0)
-		draw_line(right_shoulder + Vector2(-arm_width * 0.5, 70.0), right_shoulder + Vector2(arm_width * 0.5, 70.0), Color("#e8f5ff"), 4.0)
+		draw_line(left_wrist + Vector2(-arm_width * 0.45, 0), left_wrist + Vector2(arm_width * 0.45, 0), Color("#e8f5ff"), 4.0)
+		draw_line(right_wrist + Vector2(-arm_width * 0.45, 0), right_wrist + Vector2(arm_width * 0.45, 0), Color("#e8f5ff"), 4.0)
 	var leg_width := 62.0 if leg_style == 6 else (56.0 if leg_style == 4 else (30.0 if leg_style == 5 else (50.0 if leg_style == 2 else (38.0 if leg_style == 3 else 34.0))))
 	var leg_height := 82.0 if leg_style == 3 else (118.0 if leg_style == 6 else (112.0 if leg_style == 4 else (116.0 if leg_style == 5 else 100.0)))
-	draw_rect(Rect2(center + Vector2(-leg_width - 14.0, 148), Vector2(leg_width, leg_height)), primary_color.darkened(0.25))
-	draw_rect(Rect2(center + Vector2(14.0, 148), Vector2(leg_width, leg_height)), primary_color.darkened(0.25))
+	var left_hip := center + Vector2(-leg_width * 0.5 - 14.0, 148.0)
+	var right_hip := center + Vector2(leg_width * 0.5 + 14.0, 148.0)
+	var knee_drop := 48.0 if leg_style == 3 else 62.0
+	var left_knee := left_hip + Vector2(-2.0, knee_drop)
+	var right_knee := right_hip + Vector2(2.0, knee_drop)
+	var left_ankle := left_hip + Vector2(0.0, leg_height)
+	var right_ankle := right_hip + Vector2(0.0, leg_height)
+	_draw_mech_leg(left_hip, left_knee, left_ankle, leg_width, leg_style)
+	_draw_mech_leg(right_hip, right_knee, right_ankle, leg_width, leg_style)
+	_draw_mech_joint(left_hip, 13.0)
+	_draw_mech_joint(left_knee, 15.0 if leg_style in [2, 4, 6] else 11.0)
+	_draw_mech_joint(right_hip, 13.0)
+	_draw_mech_joint(right_knee, 15.0 if leg_style in [2, 4, 6] else 11.0)
 	if leg_style == 3:
 		draw_circle(center + Vector2(-leg_width * 0.5 - 14.0, 240), 12.0, accent_color)
 		draw_circle(center + Vector2(leg_width * 0.5 + 14.0, 240), 12.0, accent_color)
@@ -338,7 +413,6 @@ func _draw_robot(center: Vector2) -> void:
 	var core_glow := core_base_color.lerp(Color("#ffffff"), core_pulse * 0.32)
 	draw_rect(Rect2(center + Vector2(-26, 25), Vector2(52, 26)), core_glow)
 	draw_arc(center + Vector2(0, 38), 34.0 + core_pulse * 4.0, 0.0, TAU, 36, Color(core_base_color.r, core_base_color.g, core_base_color.b, 0.32 + core_pulse * 0.3), 2.0)
-	var servo_phase := sin(preview_time * 1.7) * 2.5
 	draw_line(left_shoulder + Vector2(0, 75), left_shoulder + Vector2(0, 88 + servo_phase), accent_color, 3.0)
 	draw_line(right_shoulder + Vector2(0, 75), right_shoulder + Vector2(0, 88 - servo_phase), accent_color, 3.0)
 	if leg_style == 3 or leg_style == 5:
