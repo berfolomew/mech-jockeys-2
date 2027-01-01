@@ -1272,7 +1272,7 @@ func install_goliath_module(module_name: String, cost: int) -> bool:
 	save_profile()
 	return true
 
-func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL") -> bool:
+func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL", geometry_parts: Array = []) -> bool:
 	var clean_name := section_name.strip_edges()
 	if clean_name.length() < 4 or clean_name.length() > 28 or not clean_name.replace(" ", "").replace("-", "").replace("_", "").is_valid_identifier():
 		return false
@@ -1287,6 +1287,17 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 	var connector_types := ["UNIVERSAL", "COMMAND", "INDUSTRIAL", "SENSOR", "SALVAGE", "DEFENSE"]
 	if not connector_types.has(front_connector) or not connector_types.has(rear_connector):
 		return false
+	var allowed_geometry_parts := ["SIDE POD", "REINFORCED SPINE", "SENSOR MAST", "CARGO RAIL", "DOCKING GANTRY", "DEFENSE BULKHEAD"]
+	if geometry_parts.size() > 3:
+		return false
+	var clean_geometry_parts: Array[String] = []
+	for geometry_part in geometry_parts:
+		var clean_part := str(geometry_part).strip_edges().to_upper()
+		if not allowed_geometry_parts.has(clean_part) or clean_geometry_parts.has(clean_part):
+			return false
+		clean_geometry_parts.append(clean_part)
+	if clean_geometry_parts.is_empty():
+		clean_geometry_parts.append("REINFORCED SPINE")
 	var modules: Array = goliath.get("modules", []).duplicate()
 	var module_specs: Dictionary = goliath.get("module_specs", {}).duplicate(true)
 	if modules.size() >= 12 or module_specs.has(clean_name) or modules.has(clean_name) or GOLIATH_MODULE_CATALOG.has(clean_name) or GOLIATH_BASE_MODULE_SPECS.has(clean_name):
@@ -1296,7 +1307,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		"SENSOR":["SENSOR","COMMAND"], "HANGAR":["SALVAGE","LAUNCH"], "CARGO":["SALVAGE","LOGISTICS"],
 		"BASTION":["DEFENSE","FABRICATION"], "RELAY":["COMMAND","SENSOR"]
 	}
-	var cost := int(180 + length * 0.28 + height * 0.12 + hardpoints * 65)
+	var cost := int(180 + length * 0.28 + height * 0.12 + hardpoints * 65 + clean_geometry_parts.size() * 45)
 	var slots := 2 if hardpoints >= 3 else 1
 	if credits < cost or goliath_installation_capacity() + slots > 10:
 		return false
@@ -1306,7 +1317,8 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		"width":length, "height":height, "deck_clearance":clearance, "slots":slots,
 		"hardpoints":hardpoints, "structural_class":"CUSTOM / " + profile,
 		"model":model_prefix + "-CUSTOM/" + str(modules.size() + 1).pad_zeros(2),
-		"geometry":"Owner-authored modular section: " + profile + " structural profile.",
+		"geometry":"Owner-authored modular section: " + profile + " structural profile with " + ", ".join(clean_geometry_parts) + ".",
+		"geometry_parts":clean_geometry_parts.duplicate(),
 		"profile":profile, "front_connector":front_connector, "rear_connector":rear_connector, "function":"Custom-built hull section with owner-selected dimensions and compatible hardpoints.",
 		"install_tags":tags_by_profile[profile].duplicate()
 	}
