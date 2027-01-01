@@ -24,6 +24,8 @@ var agent_request: HTTPRequest
 func _ready() -> void:
 	agent_request = HTTPRequest.new()
 	agent_request.timeout = 60.0
+	agent_request.max_redirects = 0
+	agent_request.body_size_limit = 262144
 	add_child(agent_request)
 	agent_request.request_completed.connect(_on_agent_request_completed)
 	_build_interface()
@@ -126,7 +128,7 @@ func _build_interface() -> void:
 	agent_heading.add_theme_color_override("font_color", Color("#67dcd4"))
 	root.add_child(agent_heading)
 	var agent_note := Label.new()
-	agent_note.text = "Optional direct execution through an OpenAI-compatible chat-completions endpoint. Configure the endpoint, model and token supplied by your agent service. The token is held only in this scene's memory and is never saved to the profile."
+	agent_note.text = "Optional direct execution through an OpenAI-compatible chat-completions endpoint. Configure the endpoint, model and token supplied by your agent service. Tokens require HTTPS, redirects are disabled to prevent credential forwarding, responses are size-limited, and the token is held only in this scene's memory and never saved to the profile."
 	agent_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	agent_note.add_theme_color_override("font_color", Color("#a8bad0"))
 	root.add_child(agent_note)
@@ -259,6 +261,10 @@ func _request_agent_generation() -> void:
 	var headers := PackedStringArray(["Content-Type: application/json"])
 	var token := agent_key_input.text.strip_edges()
 	if not token.is_empty():
+		if not endpoint.begins_with("https://"):
+			agent_request_status.text = "HTTPS REQUIRED WHEN AN API TOKEN IS CONFIGURED"
+			agent_request_status.add_theme_color_override("font_color", Color("#ff8069"))
+			return
 		headers.append("Authorization: Bearer " + token)
 	var request_error := agent_request.request(endpoint, headers, HTTPClient.METHOD_POST, JSON.stringify(request_body))
 	if request_error != OK:
