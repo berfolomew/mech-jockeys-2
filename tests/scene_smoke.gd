@@ -484,6 +484,24 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Four-road switching is restricted to connecting alleys")
 				quit(1)
 				return
+			var original_supports: Array = state.get("location_support").duplicate()
+			var active_supports: Array = state.get("location_support")
+			active_supports.clear()
+			active_supports.append("kestrel_relay_authority")
+			instance.call("_trigger_support_disruption", 1)
+			var player_support_jammed := bool(instance.call("_player_support_disrupted", "kestrel_relay_authority"))
+			instance.call("_trigger_support_disruption", 0)
+			var enemy_support_jammed := float(instance.get("enemy_support_disruption_timer")) > 0.0 and ["FABRICATION", "RECON", "RESOURCE"].has(str(instance.get("enemy_support_disruption_type")))
+			instance.call("_spawn", 0, 0, 3)
+			var sabotage_units: Array = instance.get("units")
+			var saboteur_spawned := not sabotage_units.is_empty() and bool(sabotage_units[sabotage_units.size() - 1].get("disrupts_support", false)) and absf(float(sabotage_units[sabotage_units.size() - 1].get("speed", 0.0)) - 112.0) < 0.001
+			active_supports.clear()
+			for support_id in original_supports:
+				active_supports.append(str(support_id))
+			if not player_support_jammed or not enemy_support_jammed or not saboteur_spawned:
+				push_error("LOGIC_SMOKE_FAIL // Signal Saboteur deployment and external support disruption")
+				quit(1)
+				return
 			var initial_enemy_pilot_found := false
 			for unit in instance.get("units"):
 				if bool(unit.get("enemy_pilot", false)):
