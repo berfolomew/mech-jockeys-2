@@ -91,7 +91,7 @@ func _populate() -> void:
 		var description := Label.new()
 		description.text = str(product["description"])
 		if owned:
-			description.text += "\nMASTERY RANK %d // %d XP" % [GameState.manufacturer_part_mastery_level(str(product["id"])), GameState.manufacturer_part_mastery_xp(str(product["id"]))]
+			description.text += "\nMASTERY RANK %d // %d XP // PERFORMANCE +%d%%" % [GameState.manufacturer_part_mastery_level(str(product["id"])), GameState.manufacturer_part_mastery_xp(str(product["id"])), GameState.manufacturer_product_mastery_bonus_percent(str(product["id"]))]
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description.add_theme_color_override("font_color", Color("#9eb4cf"))
 		details.add_child(description)

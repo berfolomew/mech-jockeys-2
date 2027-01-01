@@ -180,6 +180,7 @@ func _run_scene_smoke() -> void:
 	for prior_product in state.get("owned_products"):
 		original_content_owned_products.append(str(prior_product))
 	var original_content_commissioned_products: Array[Dictionary] = state.get("commissioned_products").duplicate(true)
+	var original_content_mastery: Dictionary = state.get("manufacturer_part_mastery").duplicate(true)
 	var original_content_mech: Dictionary = state.get("mech").duplicate(true)
 	var original_content_jockey: Dictionary = state.get("jockey").duplicate(true)
 	var original_content_location_support: Array[String] = []
@@ -251,10 +252,12 @@ func _run_scene_smoke() -> void:
 	commissioned_product = state.call("manufacturer_product_spec", commissioned_product_id)
 	var commissioned_persisted := not commissioned_product.is_empty()
 	var commissioned_part := str((commissioned_product.get("equip", {}) as Dictionary).get("head", ""))
-	var commissioned_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1", commissioned_part)
 	var commissioned_product_purchased := bool(state.call("purchase_manufacturer_product", commissioned_product_id))
+	(state.get("manufacturer_part_mastery") as Dictionary)[commissioned_product_id] = 300
+	var commissioned_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1", commissioned_part)
+	var commissioned_mastery_bonus := int(state.call("manufacturer_product_mastery_bonus_percent", commissioned_product_id))
 	var duplicate_commission_rejected := not bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", ""))))
-	var commissioned_manufacturer_valid := commissioned_manufacturer_ok and not commissioned_product.is_empty() and commissioned_part == "ANTENNA" and commissioned_persisted and float(commissioned_stats.get("sensor_range", 1.0)) > 1.0 and commissioned_product_purchased and duplicate_commission_rejected and bool(state.call("is_mech_part_unlocked", "head", commissioned_part))
+	var commissioned_manufacturer_valid := commissioned_manufacturer_ok and not commissioned_product.is_empty() and commissioned_part == "ANTENNA" and commissioned_persisted and absf(float(commissioned_stats.get("sensor_range", 0.0)) - 1.1232) < 0.001 and commissioned_mastery_bonus == 4 and commissioned_product_purchased and duplicate_commission_rejected and bool(state.call("is_mech_part_unlocked", "head", commissioned_part))
 	var stage_seed_payload: Dictionary = world_framework.generate_seed("ashfall", "STAGE", 0)
 	var stage_payload_validation: Dictionary = world_framework.validate_generated_payload(stage_seed_payload, {"title":"Ashfall Foundry // Alternate Entry","summary":"A new approach through the existing foundry layout.","authored_layout_reference":str(stage_seed_payload.get("authored_layout_reference", ""))})
 	var approved_stage_payload: Dictionary = stage_payload_validation.get("candidate", {}).duplicate(true)
@@ -303,6 +306,7 @@ func _run_scene_smoke() -> void:
 	state.set("credits", original_content_credits)
 	state.set("owned_products", original_content_owned_products)
 	state.set("commissioned_products", original_content_commissioned_products)
+	state.set("manufacturer_part_mastery", original_content_mastery)
 	state.set("mech", original_content_mech)
 	state.set("jockey", original_content_jockey)
 	state.call("recalculate_mech_stats")

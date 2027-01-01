@@ -1176,12 +1176,15 @@ func calculate_mech_stats(frame_name: String, legs_name: String, core_name: Stri
 	var core: Dictionary = core_data.get(core_name, core_data["MK-1"])
 	var arms: Dictionary = arm_data.get(arms_name, arm_data["MK-1"])
 	var head: Dictionary = head_data.get(head_name, head_data["VISOR"])
+	var mobility_mastery := manufacturer_mastery_multiplier("FRAME", frame_name) * manufacturer_mastery_multiplier("LEGS", legs_name)
+	var power_mastery := manufacturer_mastery_multiplier("CORE", core_name, 0.02) * manufacturer_mastery_multiplier("ARMS", arms_name, 0.02)
+	var sensor_mastery := manufacturer_mastery_multiplier("HEAD", head_name, 0.02)
 	return {
-		"speed":float(frame["speed"]) * float(legs["speed"]),
-		"jump":float(frame["jump"]) * float(legs["jump"]),
+		"speed":float(frame["speed"]) * float(legs["speed"]) * mobility_mastery,
+		"jump":float(frame["jump"]) * float(legs["jump"]) * mobility_mastery,
 		"weight":float(frame["weight"]) * float(legs["weight"]) * float(core["weight"]) * float(arms["weight"]),
-		"arm_power":float(core["power"]) * float(arms["power"]),
-		"sensor_range":float(head["sensor_range"])
+		"arm_power":float(core["power"]) * float(arms["power"]) * power_mastery,
+		"sensor_range":float(head["sensor_range"]) * sensor_mastery
 	}
 
 func recalculate_mech_stats() -> void:
@@ -1262,6 +1265,25 @@ func manufacturer_part_mastery_level(product_id: String) -> int:
 	if xp >= 100:
 		return 2
 	return 1
+
+func manufacturer_mastery_multiplier(category: String, part: String, per_rank_bonus: float = 0.015) -> float:
+	var product := manufacturer_product_for_part(category, part)
+	var product_id := str(product.get("id", ""))
+	if product_id.is_empty() or not owned_products.has(product_id):
+		return 1.0
+	var level := manufacturer_part_mastery_level(product_id)
+	return 1.0 + float(level - 1) * clampf(per_rank_bonus, 0.0, 0.05)
+
+func manufacturer_product_mastery_bonus_percent(product_id: String) -> int:
+	var product := manufacturer_product_spec(product_id)
+	if product.is_empty():
+		return 0
+	var equipment: Dictionary = product.get("equip", {})
+	for slot in equipment:
+		var category := str(product.get("category", ""))
+		var step := 0.015 if ["FRAME", "LEGS"].has(category) else 0.02
+		return roundi((manufacturer_mastery_multiplier(category, str(equipment[slot]), step) - 1.0) * 100.0)
+	return 0
 
 func award_equipped_manufacturer_mastery(amount: int) -> void:
 	if amount <= 0:
