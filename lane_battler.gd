@@ -19,7 +19,10 @@ var result_text: String = ""
 var selected_card: int = 0
 var notice: String = "Choose a card then a lane"
 var pilot_controlled := true
-var pilot_position := Vector2(430, 395)
+var pilot_position := Vector2(430, 445)
+var pilot_lane := 2
+var pilot_lane_target := -1
+var pilot_lane_input_latched := false
 var pilot_integrity := 100
 var pilot_destroyed := false
 var pilot_respawn_timer := 0.0
@@ -242,7 +245,7 @@ func _pilot_update(delta: float) -> void:
 		if Input.is_key_pressed(KEY_W): vertical = -1.0
 		elif Input.is_key_pressed(KEY_S): vertical = 1.0
 		pilot_position.x = clampf(pilot_position.x + axis * 290.0 * float(GameState.mech.get("speed", 1.0)) * delta, 270.0, 1010.0)
-		pilot_position.y = clampf(pilot_position.y + vertical * 220.0 * float(GameState.mech.get("jump", 1.0)) * delta, 250.0, 535.0)
+		_update_pilot_lane(vertical, delta)
 		if Input.is_key_pressed(KEY_F) and pilot_attack_cooldown <= 0.0:
 			_pilot_strike()
 	else:
@@ -254,6 +257,26 @@ func _pilot_update(delta: float) -> void:
 		pilot_position.x = move_toward(pilot_position.x, target_x - 75.0, 125.0 * delta)
 		if pilot_attack_cooldown <= 0.0 and absf(target_x - pilot_position.x) < 120.0:
 			_pilot_strike()
+
+func _pilot_near_lane_connector() -> bool:
+	return absf(pilot_position.x - 445.0) <= 58.0 or absf(pilot_position.x - 835.0) <= 58.0
+
+func _update_pilot_lane(vertical: float, delta: float) -> void:
+	if absf(vertical) < 0.25:
+		pilot_lane_input_latched = false
+	if pilot_lane_target >= 0:
+		pilot_position.y = move_toward(pilot_position.y, LANE_Y[pilot_lane_target], 260.0 * delta)
+		if absf(pilot_position.y - LANE_Y[pilot_lane_target]) <= 1.0:
+			pilot_lane = pilot_lane_target
+			pilot_lane_target = -1
+	elif absf(vertical) > 0.45 and not pilot_lane_input_latched and _pilot_near_lane_connector():
+		pilot_lane_input_latched = true
+		var next_lane := clampi(pilot_lane + (1 if vertical > 0.0 else -1), 0, LANE_Y.size() - 1)
+		if next_lane != pilot_lane:
+			pilot_lane_target = next_lane
+			notice = "BACK-ROAD CONNECTOR // SWITCHING TO ROAD %d" % (next_lane + 1)
+	else:
+		pilot_position.y = LANE_Y[pilot_lane]
 
 func _pilot_strike() -> void:
 	if pilot_attack_cooldown > 0.0 or pilot_pending_strike:
@@ -496,7 +519,10 @@ func _update_pilot_respawn(delta: float) -> void:
 		pilot_destroyed = false
 		pilot_integrity = 100
 		pilot_respawns += 1
-		pilot_position = Vector2(430, 395)
+		pilot_position = Vector2(430, 445)
+		pilot_lane = 2
+		pilot_lane_target = -1
+		pilot_lane_input_latched = false
 		pilot_attack_cooldown = 0.5
 		GameState.set_pilot_integrity(100)
 		notice = "REPLACEMENT PILOT MECH DEPLOYED // CORE FABRICATION COMPLETE"

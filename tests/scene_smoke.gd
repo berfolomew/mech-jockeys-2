@@ -334,6 +334,22 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://lane_battler.tscn":
+			instance.set("pilot_position", Vector2(445, 445))
+			instance.set("pilot_lane", 2)
+			instance.set("pilot_lane_target", -1)
+			instance.set("pilot_lane_input_latched", false)
+			var connector_access := bool(instance.call("_pilot_near_lane_connector"))
+			instance.call("_update_pilot_lane", -1.0, 1.0)
+			var connector_switch := int(instance.get("pilot_lane")) == 1 and absf(float(instance.get("pilot_position").y) - 345.0) < 1.0
+			instance.call("_update_pilot_lane", 0.0, 0.1)
+			instance.set("pilot_position", Vector2(600, 345))
+			instance.set("pilot_lane_input_latched", false)
+			instance.call("_update_pilot_lane", 1.0, 1.0)
+			var road_change_restricted := int(instance.get("pilot_lane")) == 1 and absf(float(instance.get("pilot_position").y) - 345.0) < 1.0
+			if not connector_access or not connector_switch or not road_change_restricted:
+				push_error("LOGIC_SMOKE_FAIL // Four-road switching is restricted to connecting alleys")
+				quit(1)
+				return
 			var enemy_units: Array = instance.get("units").duplicate(true)
 			var enemy_pilot_index := -1
 			for unit_index in range(enemy_units.size()):
