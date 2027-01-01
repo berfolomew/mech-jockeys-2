@@ -361,6 +361,10 @@ func _receive_network_recovery_snapshot(snapshot: Dictionary) -> void:
 	_apply_network_round_state(snapshot)
 
 @rpc("authority", "call_remote", "unreliable")
+func _smooth_network_snapshot_interval(previous_interval_ms: float, measured_interval_ms: float) -> float:
+	var bounded_measurement := clampf(measured_interval_ms, 16.0, 100.0)
+	return clampf(lerpf(previous_interval_ms, bounded_measurement, 0.22), 16.0, 100.0)
+
 func _receive_network_snapshot(snapshot: Dictionary) -> void:
 	if NetworkSession.is_host:
 		return
@@ -371,7 +375,7 @@ func _receive_network_snapshot(snapshot: Dictionary) -> void:
 	last_acknowledged_input_sequence = int(snapshot.get("ack_input_sequence", 0))
 	var now_ms := Time.get_ticks_msec()
 	if network_snapshot_received_ms > 0:
-		network_snapshot_interval_ms = clampf(float(now_ms - network_snapshot_received_ms), 16.0, 100.0)
+		network_snapshot_interval_ms = _smooth_network_snapshot_interval(network_snapshot_interval_ms, float(now_ms - network_snapshot_received_ms))
 	if not network_current_fighters.is_empty():
 		network_previous_fighters = network_current_fighters.duplicate(true)
 		network_previous_projectiles = network_current_projectiles.duplicate(true)
