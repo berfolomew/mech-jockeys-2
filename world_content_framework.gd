@@ -1,0 +1,168 @@
+class_name WorldContentFramework
+extends RefCounted
+
+const ALLOWED_STATS := ["Body", "Mind", "Perception", "Vision", "Fabrication", "Resource Intake", "Speed", "Weight", "Jump"]
+const ALLOWED_MOVEMENT := ["run", "jump", "crouch", "air steer", "grab", "throw", "block", "dodge dash"]
+const CONTENT_CONSTRAINTS := {
+	"authored_map_policy":"FIXED_AUTHORED_LAYOUT_ONLY",
+	"object_policy":"REARRANGE_OR_TRANSFORM_EXISTING_AUTHORED_OBJECTS_ONLY",
+	"random_object_spawn":false,
+	"procedural_room_generation":false,
+	"stat_systems":ALLOWED_STATS,
+	"movement_verbs":ALLOWED_MOVEMENT,
+	"elemental_variants_cosmetic_only":true,
+	"pogo_startup_delay_frames":10,
+	"pogo_damage_multiplier":1.5,
+	"throw_distance_hp_scaling":false,
+	"reward_origin":"LOCAL_ORGANIZATION_MANUFACTURER_OR_RESOURCE"
+}
+
+const LOCATION_FRAMEWORKS := {
+	"kestrel_reach":{
+		"name":"Kestrel Reach","organization":"Kestrel Relay Authority","manufacturer":"Kestrel Dynamics","resource":"Lattice Signal Ceramic",
+		"conflict":"Relay interference threatens navigation and communications across the Reach.",
+		"campaign_stage":"Relay Restoration","boss":"Relay Warden","progression_node":"signal_cartography",
+		"hazards":["relay discharge arcs","maintenance gaps","unstable signal platforms"],
+		"missions":[
+			{"title":"Recover Relay Telemetry","objective":"collect","target":"relay archive","reward_product":"kestrel_lattice_optic"},
+			{"title":"Stabilize the Lattice","objective":"interact","target":"relay control node","reward_product":"kestrel_wisp_frame"},
+			{"title":"Intercept Hostile Signal","objective":"defeat","target":"signal jammer","reward_product":"kestrel_lattice_optic"}
+		],
+		"npc_roles":["Relay Engineer","Signal Auditor","Patrol Coordinator"],
+		"manufacturer_families":["sensor composite hulls","signal optics","command relay systems"],
+		"playstyle":"information advantage, precision and coordinated command"
+	},
+	"vanta_reach":{
+		"name":"Vanta Reach","organization":"Vanta Salvage Cooperative","manufacturer":"Vanta Salvage Cooperative","resource":"Recovered Carbon Frame",
+		"conflict":"Competing recovery crews and an unstable wreck field make salvage operations hazardous.",
+		"campaign_stage":"Salvage Extraction","boss":"Salvage Harvester","progression_node":"salvage_logistics",
+		"hazards":["drifting wreckage","magnetic recovery fields","collapsing cargo platforms"],
+		"missions":[
+			{"title":"Recover Salvage Cores","objective":"collect","target":"wreck core cache","reward_product":"vanta_surveyor_head"},
+			{"title":"Disable Rogue Harvester","objective":"sabotage","target":"harvester control unit","reward_product":"vanta_flux_arms"},
+			{"title":"Secure the Wreck Tug","objective":"defeat","target":"hostile recovery escort","reward_product":"vanta_surveyor_head"}
+		],
+		"npc_roles":["Salvage Broker","Wreck Pilot","Recovery Specialist"],
+		"manufacturer_families":["recovered frame assemblies","recovery cradles","flux actuator arms"],
+		"playstyle":"resource efficiency, adaptable construction and recovery"
+	},
+	"ashfall":{
+		"name":"Ashfall","organization":"Ashfall Freehold","manufacturer":"Ashfall Forgeworks","resource":"Reinforced Foundry Steel",
+		"conflict":"Foundry control is contested; industrial security systems protect critical production infrastructure.",
+		"campaign_stage":"Foundry Sabotage","boss":"Foundry Colossus","progression_node":"breach_conditioning",
+		"hazards":["furnace vents","conveyor gaps","pressure piston fields"],
+		"missions":[
+			{"title":"Sabotage Furnace Regulators","objective":"sabotage","target":"furnace regulator array","reward_product":"ashfall_hammer_arms"},
+			{"title":"Recover the Foundry Ledger","objective":"collect","target":"production ledger","reward_product":"ashfall_bastion_frame"},
+			{"title":"Clear the Security Response","objective":"defeat","target":"foundry security unit","reward_product":"ashfall_hammer_arms"}
+		],
+		"npc_roles":["Foundry Quartermaster","Furnace Technician","Freehold Liaison"],
+		"manufacturer_families":["reinforced hull plate","heavy actuator arms","fabrication systems"],
+		"playstyle":"durability, heavy impact and industrial resilience"
+	}
+}
+
+func location_ids() -> Array[String]:
+	return ["kestrel_reach", "vanta_reach", "ashfall"]
+
+func content_categories() -> Array[String]:
+	return ["MISSION", "NPC", "MANUFACTURER", "STAGE"]
+
+func location_framework(location_id: String) -> Dictionary:
+	return LOCATION_FRAMEWORKS.get(location_id, {}).duplicate(true)
+
+func generate_seed(location_id: String, category: String, ordinal: int = 0) -> Dictionary:
+	if not LOCATION_FRAMEWORKS.has(location_id):
+		return {"valid":false,"error":"Unknown or non-regular location: " + location_id}
+	var normalized_category := category.to_upper()
+	if not content_categories().has(normalized_category):
+		return {"valid":false,"error":"Unsupported content category: " + category}
+	var framework: Dictionary = LOCATION_FRAMEWORKS[location_id]
+	var seed := {
+		"id":"%s_%s_%03d" % [location_id, normalized_category.to_lower(), maxi(0, ordinal)],
+		"location_id":location_id,
+		"location_name":framework["name"],
+		"category":normalized_category,
+		"organization":framework["organization"],
+		"manufacturer":framework["manufacturer"],
+		"local_resource":framework["resource"],
+		"conflict":framework["conflict"],
+		"playstyle_philosophy":framework["playstyle"],
+		"constraints":CONTENT_CONSTRAINTS.duplicate(true),
+		"authored_map_policy":"FIXED_AUTHORED_LAYOUT_ONLY",
+		"object_policy":"REARRANGE_OR_TRANSFORM_EXISTING_AUTHORED_OBJECTS_ONLY",
+		"procedural_map_generation":false,
+		"random_object_spawn":false,
+		"allowed_stats":ALLOWED_STATS.duplicate(),
+		"allowed_movement":ALLOWED_MOVEMENT.duplicate()
+	}
+	match normalized_category:
+		"MISSION":
+			var missions: Array = framework["missions"]
+			var mission: Dictionary = missions[posmod(ordinal, missions.size())].duplicate(true)
+			seed.merge(mission, true)
+			seed["approaches"] = ["CONTROLLED", "HIGH-RISK"]
+			seed["reward_source"] = framework["manufacturer"]
+			seed["stage_basis"] = framework["campaign_stage"]
+		"NPC":
+			var roles: Array = framework["npc_roles"]
+			seed["role"] = roles[posmod(ordinal, roles.size())]
+			seed["motivation"] = framework["conflict"]
+			seed["relationship_anchor"] = framework["organization"]
+			seed["opportunity"] = "Offer a deployment, resource lead or relationship decision grounded in local circumstances."
+		"MANUFACTURER":
+			var families: Array = framework["manufacturer_families"]
+			seed["product_family"] = families[posmod(ordinal, families.size())]
+			seed["design_philosophy"] = framework["playstyle"]
+			seed["market_constraint"] = "Products must fit the manufacturer's material, engineering and location-resource identity."
+			seed["reward_source"] = framework["manufacturer"]
+		"STAGE":
+			seed["stage_name"] = framework["campaign_stage"]
+			seed["boss"] = framework["boss"]
+			seed["hazard_motifs"] = framework["hazards"].duplicate()
+			seed["progression_node"] = framework["progression_node"]
+			seed["stage_rule"] = "Build one authored, fixed layout that demonstrates the progression node through play."
+			seed["reward_source"] = framework["organization"]
+	var validation := validate_seed(seed)
+	seed["valid"] = bool(validation["valid"])
+	seed["validation_violations"] = validation["violations"]
+	return seed
+
+func generate_batch(location_id: String, category: String, count: int = 3) -> Array[Dictionary]:
+	var output: Array[Dictionary] = []
+	for index in range(clampi(count, 0, 24)):
+		output.append(generate_seed(location_id, category, index))
+	return output
+
+func validate_seed(seed: Dictionary) -> Dictionary:
+	var violations: Array[String] = []
+	var location_id := str(seed.get("location_id", ""))
+	if not LOCATION_FRAMEWORKS.has(location_id):
+		violations.append("Location is not a supported regular location.")
+	else:
+		var framework: Dictionary = LOCATION_FRAMEWORKS[location_id]
+		if str(seed.get("organization", "")) != str(framework["organization"]):
+			violations.append("Organization does not match the location framework.")
+		if str(seed.get("manufacturer", "")) != str(framework["manufacturer"]):
+			violations.append("Manufacturer does not match the location framework.")
+		if str(seed.get("reward_source", "")) not in [str(framework["manufacturer"]), str(framework["organization"])]:
+			violations.append("Reward source must be local to the location.")
+	if not content_categories().has(str(seed.get("category", ""))):
+		violations.append("Content category is unsupported.")
+	if str(seed.get("authored_map_policy", "")) != "FIXED_AUTHORED_LAYOUT_ONLY" or bool(seed.get("procedural_map_generation", true)):
+		violations.append("Stage/map generation must use fixed authored layouts.")
+	if str(seed.get("object_policy", "")) != "REARRANGE_OR_TRANSFORM_EXISTING_AUTHORED_OBJECTS_ONLY" or bool(seed.get("random_object_spawn", true)):
+		violations.append("Objects may only be rearranged or transformed from authored instances.")
+	for stat_name in seed.get("new_stats", []):
+		if not ALLOWED_STATS.has(str(stat_name)):
+			violations.append("Unapproved stat introduced: " + str(stat_name))
+	for movement_name in seed.get("new_movement_verbs", []):
+		if not ALLOWED_MOVEMENT.has(str(movement_name)):
+			violations.append("Unapproved movement verb introduced: " + str(movement_name))
+	return {"valid":violations.is_empty(),"violations":violations}
+
+func generate_agent_brief(seed: Dictionary) -> String:
+	var validation := validate_seed(seed)
+	if not bool(validation["valid"]):
+		return "CONTENT SEED REJECTED\n" + "\n".join(validation["violations"])
+	return "MECH JOCKEYS // WORLD CONTENT AGENT BRIEF\n" + JSON.stringify(seed) + "\n\nGenerate coherent content only inside this framework. Preserve established lore, organizations, manufacturers and resource relationships. Do not invent new player stats or movement verbs. Use fixed authored map layouts; never procedurally create rooms or spawn new furnishing objects. New rewards must originate from the local organization, manufacturer or resource ecosystem. Keep the creative direction and final approval with the project owner."

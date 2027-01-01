@@ -4,6 +4,7 @@ const SCRIPTS := [
 	"res://game_state.gd",
 	"res://network_session.gd",
 	"res://skill_tree.gd",
+	"res://world_content_framework.gd",
 	"res://hub.gd",
 	"res://goliath.gd",
 	"res://arena.gd",
@@ -58,6 +59,20 @@ func _run_scene_smoke() -> void:
 			quit(1)
 			return
 		print("SCRIPT_SMOKE_PASS // " + script_path)
+	var world_framework := WorldContentFramework.new()
+	var world_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "MISSION", 1)
+	var world_validation: Dictionary = world_framework.validate_seed(world_seed)
+	var world_repeat: Dictionary = world_framework.generate_seed("kestrel_reach", "MISSION", 1)
+	var invalid_world_seed: Dictionary = world_seed.duplicate(true)
+	invalid_world_seed["procedural_map_generation"] = true
+	var invalid_world_validation: Dictionary = world_framework.validate_seed(invalid_world_seed)
+	var final_location_seed: Dictionary = world_framework.generate_seed("null_meridian", "STAGE", 0)
+	var final_location_rejected := not bool(final_location_seed.get("valid", false))
+	var world_brief := world_framework.generate_agent_brief(world_seed)
+	if not bool(world_validation["valid"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
+		push_error("LOGIC_SMOKE_FAIL // World content framework deterministic seeds and lore constraints")
+		quit(1)
+		return
 	var baseline_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1")
 	var original_skill_unlocks: Array = state.get("jockey_skill_unlocks").duplicate()
 	var original_skill_rapport := int(state.get("morrow_rapport"))
