@@ -468,8 +468,14 @@ func _run_scene_smoke() -> void:
 				if str(shot.get("owner", "ENEMY")) == "PLAYER":
 					campaign_player_shots += 1
 			var campaign_traps: Array = instance.get("player_traps")
-			if campaign_player_shots != 4 or campaign_traps.size() != 1 or not campaign_startup_synced or not campaign_active_synced:
-				push_error("SCENE_SMOKE_FAIL // Campaign projectile, barrage, trap and frame-synchronized hitboxes")
+			var campaign_pre_telegraph_enemies: Array = instance.get("enemies").duplicate(true)
+			var campaign_player_position: Vector2 = instance.get("player")
+			instance.set("enemies", [{"x":campaign_player_position.x + 160.0,"y":campaign_player_position.y,"hp":220.0,"max_hp":220.0,"boss":true,"name":"SMOKE WARDEN","attack_timer":0.5}])
+			instance.call("_update_enemies", 0.1)
+			var campaign_boss_telegraph := not (instance.get("enemies") as Array).is_empty() and bool((instance.get("enemies") as Array)[0].get("attack_telegraph", false))
+			instance.set("enemies", campaign_pre_telegraph_enemies)
+			if campaign_player_shots != 4 or campaign_traps.size() != 1 or not campaign_startup_synced or not campaign_active_synced or not campaign_boss_telegraph:
+				push_error("SCENE_SMOKE_FAIL // Campaign projectile, barrage, trap, synchronized hitboxes and boss telegraph")
 				quit(1)
 				return
 		if scene_path == "res://lane_battler.tscn":
