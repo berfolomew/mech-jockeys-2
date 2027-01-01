@@ -810,16 +810,36 @@ func resolve_generated_npc_opportunity(npc_id: String, choice: String) -> bool:
 			var role := str(npc.get("role", ""))
 			var primary_stat := "mind"
 			var secondary_stat := "perception"
-			match str(npc.get("location_id", "")):
-				"kestrel_reach":
+			match role:
+				"Relay Engineer", "Signal Auditor", "Civic Relay Steward", "Signal Forensics Analyst":
+					primary_stat = "mind"
+					secondary_stat = "perception"
+				"Patrol Coordinator", "Tether Cartographer":
 					primary_stat = "perception"
 					secondary_stat = "mind"
-				"vanta_reach":
+				"Salvage Broker", "Wreck Pilot", "Recovery Specialist":
 					primary_stat = "body"
 					secondary_stat = "perception"
-				"ashfall":
+				"Salvage Rig Mechanic", "Foundry Quartermaster", "Furnace Technician":
 					primary_stat = "body"
 					secondary_stat = "mind"
+				"Freehold Liaison", "Alloy Inspector":
+					primary_stat = "mind"
+					secondary_stat = "perception"
+				"Shift Safety Marshal":
+					primary_stat = "body"
+					secondary_stat = "perception"
+				_:
+					match str(npc.get("location_id", "")):
+						"kestrel_reach":
+							primary_stat = "perception"
+							secondary_stat = "mind"
+						"vanta_reach":
+							primary_stat = "body"
+							secondary_stat = "perception"
+						"ashfall":
+							primary_stat = "body"
+							secondary_stat = "mind"
 			award_jockey_experience(primary_stat, 35)
 			award_jockey_experience(secondary_stat, 20)
 			credits += 15

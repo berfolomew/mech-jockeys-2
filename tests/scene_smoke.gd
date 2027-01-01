@@ -41,6 +41,14 @@ const SCENES := [
 func _initialize() -> void:
 	call_deferred("_run_scene_smoke")
 
+func _total_jockey_experience(state: Node, stat: String) -> int:
+	var jockey: Dictionary = state.get("jockey")
+	var level := int(state.call("jockey_level", stat))
+	var total := 0
+	for prior_level in range(1, level):
+		total += prior_level * 100
+	return total + int(jockey.get(stat + "_xp", 0))
+
 func _run_scene_smoke() -> void:
 	var state: Node = get_root().get_node_or_null("GameState")
 	if state == null:
@@ -229,12 +237,12 @@ func _run_scene_smoke() -> void:
 	var training_npc_payload: Dictionary = training_npc_validation.get("candidate", {}).duplicate(true)
 	var training_npc_approved := bool(training_npc_validation.get("accepted", false)) and bool(state.call("queue_generated_content", training_npc_payload)) and bool(state.call("approve_generated_content", str(training_npc_payload.get("id", ""))))
 	var training_npc_id := str(training_npc_payload.get("id", ""))
-	var training_body_before := int((state.get("jockey") as Dictionary).get("body_xp", 0))
-	var training_perception_before := int((state.get("jockey") as Dictionary).get("perception_xp", 0))
+	var training_body_before := _total_jockey_experience(state, "body")
+	var training_perception_before := _total_jockey_experience(state, "perception")
 	var training_credits_before := int(state.get("credits"))
 	var training_choice_ok := bool(state.call("resolve_generated_npc_opportunity", training_npc_id, "TRAIN"))
 	var training_outcome: Dictionary = state.call("generated_npc_opportunity_outcome", training_npc_id)
-	var training_choice_valid := training_npc_approved and training_choice_ok and str(training_outcome.get("choice", "")) == "TRAIN" and int((state.get("jockey") as Dictionary).get("body_xp", 0)) == training_body_before + 35 and int((state.get("jockey") as Dictionary).get("perception_xp", 0)) == training_perception_before + 20 and int(state.get("credits")) == training_credits_before + 15 and not bool(state.call("resolve_generated_npc_opportunity", training_npc_id, "SUPPORT"))
+	var training_choice_valid := training_npc_approved and training_choice_ok and str(training_outcome.get("choice", "")) == "TRAIN" and _total_jockey_experience(state, "body") == training_body_before + 35 and _total_jockey_experience(state, "perception") == training_perception_before + 20 and int(state.get("credits")) == training_credits_before + 15 and not bool(state.call("resolve_generated_npc_opportunity", training_npc_id, "SUPPORT"))
 	
 	var manufacturer_seed: Dictionary = world_framework.generate_seed("vanta_reach", "MANUFACTURER", 0)
 	var manufacturer_payload_validation: Dictionary = world_framework.validate_generated_payload(manufacturer_seed, {"title":"Recovered Frame Initiative","summary":"A salvage-derived frame family built around adaptable industrial components.","product_family":str(manufacturer_seed.get("product_family", "")),"design_philosophy":"Modular recovered hardware with field-serviceable assemblies."})

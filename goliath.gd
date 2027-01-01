@@ -583,11 +583,28 @@ func _morrow_response(topic: String) -> String:
 				capstone_advice = "All three attributes have reached expert level. Your remaining mastery work is tied to the three regional operation capstones."
 			return "MORROW: Your Jockey development is Body %d, Mind %d and Perception %d, with %d persistent skill unlocks. %s I will distinguish the pilot's judgment and conditioning from the chassis hardware; they solve different problems. %s" % [body_level, mind_level, perception_level, unlock_count, capstone_advice, rapport_line]
 		"MANUFACTURER NETWORK":
-			var product_total := GameState.manufacturer_products().size()
+			var all_products := GameState.manufacturer_products()
+			var product_total := all_products.size() - GameState.commissioned_products.size()
+			var commissioned_total := GameState.commissioned_products.size()
 			var owned_total := 0
-			for product in GameState.manufacturer_products():
-				if GameState.has_manufacturer_product(str(product.get("id", ""))):
-					owned_total += 1
+			var mastery_effects: Array[String] = []
+			for product in all_products:
+				var product_id := str(product.get("id", ""))
+				if not GameState.has_manufacturer_product(product_id):
+					continue
+				owned_total += 1
+				var equipment: Dictionary = product.get("equip", {})
+				var currently_equipped := true
+				for slot in equipment:
+					if GameState.mech.get(str(slot), "") != equipment[slot]:
+						currently_equipped = false
+						break
+				if not currently_equipped:
+					continue
+				var mastery_bonus := GameState.manufacturer_product_mastery_bonus_percent(product_id)
+				if mastery_bonus > 0:
+					mastery_effects.append("%s +%d%%" % [str(product.get("name", product_id)), mastery_bonus])
+			var mastery_summary := "No equipped product has reached a performance mastery rank." if mastery_effects.is_empty() else "Verified equipment mastery effects: " + "; ".join(mastery_effects.slice(0, 5)) + "."
 			var kestrel_standing := GameState.organization_reputation("kestrel_relay_authority")
 			var vanta_standing := GameState.organization_reputation("vanta_salvage_cooperative")
 			var ashfall_standing := GameState.organization_reputation("ashfall_foundry_freehold")
@@ -599,7 +616,7 @@ func _morrow_response(topic: String) -> String:
 			if ashfall_standing > leading_standing:
 				leading_manufacturer = "ASHFALL"
 				leading_standing = ashfall_standing
-			return "MORROW: The catalog contains %d standard products; %d are in your persistent inventory. Your strongest organization relationship is %s at %d standing. Kestrel specializes in precision sensors and mobility, Vanta in recovered adaptable systems, and Ashfall in heavy fabrication. Compare a part's derived chassis effect before spending credits; manufacturer identity alone does not make it the correct fit. %s" % [product_total, owned_total, leading_manufacturer, leading_standing, rapport_line]
+			return "MORROW: The catalog contains %d standard products and %d commissioned local concepts; %d are in your persistent inventory. %s Your strongest organization relationship is %s at %d standing. Kestrel specializes in precision sensors and mobility, Vanta in recovered adaptable systems, and Ashfall in heavy fabrication. Compare a part's derived chassis effect before spending credits; manufacturer identity alone does not make it the correct fit. %s" % [product_total, commissioned_total, owned_total, mastery_summary, leading_manufacturer, leading_standing, rapport_line]
 		"FIELD CONTRACT":
 			var contract_text := "No active contract is selected. The cockpit can open the campaign board."
 			if GameState.active_mission != "":
