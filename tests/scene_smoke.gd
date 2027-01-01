@@ -1878,6 +1878,10 @@ func _run_scene_smoke() -> void:
 			instance.set("enemies", saved_shield_enemies)
 			var shield_coverage_valid := shield_same_squad_cover and shield_cross_deck_blocked and shield_cross_squad_blocked and str(shield_bearer_profile.get("role", "")) == "SHIELD_BEARER"
 			var independent_squads_valid := int(instance.call("_boarder_squad_id", 0, 2)) == 20 and int(instance.call("_boarder_squad_id", 4, 2)) == 21 and bool(instance.call("_boarder_is_coordinator", 0)) and bool(instance.call("_boarder_is_coordinator", 4)) and not bool(instance.call("_boarder_is_coordinator", 3))
+			var first_squad_lift := float(instance.call("_elevator_x_for_squad", 500.0, 500.0, 0, [400.0, 600.0]))
+			var second_squad_lift := float(instance.call("_elevator_x_for_squad", 500.0, 500.0, 1, [400.0, 600.0]))
+			var single_lift_fallback := float(instance.call("_elevator_x_for_squad", 500.0, 500.0, 1, [450.0]))
+			var squad_lift_spread_valid := not is_equal_approx(first_squad_lift, second_squad_lift) and is_equal_approx(single_lift_fallback, 450.0)
 			var saved_projectiles: Array[Dictionary] = instance.get("boarding_projectiles").duplicate(true)
 			var saved_marksman_enemies: Array[Dictionary] = instance.get("enemies").duplicate(true)
 			var saved_marksman_player_x := float(instance.get("player_x"))
@@ -1918,7 +1922,7 @@ func _run_scene_smoke() -> void:
 			var healed_boarders: Array = instance.get("enemies")
 			var medic_healing_valid := medic_heal_triggered and absf(float(healed_boarders[1].get("hp", 0.0)) - 21.0) < 0.001 and absf(float(healed_boarders[2].get("hp", 0.0)) - 39.0) < 0.001 and absf(float(healed_boarders[3].get("hp", 0.0)) - 10.0) < 0.001 and absf(float(healed_boarders[4].get("hp", 0.0)) - 10.0) < 0.001
 			instance.set("enemies", original_medic_enemies)
-			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and str(marksman_profile.get("role", "")) == "MARKSMAN" and marksman_fired and shield_coverage_valid and independent_squads_valid and medic_healing_valid and jammer_pressure_active and jammer_pressure_deck_local
+			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and str(marksman_profile.get("role", "")) == "MARKSMAN" and marksman_fired and shield_coverage_valid and independent_squads_valid and medic_healing_valid and jammer_pressure_active and jammer_pressure_deck_local and squad_lift_spread_valid
 			var saboteur_tint: Color = instance.call("_boarder_tint", "SABOTEUR")
 			var demolitionist_tint: Color = instance.call("_boarder_tint", "DEMOLITIONIST")
 			var marksman_tint: Color = instance.call("_boarder_tint", "MARKSMAN")
