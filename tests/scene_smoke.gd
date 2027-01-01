@@ -392,7 +392,7 @@ func _run_scene_smoke() -> void:
 			instance.set("pilot_integrity", 100)
 			instance.set("units", [{"team":1,"lane":2,"x":850.0,"hp":100.0,"max_hp":100.0,"speed":54.0,"range":82.0,"damage":12.0,"cooldown":0.0,"card":2,"enemy_pilot":true,"name":"COUNTER TEST"}])
 			instance.set("pilot_attack_cooldown", 0.0)
-			instance.call("_resolve_pilot_strike", "Null Parry", false)
+			instance.call("_resolve_pilot_strike", "Counter Bloom", false)
 			var counter_armed := float(instance.get("pilot_counter_timer")) > 0.0
 			instance.call("_combat_update", 0.01)
 			var counter_unit_after: Dictionary = instance.get("units")[0]
