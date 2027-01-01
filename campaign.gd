@@ -20,7 +20,7 @@ var platforms: Array[Rect2] = []
 var hazards: Array[Rect2] = []
 var notice := "KESTREL REACH // Relay Station 01"
 var operation_name := "RELAY RESTORATION"
-var operation_brief := operation_brief
+var operation_brief := "Restore the relay network. Traverse the industrial approach and clear hostile patrols."
 var operation_reward := 150
 var stage_accent := Color("#54d9d1")
 
@@ -154,7 +154,7 @@ func _draw() -> void:
 		draw_line(Vector2(x, 0), Vector2(x, 720), Color(0.2, 0.38, 0.5, 0.16), 1)
 	draw_rect(Rect2(0, 0, 1280, 115), Color("#142c43"))
 	draw_string(ThemeDB.fallback_font, Vector2(220, 43), str(GameState.current_location.to_upper()) + "  /  " + operation_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color("#e9f5ff"))
-	draw_string(ThemeDB.fallback_font, Vector2(220, 75), "Restore the relay network. Traverse the industrial approach and clear hostile patrols.", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#9dbbd5"))
+	draw_string(ThemeDB.fallback_font, Vector2(220, 75), operation_brief, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#9dbbd5"))
 	for p in platforms:
 		var r := Rect2(p.position.x - camera_x, p.position.y, p.size.x, p.size.y)
 		draw_rect(r, Color("#36536a"))
