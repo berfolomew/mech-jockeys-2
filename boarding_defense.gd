@@ -107,6 +107,8 @@ func _spawn_boarder() -> void:
 	var type_roll := randi_range(0, 2)
 	var hp := 34.0 if type_roll == 0 else (58.0 if type_roll == 1 else 92.0)
 	var speed := 78.0 if type_roll == 0 else (57.0 if type_roll == 1 else 39.0)
+	if GameState.has_goliath_installation("Bulkhead Grid"):
+		speed *= 0.75
 	var damage := 7 if type_roll == 0 else (11 if type_roll == 1 else 17)
 	var title := "RAIDER" if type_roll == 0 else ("BREACHER" if type_roll == 1 else "HEAVY")
 	enemies.append({"x":1190.0,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"attack":0.0})
@@ -129,7 +131,7 @@ func _update_boarders(delta: float) -> void:
 		elif x > SHIP_CORE_X + 34.0:
 			enemy["x"] = x - float(enemy["speed"]) * delta
 		else:
-			GameState.damage_goliath_core(int(enemy["damage"]) * 2)
+			GameState.damage_goliath_core(int(float(int(enemy["damage"]) * 2) * (0.7 if GameState.has_goliath_installation("Bulkhead Grid") else 1.0)))
 			notice = "CORE IMPACT // GOLIATH HULL %d%%" % GameState.goliath_integrity
 			enemies.remove_at(i)
 			if GameState.goliath_integrity <= 0:
@@ -150,7 +152,10 @@ func _ship_defenses() -> void:
 			target_x = x
 			target_index = i
 	var target: Dictionary = enemies[target_index]
-	target["hp"] = float(target["hp"]) - (9.0 + float(GameState.goliath_level("vision")) * 2.0)
+	var turret_damage := 9.0 + float(GameState.goliath_level("vision")) * 2.0
+	if GameState.has_goliath_installation("Automated Sentry"):
+		turret_damage += 16.0
+	target["hp"] = float(target["hp"]) - turret_damage
 	if float(target["hp"]) <= 0.0:
 		enemies.remove_at(target_index)
 		notice = "RECON ARRAY // DECK DEFENSE TURRET NEUTRALIZED A BOARDER"

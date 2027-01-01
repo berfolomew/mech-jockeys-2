@@ -410,7 +410,7 @@ func goliath_placement(installation: String, fallback_x: float) -> float:
 	return float(placements.get(installation, fallback_x))
 
 func set_goliath_placement(installation: String, x_position: float) -> void:
-	var allowed := ["FABRICATION BAY", "REPAIR GANTRY", "RECON ARRAY", "SECURITY CONSOLE", "RESOURCE RECLAIMER", "DEPLOYMENT CONSOLE", "COCKPIT", "CONSTRUCTION BAY", "SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR", "MORROW // SHIP INTELLIGENCE"]
+	var allowed := ["FABRICATION BAY", "REPAIR GANTRY", "RECON ARRAY", "SECURITY CONSOLE", "RESOURCE RECLAIMER", "DEPLOYMENT CONSOLE", "COCKPIT", "CONSTRUCTION BAY", "SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR", "MORROW // SHIP INTELLIGENCE", "BULKHEAD GRID", "AUTOMATED SENTRY", "SIGNAL SCRAMBLER"]
 	if not allowed.has(installation):
 		return
 	var placements: Dictionary = goliath.get("placements", {})
@@ -442,7 +442,7 @@ func dismantle_goliath_installation(installation: String) -> bool:
 	var installed: Array = goliath.get("installed", [])
 	if protected.has(installation) or not installed.has(installation):
 		return false
-	var refunds := {"Shield Projector":90, "Command Uplink":110, "Salvage Processor":100}
+	var refunds := {"Shield Projector":90, "Command Uplink":110, "Salvage Processor":100, "Bulkhead Grid":110, "Automated Sentry":140, "Signal Scrambler":120}
 	installed.erase(installation)
 	goliath["installed"] = installed
 	credits += int(refunds.get(installation, 0))
@@ -450,7 +450,7 @@ func dismantle_goliath_installation(installation: String) -> bool:
 	return true
 
 func build_goliath_installation(installation: String, cost: int) -> bool:
-	if not ["Shield Projector", "Command Uplink", "Salvage Processor"].has(installation):
+	if not ["Shield Projector", "Command Uplink", "Salvage Processor", "Bulkhead Grid", "Automated Sentry", "Signal Scrambler"].has(installation):
 		return false
 	var installed: Array = goliath.get("installed", [])
 	if installed.has(installation) or installed.size() >= goliath_installation_capacity() or credits < cost:

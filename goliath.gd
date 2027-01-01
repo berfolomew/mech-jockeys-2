@@ -39,13 +39,16 @@ func _sync_installation_positions() -> void:
 	var physical_systems := [
 		{"name":"SHIELD PROJECTOR", "detail":"Projects a defensive field that increases the Goliath core's starting integrity."},
 		{"name":"COMMAND UPLINK", "detail":"Coordinates command traffic and improves passive command energy regeneration."},
-		{"name":"SALVAGE PROCESSOR", "detail":"Processes collected battlefield material and increases energy yield."}
+		{"name":"SALVAGE PROCESSOR", "detail":"Processes collected battlefield material and increases energy yield."},
+		{"name":"BULKHEAD GRID", "detail":"Reinforces internal doors and slows hostile boarders before they reach the core."},
+		{"name":"AUTOMATED SENTRY", "detail":"Adds a dedicated internal defense turret to the Goliath security network."},
+		{"name":"SIGNAL SCRAMBLER", "detail":"Disrupts hostile deployment coordination and slows enemy reinforcement waves."}
 	]
 	for i in range(physical_systems.size()):
 		var system: Dictionary = physical_systems[i]
 		var system_name := str(system["name"]).capitalize()
 		if GameState.has_goliath_installation(system_name) and not _has_interactable(str(system["name"])):
-			var default_x := 1900.0 + float(i) * 220.0
+			var default_x := 1900.0 + float(i) * 220.0 if i < 3 else 3100.0 + float(i - 3) * 200.0
 			interactables.append({"rect":Rect2(GameState.goliath_placement(str(system["name"]), default_x), 400, 120, 110), "name":str(system["name"]), "detail":str(system["detail"])})
 
 func _has_interactable(item_name: String) -> bool:
@@ -138,7 +141,7 @@ func _interact() -> void:
 						get_tree().change_scene_to_file("res://boarding_defense.tscn")
 					else:
 						notice = "SECURITY CONSOLE // ALL DECKS SECURE // NO ACTIVE BOARDING ALERT"
-				"SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR":
+				"SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR", "BULKHEAD GRID", "AUTOMATED SENTRY", "SIGNAL SCRAMBLER":
 					notice = str(item["name"]) + " // " + str(item["detail"]) + " // STATUS: ONLINE"
 			queue_redraw()
 			return
@@ -246,7 +249,7 @@ func _open_build_menu() -> void:
 	hull_repair.disabled = GameState.goliath_integrity >= 100 or GameState.credits < 2
 	hull_repair.pressed.connect(_repair_goliath_hull)
 	box.add_child(hull_repair)
-	for item in [{"name":"Shield Projector","cost":180,"desc":"Raises your Goliath core's starting integrity by 30% in Scrap Circuit."},{"name":"Command Uplink","cost":220,"desc":"Improves passive command energy regeneration by 20%."},{"name":"Salvage Processor","cost":200,"desc":"Increases collected material-orb energy by 20%."}]:
+	for item in [{"name":"Shield Projector","cost":180,"desc":"Raises your Goliath core's starting integrity by 30% in Scrap Circuit."},{"name":"Command Uplink","cost":220,"desc":"Improves passive command energy regeneration by 20%."},{"name":"Salvage Processor","cost":200,"desc":"Increases collected material-orb energy by 20%."},{"name":"Bulkhead Grid","cost":220,"desc":"Slows boarders and reduces their damage to the Goliath core."},{"name":"Automated Sentry","cost":280,"desc":"Adds a second automated internal defense weapon."},{"name":"Signal Scrambler","cost":240,"desc":"Slows hostile reinforcement deployment in Scrap Circuit."}]:
 		var name := str(item["name"])
 		var button := Button.new()
 		button.text = "%s  //  %d CREDITS\n%s" % [name, int(item["cost"]), str(item["desc"])]
@@ -267,10 +270,10 @@ func _open_build_menu() -> void:
 	installed_label.text = "INSTALLED SYSTEMS: " + ", ".join(GameState.goliath.get("installed", []))
 	installed_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(installed_label)
-	for system_name in ["Shield Projector", "Command Uplink", "Salvage Processor"]:
+	for system_name in ["Shield Projector", "Command Uplink", "Salvage Processor", "Bulkhead Grid", "Automated Sentry", "Signal Scrambler"]:
 		if GameState.has_goliath_installation(system_name):
 			var dismantle := Button.new()
-			var refund := 90 if system_name == "Shield Projector" else (110 if system_name == "Command Uplink" else 100)
+			var refund := int({"Shield Projector":90,"Command Uplink":110,"Salvage Processor":100,"Bulkhead Grid":110,"Automated Sentry":140,"Signal Scrambler":120}[system_name])
 			dismantle.text = "DISMANTLE %s // REFUND %d CREDITS" % [system_name.to_upper(), refund]
 			dismantle.pressed.connect(_dismantle_installation.bind(system_name))
 			box.add_child(dismantle)

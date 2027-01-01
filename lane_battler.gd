@@ -272,7 +272,7 @@ func _ai_update(delta: float) -> void:
 	if timer <= 0.0:
 		var lane: int = randi_range(0, 3)
 		_spawn(1, lane, randi_range(0, 2))
-		timer = 2.0
+		timer = 2.5 if GameState.has_goliath_installation("Signal Scrambler") else 2.0
 	set_meta("ai_timer", timer)
 
 func _combat_update(delta: float) -> void:
