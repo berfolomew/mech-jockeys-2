@@ -402,7 +402,8 @@ func _spawn_move_trap(owner: int, source: Dictionary, move: Dictionary, move_nam
 	var slot := int(source.get("move_slot", 0))
 	var element := GameState.get_mech_move_elements()[slot] if owner == 0 else "Neutral"
 	var arm_power := float(GameState.mech.get("arm_power", 1.0)) if owner == 0 else 1.0 + float(bounty_round - 1) * 0.12
-	arena_traps.append({"owner":owner,"x":float(source["pos"].x) + direction * float(move["reach"]) * 0.7,"y":float(source["pos"].y),"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":float(move["damage"]) * arm_power,"knockback":float(move["knockback"]),"color":GameState.move_element_color(element) if owner == 0 else Color("#ff8b72"),"move_name":move_name})
+	var pogo_bonus := 1.5 if bool(source.get("attack_pogo", false)) else 1.0
+	arena_traps.append({"owner":owner,"x":float(source["pos"].x) + direction * float(move["reach"]) * 0.7,"y":float(source["pos"].y),"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":float(move["damage"]) * arm_power * pogo_bonus,"knockback":float(move["knockback"]),"color":GameState.move_element_color(element) if owner == 0 else Color("#ff8b72"),"move_name":move_name})
 
 func _resolve_attacks() -> void:
 	for i in range(fighters.size()):
@@ -473,7 +474,8 @@ func _resolve_attacks() -> void:
 			if kind == "PULL":
 				var pull_delta: Vector2 = b["pos"] - a["pos"]
 				if pull_delta.length() < float(move["reach"]) + 35.0 and absf(pull_delta.y) < 110.0:
-					_apply_arena_hit(j, float(move["damage"]) * (float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0), float(move["knockback"]), float(a["facing"]), i)
+					var pull_pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
+					_apply_arena_hit(j, float(move["damage"]) * (float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0) * pull_pogo_bonus, float(move["knockback"]), float(a["facing"]), i)
 					b = fighters[j]
 					b["vel"] = Vector2(-signf(pull_delta.x) * 430.0, -170.0)
 					fighters[j] = b
