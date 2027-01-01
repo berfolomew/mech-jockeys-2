@@ -55,7 +55,11 @@ const GOLIATH_INTERIOR_OBJECT_CATALOG := {
 	"Pilot Mech Service Gantry":{"cost":280,"manufacturer":"Ashfall Forgeworks","material":"Layered Foundry Plate","size":Vector2(236,164),"function":"A full-height maintenance gantry for inspecting Pilot Mech frame alignment, actuators and armor interfaces.","color":"#f0a06a","model":"AF-PMG/10","category":"MAINTENANCE","mounting":"FLOOR","occupancy":"BLOCKING","clearance":3.0},
 	"Thermal Control Manifold":{"cost":155,"manufacturer":"Ashfall Forgeworks","material":"Foundry Steel","size":Vector2(110,132),"function":"A service manifold for routing coolant and monitoring thermal load across deck machinery and fabrication systems.","color":"#e28d69","model":"AF-TCM/05","category":"ENVIRONMENT","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.6},
 	"Stairwell Connector":{"cost":220,"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","size":Vector2(142,156),"function":"A reinforced stairwell that creates a second walkable connection between the upper service deck and lower operations deck.","color":"#e49b6d","model":"AF-SC/11","category":"DECK CONNECTION","mounting":"FLOOR","occupancy":"BLOCKING","clearance":3.0,"connector_type":"STAIRWELL"},
-	"Secondary Service Lift":{"cost":260,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","size":Vector2(126,154),"function":"A compact powered lift that creates an additional transfer point between the Goliath's connected decks.","color":"#70d4dc","model":"KD-SSL/09","category":"DECK CONNECTION","mounting":"FLOOR","occupancy":"BLOCKING","clearance":3.0,"connector_type":"LIFT"}
+	"Secondary Service Lift":{"cost":260,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","size":Vector2(126,154),"function":"A compact powered lift that creates an additional transfer point between the Goliath's connected decks.","color":"#70d4dc","model":"KD-SSL/09","category":"DECK CONNECTION","mounting":"FLOOR","occupancy":"BLOCKING","clearance":3.0,"connector_type":"LIFT"},
+	"Wall-Mounted Comms Panel":{"cost":90,"manufacturer":"Kestrel Dynamics","material":"Photonic Mesh Composite","size":Vector2(104,58),"function":"A wall-mounted communications panel for monitoring external support channels without consuming floor space.","color":"#63c9ed","model":"KD-WCP/10","category":"SENSOR","mounting":"WALL","occupancy":"PASSABLE","clearance":2.0},
+	"Wall-Mounted Status Display":{"cost":105,"manufacturer":"Kestrel Dynamics","material":"Signal Glass Composite","size":Vector2(124,62),"function":"A wall-mounted status display showing hull, installation and mission readiness information.","color":"#6edbd2","model":"KD-WSD/12","category":"COMMAND","mounting":"WALL","occupancy":"PASSABLE","clearance":2.0},
+	"Mounted Tool Board":{"cost":80,"manufacturer":"Ashfall Forgeworks","material":"Foundry Steel","size":Vector2(138,58),"function":"A wall-mounted maintenance board that keeps field tools and actuator service equipment accessible without blocking the deck.","color":"#ed9a67","model":"AF-MTB/06","category":"MAINTENANCE","mounting":"WALL","occupancy":"PASSABLE","clearance":2.0},
+	"Emergency Bulkhead Signal Panel":{"cost":115,"manufacturer":"Ashfall Forgeworks","material":"Layered Foundry Plate","size":Vector2(92,64),"function":"A wall-mounted alarm and bulkhead status panel for local compartment warnings and emergency deck isolation.","color":"#ff9868","model":"AF-EBSP/02","category":"DEFENSE","mounting":"WALL","occupancy":"PASSABLE","clearance":2.0}
 }
 
 var credits: int = 250
@@ -906,6 +910,10 @@ func goliath_deck_connector_positions() -> Array[Vector2]:
 
 func goliath_interior_object_spec(object_name: String) -> Dictionary:
 	return GOLIATH_INTERIOR_OBJECT_CATALOG.get(object_name, {})
+
+func goliath_interior_object_blocks_floor(object_name: String) -> bool:
+	var spec := goliath_interior_object_spec(object_name)
+	return str(spec.get("mounting", "FLOOR")) == "FLOOR" and str(spec.get("occupancy", "BLOCKING")) == "BLOCKING"
 
 func build_goliath_interior_object(object_name: String, cost: int) -> bool:
 	if not GOLIATH_INTERIOR_OBJECT_CATALOG.has(object_name):
