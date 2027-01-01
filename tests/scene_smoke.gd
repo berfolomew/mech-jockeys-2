@@ -77,7 +77,25 @@ func _run_scene_smoke() -> void:
 	var malformed_agent_response: Dictionary = foundry_probe.call("_extract_agent_payload", "{not-json".to_utf8_buffer())
 	var agent_http_request := foundry_probe.get("agent_request") as HTTPRequest
 	var agent_transport_hardened := agent_http_request != null and agent_http_request.max_redirects == 0 and agent_http_request.body_size_limit == 262144
-	var world_foundry_transport_valid := direct_agent_parse_valid == direct_agent_payload and wrapped_agent_parse_valid == direct_agent_payload and fenced_agent_parse_valid == direct_agent_payload and malformed_agent_response.is_empty() and foundry_probe.find_child("WorldFoundryRunAgent", true, false) != null and foundry_probe.find_child("WorldFoundryAgentEndpoint", true, false) != null and agent_transport_hardened
+	var saved_pending_content: Array = state.get("pending_generated_content").duplicate(true)
+	var foundry_category_control := foundry_probe.get("category_select") as OptionButton
+	var foundry_location_control := foundry_probe.get("location_select") as OptionButton
+	var foundry_ordinal_control := foundry_probe.get("ordinal_input") as SpinBox
+	foundry_category_control.select(2)
+	foundry_ordinal_control.value = 999
+	foundry_probe.call("_generate_seed")
+	var captured_foundry_seed: Dictionary = foundry_probe.call("_selected_seed")
+	var captured_foundry_payload := {"title":"Captured Seed Validation","summary":"A payload validated against the seed captured when the request began.","product_family":str(captured_foundry_seed.get("product_family", "")),"design_philosophy":str(captured_foundry_seed.get("design_philosophy", ""))}
+	foundry_location_control.select(1)
+	foundry_category_control.select(3)
+	foundry_ordinal_control.value = 1
+	foundry_probe.call("_generate_seed")
+	foundry_probe.call("_ingest_payload", captured_foundry_payload, captured_foundry_seed)
+	var pending_after_snapshot_test: Array = state.get("pending_generated_content")
+	var foundry_seed_snapshot_valid := pending_after_snapshot_test.size() == saved_pending_content.size() + 1 and str(pending_after_snapshot_test.back().get("location_id", "")) == str(captured_foundry_seed.get("location_id", "")) and str(pending_after_snapshot_test.back().get("category", "")) == "MANUFACTURER"
+	state.set("pending_generated_content", saved_pending_content)
+	state.call("save_profile")
+	var world_foundry_transport_valid := direct_agent_parse_valid == direct_agent_payload and wrapped_agent_parse_valid == direct_agent_payload and fenced_agent_parse_valid == direct_agent_payload and malformed_agent_response.is_empty() and foundry_probe.find_child("WorldFoundryRunAgent", true, false) != null and foundry_probe.find_child("WorldFoundryAgentEndpoint", true, false) != null and agent_transport_hardened and foundry_seed_snapshot_valid
 	foundry_probe.queue_free()
 	await process_frame
 	if not world_foundry_transport_valid:
