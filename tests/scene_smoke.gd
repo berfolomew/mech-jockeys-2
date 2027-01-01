@@ -1128,6 +1128,7 @@ func _run_scene_smoke() -> void:
 			instance.set("player_pending_strike", false)
 			instance.call("_resolve_boarding_strike", "Driving Palm", false)
 			var boarding_active_synced := absf(float(instance.get("player_active_hitbox_timer")) - float(state.call("move_data", "Driving Palm").get("active_frames", 4)) / 60.0) < 0.001
+			instance.call("_resolve_boarding_strike", "Charged Nova", false)
 			var boarding_projectile_valid: bool = not instance.get("boarding_projectiles").is_empty()
 			instance.call("_resolve_boarding_strike", "Static Snare", false)
 			var boarding_trap_valid: bool = not instance.get("boarding_traps").is_empty()
