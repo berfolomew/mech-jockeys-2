@@ -120,6 +120,23 @@ func _spawn_approved_boss_pattern(enemy: Dictionary, phase: int, direction: floa
 		"ARMOR LOCK":
 			for spread in ([-1.0, 1.0] if not empowered else ([-3.0, -1.0, 1.0, 3.0] if phase >= 3 else [-2.0, 0.0, 2.0])):
 				_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 16.0, direction * (185.0 if not empowered else (260.0 if phase >= 3 else 220.0)), float(spread) * 36.0, 18 if not empowered else (30 if phase >= 3 else 23), 14.0, Color("#d6a85c"), "LOCK")
+		"MERIDIAN LATTICE":
+			var lattice_rows: Array = [-2.0, -1.0, 0.0, 1.0, 2.0] if not empowered else ([-3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0] if phase >= 3 else [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5])
+			for spread in lattice_rows:
+				_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 24.0, direction * (300.0 if not empowered else (430.0 if phase >= 3 else 365.0)), float(spread) * 48.0, 14 if not empowered else (25 if phase >= 3 else 19), 10.0, Color("#63d9f2"), "LATTICE")
+			if empowered:
+				_spawn_enemy_projectile(float(enemy["x"]), 500.0, direction * 440.0, 0.0, 24 if phase >= 3 else 18, 16.0, Color("#b58cff"), "SHOCKWAVE")
+		"VAULT SEAL":
+			var seal_offsets: Array = [-52.0, 52.0] if not empowered else ([-84.0, -56.0, -28.0, 0.0, 28.0, 56.0, 84.0] if phase >= 3 else [-70.0, -35.0, 0.0, 35.0, 70.0])
+			for offset in seal_offsets:
+				_spawn_enemy_projectile(float(enemy["x"]) + float(offset), 145.0, direction * 28.0, 320.0 if not empowered else (455.0 if phase >= 3 else 385.0), 15 if not empowered else (26 if phase >= 3 else 20), 12.0, Color("#b58cff"), "SEAL")
+			_spawn_enemy_projectile(float(enemy["x"]), 500.0, direction * (330.0 if not empowered else (470.0 if phase >= 3 else 400.0)), 0.0, 19 if not empowered else (30 if phase >= 3 else 23), 15.0, Color("#63d9f2"), "SHOCKWAVE")
+		"HEART NOVA":
+			var nova_count := 8 if not empowered else (14 if phase >= 3 else 11)
+			for shot in range(nova_count):
+				var angle := TAU * float(shot) / float(nova_count)
+				var speed := 245.0 if not empowered else (345.0 if phase >= 3 else 295.0)
+				_spawn_enemy_projectile(float(enemy["x"]), boss_y, cos(angle) * speed, sin(angle) * speed, 15 if not empowered else (27 if phase >= 3 else 21), 11.0, Color("#ff6fbd"), "NOVA")
 
 func _build_stage() -> void:
 	mission_boss_required = false
@@ -135,21 +152,21 @@ func _build_stage() -> void:
 					operation_reward = 250
 					platforms = [Rect2(0, 520, 420, 50), Rect2(500, 450, 250, 32), Rect2(840, 365, 230, 32), Rect2(1160, 500, 340, 45), Rect2(1580, 420, 260, 32), Rect2(1920, 345, 250, 32), Rect2(2250, 500, 1050, 50)]
 					hazards = [Rect2(420, 520, 80, 50), Rect2(750, 520, 90, 50), Rect2(1070, 500, 90, 50), Rect2(1500, 520, 80, 50), Rect2(1840, 520, 80, 50), Rect2(2170, 520, 80, 50)]
-					enemies = [{"x":350.0,"y":478.0,"hp":65.0,"dir":-1.0},{"x":620.0,"y":418.0,"hp":70.0,"dir":1.0},{"x":960.0,"y":318.0,"hp":75.0,"dir":-1.0},{"x":1340.0,"y":458.0,"hp":80.0,"dir":1.0},{"x":1710.0,"y":378.0,"hp":85.0,"dir":-1.0},{"x":2050.0,"y":303.0,"hp":90.0,"dir":1.0},{"x":2700.0,"y":478.0,"hp":100.0,"dir":-1.0},{"x":3070.0,"y":478.0,"hp":220.0,"dir":-1.0,"boss":true,"name":"MERIDIAN GATEKEEPER","damage":24,"max_hp":220}]
+					enemies = [{"x":350.0,"y":478.0,"hp":65.0,"dir":-1.0},{"x":620.0,"y":418.0,"hp":70.0,"dir":1.0},{"x":960.0,"y":318.0,"hp":75.0,"dir":-1.0},{"x":1340.0,"y":458.0,"hp":80.0,"dir":1.0},{"x":1710.0,"y":378.0,"hp":85.0,"dir":-1.0},{"x":2050.0,"y":303.0,"hp":90.0,"dir":1.0},{"x":2700.0,"y":478.0,"hp":100.0,"dir":-1.0},{"x":3070.0,"y":478.0,"hp":220.0,"dir":-1.0,"boss":true,"name":"MERIDIAN GATEKEEPER","damage":24,"max_hp":220,"phase_count":3,"approved_patterns":["MERIDIAN LATTICE","SIGNAL SWEEP","ARC DISCHARGE"],"pattern_cycle":0}]
 				1:
 					operation_name = "CONTROL VAULT // WARDEN PRIME"
 					operation_brief = "Cross the control vault, sever the command uplink and defeat its autonomous guardian."
 					operation_reward = 300
 					platforms = [Rect2(0, 500, 360, 45), Rect2(430, 410, 240, 32), Rect2(760, 330, 220, 32), Rect2(1070, 470, 330, 45), Rect2(1450, 380, 250, 32), Rect2(1800, 300, 250, 32), Rect2(2150, 470, 1150, 50)]
 					hazards = [Rect2(360, 500, 70, 45), Rect2(670, 500, 90, 45), Rect2(980, 500, 90, 45), Rect2(1400, 500, 50, 45), Rect2(1700, 500, 100, 45), Rect2(2050, 500, 100, 45)]
-					enemies = [{"x":290.0,"y":458.0,"hp":75.0,"dir":1.0},{"x":550.0,"y":378.0,"hp":85.0,"dir":-1.0},{"x":880.0,"y":298.0,"hp":90.0,"dir":1.0},{"x":1230.0,"y":428.0,"hp":95.0,"dir":-1.0},{"x":1580.0,"y":338.0,"hp":100.0,"dir":1.0},{"x":1930.0,"y":258.0,"hp":105.0,"dir":-1.0},{"x":2700.0,"y":448.0,"hp":120.0,"dir":1.0},{"x":3070.0,"y":448.0,"hp":260.0,"dir":1.0,"boss":true,"name":"WARDEN PRIME","damage":28,"max_hp":260}]
+					enemies = [{"x":290.0,"y":458.0,"hp":75.0,"dir":1.0},{"x":550.0,"y":378.0,"hp":85.0,"dir":-1.0},{"x":880.0,"y":298.0,"hp":90.0,"dir":1.0},{"x":1230.0,"y":428.0,"hp":95.0,"dir":-1.0},{"x":1580.0,"y":338.0,"hp":100.0,"dir":1.0},{"x":1930.0,"y":258.0,"hp":105.0,"dir":-1.0},{"x":2700.0,"y":448.0,"hp":120.0,"dir":1.0},{"x":3070.0,"y":448.0,"hp":260.0,"dir":1.0,"boss":true,"name":"WARDEN PRIME","damage":28,"max_hp":260,"phase_count":3,"approved_patterns":["VAULT SEAL","ARMOR LOCK","RELAY PULSE"],"pattern_cycle":0}]
 				_:
 					operation_name = "CENTRAL HEART // MERIDIAN CORE"
 					operation_brief = "Reach the central heart and end the command intelligence directing the sleeper-army conflict."
 					operation_reward = 400
 					platforms = [Rect2(0, 520, 380, 50), Rect2(450, 440, 240, 32), Rect2(760, 350, 230, 32), Rect2(1070, 450, 250, 32), Rect2(1400, 340, 240, 32), Rect2(1730, 430, 250, 32), Rect2(2070, 330, 250, 32), Rect2(2400, 520, 900, 50)]
 					hazards = [Rect2(380, 520, 70, 50), Rect2(690, 520, 70, 50), Rect2(990, 520, 80, 50), Rect2(1320, 520, 80, 50), Rect2(1640, 520, 90, 50), Rect2(1980, 520, 90, 50), Rect2(2320, 520, 80, 50)]
-					enemies = [{"x":300.0,"y":478.0,"hp":85.0,"dir":1.0},{"x":570.0,"y":408.0,"hp":95.0,"dir":-1.0},{"x":880.0,"y":308.0,"hp":100.0,"dir":1.0},{"x":1190.0,"y":418.0,"hp":110.0,"dir":-1.0},{"x":1510.0,"y":298.0,"hp":115.0,"dir":1.0},{"x":1850.0,"y":398.0,"hp":120.0,"dir":-1.0},{"x":2700.0,"y":478.0,"hp":140.0,"dir":1.0},{"x":3070.0,"y":478.0,"hp":320.0,"dir":-1.0,"boss":true,"name":"MERIDIAN CORE AVATAR","damage":30,"max_hp":320}]
+					enemies = [{"x":300.0,"y":478.0,"hp":85.0,"dir":1.0},{"x":570.0,"y":408.0,"hp":95.0,"dir":-1.0},{"x":880.0,"y":308.0,"hp":100.0,"dir":1.0},{"x":1190.0,"y":418.0,"hp":110.0,"dir":-1.0},{"x":1510.0,"y":298.0,"hp":115.0,"dir":1.0},{"x":1850.0,"y":398.0,"hp":120.0,"dir":-1.0},{"x":2700.0,"y":478.0,"hp":140.0,"dir":1.0},{"x":3070.0,"y":478.0,"hp":320.0,"dir":-1.0,"boss":true,"name":"MERIDIAN CORE AVATAR","damage":30,"max_hp":320,"phase_count":3,"approved_patterns":["HEART NOVA","MERIDIAN LATTICE","VAULT SEAL"],"pattern_cycle":0}]
 		"Vanta Reach":
 			stage_layout_id = "vanta_salvage_extraction"
 			operation_name = "SALVAGE EXTRACTION"
