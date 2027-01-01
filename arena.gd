@@ -75,6 +75,22 @@ func _add_game_switch_button() -> void:
 	move_b.button_down.connect(_set_touch_attack_button.bind(1))
 	move_b.button_up.connect(_clear_touch_attack_button)
 	layer.add_child(move_b)
+	var guard_button := Button.new()
+	guard_button.text = "GUARD / DODGE"
+	guard_button.position = Vector2(1010, 520)
+	guard_button.size = Vector2(100, 64)
+	guard_button.add_theme_font_size_override("font_size", 13)
+	guard_button.button_down.connect(_set_touch_shield.bind(true))
+	guard_button.button_up.connect(_set_touch_shield.bind(false))
+	layer.add_child(guard_button)
+	var grab_button := Button.new()
+	grab_button.text = "GRAB / THROW"
+	grab_button.position = Vector2(1130, 520)
+	grab_button.size = Vector2(100, 64)
+	grab_button.add_theme_font_size_override("font_size", 13)
+	grab_button.button_down.connect(_set_touch_grab.bind(true))
+	grab_button.button_up.connect(_set_touch_grab.bind(false))
+	layer.add_child(grab_button)
 	layer.name = "GameSwitchUI"
 	add_child(layer)
 	var button: Button = Button.new()
@@ -134,6 +150,12 @@ func _clear_touch_attack_direction() -> void:
 func _set_touch_crouch(enabled: bool) -> void:
 	touch_crouch = enabled
 
+func _set_touch_shield(enabled: bool) -> void:
+	touch_shield = enabled
+
+func _set_touch_grab(enabled: bool) -> void:
+	touch_grab = enabled
+
 func _open_lane_battler() -> void:
 	get_tree().change_scene_to_file("res://lane_battler.tscn")
 
@@ -173,6 +195,11 @@ func _build_network_input() -> Dictionary:
 		else: move_slot = base_slot
 	elif Input.is_key_pressed(KEY_SLASH):
 		move_slot = 0 if absf(axis) <= 0.35 else 1
+	var network_throw_direction := touch_throw_direction
+	if touch_grab or Input.is_key_pressed(KEY_ENTER):
+		if vertical < -0.35: network_throw_direction = 1
+		elif vertical > 0.35: network_throw_direction = -1
+		elif absf(axis) > 0.1: network_throw_direction = 2
 	return {
 		"axis":axis,
 		"vertical":vertical,
@@ -184,7 +211,7 @@ func _build_network_input() -> Dictionary:
 		"shield":touch_shield or Input.is_key_pressed(KEY_PERIOD),
 		"grab":touch_grab or Input.is_key_pressed(KEY_ENTER),
 		"crouch":touch_crouch or Input.is_key_pressed(KEY_DOWN),
-		"throw_direction":touch_throw_direction if touch_throw_direction != 0 else (1 if Input.is_key_pressed(KEY_ENTER) and Input.is_key_pressed(KEY_UP) else (-1 if Input.is_key_pressed(KEY_ENTER) and Input.is_key_pressed(KEY_DOWN) else (2 if Input.is_key_pressed(KEY_ENTER) and absf(axis) > 0.1 else 0))),
+		"throw_direction":network_throw_direction,
 		"loadout":{"moves":GameState.get_full_mech_moves(),"pogo":GameState.get_mech_pogo_moves(),"elements":GameState.get_mech_move_elements(),"stats":GameState.mech.duplicate(true),"primary":str(GameState.mech.get("primary", "#ff705f"))}
 	}
 
@@ -360,8 +387,8 @@ func _update_fighter(i: int, delta: float) -> void:
 	var grab: bool = (Input.is_key_pressed(KEY_R) or touch_grab) if i == 0 else (bool(remote_input.get("grab", false)) if remote_controlled else Input.is_key_pressed(KEY_ENTER))
 	var throw_direction := touch_throw_direction if i == 0 else (int(remote_input.get("throw_direction", 0)) if remote_controlled else (1 if Input.is_key_pressed(KEY_UP) and grab else (-1 if Input.is_key_pressed(KEY_DOWN) and grab else (2 if (Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)) and grab else 0))))
 	if grab and i == 0:
-		if Input.is_key_pressed(KEY_W): throw_direction = 1
-		elif Input.is_key_pressed(KEY_S): throw_direction = -1
+		if Input.is_key_pressed(KEY_W) or touch_vertical < -0.35: throw_direction = 1
+		elif Input.is_key_pressed(KEY_S) or touch_vertical > 0.35: throw_direction = -1
 		elif axis != 0.0: throw_direction = 2
 		jump = false
 	elif grab and i == 1:
