@@ -1252,7 +1252,7 @@ func _run_scene_smoke() -> void:
 			var disabled_bulkhead := int(state.call("damage_goliath_installation", "Bulkhead Grid", 100))
 			var fallback_target := str(instance.call("_preferred_installation_target", "BREACHER"))
 			state.set("goliath", original_defense_goliath)
-			if raider_target != "Automated Sentry" or breacher_target != "Bulkhead Grid" or demolitionist_target != "Bulkhead Grid" or reinforcement_interval <= 1.23 or absf(defense_damage - 1.488) > 0.001 or absf(core_damage_multiplier - 0.525) > 0.001 or damaged_bulkhead != 78 or disabled_bulkhead != 0 or fallback_target != "Shield Projector":
+			if raider_target != "Recon Array" or breacher_target != "Bulkhead Grid" or demolitionist_target != "Bulkhead Grid" or reinforcement_interval <= 1.23 or absf(defense_damage - 1.488) > 0.001 or absf(core_damage_multiplier - 0.525) > 0.001 or damaged_bulkhead != 78 or disabled_bulkhead != 0 or fallback_target != "Shield Projector":
 				push_error("LOGIC_SMOKE_FAIL // Boarding targets: %s / %s / %s; interval %.3f; strike %.3f; core multiplier %.3f; bulkhead %d; disabled %d; fallback %s" % [raider_target, breacher_target, demolitionist_target, reinforcement_interval, defense_damage, core_damage_multiplier, damaged_bulkhead, disabled_bulkhead, fallback_target])
 				quit(1)
 				return
