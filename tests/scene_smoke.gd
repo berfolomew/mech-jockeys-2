@@ -147,6 +147,11 @@ func _run_scene_smoke() -> void:
 		if bool(generated_enemy.get("boss", false)) and str(generated_enemy.get("name", "")) == str(approved_boss_payload.get("boss_name", "")):
 			generated_boss_found = true
 	var generated_boss_spawned: bool = generated_boss_flag and generated_boss_found and generated_stage_boss_flag and bool(campaign_probe.get("mission_boss_required"))
+	var generated_boss_enemy: Dictionary = (campaign_probe.get("enemies") as Array)[0]
+	campaign_probe.call("_spawn_approved_boss_pattern", generated_boss_enemy, 1, -1.0, 466.0)
+	var first_approved_pattern_count := (campaign_probe.get("projectiles") as Array).size()
+	campaign_probe.call("_spawn_approved_boss_pattern", generated_boss_enemy, 2, -1.0, 466.0)
+	var approved_pattern_cycle_valid: bool = first_approved_pattern_count == 3 and (campaign_probe.get("projectiles") as Array).size() == 8 and str(((campaign_probe.get("projectiles") as Array)[0]).get("kind", "")) == "BEAM"
 	campaign_probe.free()
 	var restore_boss_approved: Array = state.get("approved_generated_content")
 	restore_boss_approved.clear()
@@ -225,7 +230,7 @@ func _run_scene_smoke() -> void:
 	for approved_item in original_approved_content:
 		restored_approved_content.append((approved_item as Dictionary).duplicate(true))
 	state.call("save_profile")
-	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found or not approved_boss_ok or not approved_boss_found or not approved_boss_reward_valid or not generated_boss_spawned or not approved_npc_ok or not approved_npc_found or not approved_manufacturer_ok or not approved_manufacturer_found or not approved_stage_ok or not approved_stage_found or not approved_stage_reward_valid:
+	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found or not approved_boss_ok or not approved_boss_found or not approved_boss_reward_valid or not generated_boss_spawned or not approved_pattern_cycle_valid or not approved_npc_ok or not approved_npc_found or not approved_manufacturer_ok or not approved_manufacturer_found or not approved_stage_ok or not approved_stage_found or not approved_stage_reward_valid:
 		push_error("LOGIC_SMOKE_FAIL // Foundry pending=%s duplicate=%s archive=%s duplicate_approval=%s requeue=%s reject_queue=%s reject=%s removed=%s mission=%s reward=%s contract=%s boss_ok=%s boss_found=%s boss_reward=%s boss_spawn=%s" % [str(pending_queue_ok),str(duplicate_queue_rejected),str(approved_archive_valid),str(duplicate_approval_rejected),str(approved_content_requeue_rejected),str(rejection_queue_ok),str(rejection_ok),str(rejection_removed),str(approved_mission_found),str(generated_reward_grounded),str(approved_contract_found),str(approved_boss_ok),str(approved_boss_found),str(approved_boss_reward_valid),str(generated_boss_spawned)] + " boss_flag=" + str(generated_boss_flag) + " boss_found=" + str(generated_boss_found) + " mission=" + str(state.get("active_mission")) + " stage_boss=" + str(campaign_probe.get("mission_boss_required")) + " stage_enemies=" + str(campaign_probe.get("enemies")))
 		quit(1)
 		return
