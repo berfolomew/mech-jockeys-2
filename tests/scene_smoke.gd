@@ -225,6 +225,14 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Virtual joystick direction, crouch and release")
 				quit(1)
 				return
+		if scene_path == "res://mission_board.tscn":
+			var kestrel_contact: Dictionary = instance.call("_contact_briefing", "kestrel_signal_intercept")
+			var vanta_contact: Dictionary = instance.call("_contact_briefing", "vanta_wreck_recovery")
+			var ashfall_contact: Dictionary = instance.call("_contact_briefing", "ashfall_foundry_sabotage")
+			if str(kestrel_contact.get("name", "")) != "Mara Venn" or str(vanta_contact.get("name", "")) != "Juno Rake" or str(ashfall_contact.get("name", "")) != "Dax Orin":
+				push_error("LOGIC_SMOKE_FAIL // Regional mission contacts and dialogue identities")
+				quit(1)
+				return
 		if scene_path == "res://boarding_defense.tscn":
 			var original_defense_goliath: Dictionary = state.get("goliath").duplicate(true)
 			var defense_goliath: Dictionary = original_defense_goliath.duplicate(true)
