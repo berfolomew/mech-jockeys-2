@@ -21,6 +21,7 @@ var reconnect_timer := 0.0
 var ping_timer := 0.0
 var latency_ms := -1
 var server_clock_offset_ms := 0
+var last_server_ping_ms := -1
 var discovery_socket: PacketPeerUDP
 var host_beacon_socket: PacketPeerUDP
 var discovery_active := false
@@ -188,6 +189,8 @@ func close_session() -> void:
 	last_address = ""
 	last_port = DEFAULT_PORT
 	latency_ms = -1
+	server_clock_offset_ms = 0
+	last_server_ping_ms = -1
 	peer_ping_timestamps.clear()
 	if peer != null:
 		peer.close()
@@ -209,7 +212,7 @@ func _process(delta: float) -> void:
 	if is_online and not is_host and client_connected():
 		ping_timer -= delta
 		if ping_timer <= 0.0:
-			ping_timer = 1.0
+			ping_timer = 0.2
 			rpc_id(1, "_ping_server", Time.get_ticks_msec())
 
 func start_lan_discovery() -> bool:
@@ -324,10 +327,17 @@ func _ping_request_allowed(peer_id: int, now_ms: int) -> bool:
 	if peer_id <= 0:
 		return false
 	var previous_ms := int(peer_ping_timestamps.get(peer_id, -1000000))
-	if now_ms - previous_ms < 500:
+	if now_ms - previous_ms < 150:
 		return false
 	peer_ping_timestamps[peer_id] = now_ms
 	return true
+
+func remote_timestamp_is_valid(peer_id: int, challenge_ms: int, timestamp_ms: int) -> bool:
+	if not is_host or peer_id <= 0 or challenge_ms <= 0 or timestamp_ms < challenge_ms:
+		return false
+	var now_ms := Time.get_ticks_msec()
+	var latest_challenge := int(peer_ping_timestamps.get(peer_id, -1))
+	return challenge_ms == latest_challenge and now_ms - challenge_ms <= 250 and timestamp_ms <= now_ms + 100 and now_ms - timestamp_ms <= 350
 
 @rpc("authority", "call_remote", "unreliable")
 func _pong_client(client_sent_ms: int, server_sent_ms: int) -> void:
@@ -336,6 +346,7 @@ func _pong_client(client_sent_ms: int, server_sent_ms: int) -> void:
 	var now_ms := Time.get_ticks_msec()
 	latency_ms = maxi(0, now_ms - client_sent_ms)
 	server_clock_offset_ms = server_sent_ms - int((client_sent_ms + now_ms) / 2)
+	last_server_ping_ms = server_sent_ms
 
 func _on_peer_connected(peer_id: int) -> void:
 	if not is_online or not is_host:
@@ -355,6 +366,9 @@ func _on_connected_to_server() -> void:
 	reconnect_pending = false
 	reconnect_attempts = 0
 	latency_ms = -1
+	server_clock_offset_ms = 0
+	last_server_ping_ms = -1
+	ping_timer = 0.0
 	_set_status("RECONNECTED // BOUNTY HOST" if was_reconnecting else "CONNECTED // BOUNTY HOST")
 
 func _schedule_reconnect(reason: String) -> void:
