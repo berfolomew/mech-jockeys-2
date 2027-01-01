@@ -114,6 +114,14 @@ func _run_scene_smoke() -> void:
 			return
 		get_root().add_child(instance)
 		await process_frame
+		if scene_path == "res://goliath.tscn":
+			var ship_report := str(instance.call("_morrow_response", "SHIP STATUS"))
+			var pilot_report := str(instance.call("_morrow_response", "PILOT STATUS"))
+			var deployment_report := str(instance.call("_morrow_response", "DEPLOYMENT ASSESSMENT"))
+			if ship_report.is_empty() or pilot_report.is_empty() or deployment_report.is_empty():
+				push_error("SCENE_SMOKE_FAIL // Morrow status dialogue")
+				quit(1)
+				return
 		instance.queue_free()
 		await process_frame
 		print("SCENE_SMOKE_PASS // " + scene_path)
