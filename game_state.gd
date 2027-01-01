@@ -627,6 +627,19 @@ func load_profile() -> void:
 	goliath = _sanitize_profile_dictionary(cfg.get_value("profile", "goliath", goliath), goliath)
 	goliath["modules"] = _sanitize_profile_string_array(goliath.get("modules", []), 64)
 	goliath["installed"] = _sanitize_profile_string_array(goliath.get("installed", []), 64)
+	var allowed_vertical_links: Array[String] = ["DECK ELEVATOR"]
+	for object_name in GOLIATH_INTERIOR_OBJECT_CATALOG.keys():
+		if GOLIATH_INTERIOR_OBJECT_CATALOG[object_name].has("connector_type"):
+			allowed_vertical_links.append(str(object_name))
+	var stored_vertical_links: Variant = goliath.get("compartment_vertical_links", {})
+	var clean_vertical_links: Dictionary = {}
+	if stored_vertical_links is Dictionary:
+		for link_name in stored_vertical_links:
+			var clean_link_name := str(link_name)
+			var link_state: Variant = stored_vertical_links[link_name]
+			if allowed_vertical_links.has(clean_link_name) and typeof(link_state) == TYPE_BOOL:
+				clean_vertical_links[clean_link_name] = link_state
+	goliath["compartment_vertical_links"] = clean_vertical_links
 	goliath["rooms_unlocked"] = clampi(int(goliath.get("rooms_unlocked", 3)), 1, 64)
 	for stat_name in ["vision", "fabrication", "resource_intake"]:
 		goliath[stat_name] = clampi(int(goliath.get(stat_name, 1)), 1, 10)
@@ -2073,7 +2086,8 @@ func set_goliath_deck_connector_open(connector_name: String, is_open: bool) -> b
 				break
 	if not found:
 		return false
-	var links: Dictionary = goliath.get("compartment_vertical_links", {}).duplicate(true)
+	var stored_links: Variant = goliath.get("compartment_vertical_links", {})
+	var links: Dictionary = stored_links.duplicate(true) if stored_links is Dictionary else {}
 	if bool(links.get(clean_name, true)) == is_open:
 		return true
 	links[clean_name] = is_open
