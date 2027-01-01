@@ -963,6 +963,19 @@ func _run_scene_smoke() -> void:
 				push_error("SCENE_SMOKE_FAIL // Bounty projectile/trap/recovery or joint geometry local=%s joint=%s remote=%s accepted=%s" % [str(arena_local_geometry_valid), str(joint_hitbox_sync_valid), str(remote_geometry_valid), str(remote_profile_accepted)])
 				quit(1)
 				return
+		if scene_path == "res://network_lobby.tscn":
+			var waiting_match := instance.call("_parse_matchmaking_payload", JSON.stringify({"status":"waiting","ticket":"queue_abc-123"}).to_utf8_buffer()) as Dictionary
+			var matched_match := instance.call("_parse_matchmaking_payload", JSON.stringify({"status":"matched","ticket":"match_456","address":"127.0.0.1","port":24590}).to_utf8_buffer()) as Dictionary
+			var invalid_ticket_match: Dictionary = instance.call("_parse_matchmaking_payload", JSON.stringify({"status":"waiting","ticket":"bad/ticket"}).to_utf8_buffer())
+			var invalid_port_match: Dictionary = instance.call("_parse_matchmaking_payload", JSON.stringify({"status":"matched","ticket":"match_789","address":"127.0.0.1","port":70000}).to_utf8_buffer())
+			instance.call("_request_matchmaking_queue")
+			var matchmaking_controls_valid := instance.find_child("MatchmakingServiceEndpoint", true, false) is LineEdit and instance.find_child("MatchmakingServiceToken", true, false) is LineEdit and instance.find_child("QuickMatchButton", true, false) is Button and instance.find_child("CancelMatchmakingButton", true, false) is Button
+			var matchmaking_protocol_valid := str(waiting_match.get("status", "")) == "waiting" and str(waiting_match.get("ticket", "")) == "queue_abc-123" and str(matched_match.get("address", "")) == "127.0.0.1" and int(matched_match.get("port", 0)) == 24590 and invalid_ticket_match.is_empty() and invalid_port_match.is_empty()
+			var matchmaking_invalid_endpoint_rejected := str((instance.find_child("MatchmakingStatus", true, false) as Label).text).contains("INVALID SERVICE URL")
+			if not matchmaking_controls_valid or not matchmaking_protocol_valid or not matchmaking_invalid_endpoint_rejected:
+				push_error("SCENE_SMOKE_FAIL // Public matchmaking controls, queue response validation or invalid endpoint rejection")
+				quit(1)
+				return
 		if scene_path == "res://robot_customizer.tscn":
 			var original_preview_mech: Dictionary = state.mech.duplicate(true)
 			state.mech["arm_reach"] = 1.14
