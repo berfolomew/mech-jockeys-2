@@ -18,7 +18,11 @@ const MAP_COLUMN_PRESETS := [
 	{"name":"DEAD SIGNAL ARRAY","lanes":["COVER","BOOST","HAZARD","OPEN"]},
 	{"name":"DRIFTING GANTRY","lanes":["HAZARD","COVER","OPEN","BOOST"]},
 	{"name":"COOLANT SPILLWAY","lanes":["BOOST","HAZARD","COVER","OPEN"]},
-	{"name":"REACTOR SPUR","lanes":["OPEN","COVER","BOOST","HAZARD"]}
+	{"name":"REACTOR SPUR","lanes":["OPEN","COVER","BOOST","HAZARD"]},
+	{"name":"FREIGHT MAZE","lanes":["COVER","OPEN","HAZARD","BOOST"]},
+	{"name":"ION STORM SHELF","lanes":["HAZARD","BOOST","OPEN","COVER"]},
+	{"name":"BLACK ICE TRANSIT","lanes":["OPEN","HAZARD","COVER","BOOST"]},
+	{"name":"RELAY DEBRIS FIELD","lanes":["BOOST","COVER","OPEN","HAZARD"]}
 ]
 var energy: float = 5.0
 var match_time: float = 90.0
