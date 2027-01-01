@@ -1,0 +1,178 @@
+extends Control
+class_name GoliathHullAssembler
+
+const MODULE_NAMES: Array[String] = ["Auxiliary Deck", "Industrial Wing", "Command Annex", "Hangar Extension", "Sensor Spine", "Cargo Cradle", "Armored Bastion", "Relay Gallery"]
+const COLORS := {"Kestrel Dynamics":Color("#6edbd2"),"Vanta Salvage Cooperative":Color("#b58cff"),"Ashfall Forgeworks":Color("#ff9876")}
+
+var body: VBoxContainer
+var status: Label
+
+func _ready() -> void:
+	_build_shell()
+	_refresh()
+
+func _build_shell() -> void:
+	var background := ColorRect.new()
+	background.color = Color("#071321")
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	add_child(margin)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(scroll)
+	body = VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 12)
+	scroll.add_child(body)
+	var back := Button.new()
+	back.text = "← COMMAND DECK"
+	back.custom_minimum_size = Vector2(190, 44)
+	back.pressed.connect(func(): get_tree().change_scene_to_file("res://hub.tscn"))
+	body.add_child(back)
+	var heading := Label.new()
+	heading.text = "GOLIATH // MODULAR HULL ASSEMBLY BAY"
+	heading.add_theme_font_size_override("font_size", 26)
+	heading.add_theme_color_override("font_color", Color("#e8f4ff"))
+	body.add_child(heading)
+	var intro := Label.new()
+	intro.text = "Inspect the physical hull sequence, compare manufacturer geometry and compatibility, then install, reorder or remove expansion sections. The three foundational hull sections remain fixed."
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro.add_theme_color_override("font_color", Color("#a8bad0"))
+	body.add_child(intro)
+	status = Label.new()
+	status.add_theme_font_size_override("font_size", 15)
+	status.add_theme_color_override("font_color", Color("#67dcd4"))
+	body.add_child(status)
+
+func _refresh() -> void:
+	for child in body.get_children():
+		if child != body.get_child(0) and child != body.get_child(1) and child != body.get_child(2) and child != status:
+			child.queue_free()
+	var capacity := GameState.goliath_installation_capacity()
+	var modules: Array = GameState.goliath.get("modules", [])
+	status.text = "HARDPOINT CAPACITY // %d / 10     •     ATTACHED SECTIONS // %d     •     AVAILABLE CREDITS // %d" % [capacity, modules.size(), GameState.credits]
+	var preview_heading := _heading("ASSEMBLED HULL // PHYSICAL SECTION SEQUENCE")
+	body.add_child(preview_heading)
+	var preview_scroll := ScrollContainer.new()
+	preview_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	preview_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	preview_scroll.custom_minimum_size = Vector2(0, 170)
+	body.add_child(preview_scroll)
+	var preview := HBoxContainer.new()
+	preview.add_theme_constant_override("separation", 4)
+	preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	preview_scroll.add_child(preview)
+	for index in range(modules.size()):
+		var module_name := str(modules[index])
+		var spec := GameState.goliath_module_spec(module_name)
+		var manufacturer := str(spec.get("manufacturer", "GOLIATH WORKS"))
+		var length := 1000.0 if index < 3 else float(spec.get("length", 420))
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(clampf(length * 0.22, 150.0, 250.0), 132.0)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#18334a")
+		style.border_color = COLORS.get(manufacturer, Color("#7e9bb5"))
+		style.set_border_width_all(3)
+		style.set_corner_radius_all(5)
+		card.add_theme_stylebox_override("panel", style)
+		preview.add_child(card)
+		var details := VBoxContainer.new()
+		details.add_theme_constant_override("separation", 5)
+		card.add_child(details)
+		var name := Label.new()
+		name.text = "%02d // %s" % [index + 1, module_name.to_upper()]
+		name.add_theme_color_override("font_color", Color("#f0f5fb"))
+		name.add_theme_font_size_override("font_size", 13)
+		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(name)
+		var maker := Label.new()
+		maker.text = manufacturer
+		maker.add_theme_color_override("font_color", COLORS.get(manufacturer, Color("#a8bad0")))
+		maker.add_theme_font_size_override("font_size", 11)
+		maker.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(maker)
+		var profile := Label.new()
+		profile.text = "%s // %.0f m // %d hardpoints" % [str(spec.get("structural_class", "FOUNDATION")), length, int(spec.get("slots", 0))]
+		profile.add_theme_font_size_override("font_size", 10)
+		profile.add_theme_color_override("font_color", Color("#b7c9d8"))
+		profile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(profile)
+	var section_heading := _heading("ATTACHED SECTIONS // REORDER OR REMOVE")
+	body.add_child(section_heading)
+	for index in range(3, modules.size()):
+		var module_name := str(modules[index])
+		var spec := GameState.goliath_module_spec(module_name)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		body.add_child(row)
+		var info := Label.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.text = "%02d  %s  //  %s  //  %s  //  TAGS: %s" % [index - 2, module_name.to_upper(), str(spec.get("manufacturer", "UNKNOWN")), str(spec.get("material", "UNSPECIFIED")), ", ".join(spec.get("install_tags", []))]
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_theme_color_override("font_color", Color("#d7e5f2"))
+		row.add_child(info)
+		var up := Button.new()
+		up.text = "←"
+		up.custom_minimum_size = Vector2(48, 42)
+		up.disabled = index <= 3
+		up.pressed.connect(_reorder.bind(module_name, -1))
+		row.add_child(up)
+		var down := Button.new()
+		down.text = "→"
+		down.custom_minimum_size = Vector2(48, 42)
+		down.disabled = index >= modules.size() - 1
+		down.pressed.connect(_reorder.bind(module_name, 1))
+		row.add_child(down)
+		var remove := Button.new()
+		remove.text = "REMOVE // %d CR" % int(floor(float(spec.get("cost", 0)) * 0.5))
+		remove.custom_minimum_size = Vector2(150, 42)
+		remove.pressed.connect(_remove.bind(module_name))
+		row.add_child(remove)
+	body.add_child(_heading("AVAILABLE EXPANSION SECTIONS"))
+	var catalog := GridContainer.new()
+	catalog.columns = 2
+	catalog.add_theme_constant_override("h_separation", 10)
+	catalog.add_theme_constant_override("v_separation", 8)
+	body.add_child(catalog)
+	for module_name in MODULE_NAMES:
+		var spec := GameState.goliath_module_spec(module_name)
+		var cost := int(spec.get("cost", 0))
+		var owned := modules.has(module_name)
+		var slots := int(spec.get("slots", 1))
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(0, 88)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.text = "%s  //  %d CR%s\n%s  •  %s  •  +%d HARDPOINTS\n%s" % [module_name.to_upper(), cost, " // ATTACHED" if owned else "", str(spec.get("manufacturer", "UNKNOWN")), str(spec.get("structural_class", "GENERAL")), slots, str(spec.get("geometry", spec.get("function", "")))]
+		button.disabled = owned or GameState.credits < cost or capacity + slots > 10
+		button.pressed.connect(_install.bind(module_name, cost))
+		catalog.add_child(button)
+
+func _heading(value: String) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.add_theme_font_size_override("font_size", 17)
+	label.add_theme_color_override("font_color", Color("#67dcd4"))
+	return label
+
+func _reorder(module_name: String, direction: int) -> void:
+	if GameState.reorder_goliath_module(module_name, direction):
+		_refresh()
+
+func _remove(module_name: String) -> void:
+	if GameState.remove_goliath_module(module_name):
+		_refresh()
+	else:
+		status.text = "REMOVAL BLOCKED // MODULE CONTAINS AN INSTALLATION OR REMOVAL WOULD BREAK CAPACITY / COMPATIBILITY"
+
+func _install(module_name: String, cost: int) -> void:
+	if GameState.install_goliath_module(module_name, cost):
+		_refresh()
+	else:
+		status.text = "INSTALLATION BLOCKED // CHECK CREDITS, HARDPOINT CAPACITY AND MODULE AVAILABILITY"
