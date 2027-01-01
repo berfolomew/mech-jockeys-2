@@ -233,6 +233,7 @@ func _pilot_update(delta: float) -> void:
 		for unit in units:
 			if int(unit["team"]) == 1:
 				target_x = minf(target_x, float(unit["x"]))
+		pilot_facing = signf(target_x - pilot_position.x) if absf(target_x - pilot_position.x) > 1.0 else pilot_facing
 		pilot_position.x = move_toward(pilot_position.x, target_x - 75.0, 125.0 * delta)
 		if pilot_attack_cooldown <= 0.0 and absf(target_x - pilot_position.x) < 120.0:
 			_pilot_strike()
