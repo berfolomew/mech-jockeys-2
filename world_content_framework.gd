@@ -27,10 +27,12 @@ const LOCATION_FRAMEWORKS := {
 		"missions":[
 			{"title":"Recover Relay Telemetry","objective":"collect","target":"relay archive","reward_product":"kestrel_lattice_optic"},
 			{"title":"Stabilize the Lattice","objective":"interact","target":"relay control node","reward_product":"kestrel_wisp_frame"},
-			{"title":"Intercept Hostile Signal","objective":"defeat","target":"signal jammer","reward_product":"kestrel_lattice_optic"}
+			{"title":"Intercept Hostile Signal","objective":"defeat","target":"signal jammer","reward_product":"kestrel_lattice_optic"},
+			{"title":"Restore Emergency Beacon","objective":"interact","target":"emergency relay beacon","reward_product":"kestrel_wisp_frame"},
+			{"title":"Recover Civic Signal Cache","objective":"collect","target":"civic signal cache","reward_product":"kestrel_lattice_optic"}
 		],
-		"npc_roles":["Relay Engineer","Signal Auditor","Patrol Coordinator"],
-		"manufacturer_families":["sensor composite hulls","signal optics","command relay systems"],
+		"npc_roles":["Relay Engineer","Signal Auditor","Patrol Coordinator","Civic Relay Steward","Signal Forensics Analyst"],
+		"manufacturer_families":["sensor composite hulls","signal optics","command relay systems","low-profile relay masts","phase-stable ceramic armor"],
 		"playstyle":"information advantage, precision and coordinated command"
 	},
 	"vanta_reach":{
@@ -42,10 +44,12 @@ const LOCATION_FRAMEWORKS := {
 		"missions":[
 			{"title":"Recover Salvage Cores","objective":"collect","target":"wreck core cache","reward_product":"vanta_surveyor_head"},
 			{"title":"Disable Rogue Harvester","objective":"sabotage","target":"harvester control unit","reward_product":"vanta_flux_arms"},
-			{"title":"Secure the Wreck Tug","objective":"defeat","target":"hostile recovery escort","reward_product":"vanta_surveyor_head"}
+			{"title":"Secure the Wreck Tug","objective":"defeat","target":"hostile recovery escort","reward_product":"vanta_surveyor_head"},
+			{"title":"Map the Drift Corridor","objective":"collect","target":"drift navigation beacon","reward_product":"vanta_surveyor_head"},
+			{"title":"Disable the Tether Control","objective":"sabotage","target":"towline control console","reward_product":"vanta_flux_arms"}
 		],
-		"npc_roles":["Salvage Broker","Wreck Pilot","Recovery Specialist"],
-		"manufacturer_families":["recovered frame assemblies","recovery cradles","flux actuator arms"],
+		"npc_roles":["Salvage Broker","Wreck Pilot","Recovery Specialist","Tether Cartographer","Salvage Rig Mechanic"],
+		"manufacturer_families":["recovered frame assemblies","recovery cradles","flux actuator arms","magnetic traction anchors","modular cargo stabilizers"],
 		"playstyle":"resource efficiency, adaptable construction and recovery"
 	},
 	"ashfall":{
@@ -57,10 +61,12 @@ const LOCATION_FRAMEWORKS := {
 		"missions":[
 			{"title":"Sabotage Furnace Regulators","objective":"sabotage","target":"furnace regulator array","reward_product":"ashfall_hammer_arms"},
 			{"title":"Recover the Foundry Ledger","objective":"collect","target":"production ledger","reward_product":"ashfall_bastion_frame"},
-			{"title":"Clear the Security Response","objective":"defeat","target":"foundry security unit","reward_product":"ashfall_hammer_arms"}
+			{"title":"Clear the Security Response","objective":"defeat","target":"foundry security unit","reward_product":"ashfall_hammer_arms"},
+			{"title":"Reopen the Pressure Bypass","objective":"interact","target":"furnace bypass relay","reward_product":"ashfall_bastion_frame"},
+			{"title":"Recover the Shift Muster","objective":"collect","target":"worker muster archive","reward_product":"ashfall_hammer_arms"}
 		],
-		"npc_roles":["Foundry Quartermaster","Furnace Technician","Freehold Liaison"],
-		"manufacturer_families":["reinforced hull plate","heavy actuator arms","fabrication systems"],
+		"npc_roles":["Foundry Quartermaster","Furnace Technician","Freehold Liaison","Shift Safety Marshal","Alloy Inspector"],
+		"manufacturer_families":["reinforced hull plate","heavy actuator arms","fabrication systems","thermal shielding assemblies","industrial recoil dampers"],
 		"playstyle":"durability, heavy impact and industrial resilience"
 	}
 }
