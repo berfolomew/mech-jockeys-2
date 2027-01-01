@@ -219,30 +219,32 @@ func _go_back() -> void:
 	get_tree().change_scene_to_file("res://hub.tscn")
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not playing:
-		var mouse: Vector2 = get_global_mouse_position()
-		var grid_pos: Vector2 = mouse - GRID_ORIGIN
-		var gx: int = int(floor(grid_pos.x / CELL))
-		var gy: int = int(floor(grid_pos.y / CELL))
-		if gx >= 0 and gx < GRID_W and gy >= 0 and gy < GRID_H:
-			var key: Vector2i = Vector2i(gx, gy)
-			if selected_tool == 4:
-				cells.erase(key)
-			else:
-				cells[key] = selected_tool
-			queue_redraw()
-	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not playing:
-		var mouse_pos: Vector2 = get_global_mouse_position()
-		var cell_pos: Vector2 = mouse_pos - GRID_ORIGIN
-		var cx: int = int(floor(cell_pos.x / CELL))
-		var cy: int = int(floor(cell_pos.y / CELL))
-		if cx >= 0 and cx < GRID_W and cy >= 0 and cy < GRID_H:
-			var drag_key: Vector2i = Vector2i(cx, cy)
-			if selected_tool == 4:
-				cells.erase(drag_key)
-			else:
-				cells[drag_key] = selected_tool
-			queue_redraw()
+	if playing:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_edit_course_at(get_global_mouse_position())
+		elif not event.pressed:
+			return
+	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_edit_course_at(get_global_mouse_position())
+	elif event is InputEventScreenTouch and event.pressed:
+		_edit_course_at(get_global_transform().affine_inverse() * event.position)
+	elif event is InputEventScreenDrag:
+		_edit_course_at(get_global_transform().affine_inverse() * event.position)
+
+func _edit_course_at(local_position: Vector2) -> void:
+	var grid_pos := local_position - GRID_ORIGIN
+	var gx := int(floor(grid_pos.x / CELL))
+	var gy := int(floor(grid_pos.y / CELL))
+	if gx < 0 or gx >= GRID_W or gy < 0 or gy >= GRID_H:
+		return
+	var key := Vector2i(gx, gy)
+	if selected_tool == 4:
+		cells.erase(key)
+	else:
+		cells[key] = selected_tool
+	queue_redraw()
 
 func _process(delta: float) -> void:
 	if playing:
@@ -289,12 +291,18 @@ func _resolve_runner() -> void:
 		runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
 		runner_v = Vector2.ZERO
 		play_message = "Hazard! Try a different route"
+		touch_jump = false
 	elif tile == 2:
 		runner_v.y = -720.0
-		cells[Vector2i(gx, gy)] = 0
 	elif tile == 3:
-		play_message = "COURSE CLEARED! Tap Test Course to edit again"
+		play_message = "COURSE CLEARED! Tap Test Course to run again"
 		playing = false
+		touch_left = false
+		touch_right = false
+		touch_jump = false
+		touch_left_button.visible = false
+		touch_right_button.visible = false
+		touch_jump_button.visible = false
 
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 1280, 720), Color("#151c32"))
