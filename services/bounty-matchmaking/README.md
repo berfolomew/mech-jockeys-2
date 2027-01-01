@@ -29,7 +29,7 @@ The first queued player becomes host. Their router/firewall must permit inbound 
 - `GET /queue/:ticket` — returns waiting or matched state. A matched response includes `address`, `port`, and `role` (`host` or `client`).
 - `POST /cancel` — accepts `{ticket:"..."}` and removes that ticket.
 
-Optional authentication uses `Authorization: Bearer <SERVICE_TOKEN>`. Tickets expire after 90 seconds. Queue capacity is bounded and each source address is limited to 12 queue requests per minute by default. The service keeps queue state in memory; use one service instance for a small deployment. Restarting the process clears active tickets.
+Optional authentication uses `Authorization: Bearer <SERVICE_TOKEN>`. Tickets expire after 90 seconds; waiting tickets also expire after 15 seconds without a poll. Queue capacity is bounded and each source address is limited to 12 queue requests per minute by default. The service keeps queue state in memory; use one service instance for a small deployment. Restarting the process clears active tickets.
 
 ## Transport boundary
 
