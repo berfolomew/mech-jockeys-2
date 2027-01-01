@@ -31,6 +31,9 @@ var touch_attack_direction := 0
 var touch_crouch := false
 var touch_grab := false
 var touch_throw_direction := 0
+var touch_vertical := 0.0
+var touch_move_index := -1
+var touch_origin := Vector2.ZERO
 
 func _ready() -> void:
 	fighters = [
@@ -49,80 +52,22 @@ func _add_game_switch_button() -> void:
 	home_button.size = Vector2(170, 44)
 	home_button.pressed.connect(func(): get_tree().change_scene_to_file("res://hub.tscn"))
 	layer.add_child(home_button)
-	var left_button := Button.new()
-	left_button.text = "◀"
-	left_button.position = Vector2(20, 620)
-	left_button.size = Vector2(82, 65)
-	left_button.button_down.connect(func(): touch_axis = -1.0)
-	left_button.button_up.connect(func(): touch_axis = 0.0)
-	layer.add_child(left_button)
-	var right_button := Button.new()
-	right_button.text = "▶"
-	right_button.position = Vector2(110, 620)
-	right_button.size = Vector2(82, 65)
-	right_button.button_down.connect(func(): touch_axis = 1.0)
-	right_button.button_up.connect(func(): touch_axis = 0.0)
-	layer.add_child(right_button)
-	var jump_button := Button.new()
-	jump_button.text = "JUMP"
-	jump_button.position = Vector2(200, 620)
-	jump_button.size = Vector2(95, 65)
-	jump_button.button_down.connect(func(): touch_jump = true)
-	jump_button.button_up.connect(func(): touch_jump = false)
-	layer.add_child(jump_button)
-	for slot in range(5):
-		var move_button := Button.new()
-		move_button.text = ["A", "B", "UP", "DOWN", "CROUCH"][slot]
-		move_button.position = Vector2(850 + slot * 78, 620)
-		move_button.size = Vector2(73, 65)
-		if slot == 0 or slot == 1:
-			move_button.button_down.connect(_set_touch_attack_button.bind(slot))
-			move_button.button_up.connect(_clear_touch_attack_button)
-		elif slot == 2:
-			move_button.button_down.connect(_set_touch_attack_direction.bind(1))
-			move_button.button_up.connect(_clear_touch_attack_direction)
-		elif slot == 3:
-			move_button.button_down.connect(_set_touch_attack_direction.bind(-1))
-			move_button.button_up.connect(_clear_touch_attack_direction)
-		else:
-			move_button.button_down.connect(_set_touch_crouch.bind(true))
-			move_button.button_up.connect(_set_touch_crouch.bind(false))
-		layer.add_child(move_button)
-	var guard_button := Button.new()
-	guard_button.text = "GUARD"
-	guard_button.position = Vector2(300, 620)
-	guard_button.size = Vector2(105, 65)
-	guard_button.button_down.connect(func(): touch_shield = true)
-	guard_button.button_up.connect(func(): touch_shield = false)
-	layer.add_child(guard_button)
-	var grab_button := Button.new()
-	grab_button.text = "GRAB"
-	grab_button.position = Vector2(420, 620)
-	grab_button.size = Vector2(100, 65)
-	grab_button.button_down.connect(func(): touch_grab = true)
-	grab_button.button_up.connect(func(): touch_grab = false)
-	layer.add_child(grab_button)
-	var throw_up := Button.new()
-	throw_up.text = "THROW ↑"
-	throw_up.position = Vector2(530, 620)
-	throw_up.size = Vector2(110, 65)
-	throw_up.button_down.connect(_set_touch_throw_direction.bind(1))
-	throw_up.button_up.connect(_clear_touch_throw_direction)
-	layer.add_child(throw_up)
-	var throw_down := Button.new()
-	throw_down.text = "THROW ↓"
-	throw_down.position = Vector2(650, 620)
-	throw_down.size = Vector2(110, 65)
-	throw_down.button_down.connect(_set_touch_throw_direction.bind(-1))
-	throw_down.button_up.connect(_clear_touch_throw_direction)
-	layer.add_child(throw_down)
-	var throw_forward := Button.new()
-	throw_forward.text = "THROW →"
-	throw_forward.position = Vector2(770, 620)
-	throw_forward.size = Vector2(75, 65)
-	throw_forward.button_down.connect(_set_touch_throw_direction.bind(2))
-	throw_forward.button_up.connect(_clear_touch_throw_direction)
-	layer.add_child(throw_forward)
+	var move_a := Button.new()
+	move_a.text = "A"
+	move_a.position = Vector2(1010, 605)
+	move_a.size = Vector2(100, 82)
+	move_a.add_theme_font_size_override("font_size", 25)
+	move_a.button_down.connect(_set_touch_attack_button.bind(0))
+	move_a.button_up.connect(_clear_touch_attack_button)
+	layer.add_child(move_a)
+	var move_b := Button.new()
+	move_b.text = "B"
+	move_b.position = Vector2(1130, 605)
+	move_b.size = Vector2(100, 82)
+	move_b.add_theme_font_size_override("font_size", 25)
+	move_b.button_down.connect(_set_touch_attack_button.bind(1))
+	move_b.button_up.connect(_clear_touch_attack_button)
+	layer.add_child(move_b)
 	layer.name = "GameSwitchUI"
 	add_child(layer)
 	var button: Button = Button.new()
@@ -144,13 +89,28 @@ func _add_game_switch_button() -> void:
 	customizer_button.pressed.connect(_open_robot_customizer)
 	layer.add_child(customizer_button)
 
-func _set_touch_throw_direction(direction: int) -> void:
-	touch_throw_direction = direction
-	touch_grab = true
-
-func _clear_touch_throw_direction() -> void:
-	touch_throw_direction = 0
-	touch_grab = false
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed and touch.position.x < 500.0 and touch.position.y > 440.0:
+			touch_move_index = touch.index
+			touch_origin = touch.position
+			touch_axis = 0.0
+			touch_vertical = 0.0
+		elif not touch.pressed and touch.index == touch_move_index:
+			touch_move_index = -1
+			touch_axis = 0.0
+			touch_vertical = 0.0
+			touch_jump = false
+			touch_crouch = false
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if drag.index == touch_move_index:
+			var offset := drag.position - touch_origin
+			touch_axis = clampf(offset.x / 82.0, -1.0, 1.0)
+			touch_vertical = clampf(offset.y / 82.0, -1.0, 1.0)
+			touch_jump = touch_vertical < -0.48
+			touch_crouch = touch_vertical > 0.48
 
 func _set_touch_attack_button(slot: int) -> void:
 	touch_attack_button = slot
@@ -245,17 +205,18 @@ func _update_fighter(i: int, delta: float) -> void:
 				move_slot = 8 if touch_attack_button == 0 else 9
 			elif not f["grounded"] and touch_attack_button == 0:
 				move_slot = 10
-				if touch_axis > 0.0: move_slot = 11
-				elif touch_axis < 0.0: move_slot = 12
-				elif touch_attack_direction > 0: move_slot = 13
-				elif touch_attack_direction < 0: move_slot = 14
-			elif not f["grounded"]:
-				move_slot = 4
+				if touch_axis > 0.35: move_slot = 11
+				elif touch_axis < -0.35: move_slot = 12
+				elif touch_vertical < -0.35: move_slot = 13
+				elif touch_vertical > 0.35: move_slot = 14
+			elif f["grounded"] and touch_vertical < -0.35:
+				move_slot = 2 if touch_attack_button == 0 else 6
+			elif f["grounded"] and touch_vertical > 0.35:
+				move_slot = 3 if touch_attack_button == 0 else 7
+			elif absf(touch_axis) > 0.35:
+				move_slot = 1 if touch_attack_button == 0 else 5
 			else:
 				move_slot = base_slot
-				if touch_axis != 0.0: move_slot = 1 if touch_attack_button == 0 else 5
-				elif touch_attack_direction > 0: move_slot = 2 if touch_attack_button == 0 else 6
-				elif touch_attack_direction < 0: move_slot = 3 if touch_attack_button == 0 else 7
 		elif f["grounded"] and Input.is_key_pressed(KEY_S):
 			move_slot = 8 if Input.is_key_pressed(KEY_F) else (9 if Input.is_key_pressed(KEY_H) else 0)
 		elif not f["grounded"] and Input.is_key_pressed(KEY_F):
