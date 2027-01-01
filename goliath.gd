@@ -236,7 +236,7 @@ func _open_morrow_dialogue() -> void:
 	dialogue.custom_minimum_size = Vector2(0, 115)
 	dialogue.add_theme_font_size_override("font_size", 17)
 	box.add_child(dialogue)
-	for topic in ["SHIP STATUS", "PILOT STATUS", "DEPLOYMENT ASSESSMENT", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG"]:
+	for topic in ["SHIP STATUS", "PILOT STATUS", "DEPLOYMENT ASSESSMENT", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG", "VERIFIED CASE INTELLIGENCE"]:
 		var topic_button := Button.new()
 		topic_button.text = topic
 		topic_button.custom_minimum_size = Vector2(0, 48)
@@ -327,6 +327,21 @@ func _morrow_response(topic: String) -> String:
 				history_lines.append("• " + str(history[index]))
 			var log_text := "No field events have been recorded." if history_lines.is_empty() else "\n".join(history_lines)
 			return "MORROW // DEVELOPMENT: %s\n%s\n\nMORROW: %s\n\n%s" % [GameState.morrow_development_stage_name(), GameState.morrow_development_statement(), log_text, rapport_line]
+		"VERIFIED CASE INTELLIGENCE":
+			var resolved_cases: Array = GameState.get("resolved_investigation_cases")
+			var notes: Array = GameState.get("investigation_notes")
+			var case_ids: Dictionary = {}
+			for note in notes:
+				var case_id := str(note.get("mission_id", ""))
+				if not case_id.is_empty():
+					case_ids[case_id] = true
+			var ready_cases: Array[String] = []
+			for case_id in case_ids.keys():
+				if GameState.investigation_case_ready(str(case_id)):
+					ready_cases.append(str(case_id))
+			var resolved_text := "No completed evidence syntheses." if resolved_cases.is_empty() else "Resolved cases: " + ", ".join(resolved_cases) + "."
+			var ready_text := "No case has all three evidence paths recorded yet." if ready_cases.is_empty() else "Ready for synthesis: " + ", ".join(ready_cases) + "."
+			return "MORROW: I have indexed %d persistent evidence notes across %d investigated operations. %s %s A synthesized case provides verified patrol intelligence: reduced hostile integrity and damage, plus a mission completion credit bonus. I will mark the operation briefing when that intelligence is active. %s" % [notes.size(), case_ids.size(), resolved_text, ready_text, rapport_line]
 		"SYSTEM PRIORITY":
 			if GameState.breach_active:
 				return "MORROW: Priority one is containing the boarding party before it reaches the core. Priority two is preserving the Repair Gantry and defensive systems. I will keep the breach route marked. " + rapport_line
