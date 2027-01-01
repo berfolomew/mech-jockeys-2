@@ -21,7 +21,7 @@ const LOCATION_FRAMEWORKS := {
 	"kestrel_reach":{
 		"name":"Kestrel Reach","organization":"Kestrel Relay Authority","manufacturer":"Kestrel Dynamics","resource":"Lattice Signal Ceramic",
 		"conflict":"Relay interference threatens navigation and communications across the Reach.",
-		"campaign_stage":"Relay Restoration","boss":"Relay Warden","progression_node":"signal_cartography",
+		"campaign_stage":"Relay Restoration","boss":"Relay Warden","progression_node":"signal_cartography","reward_products":["kestrel_lattice_optic","kestrel_wisp_frame"],
 		"hazards":["relay discharge arcs","maintenance gaps","unstable signal platforms"],
 		"missions":[
 			{"title":"Recover Relay Telemetry","objective":"collect","target":"relay archive","reward_product":"kestrel_lattice_optic"},
@@ -35,7 +35,7 @@ const LOCATION_FRAMEWORKS := {
 	"vanta_reach":{
 		"name":"Vanta Reach","organization":"Vanta Salvage Cooperative","manufacturer":"Vanta Salvage Cooperative","resource":"Recovered Carbon Frame",
 		"conflict":"Competing recovery crews and an unstable wreck field make salvage operations hazardous.",
-		"campaign_stage":"Salvage Extraction","boss":"Salvage Harvester","progression_node":"salvage_logistics",
+		"campaign_stage":"Salvage Extraction","boss":"Salvage Harvester","progression_node":"salvage_logistics","reward_products":["vanta_surveyor_head","vanta_flux_arms"],
 		"hazards":["drifting wreckage","magnetic recovery fields","collapsing cargo platforms"],
 		"missions":[
 			{"title":"Recover Salvage Cores","objective":"collect","target":"wreck core cache","reward_product":"vanta_surveyor_head"},
@@ -49,7 +49,7 @@ const LOCATION_FRAMEWORKS := {
 	"ashfall":{
 		"name":"Ashfall","organization":"Ashfall Freehold","manufacturer":"Ashfall Forgeworks","resource":"Reinforced Foundry Steel",
 		"conflict":"Foundry control is contested; industrial security systems protect critical production infrastructure.",
-		"campaign_stage":"Foundry Sabotage","boss":"Foundry Colossus","progression_node":"breach_conditioning",
+		"campaign_stage":"Foundry Sabotage","boss":"Foundry Colossus","progression_node":"breach_conditioning","reward_products":["ashfall_hammer_arms","ashfall_bastion_frame"],
 		"hazards":["furnace vents","conveyor gaps","pressure piston fields"],
 		"missions":[
 			{"title":"Sabotage Furnace Regulators","objective":"sabotage","target":"furnace regulator array","reward_product":"ashfall_hammer_arms"},
@@ -147,6 +147,22 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 			violations.append("Manufacturer does not match the location framework.")
 		if str(seed.get("reward_source", "")) not in [str(framework["manufacturer"]), str(framework["organization"])]:
 			violations.append("Reward source must be local to the location.")
+		var reward_product := str(seed.get("reward_product", ""))
+		if reward_product != "" and not framework["reward_products"].has(reward_product):
+			violations.append("Reward product does not belong to the local manufacturer ecosystem.")
+		match str(seed.get("category", "")):
+			"MISSION":
+				if not ["collect", "interact", "defeat", "sabotage"].has(str(seed.get("objective", ""))):
+					violations.append("Mission objective is not supported by the current gameplay framework.")
+			"NPC":
+				if not framework["npc_roles"].has(str(seed.get("role", ""))):
+					violations.append("NPC role is not grounded in the location framework.")
+			"MANUFACTURER":
+				if not framework["manufacturer_families"].has(str(seed.get("product_family", ""))):
+					violations.append("Manufacturer product family is not part of the local ecosystem.")
+			"STAGE":
+				if str(seed.get("stage_name", "")) != str(framework["campaign_stage"]) or str(seed.get("boss", "")) != str(framework["boss"]):
+					violations.append("Stage identity or boss conflicts with the location framework.")
 	if not content_categories().has(str(seed.get("category", ""))):
 		violations.append("Content category is unsupported.")
 	if str(seed.get("authored_map_policy", "")) != "FIXED_AUTHORED_LAYOUT_ONLY" or bool(seed.get("procedural_map_generation", true)):
@@ -156,9 +172,15 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 	for stat_name in seed.get("new_stats", []):
 		if not ALLOWED_STATS.has(str(stat_name)):
 			violations.append("Unapproved stat introduced: " + str(stat_name))
+	for stat_name in seed.get("allowed_stats", []):
+		if not ALLOWED_STATS.has(str(stat_name)):
+			violations.append("Unsupported stat in framework allowance: " + str(stat_name))
 	for movement_name in seed.get("new_movement_verbs", []):
 		if not ALLOWED_MOVEMENT.has(str(movement_name)):
 			violations.append("Unapproved movement verb introduced: " + str(movement_name))
+	for movement_name in seed.get("allowed_movement", []):
+		if not ALLOWED_MOVEMENT.has(str(movement_name)):
+			violations.append("Unsupported movement verb in framework allowance: " + str(movement_name))
 	return {"valid":violations.is_empty(),"violations":violations}
 
 func generate_agent_brief(seed: Dictionary) -> String:
