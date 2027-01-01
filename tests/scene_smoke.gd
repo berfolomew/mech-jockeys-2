@@ -311,7 +311,10 @@ func _run_scene_smoke() -> void:
 			state.call("record_morrow_event", "Smoke test event", 3)
 			var morrow_memory_recorded := int(state.get("morrow_rapport")) == original_morrow_rapport + 3 and str(state.call("morrow_recent_event")) == "Smoke test event"
 			state.set("morrow_rapport", original_morrow_rapport)
-			state.set("morrow_history", original_morrow_history)
+			var restored_morrow_history: Array = state.get("morrow_history")
+			restored_morrow_history.clear()
+			for event in original_morrow_history:
+				restored_morrow_history.append(str(event))
 			var ship_report := str(instance.call("_morrow_response", "SHIP STATUS"))
 			var pilot_report := str(instance.call("_morrow_response", "PILOT STATUS"))
 			var deployment_report := str(instance.call("_morrow_response", "DEPLOYMENT ASSESSMENT"))
