@@ -126,7 +126,7 @@ func _add_ui() -> void:
 	move_lab_button.text = "OPEN FULL 19-INPUT MOVE LAB"
 	move_lab_button.position = Vector2(790, 620)
 	move_lab_button.size = Vector2(455, 46)
-	move_lab_button.pressed.connect(func(): get_tree().change_scene_to_file("res://move_lab.tscn"))
+	move_lab_button.pressed.connect(_open_move_lab)
 	layer.add_child(move_lab_button)
 
 func _set_primary_color(color: Color) -> void:
