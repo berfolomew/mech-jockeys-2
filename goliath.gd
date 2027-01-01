@@ -4,6 +4,8 @@ class_name GoliathInterior
 const GRAVITY := 1500.0
 const WALK_SPEED := 280.0
 const JUMP_SPEED := -560.0
+const GOLIATH_PLAYER_BODY_HEIGHT := 70.0
+const GOLIATH_MIN_WALKABLE_CLEARANCE := 2.1
 var player := Vector2(180, 500)
 var player_deck := 0
 var velocity := Vector2.ZERO
@@ -221,7 +223,15 @@ func _physics_process(delta: float) -> void:
 	player += velocity * delta
 	player.x = clampf(player.x, 100.0, _ship_length() - 100.0)
 	player.x = _clamp_player_to_compartment_doors(previous_player_x, player.x, player_deck)
+	player.x = _clamp_player_to_hull_clearance(previous_player_x, player.x, player_deck)
 	var active_floor_y := 320.0 if player_deck == 1 else 500.0
+	if player_deck == 0:
+		var ceiling_y := _goliath_ceiling_y_at(player.x, player_deck)
+		var minimum_player_y := ceiling_y + GOLIATH_PLAYER_BODY_HEIGHT
+		if player.y < minimum_player_y:
+			player.y = minimum_player_y
+			if velocity.y < 0.0:
+				velocity.y = 0.0
 	if player.y >= active_floor_y:
 		player.y = active_floor_y
 		velocity.y = 0.0
@@ -235,6 +245,47 @@ func _physics_process(delta: float) -> void:
 			morrow_ambient_label.text = _morrow_contextual_line()
 	_monitor_morrow_events(delta)
 	queue_redraw()
+
+func _goliath_player_can_occupy_x(world_x: float, deck: int) -> bool:
+	if deck != 0:
+		return true
+	var section := GameState.goliath_module_section_at_x(world_x)
+	if section.is_empty():
+		return false
+	var local_x := world_x - float(section.get("start", 0.0))
+	return GameState.goliath_module_clearance_at_local_x(str(section.get("name", "")), local_x) >= GOLIATH_MIN_WALKABLE_CLEARANCE
+
+func _clamp_player_to_hull_clearance(previous_x: float, desired_x: float, deck: int) -> float:
+	if deck != 0 or is_equal_approx(previous_x, desired_x):
+		return desired_x
+	var distance := absf(desired_x - previous_x)
+	var direction := signf(desired_x - previous_x)
+	var steps := maxi(1, int(ceil(distance / 12.0)))
+	var last_valid_x := previous_x
+	var previous_valid := _goliath_player_can_occupy_x(previous_x, deck)
+	if not previous_valid:
+		for step in range(1, steps + 1):
+			var exit_candidate := previous_x + direction * distance * float(step) / float(steps)
+			if _goliath_player_can_occupy_x(exit_candidate, deck):
+				return exit_candidate
+		return previous_x
+	for step in range(1, steps + 1):
+		var candidate := lerpf(previous_x, desired_x, float(step) / float(steps))
+		if not _goliath_player_can_occupy_x(candidate, deck):
+			return last_valid_x
+		last_valid_x = candidate
+	return desired_x
+
+func _goliath_ceiling_y_at(world_x: float, deck: int) -> float:
+	var floor_y := 320.0 if deck == 1 else 500.0
+	if deck != 0:
+		return 132.0
+	var section := GameState.goliath_module_section_at_x(world_x)
+	if section.is_empty():
+		return 425.0
+	var local_x := world_x - float(section.get("start", 0.0))
+	var clearance := GameState.goliath_module_clearance_at_local_x(str(section.get("name", "")), local_x)
+	return floor_y - clearance / 2.4 * 80.0
 
 func _clamp_player_to_compartment_doors(previous_x: float, desired_x: float, deck: int) -> float:
 	if is_equal_approx(previous_x, desired_x) or deck < 0 or deck > 1:
