@@ -32,6 +32,11 @@ var pending_strike_timer := 0.0
 var strike_cooldown_timer := 0.0
 var pending_move_name := "Driving Palm"
 var pending_pogo := false
+var facing := 1.0
+var strike_flash_timer := 0.0
+var strike_flash_color := Color("#fff1a6")
+var strike_flash_reach := 82.0
+var strike_flash_pogo := false
 
 func _ready() -> void:
 	health = GameState.pilot_integrity
@@ -164,6 +169,7 @@ func _physics_process(delta: float) -> void:
 		return
 	mission_time += delta
 	strike_cooldown_timer = maxf(0.0, strike_cooldown_timer - delta)
+	strike_flash_timer = maxf(0.0, strike_flash_timer - delta)
 	if pending_strike:
 		pending_strike_timer -= delta
 		if pending_strike_timer <= 0.0:
@@ -173,6 +179,8 @@ func _physics_process(delta: float) -> void:
 	var axis := touch_axis
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): axis = -1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): axis = 1.0
+	if axis != 0.0:
+		facing = signf(axis)
 	velocity.x = move_toward(velocity.x, axis * RUN_SPEED * float(GameState.mech.get("speed", 1.0)), 1800.0 * delta)
 	velocity.y += GRAVITY * delta
 	var old_y := player.y
@@ -256,6 +264,10 @@ func _strike() -> void:
 func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 	var move := GameState.move_data(move_name)
 	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * (1.5 if pogo else 1.0)
+	strike_flash_timer = 0.2
+	strike_flash_color = GameState.move_element_color(GameState.get_mech_move_elements()[0])
+	strike_flash_reach = float(move["reach"])
+	strike_flash_pogo = pogo
 	for i in range(enemies.size() - 1, -1, -1):
 		if absf(float(enemies[i]["x"]) - player.x) < float(move["reach"]) + 20.0 and absf(float(enemies[i]["y"]) - player.y) < 90.0:
 			enemies[i]["hp"] = float(enemies[i]["hp"]) - damage
@@ -320,6 +332,10 @@ func _draw() -> void:
 	var pp := Vector2(player.x - camera_x, player.y)
 	draw_rect(Rect2(pp - Vector2(15, 20), Vector2(30, 40)), Color("#36d9d1"))
 	draw_circle(pp + Vector2(0, -27), 13, Color("#e9f4ff"))
+	if pending_strike:
+		draw_arc(pp + Vector2(facing * 75.0, -8), 42.0, -1.5, 1.5, 24, GameState.move_element_color(GameState.get_mech_move_elements()[0]), 5.0)
+	elif strike_flash_timer > 0.0:
+		draw_arc(pp + Vector2(facing * strike_flash_reach * 0.55, -8), 30.0 if strike_flash_pogo else 23.0, -1.4, 1.4, 24, strike_flash_color, 5.0)
 	draw_rect(Rect2(20, 125, 220, 13), Color("#263b4f"))
 	draw_rect(Rect2(20, 125, 220.0 * float(health) / 100.0, 13), Color("#67e5a3"))
 	draw_string(ThemeDB.fallback_font, Vector2(20, 115), "PILOT INTEGRITY  %d/100" % health, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
