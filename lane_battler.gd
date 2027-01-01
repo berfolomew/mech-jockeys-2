@@ -19,10 +19,10 @@ const MAP_COLUMN_PRESETS := [
 	{"name":"DRIFTING GANTRY","lanes":["HAZARD","COVER","OPEN","BOOST"]},
 	{"name":"COOLANT SPILLWAY","lanes":["BOOST","HAZARD","COVER","OPEN"]},
 	{"name":"REACTOR SPUR","lanes":["OPEN","COVER","BOOST","HAZARD"]},
-	{"name":"FREIGHT MAZE","lanes":["COVER","GRAVITY","HAZARD","BOOST"]},
-	{"name":"ION STORM SHELF","lanes":["HAZARD","BOOST","GRAVITY","COVER"]},
+	{"name":"FREIGHT MAZE","lanes":["COVER","GRAVITY","HAZARD","ION"]},
+	{"name":"ION STORM SHELF","lanes":["HAZARD","BOOST","ION","COVER"]},
 	{"name":"BLACK ICE TRANSIT","lanes":["OPEN","HAZARD","COVER","GRAVITY"]},
-	{"name":"RELAY DEBRIS FIELD","lanes":["BOOST","COVER","OPEN","GRAVITY"]}
+	{"name":"RELAY DEBRIS FIELD","lanes":["BOOST","COVER","ION","GRAVITY"]}
 ]
 var energy: float = 5.0
 var match_time: float = 90.0
@@ -133,6 +133,9 @@ func _terrain_speed_multiplier(terrain: String) -> float:
 		"BOOST": return 1.35
 		"GRAVITY": return 0.65
 	return 1.0
+
+func _terrain_energy_multiplier(terrain: String) -> float:
+	return 0.5 if terrain == "ION" else 1.0
 
 func _add_ui() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
@@ -339,6 +342,7 @@ func _process(delta: float) -> void:
 	if enemy_support_disruption_timer <= 0.0:
 		enemy_support_disruption_type = ""
 	var command_regen := 0.55 * (1.2 if GameState.has_goliath_installation("Command Uplink") else 1.0) * (1.0 + float(GameState.jockey_level("mind") - 1) * 0.02) * GameState.jockey_command_regen_multiplier()
+	command_regen *= _terrain_energy_multiplier(_terrain_at(pilot_position.x, pilot_lane))
 	if player_support_disruption_timer > 0.0 and player_support_disruption_type == "COMMAND LINK":
 		command_regen *= 0.8
 	energy = minf(10.0, energy + delta * command_regen)
@@ -780,7 +784,7 @@ func _draw() -> void:
 		var fx := float(feature["x"])
 		var fy := LANE_Y[int(feature["lane"])]
 		var feature_type := str(feature["type"])
-		var feature_color := Color("#ff6c78") if feature_type == "HAZARD" else (Color("#68d8ed") if feature_type == "BOOST" else (Color("#a98be8") if feature_type == "GRAVITY" else Color("#d6b477")))
+		var feature_color := Color("#ff6c78") if feature_type == "HAZARD" else (Color("#68d8ed") if feature_type == "BOOST" else (Color("#a98be8") if feature_type == "GRAVITY" else (Color("#7c9dff") if feature_type == "ION" else Color("#d6b477"))))
 		draw_rect(Rect2(fx - 38, fy - 25, 76, 50), feature_color.darkened(0.42))
 		draw_rect(Rect2(fx - 31, fy - 18, 62, 36), feature_color)
 		draw_string(ThemeDB.fallback_font, Vector2(fx - 35, fy + 5), feature_type, HORIZONTAL_ALIGNMENT_LEFT, 70, 10, Color("#142238"))
