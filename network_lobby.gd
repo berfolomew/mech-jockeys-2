@@ -24,9 +24,14 @@ func _build_interface() -> void:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(620, 480)
 	center.add_child(panel)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(scroll)
 	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 14)
-	panel.add_child(content)
+	scroll.add_child(content)
 	var title := Label.new()
 	title.text = "BOUNTY NETWORK // DIRECT CONNECTION"
 	title.add_theme_font_size_override("font_size", 25)
