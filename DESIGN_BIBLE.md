@@ -100,8 +100,9 @@ Functional installations have strategic effects and can be damaged or disabled d
 The current prototype includes:
 - Persistent installation catalog and installation capacity.
 - Four purchasable hull sections: Auxiliary Deck, Industrial Wing, Command Annex and Hangar Extension.
+- Two walkable service decks connected by a physical elevator.
 - Each added hull section extends the walkable deck by 420 units and increases installation capacity by one.
-- Grid-snapped drag-and-drop placement with clearance checks and persistence.
+- Grid-snapped 2D drag-and-drop placement with horizontal and vertical positioning, clearance checks and persistence.
 - Fabrication Bay, Recon Array, Resource Reclaimer, Deployment Console, Cockpit, Construction Bay, Repair Gantry and Security Console.
 - Shield Projector, Command Uplink, Salvage Processor, Bulkhead Grid, Automated Sentry and Signal Scrambler as purchasable systems.
 - Goliath hull integrity and credit-funded repair.
@@ -119,7 +120,7 @@ The current prototype has a playable three-wave boarding defense:
 - Pilot integrity and Goliath hull integrity persist.
 - The Repair Gantry and Construction Bay provide repair paths.
 
-Full enemy boarding AI, interior pathfinding, installation-specific destruction and multi-deck combat remain to be built.
+Full enemy boarding AI, interior pathfinding and installation-specific destruction remain to be built; the first two-deck walkable layout and elevator connection are now present.
 
 ## 5. Goliath strategic battle
 
