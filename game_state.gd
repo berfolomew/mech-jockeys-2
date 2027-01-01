@@ -1004,6 +1004,12 @@ func mission_reward_profile(mission_id: String) -> Dictionary:
 			return {"organization_id":"ashfall_freehold","high_risk_product":"ashfall_anchor_legs","standing_product":"ashfall_forge_core","support_id":"ashfall_foundry_freehold"}
 		"ashfall_forge_audit":
 			return {"organization_id":"ashfall_freehold","high_risk_product":"ashfall_mk4_arms","standing_product":"ashfall_mk4_core","support_id":"ashfall_foundry_freehold"}
+		"kestrel_warden_hunt":
+			return {"organization_id":"kestrel_relay_authority","high_risk_product":"kestrel_prism_optic","standing_product":"kestrel_vector_legs","support_id":"kestrel_relay_authority"}
+		"vanta_harvester_hunt":
+			return {"organization_id":"vanta_salvage_cooperative","high_risk_product":"vanta_crawler_legs","standing_product":"vanta_flux_arms","support_id":"vanta_salvage_cooperative"}
+		"ashfall_colossus_hunt":
+			return {"organization_id":"ashfall_freehold","high_risk_product":"ashfall_mk4_arms","standing_product":"ashfall_mk4_core","support_id":"ashfall_foundry_freehold"}
 	return {}
 
 func complete_mission(mission_id: String, reward: int) -> void:
