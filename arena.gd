@@ -12,6 +12,10 @@ var fighters: Array[Dictionary] = []
 var round_over: bool = false
 var winner: int = -1
 var message_timer: float = 0.0
+var touch_axis := 0.0
+var touch_jump := false
+var touch_attack := false
+var touch_shield := false
 
 func _ready() -> void:
 	fighters = [
@@ -30,6 +34,41 @@ func _add_game_switch_button() -> void:
 	home_button.size = Vector2(170, 44)
 	home_button.pressed.connect(func(): get_tree().change_scene_to_file("res://hub.tscn"))
 	layer.add_child(home_button)
+	var left_button := Button.new()
+	left_button.text = "◀"
+	left_button.position = Vector2(20, 620)
+	left_button.size = Vector2(82, 65)
+	left_button.button_down.connect(func(): touch_axis = -1.0)
+	left_button.button_up.connect(func(): touch_axis = 0.0)
+	layer.add_child(left_button)
+	var right_button := Button.new()
+	right_button.text = "▶"
+	right_button.position = Vector2(110, 620)
+	right_button.size = Vector2(82, 65)
+	right_button.button_down.connect(func(): touch_axis = 1.0)
+	right_button.button_up.connect(func(): touch_axis = 0.0)
+	layer.add_child(right_button)
+	var jump_button := Button.new()
+	jump_button.text = "JUMP"
+	jump_button.position = Vector2(200, 620)
+	jump_button.size = Vector2(95, 65)
+	jump_button.button_down.connect(func(): touch_jump = true)
+	jump_button.button_up.connect(func(): touch_jump = false)
+	layer.add_child(jump_button)
+	var strike_button := Button.new()
+	strike_button.text = "STRIKE"
+	strike_button.position = Vector2(1090, 620)
+	strike_button.size = Vector2(95, 65)
+	strike_button.button_down.connect(func(): touch_attack = true)
+	strike_button.button_up.connect(func(): touch_attack = false)
+	layer.add_child(strike_button)
+	var guard_button := Button.new()
+	guard_button.text = "GUARD"
+	guard_button.position = Vector2(1185, 620)
+	guard_button.size = Vector2(85, 65)
+	guard_button.button_down.connect(func(): touch_shield = true)
+	guard_button.button_up.connect(func(): touch_shield = false)
+	layer.add_child(guard_button)
 	layer.name = "GameSwitchUI"
 	add_child(layer)
 	var button: Button = Button.new()
@@ -78,11 +117,11 @@ func _update_fighter(i: int, delta: float) -> void:
 	var f: Dictionary = fighters[i]
 	var p: Vector2 = f["pos"]
 	var v: Vector2 = f["vel"]
-	var left: bool = Input.is_key_pressed(KEY_A) if i == 0 else Input.is_key_pressed(KEY_LEFT)
-	var right: bool = Input.is_key_pressed(KEY_D) if i == 0 else Input.is_key_pressed(KEY_RIGHT)
-	var jump: bool = Input.is_key_pressed(KEY_W) if i == 0 else Input.is_key_pressed(KEY_UP)
-	var attack: bool = Input.is_key_pressed(KEY_F) if i == 0 else Input.is_key_pressed(KEY_SLASH)
-	var shield: bool = Input.is_key_pressed(KEY_G) if i == 0 else Input.is_key_pressed(KEY_PERIOD)
+	var left: bool = (Input.is_key_pressed(KEY_A) or touch_axis < 0.0) if i == 0 else Input.is_key_pressed(KEY_LEFT)
+	var right: bool = (Input.is_key_pressed(KEY_D) or touch_axis > 0.0) if i == 0 else Input.is_key_pressed(KEY_RIGHT)
+	var jump: bool = (Input.is_key_pressed(KEY_W) or touch_jump) if i == 0 else Input.is_key_pressed(KEY_UP)
+	var attack: bool = (Input.is_key_pressed(KEY_F) or touch_attack) if i == 0 else Input.is_key_pressed(KEY_SLASH)
+	var shield: bool = (Input.is_key_pressed(KEY_G) or touch_shield) if i == 0 else Input.is_key_pressed(KEY_PERIOD)
 	var axis: float = float(right) - float(left)
 	f["attack"] = maxf(0.0, float(f["attack"]) - delta)
 	f["hitstun"] = maxf(0.0, float(f["hitstun"]) - delta)
