@@ -551,7 +551,7 @@ func load_profile() -> void:
 
 func queue_generated_content(content: Dictionary) -> bool:
 	var content_id := str(content.get("id", "")).strip_edges()
-	if content_id.is_empty() or str(content.get("category", "")).is_empty() or str(content.get("title", "")).strip_edges().is_empty() or str(content.get("summary", "")).strip_edges().is_empty():
+	if content_id.is_empty() or not _generated_candidate_valid(content):
 		return false
 	for existing in pending_generated_content:
 		if str(existing.get("id", "")) == content_id:
@@ -568,30 +568,9 @@ func queue_generated_content(content: Dictionary) -> bool:
 	return true
 
 func _generated_candidate_valid(content: Dictionary) -> bool:
-	if str(content.get("id", "")).strip_edges().is_empty() or str(content.get("title", "")).strip_edges().is_empty() or str(content.get("summary", "")).strip_edges().is_empty():
-		return false
 	var framework := WorldContentFramework.new()
-	var validation := framework.validate_seed(content)
-	if not bool(validation.get("valid", false)):
-		return false
-	var required_fields: Array = []
-	match str(content.get("category", "")):
-		"MISSION":
-			required_fields = ["objective", "target", "reward_product"]
-		"NPC":
-			required_fields = ["role", "name", "motivation", "opportunity"]
-		"MANUFACTURER":
-			required_fields = ["product_family", "design_philosophy"]
-		"STAGE":
-			required_fields = ["stage_name", "boss", "progression_node", "authored_layout_reference"]
-		"BOSS":
-			required_fields = ["boss_name", "reward_product"]
-		_:
-			return false
-	for field_name in required_fields:
-		if str(content.get(str(field_name), "")).strip_edges().is_empty():
-			return false
-	return true
+	var validation := framework.validate_complete_candidate(content)
+	return bool(validation.get("valid", false))
 
 func approve_generated_content(content_id: String) -> bool:
 	var clean_id := content_id.strip_edges()
