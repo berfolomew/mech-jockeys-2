@@ -111,13 +111,21 @@ func _add_ui() -> void:
 	var ambient := Label.new()
 	ambient.name = "MorrowAmbientGuidance"
 	ambient.position = Vector2(230, 16)
-	ambient.size = Vector2(790, 48)
+	ambient.size = Vector2(640, 48)
 	ambient.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ambient.add_theme_font_size_override("font_size", 13)
 	ambient.add_theme_color_override("font_color", Color("#a9c9dc"))
 	ambient.text = "MORROW // SHIPWIDE GUIDANCE INITIALIZING"
 	morrow_ambient_label = ambient
 	layer.add_child(ambient)
+	var ambient_voice := Button.new()
+	ambient_voice.name = "MorrowAmbientSpeakButton"
+	ambient_voice.text = "SPEAK GUIDANCE"
+	ambient_voice.position = Vector2(880, 16)
+	ambient_voice.size = Vector2(145, 48)
+	ambient_voice.add_theme_font_size_override("font_size", 11)
+	ambient_voice.pressed.connect(_speak_morrow_ambient_guidance)
+	layer.add_child(ambient_voice)
 	var morrow_call := Button.new()
 	morrow_call.name = "MorrowShipwideCallButton"
 	morrow_call.text = "CALL MORROW"
@@ -337,6 +345,27 @@ func _speak_morrow_response() -> void:
 		return
 	DisplayServer.tts_speak(dialogue.text, voice_id, 58, 0.9, 0.92, 1, true)
 	notice = "MORROW VOICE // OPERATIONAL RESPONSE TRANSMITTING"
+	queue_redraw()
+
+func _speak_morrow_ambient_guidance() -> void:
+	if not is_instance_valid(morrow_ambient_label) or morrow_ambient_label.text.strip_edges().is_empty():
+		return
+	var voices: Array = DisplayServer.tts_get_voices()
+	if voices.is_empty():
+		notice = "MORROW VOICE // NO SYSTEM SPEECH ENGINE AVAILABLE"
+		queue_redraw()
+		return
+	var voice_id := str(voices[0].get("id", ""))
+	for voice in voices:
+		if str(voice.get("language", "")).to_lower().begins_with("en"):
+			voice_id = str(voice.get("id", voice_id))
+			break
+	if voice_id.is_empty():
+		notice = "MORROW VOICE // NO COMPATIBLE VOICE FOUND"
+		queue_redraw()
+		return
+	DisplayServer.tts_speak(morrow_ambient_label.text, voice_id, 58, 0.9, 0.92, 1, true)
+	notice = "MORROW VOICE // AMBIENT GUIDANCE TRANSMITTING"
 	queue_redraw()
 
 func _set_morrow_topic(topic: String) -> void:
