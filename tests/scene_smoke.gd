@@ -118,10 +118,12 @@ func _run_scene_smoke() -> void:
 	state.set("current_location", "Kestrel Reach")
 	var campaign_probe: Node = load("res://campaign.gd").new()
 	campaign_probe.call("_build_stage")
-	var generated_boss_spawned := bool(campaign_probe.get("mission_boss_required"))
+	var generated_boss_flag := bool(campaign_probe.get("mission_boss_required"))
+	var generated_boss_found := false
 	for generated_enemy in campaign_probe.get("enemies"):
 		if bool(generated_enemy.get("boss", false)) and str(generated_enemy.get("name", "")) == str(approved_boss_payload.get("boss_name", "")):
-			generated_boss_spawned = true
+			generated_boss_found = true
+	var generated_boss_spawned: bool = generated_boss_flag and generated_boss_found
 	campaign_probe.free()
 	state.set("active_mission", saved_active_mission)
 	state.set("active_mission_variant", saved_active_variant)
