@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-const STATE_VERSION = 1;
+const STATE_VERSION = 2;
 const UUID_PATTERN = /^[a-f0-9-]{36}$/i;
 const HEX_TOKEN_PATTERN = /^[a-f0-9]{64}$/i;
 
@@ -18,7 +18,10 @@ function validTicket(ticket, now, ttlMs) {
   if (!Number.isInteger(ticket.port) || ticket.port < 1 || ticket.port > 65535) return false;
   if (ticket.status === "waiting" && ticket.role !== "host") return false;
   if (ticket.status === "matched" && !["host", "client"].includes(ticket.role)) return false;
+  if (ticket.transport_key !== undefined &&
+      (typeof ticket.transport_key !== "string" || !HEX_TOKEN_PATTERN.test(ticket.transport_key))) return false;
   if (ticket.relay !== undefined) {
+    if (!ticket.transport_key) return false;
     const relay = ticket.relay;
     if (!relay || typeof relay !== "object" || Array.isArray(relay)) return false;
     if (typeof relay.relay_host !== "string" || relay.relay_host.length < 1 || relay.relay_host.length > 253) return false;
