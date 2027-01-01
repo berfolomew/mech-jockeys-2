@@ -1,0 +1,202 @@
+extends Node2D
+
+class_name MechArena
+
+const GRAVITY: float = 1500.0
+const RUN_SPEED: float = 430.0
+const JUMP_SPEED: float = -690.0
+const BLAST_X: float = 980.0
+const BLAST_Y: float = -420.0
+
+var fighters: Array[Dictionary] = []
+var round_over: bool = false
+var winner: int = -1
+var message_timer: float = 0.0
+
+func _ready() -> void:
+	fighters = [
+		_make_fighter(0, Vector2(530, 390), Color("#24d5d0"), "P1"),
+		_make_fighter(1, Vector2(750, 390), Color("#ff705f"), "P2")
+	]
+	set_process(true)
+	_add_game_switch_button()
+	queue_redraw()
+
+func _add_game_switch_button() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.name = "GameSwitchUI"
+	add_child(layer)
+	var button: Button = Button.new()
+	button.text = "PLAY SCRAP CIRCUIT"
+	button.position = Vector2(930, 20)
+	button.size = Vector2(170, 46)
+	button.pressed.connect(_open_lane_battler)
+	layer.add_child(button)
+	var builder_button: Button = Button.new()
+	builder_button.text = "PLAY COURSE FORGE"
+	builder_button.position = Vector2(1105, 20)
+	builder_button.size = Vector2(165, 46)
+	builder_button.pressed.connect(_open_course_builder)
+	layer.add_child(builder_button)
+	var customizer_button: Button = Button.new()
+	customizer_button.text = "MECH AVATAR LAB"
+	customizer_button.position = Vector2(1020, 76)
+	customizer_button.size = Vector2(245, 42)
+	customizer_button.pressed.connect(_open_robot_customizer)
+	layer.add_child(customizer_button)
+
+func _open_lane_battler() -> void:
+	get_tree().change_scene_to_file("res://lane_battler.tscn")
+
+func _open_course_builder() -> void:
+	get_tree().change_scene_to_file("res://course_builder.tscn")
+
+func _open_robot_customizer() -> void:
+	get_tree().change_scene_to_file("res://robot_customizer.tscn")
+
+func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
+	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "damage": 0.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
+
+func _physics_process(delta: float) -> void:
+	if round_over:
+		if Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_R):
+			get_tree().reload_current_scene()
+		return
+	for i in range(fighters.size()):
+		_update_fighter(i, delta)
+	_resolve_attacks()
+	_check_ringouts()
+	queue_redraw()
+
+func _update_fighter(i: int, delta: float) -> void:
+	var f: Dictionary = fighters[i]
+	var p: Vector2 = f["pos"]
+	var v: Vector2 = f["vel"]
+	var left: bool = Input.is_key_pressed(KEY_A) if i == 0 else Input.is_key_pressed(KEY_LEFT)
+	var right: bool = Input.is_key_pressed(KEY_D) if i == 0 else Input.is_key_pressed(KEY_RIGHT)
+	var jump: bool = Input.is_key_pressed(KEY_W) if i == 0 else Input.is_key_pressed(KEY_UP)
+	var attack: bool = Input.is_key_pressed(KEY_F) if i == 0 else Input.is_key_pressed(KEY_SLASH)
+	var shield: bool = Input.is_key_pressed(KEY_G) if i == 0 else Input.is_key_pressed(KEY_PERIOD)
+	var axis: float = float(right) - float(left)
+	f["attack"] = maxf(0.0, float(f["attack"]) - delta)
+	f["hitstun"] = maxf(0.0, float(f["hitstun"]) - delta)
+	f["invuln"] = maxf(0.0, float(f["invuln"]) - delta)
+	f["cpu_cooldown"] = maxf(0.0, float(f["cpu_cooldown"]) - delta)
+	if i == 1 and not left and not right:
+		var target: Vector2 = fighters[0]["pos"]
+		axis = signf(target.x - p.x)
+		if absf(target.x - p.x) < 100.0:
+			axis = 0.0
+		if f["grounded"] and target.y < p.y - 40.0 and f["cpu_cooldown"] <= 0.0:
+			jump = true
+		if absf(target.x - p.x) < 145.0 and f["cpu_cooldown"] <= 0.0:
+			attack = true
+			f["cpu_cooldown"] = 0.9
+	if f["hitstun"] <= 0.0:
+		if axis != 0.0:
+			v.x = move_toward(v.x, axis * RUN_SPEED, 2200.0 * delta)
+			f["facing"] = int(signf(axis))
+		else:
+			v.x = move_toward(v.x, 0.0, (1800.0 if f["grounded"] else 350.0) * delta)
+		if jump and f["grounded"]:
+			v.y = JUMP_SPEED
+			f["grounded"] = false
+			f["air_jumps"] = 1
+		elif jump and i == 0 and Input.is_key_pressed(KEY_W) and int(f["air_jumps"]) > 0 and v.y > -100.0:
+			v.y = JUMP_SPEED * 0.86
+			f["air_jumps"] = 0
+		if attack and float(f["attack"]) <= 0.0:
+			f["attack"] = 0.23
+		if shield and f["grounded"]:
+			v.x = move_toward(v.x, 0.0, 3000.0 * delta)
+	f["grounded"] = false
+	v.y += GRAVITY * delta
+	var old_y: float = p.y
+	p += v * delta
+	var platforms: Array[Rect2] = [Rect2(330, 510, 620, 35), Rect2(420, 385, 155, 18), Rect2(705, 385, 155, 18)]
+	for platform in platforms:
+		if p.x + 18.0 > platform.position.x and p.x - 18.0 < platform.end.x and old_y + 32.0 <= platform.position.y and p.y + 32.0 >= platform.position.y and v.y >= 0.0:
+			p.y = platform.position.y - 32.0
+			v.y = 0.0
+			f["grounded"] = true
+			f["air_jumps"] = 1
+	f["pos"] = p
+	f["vel"] = v
+	fighters[i] = f
+
+func _resolve_attacks() -> void:
+	for i in range(fighters.size()):
+		var a: Dictionary = fighters[i]
+		var j: int = 1 - i
+		var b: Dictionary = fighters[j]
+		if float(a["attack"]) > 0.10 and float(a["attack"]) < 0.22 and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
+			var delta_pos: Vector2 = b["pos"] - a["pos"]
+			if absf(delta_pos.x - float(a["facing"]) * 52.0) < 55.0 and absf(delta_pos.y) < 68.0:
+				var damage: float = float(b["damage"]) + 12.0
+				b["damage"] = damage
+				b["vel"] = Vector2(float(a["facing"]) * (310.0 + damage * 5.0), -330.0 - damage * 2.2)
+				b["hitstun"] = 0.22 + damage * 0.003
+				b["grounded"] = false
+				fighters[j] = b
+
+func _check_ringouts() -> void:
+	for i in range(fighters.size()):
+		var f: Dictionary = fighters[i]
+		var p: Vector2 = f["pos"]
+		if p.x < 110.0 or p.x > 1170.0 or p.y > 760.0 or p.y < -260.0:
+			f["stocks"] = int(f["stocks"]) - 1
+			if int(f["stocks"]) <= 0:
+				round_over = true
+				winner = 1 - i
+			else:
+				f["pos"] = f["spawn"]
+				f["vel"] = Vector2.ZERO
+				f["damage"] = 0.0
+				f["hitstun"] = 0.0
+				f["invuln"] = 1.3
+			f["air_jumps"] = 1
+			fighters[i] = f
+
+func _draw() -> void:
+	draw_rect(Rect2(0, 0, 1280, 720), Color("#101b32"))
+	for x in range(0, 1280, 64):
+		draw_line(Vector2(x, 0), Vector2(x, 720), Color(0.18, 0.28, 0.44, 0.22), 1.0)
+	for y in range(0, 720, 64):
+		draw_line(Vector2(0, y), Vector2(1280, y), Color(0.18, 0.28, 0.44, 0.22), 1.0)
+	draw_rect(Rect2(110, 80, 1060, 500), Color(0.9, 0.3, 0.26, 0.12), false, 2.0)
+	_draw_platform(Rect2(330, 510, 620, 35), Color("#e8b65d"))
+	_draw_platform(Rect2(420, 385, 155, 18), Color("#5d91c9"))
+	_draw_platform(Rect2(705, 385, 155, 18), Color("#5d91c9"))
+	for f in fighters:
+		_draw_fighter(f)
+	draw_string(ThemeDB.fallback_font, Vector2(34, 38), "MECH JOCKEYS  /  RINGOUT LAB", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#e5f1ff"))
+	draw_string(ThemeDB.fallback_font, Vector2(34, 65), "P1  A/D move  W jump  F strike  G guard     P2  ←/→ move  ↑ jump  / strike  . guard", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#a9c4e5"))
+	if round_over:
+		draw_rect(Rect2(320, 260, 640, 150), Color(0.02, 0.04, 0.09, 0.92))
+		draw_string(ThemeDB.fallback_font, Vector2(410, 320), "P%d TAKES THE SET" % (winner + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color("#fff0b8"))
+		draw_string(ThemeDB.fallback_font, Vector2(440, 365), "Press R or Enter to rematch", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#d0e2ff"))
+
+func _draw_platform(rect: Rect2, color: Color) -> void:
+	draw_rect(rect, color.darkened(0.35))
+	draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, 6), color)
+
+func _draw_fighter(f: Dictionary) -> void:
+	var p: Vector2 = f["pos"]
+	var tint: Color = f["color"]
+	var facing: int = f["facing"]
+	var invuln: bool = float(f["invuln"]) > 0.0 and int(Time.get_ticks_msec() / 90.0) % 2 == 0
+	if invuln:
+		tint = Color.WHITE
+	draw_circle(p + Vector2(0, -8), 24, tint.darkened(0.24))
+	draw_circle(p + Vector2(0, -8), 19, tint)
+	draw_circle(p + Vector2(facing * 7, -14), 3.5, Color("#101b32"))
+	draw_line(p + Vector2(-11, 15), p + Vector2(-18, 30), tint, 8.0)
+	draw_line(p + Vector2(11, 15), p + Vector2(18, 30), tint, 8.0)
+	if float(f["attack"]) > 0.0:
+		draw_circle(p + Vector2(facing * 45, -6), 22, Color(1.0, 0.9, 0.35, 0.42))
+		draw_arc(p + Vector2(facing * 45, -6), 23, -1.2, 1.2, 20, Color("#fff1a6"), 4.0)
+	draw_string(ThemeDB.fallback_font, p + Vector2(-28, -44), "%s  %.0f%%" % [f["label"], f["damage"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+	var bar_x: float = p.x - 28.0
+	draw_rect(Rect2(bar_x, p.y - 39, 56, 5), Color(0.12, 0.15, 0.2))
+	draw_rect(Rect2(bar_x, p.y - 39, minf(float(f["damage"]) / 150.0, 1.0) * 56, 5), Color("#ff8e59"))
+	draw_string(ThemeDB.fallback_font, p + Vector2(-18, 58), "◆ %d" % int(f["stocks"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#fff0b8"))

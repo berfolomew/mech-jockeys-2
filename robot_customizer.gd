@@ -1,0 +1,153 @@
+extends Node2D
+
+class_name RobotCustomizer
+
+const PALETTES: Array[Color] = [Color("#23d8cf"), Color("#ff7968"), Color("#b58cff"), Color("#f3c956"), Color("#e7edf7"), Color("#75e68d")]
+const HELMET_NAMES: Array[String] = ["VISOR", "CREST", "ANTENNA", "DUAL FIN"]
+const BODY_NAMES: Array[String] = ["SCOUT", "TANK", "NOVA"]
+
+var primary_color: Color = PALETTES[0]
+var accent_color: Color = Color("#f3c956")
+var helmet_style: int = 0
+var body_style: int = 0
+var arm_level: int = 0
+var saved_text: String = ""
+
+func _ready() -> void:
+	_add_ui()
+	queue_redraw()
+
+func _add_ui() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	add_child(layer)
+	var back: Button = Button.new()
+	back.text = "← RINGOUT LAB"
+	back.position = Vector2(25, 22)
+	back.size = Vector2(190, 46)
+	back.pressed.connect(_go_back)
+	layer.add_child(back)
+	var color_picker: ColorPickerButton = ColorPickerButton.new()
+	color_picker.text = "ARMOR COLOR"
+	color_picker.color = primary_color
+	color_picker.position = Vector2(790, 125)
+	color_picker.size = Vector2(220, 48)
+	color_picker.color_changed.connect(_set_primary_color)
+	layer.add_child(color_picker)
+	var accent_picker: ColorPickerButton = ColorPickerButton.new()
+	accent_picker.text = "TRIM COLOR"
+	accent_picker.color = accent_color
+	accent_picker.position = Vector2(1025, 125)
+	accent_picker.size = Vector2(220, 48)
+	accent_picker.color_changed.connect(_set_accent_color)
+	layer.add_child(accent_picker)
+	var helmet_label: Label = Label.new()
+	helmet_label.text = "HEAD MODULE"
+	helmet_label.position = Vector2(790, 205)
+	layer.add_child(helmet_label)
+	var helmet_picker: OptionButton = OptionButton.new()
+	helmet_picker.position = Vector2(790, 230)
+	helmet_picker.size = Vector2(455, 44)
+	helmet_picker.name = "HeadModulePicker"
+	for item in HELMET_NAMES:
+		helmet_picker.add_item(item)
+	helmet_picker.item_selected.connect(_set_helmet)
+	layer.add_child(helmet_picker)
+	var body_label: Label = Label.new()
+	body_label.text = "FRAME CLASS"
+	body_label.position = Vector2(790, 295)
+	layer.add_child(body_label)
+	var body_picker: OptionButton = OptionButton.new()
+	body_picker.position = Vector2(790, 320)
+	body_picker.size = Vector2(455, 44)
+	body_picker.name = "FrameClassPicker"
+	for item in BODY_NAMES:
+		body_picker.add_item(item)
+	body_picker.item_selected.connect(_set_body)
+	layer.add_child(body_picker)
+	var arm_button: Button = Button.new()
+	arm_button.text = "CYCLE ARM MODULE"
+	arm_button.name = "CycleArmButton"
+	arm_button.position = Vector2(790, 400)
+	arm_button.size = Vector2(220, 48)
+	arm_button.pressed.connect(_cycle_arms)
+	layer.add_child(arm_button)
+	var save_button: Button = Button.new()
+	save_button.text = "SAVE LOADOUT"
+	save_button.name = "SaveLoadoutButton"
+	save_button.position = Vector2(1025, 400)
+	save_button.size = Vector2(220, 48)
+	save_button.pressed.connect(_save_loadout)
+	layer.add_child(save_button)
+
+func _set_primary_color(color: Color) -> void:
+	primary_color = color
+	queue_redraw()
+
+func _set_accent_color(color: Color) -> void:
+	accent_color = color
+	queue_redraw()
+
+func _set_helmet(index: int) -> void:
+	helmet_style = index
+	queue_redraw()
+
+func _set_body(index: int) -> void:
+	body_style = index
+	queue_redraw()
+
+func _cycle_arms() -> void:
+	arm_level = (arm_level + 1) % 3
+	queue_redraw()
+
+func _save_loadout() -> void:
+	saved_text = "LOADOUT SAVED — %s / %s" % [BODY_NAMES[body_style], HELMET_NAMES[helmet_style]]
+	queue_redraw()
+
+func _go_back() -> void:
+	get_tree().change_scene_to_file("res://arena.tscn")
+
+func _draw() -> void:
+	draw_rect(Rect2(0, 0, 1280, 720), Color("#111a2d"))
+	for x in range(0, 780, 64):
+		draw_line(Vector2(x, 0), Vector2(x, 720), Color(0.25, 0.42, 0.6, 0.2), 1.0)
+	for y in range(0, 720, 64):
+		draw_line(Vector2(0, y), Vector2(780, y), Color(0.25, 0.42, 0.6, 0.2), 1.0)
+	draw_rect(Rect2(38, 94, 715, 560), Color("#192843"))
+	draw_rect(Rect2(38, 94, 715, 560), Color("#52748e"), false, 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(450, 57), "FORGE YOUR MECH AVATAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Color("#f1f4fa"))
+	_draw_robot(Vector2(395, 405))
+	draw_string(ThemeDB.fallback_font, Vector2(835, 510), "PREVIEW LOADOUT", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#9fb7d8"))
+	draw_string(ThemeDB.fallback_font, Vector2(800, 565), "FRAME: %s" % BODY_NAMES[body_style], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#e3edfb"))
+	draw_string(ThemeDB.fallback_font, Vector2(800, 592), "HEAD: %s" % HELMET_NAMES[helmet_style], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#e3edfb"))
+	draw_string(ThemeDB.fallback_font, Vector2(800, 619), "ARMS: MK-%d" % (arm_level + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#e3edfb"))
+	if saved_text != "":
+		draw_string(ThemeDB.fallback_font, Vector2(790, 680), saved_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#a6f2af"))
+
+func _draw_robot(center: Vector2) -> void:
+	var body_size: Vector2 = Vector2(148, 176) if body_style == 0 else Vector2(190, 198) if body_style == 1 else Vector2(162, 185)
+	var body_rect: Rect2 = Rect2(center + Vector2(-body_size.x * 0.5, -20), body_size)
+	draw_rect(body_rect, primary_color.darkened(0.32))
+	draw_rect(body_rect.grow(-9.0), primary_color)
+	var head: Rect2 = Rect2(center + Vector2(-74, -158), Vector2(148, 112))
+	draw_rect(head, primary_color.darkened(0.28))
+	draw_rect(head.grow(-8.0), primary_color)
+	draw_rect(Rect2(center + Vector2(-54, -128), Vector2(108, 31)), Color("#101a2b"))
+	draw_rect(Rect2(center + Vector2(-45, -120), Vector2(90, 13)), accent_color)
+	draw_rect(Rect2(center + Vector2(-58, -6), Vector2(116, 45)), accent_color.darkened(0.1))
+	draw_circle(center + Vector2(0, 16), 12, Color("#f5fbff"))
+	var arm_width: float = 34.0 + arm_level * 10.0
+	draw_rect(Rect2(center + Vector2(-body_size.x * 0.5 - arm_width - 12, 8), Vector2(arm_width, 88)), primary_color.darkened(0.18))
+	draw_rect(Rect2(center + Vector2(body_size.x * 0.5 + 12, 8), Vector2(arm_width, 88)), primary_color.darkened(0.18))
+	draw_rect(Rect2(center + Vector2(-55, 148), Vector2(42, 100)), primary_color.darkened(0.25))
+	draw_rect(Rect2(center + Vector2(13, 148), Vector2(42, 100)), primary_color.darkened(0.25))
+	draw_rect(Rect2(center + Vector2(-75, 240), Vector2(82, 26)), accent_color)
+	draw_rect(Rect2(center + Vector2(-7, 240), Vector2(82, 26)), accent_color)
+	if helmet_style == 1:
+		draw_colored_polygon(PackedVector2Array([center + Vector2(-52, -154), center + Vector2(0, -207), center + Vector2(52, -154)]), accent_color)
+	elif helmet_style == 2:
+		draw_line(center + Vector2(0, -158), center + Vector2(0, -220), accent_color, 8.0)
+		draw_circle(center + Vector2(0, -222), 12, accent_color)
+	elif helmet_style == 3:
+		draw_colored_polygon(PackedVector2Array([center + Vector2(-70, -118), center + Vector2(-125, -166), center + Vector2(-60, -150)]), accent_color)
+		draw_colored_polygon(PackedVector2Array([center + Vector2(70, -118), center + Vector2(125, -166), center + Vector2(60, -150)]), accent_color)
+	draw_line(Vector2(center.x - 210, center.y + 274), Vector2(center.x + 210, center.y + 274), Color("#6783a2"), 3.0)

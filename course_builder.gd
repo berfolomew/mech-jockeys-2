@@ -1,0 +1,203 @@
+extends Node2D
+
+class_name CourseBuilder
+
+const CELL: float = 40.0
+const GRID_ORIGIN: Vector2 = Vector2(80.0, 150.0)
+const GRID_W: int = 28
+const GRID_H: int = 10
+const TOOL_NAMES: Array[String] = ["PLATFORM", "HAZARD", "BOOST", "GOAL", "ERASE"]
+const TOOL_COLORS: Array[Color] = [Color("#4fc3dc"), Color("#ff6577"), Color("#ffd166"), Color("#93e179"), Color("#56627a")]
+
+var cells: Dictionary = {}
+var selected_tool: int = 0
+var playing: bool = false
+var runner_x: float = 130.0
+var runner_y: float = 500.0
+var runner_v: Vector2 = Vector2.ZERO
+var play_message: String = ""
+var palette_buttons: Array[Button] = []
+
+func _ready() -> void:
+	for x in range(GRID_W):
+		cells[Vector2i(x, GRID_H - 1)] = 0
+	cells[Vector2i(GRID_W - 3, GRID_H - 2)] = 3
+	_add_ui()
+	queue_redraw()
+
+func _add_ui() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	add_child(layer)
+	var back: Button = Button.new()
+	back.text = "← RINGOUT LAB"
+	back.position = Vector2(24, 18)
+	back.size = Vector2(190, 44)
+	back.pressed.connect(_go_back)
+	layer.add_child(back)
+	var title: Label = Label.new()
+	title.text = "COURSE FORGE  /  BUILD & RUN"
+	title.position = Vector2(440, 20)
+	title.add_theme_font_size_override("font_size", 24)
+	layer.add_child(title)
+	for i in range(TOOL_NAMES.size()):
+		var button: Button = Button.new()
+		button.text = TOOL_NAMES[i]
+		button.position = Vector2(225 + i * 125, 82)
+		button.size = Vector2(112, 48)
+		button.name = "Tool_%s" % TOOL_NAMES[i].replace(" ", "_")
+		button.pressed.connect(_choose_tool.bind(i))
+		layer.add_child(button)
+		palette_buttons.append(button)
+	var run_button: Button = Button.new()
+	run_button.text = "▶  TEST COURSE"
+	run_button.name = "TestCourseButton"
+	run_button.position = Vector2(900, 82)
+	run_button.size = Vector2(170, 48)
+	run_button.pressed.connect(_toggle_play)
+	layer.add_child(run_button)
+	var clear_button: Button = Button.new()
+	clear_button.text = "CLEAR"
+	clear_button.position = Vector2(1080, 82)
+	clear_button.size = Vector2(110, 48)
+	clear_button.pressed.connect(_clear_course)
+	layer.add_child(clear_button)
+	_update_palette()
+
+func _choose_tool(index: int) -> void:
+	if playing:
+		return
+	selected_tool = index
+	_update_palette()
+	queue_redraw()
+
+func _update_palette() -> void:
+	for i in range(palette_buttons.size()):
+		palette_buttons[i].modulate = Color.WHITE if i == selected_tool else Color(0.68, 0.73, 0.84)
+
+func _toggle_play() -> void:
+	playing = not playing
+	if playing:
+		runner_x = GRID_ORIGIN.x + CELL * 1.5
+		runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
+		runner_v = Vector2.ZERO
+		play_message = "A/D or arrows move • Space jumps • reach the green goal"
+	else:
+		play_message = "Course editor — choose a tile then tap the grid"
+	queue_redraw()
+
+func _clear_course() -> void:
+	if not playing:
+		cells.clear()
+		play_message = "Course cleared"
+		queue_redraw()
+
+func _go_back() -> void:
+	get_tree().change_scene_to_file("res://arena.tscn")
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not playing:
+		var mouse: Vector2 = get_global_mouse_position()
+		var grid_pos: Vector2 = mouse - GRID_ORIGIN
+		var gx: int = int(floor(grid_pos.x / CELL))
+		var gy: int = int(floor(grid_pos.y / CELL))
+		if gx >= 0 and gx < GRID_W and gy >= 0 and gy < GRID_H:
+			var key: Vector2i = Vector2i(gx, gy)
+			if selected_tool == 4:
+				cells.erase(key)
+			else:
+				cells[key] = selected_tool
+			queue_redraw()
+	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not playing:
+		var mouse_pos: Vector2 = get_global_mouse_position()
+		var cell_pos: Vector2 = mouse_pos - GRID_ORIGIN
+		var cx: int = int(floor(cell_pos.x / CELL))
+		var cy: int = int(floor(cell_pos.y / CELL))
+		if cx >= 0 and cx < GRID_W and cy >= 0 and cy < GRID_H:
+			var drag_key: Vector2i = Vector2i(cx, cy)
+			if selected_tool == 4:
+				cells.erase(drag_key)
+			else:
+				cells[drag_key] = selected_tool
+			queue_redraw()
+
+func _process(delta: float) -> void:
+	if playing:
+		var axis: float = Input.get_axis("ui_left", "ui_right")
+		if Input.is_key_pressed(KEY_A):
+			axis = -1.0
+		elif Input.is_key_pressed(KEY_D):
+			axis = 1.0
+		runner_v.x = move_toward(runner_v.x, axis * 260.0, 1400.0 * delta)
+		if (Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_action_just_pressed("ui_accept")) and _runner_on_ground():
+			runner_v.y = -540.0
+		runner_v.y += 1350.0 * delta
+		runner_x += runner_v.x * delta
+		runner_y += runner_v.y * delta
+		_resolve_runner()
+		if runner_y > 610.0:
+			runner_x = GRID_ORIGIN.x + CELL * 1.5
+			runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
+			runner_v = Vector2.ZERO
+			play_message = "Reset! Avoid hazards and try again"
+		queue_redraw()
+
+func _runner_on_ground() -> bool:
+	var feet_y: int = int(floor((runner_y + 18.0 - GRID_ORIGIN.y) / CELL))
+	var cell_x: int = int(floor((runner_x - GRID_ORIGIN.x) / CELL))
+	var below: Vector2i = Vector2i(cell_x, feet_y)
+	return runner_v.y >= 0.0 and runner_y >= GRID_ORIGIN.y + feet_y * CELL - 18.0 and int(cells.get(below, -1)) == 0
+
+func _resolve_runner() -> void:
+	if runner_v.y >= 0.0:
+		var foot_row: int = int(floor((runner_y + 18.0 - GRID_ORIGIN.y) / CELL))
+		var foot_col: int = int(floor((runner_x - GRID_ORIGIN.x) / CELL))
+		var support: int = int(cells.get(Vector2i(foot_col, foot_row), -1))
+		var tile_top: float = GRID_ORIGIN.y + foot_row * CELL
+		if support == 0 and runner_y + 18.0 >= tile_top:
+			runner_y = tile_top - 18.0
+			runner_v.y = 0.0
+	var gx: int = int(floor((runner_x - GRID_ORIGIN.x) / CELL))
+	var gy: int = int(floor((runner_y + 14.0 - GRID_ORIGIN.y) / CELL))
+	var tile: int = int(cells.get(Vector2i(gx, gy), -1))
+	if tile == 1:
+		runner_x = GRID_ORIGIN.x + CELL * 1.5
+		runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
+		runner_v = Vector2.ZERO
+		play_message = "Hazard! Try a different route"
+	elif tile == 2:
+		runner_v.y = -720.0
+		cells[Vector2i(gx, gy)] = 0
+	elif tile == 3:
+		play_message = "COURSE CLEARED! Tap Test Course to edit again"
+		playing = false
+
+func _draw() -> void:
+	draw_rect(Rect2(0, 0, 1280, 720), Color("#151c32"))
+	draw_rect(Rect2(GRID_ORIGIN - Vector2(8, 8), Vector2(GRID_W * CELL + 16, GRID_H * CELL + 16)), Color("#222d49"))
+	for y in range(GRID_H):
+		for x in range(GRID_W):
+			var rect: Rect2 = Rect2(GRID_ORIGIN + Vector2(x * CELL, y * CELL), Vector2(CELL, CELL))
+			draw_rect(rect, Color(0.55, 0.68, 0.85, 0.08), false, 1.0)
+			var tool: int = int(cells.get(Vector2i(x, y), -1))
+			if tool >= 0:
+				_draw_tile(rect, tool)
+	if playing:
+		draw_circle(Vector2(runner_x, runner_y), 17, Color("#ffe28a"))
+		draw_circle(Vector2(runner_x + 5, runner_y - 4), 3, Color("#1c2440"))
+	draw_string(ThemeDB.fallback_font, Vector2(160, 610), "Tap or drag to place tiles • Platforms support you • Hazards reset • Boosts launch you", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#c0d5f1"))
+	draw_string(ThemeDB.fallback_font, Vector2(420, 665), play_message, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#fff0b8"))
+
+func _draw_tile(rect: Rect2, tool: int) -> void:
+	var inset: Rect2 = rect.grow(-3.0)
+	if tool == 0:
+		draw_rect(inset, TOOL_COLORS[tool].darkened(0.22))
+		draw_rect(Rect2(inset.position, Vector2(inset.size.x, 7)), TOOL_COLORS[tool])
+	elif tool == 1:
+		var points: PackedVector2Array = PackedVector2Array([rect.position + Vector2(3, 36), rect.position + Vector2(20, 5), rect.position + Vector2(37, 36)])
+		draw_colored_polygon(points, TOOL_COLORS[tool])
+	elif tool == 2:
+		draw_circle(rect.get_center(), 15, TOOL_COLORS[tool])
+		draw_line(rect.get_center() + Vector2(-8, 0), rect.get_center() + Vector2(8, 0), Color.WHITE, 3.0)
+	elif tool == 3:
+		draw_rect(inset, TOOL_COLORS[tool])
+		draw_circle(rect.get_center(), 8, Color("#f7fff1"))
