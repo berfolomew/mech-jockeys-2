@@ -94,6 +94,18 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // World content framework deterministic seeds and lore constraints")
 		quit(1)
 		return
+	var arena_validator := MechArena.new()
+	var valid_network_packet := {"sequence":7,"axis":1.4,"vertical":-0.4,"jump":true,"attack":false,"move_slot":18,"shield":false,"grab":false,"crouch":false,"throw_direction":2,"loadout":{"stats":{"arm_power":8.0,"speed":1.2,"jump":0.9,"weight":1.0},"primary":"#22ccaa"}}
+	var sanitized_network_packet: Dictionary = arena_validator.call("_validate_remote_input_packet", valid_network_packet)
+	var invalid_sequence_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":"8"}) as Dictionary).is_empty()
+	var invalid_axis_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":8,"axis":"fast"}) as Dictionary).is_empty()
+	var invalid_move_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":9,"move_slot":99}) as Dictionary).is_empty()
+	var bounded_network_input := float(sanitized_network_packet.get("axis", 0.0)) == 1.0 and float((sanitized_network_packet.get("loadout", {}) as Dictionary).get("stats", {}).get("arm_power", 0.0)) == 3.0
+	arena_validator.free()
+	if sanitized_network_packet.is_empty() or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not bounded_network_input:
+		push_error("LOGIC_SMOKE_FAIL // Network input packet validation and bounds")
+		quit(1)
+		return
 	var morrow_arc_thresholds_valid := int(state.call("morrow_development_stage_for_rapport", 54)) == 0 and int(state.call("morrow_development_stage_for_rapport", 55)) == 1 and int(state.call("morrow_development_stage_for_rapport", 70)) == 2 and int(state.call("morrow_development_stage_for_rapport", 85)) == 3
 	if not morrow_arc_thresholds_valid:
 		push_error("LOGIC_SMOKE_FAIL // Morrow character-development thresholds")
