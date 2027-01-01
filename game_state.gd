@@ -1011,8 +1011,6 @@ func accept_mission(mission_id: String, location: String, variant: String) -> bo
 		return false
 	if active_mission != "":
 		return active_mission == mission_id and active_mission_variant == variant
-	if mission_used_today:
-		return false
 	active_mission = mission_id
 	active_mission_variant = variant
 	current_location = location
