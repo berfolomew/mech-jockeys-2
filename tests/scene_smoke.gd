@@ -115,7 +115,8 @@ func _run_scene_smoke() -> void:
 	var final_stage_xp_0: Dictionary = state.call("final_campaign_stage_experience", 0)
 	var final_stage_xp_1: Dictionary = state.call("final_campaign_stage_experience", 1)
 	var final_stage_xp_2: Dictionary = state.call("final_campaign_stage_experience", 2)
-	var final_stage_progression_valid := final_stage_xp_0 == {"perception":45,"mind":20} and final_stage_xp_1 == {"body":45,"perception":20} and final_stage_xp_2 == {"body":35,"mind":35} and (state.call("final_campaign_stage_experience", 3) as Dictionary).is_empty()
+	var final_stage_xp_invalid: Dictionary = state.call("final_campaign_stage_experience", 3)
+	var final_stage_progression_valid := final_stage_xp_0 == {"perception":45,"mind":20} and final_stage_xp_1 == {"body":45,"perception":20} and final_stage_xp_2 == {"body":35,"mind":35} and final_stage_xp_invalid.is_empty()
 	if not final_stage_progression_valid:
 		push_error("LOGIC_SMOKE_FAIL // Stage-specific final campaign Jockey progression")
 		quit(1)
