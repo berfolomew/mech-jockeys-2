@@ -33,6 +33,13 @@ func _initialize() -> void:
 	call_deferred("_run_scene_smoke")
 
 func _run_scene_smoke() -> void:
+	var state: Node = get_root().get_node_or_null("GameState")
+	if state == null:
+		state = Node.new()
+		state.name = "GameState"
+		state.set_script(load("res://game_state.gd"))
+		get_root().add_child(state)
+		await process_frame
 	for script_path in SCRIPTS:
 		var script_resource := load(script_path) as Script
 		if script_resource == null or not script_resource.can_instantiate():
@@ -40,8 +47,11 @@ func _run_scene_smoke() -> void:
 			quit(1)
 			return
 		print("SCRIPT_SMOKE_PASS // " + script_path)
-	var baseline_stats := GameState.calculate_mech_stats("NOVA", "STANDARD", "MK-1", "MK-1")
-	if GameState.get_full_mech_moves().size() != 19 or GameState.get_mech_move_elements().size() != 19 or GameState.get_mech_pogo_moves().size() != 19:
+	var baseline_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1")
+	var full_moves: Array = state.call("get_full_mech_moves")
+	var elements: Array = state.call("get_mech_move_elements")
+	var pogo: Array = state.call("get_mech_pogo_moves")
+	if full_moves.size() != 19 or elements.size() != 19 or pogo.size() != 19:
 		push_error("LOGIC_SMOKE_FAIL // Expected 19 configured combat inputs")
 		quit(1)
 		return
@@ -49,11 +59,12 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Baseline Pilot Mech stat calculation")
 		quit(1)
 		return
-	if GameState.goliath_installation_capacity() != 6 or not GameState.can_install_goliath_system("Command Uplink") or GameState.can_install_goliath_system("Shield Projector"):
+	if int(state.call("goliath_installation_capacity")) != 6 or not bool(state.call("can_install_goliath_system", "Command Uplink")) or bool(state.call("can_install_goliath_system", "Shield Projector")):
 		push_error("LOGIC_SMOKE_FAIL // Goliath hull compatibility rules")
 		quit(1)
 		return
-	if not GameState.goliath_module_spec("Industrial Wing").get("install_tags", []).has("DEFENSE"):
+	var industrial_spec: Dictionary = state.call("goliath_module_spec", "Industrial Wing")
+	if not industrial_spec.get("install_tags", []).has("DEFENSE"):
 		push_error("LOGIC_SMOKE_FAIL // Hull module compatibility metadata")
 		quit(1)
 		return
