@@ -57,7 +57,7 @@ func _build_interface() -> void:
 	title.add_theme_color_override("font_color", Color("#6de4db"))
 	content.add_child(title)
 	var detail := Label.new()
-	detail.text = "Host a match or join a rival by IP address or hostname. Both players must use the same reachable UDP port (default %d). Local-network discovery and a configurable public matchmaking queue are available. Public quick matches assign one player as ENet host; that player's router/firewall must forward the selected UDP port." % NetworkSession.DEFAULT_PORT
+	detail.text = "Host or join by IP, discover LAN hosts, or use public Bounty matchmaking. Public matches use an authenticated UDP relay when the matchmaking service supplies relay credentials; direct IP/LAN remains available."
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_theme_color_override("font_color", Color("#a8bad0"))
 	content.add_child(detail)
@@ -111,7 +111,7 @@ func _build_interface() -> void:
 	matchmaking_heading.add_theme_color_override("font_color", Color("#6de4db"))
 	content.add_child(matchmaking_heading)
 	var matchmaking_note := Label.new()
-	matchmaking_note.text = "Connect to a self-hosted Bounty matchmaking service. The service assigns host/client roles and returns the host's public address and UDP port. The host must forward that UDP port; direct-IP and LAN play remain available. Service URL and token are runtime-only."
+	matchmaking_note.text = "Connect to a self-hosted Bounty matchmaking service. When its UDP relay is configured, both players use an authenticated relay tunnel and neither player needs inbound port forwarding. Without relay configuration, matchmaking falls back to direct host connectivity. Service URL and token are runtime-only."
 	matchmaking_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	matchmaking_note.add_theme_color_override("font_color", Color("#a8bad0"))
 	content.add_child(matchmaking_note)
@@ -262,7 +262,21 @@ func _parse_matchmaking_payload(body: PackedByteArray) -> Dictionary:
 		var role := str(payload.get("role", ""))
 		if not ["host", "client"].has(role):
 			return {}
-		return {"status":"matched","ticket":ticket,"address":address,"port":port,"role":role}
+		var result := {"status":"matched","ticket":ticket,"address":address,"port":port,"role":role}
+		var relay_host := str(payload.get("relay_host", "")).strip_edges()
+		if not relay_host.is_empty():
+			var relay_port := int(payload.get("relay_port", 0))
+			var relay_session := str(payload.get("relay_session", ""))
+			var relay_token := str(payload.get("relay_token", ""))
+			if not bool(NetworkSession.call("_valid_host_address", relay_host)) or not bool(NetworkSession.call("_valid_port", relay_port)):
+				return {}
+			if relay_session.length() != 36 or relay_token.length() != 64:
+				return {}
+			result["relay_host"] = relay_host
+			result["relay_port"] = relay_port
+			result["relay_session"] = relay_session
+			result["relay_token"] = relay_token
+		return result
 	return {}
 
 func _on_matchmaking_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
@@ -312,7 +326,15 @@ func _on_matchmaking_request_completed(result: int, response_code: int, _headers
 	var port := int(payload.get("port", NetworkSession.DEFAULT_PORT))
 	var role := str(payload.get("role", "client"))
 	matchmaking_status.text = "MATCH FOUND // %s // UDP %d" % [role.to_upper(), port]
-	var connection_started := NetworkSession.host(port) if role == "host" else NetworkSession.join(address, port)
+	var connection_started := false
+	if payload.has("relay_host"):
+		var relay_host := str(payload.get("relay_host", ""))
+		var relay_port := int(payload.get("relay_port", 0))
+		var relay_session := str(payload.get("relay_session", ""))
+		var relay_token := str(payload.get("relay_token", ""))
+		connection_started = NetworkSession.start_relayed_host(port, relay_host, relay_port, relay_session, relay_token) if role == "host" else NetworkSession.start_relayed_client(relay_host, relay_port, relay_session, relay_token)
+	else:
+		connection_started = NetworkSession.host(port) if role == "host" else NetworkSession.join(address, port)
 	if connection_started:
 		get_tree().change_scene_to_file("res://arena.tscn")
 	else:
