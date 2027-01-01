@@ -215,8 +215,18 @@ Missions are distinct deployments offered by local organizations, not simply the
 
 Current mission contracts:
 - Kestrel Reach — Signal Intercept: recalibrate three relay nodes.
+- Kestrel Reach — Deadband Cartography: map three unstable signal pockets.
+- Kestrel Reach — Civic Relay Restoration: reconnect three civic checkpoints.
+- Kestrel Reach — Warden Hunt: recalibrate three anchors and defeat the upgraded Relay Warden.
 - Vanta Reach — Wreck Recovery: recover three navigation-core fragments.
+- Vanta Reach — Recovery Drone Blackboxes: recover three drone flight recorders.
+- Vanta Reach — Towline Breaker: disable three seized salvage anchors.
+- Vanta Reach — Harvester Hunt: secure three salvage tethers and defeat the upgraded autonomous Harvester.
 - Ashfall — Foundry Sabotage: disable three production relays.
+- Ashfall — Shift Evacuation: recover three worker transponder records.
+- Ashfall — Forge Material Audit: secure three production records.
+- Ashfall — Colossus Hunt: stabilize three furnace regulators and defeat the overdriven Foundry Colossus.
+All three boss-hunt contracts require both objective completion and boss defeat before extraction; their bosses escalate into phase two at half integrity.
 
 Each has its own objectives and specialized reward. The two approaches alter objective positions, patrol density, credits, organization standing and manufacturer-part rewards. The mission board now has nine named local contacts with distinct roles and operational briefings. Each regional contact offers three location-specific evidence approaches; verified case notes persist, duplicate rewards are blocked, and each note increases the associated organization's standing by one. Reopening a contact surfaces previously recorded evidence. Dialogue reflects regional circumstances and changes when the Jockey earns standing five. Evidence investigations support a persistent one-time case-synthesis outcome: all three independent local evidence paths must be recorded before the contact can resolve the case, granting a 25-credit completion reward and one additional organization-standing point while adding a verified synthesis event to Morrow's operational history. Duplicate synthesis is rejected. A resolved case now materially changes its matching and related operations within the same region: verified patrol intelligence is displayed in the briefing, hostile unit integrity is reduced by 12%, and hostile damage is reduced by 10%. The exact originating contract also receives a 35-credit mission-completion bonus; related contracts inherit the intelligence effect without repeating that reward. Duplicate synthesis is rejected. Deeper branching outcomes and authored alternate mission variants remain.
 
