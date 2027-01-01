@@ -167,7 +167,8 @@ func _run_scene_smoke() -> void:
 	prediction_probe.call("_reconcile_network_prediction", authoritative_fighters, 6)
 	var reconciled_pending: Array = prediction_probe.get("network_prediction_inputs")
 	var reconciled_fighter: Dictionary = prediction_probe.get("network_predicted_fighter")
-	var prediction_replay_valid := reconciled_pending.size() == 2 and int(reconciled_pending[0].get("sequence", 0)) == 7 and float((reconciled_fighter.get("pos", Vector2.ZERO) as Vector2).x) > 600.0
+	var reconciled_position: Vector2 = reconciled_fighter.get("pos", Vector2.ZERO)
+	var prediction_replay_valid := reconciled_pending.size() == 2 and int(reconciled_pending[0].get("sequence", 0)) == 7 and reconciled_position.x > 600.0
 	prediction_probe.queue_free()
 	await process_frame
 	var valid_ipv4_host := bool(network_session.call("_valid_host_address", "192.168.1.25"))
