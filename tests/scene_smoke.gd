@@ -149,6 +149,18 @@ func _run_scene_smoke() -> void:
 	]
 	var pending_after_ack: Array = prediction_probe.call("_prediction_buffer_pending_after_ack", pending_prediction_inputs, 4)
 	var prediction_buffer_ack_valid := pending_after_ack.size() == 2 and int(pending_after_ack[0].get("sequence", 0)) == 5 and int(pending_after_ack[1].get("sequence", 0)) == 6
+	var leg_move_profile: Dictionary = state.call("move_data", "Reverse Heel")
+	var arm_move_profile: Dictionary = state.call("move_data", "Driving Palm")
+	var leg_profile_valid := str(leg_move_profile.get("strike_part", "")) == "LEG" and str(arm_move_profile.get("strike_part", "")) == "ARM"
+	var strike_probe: Dictionary = prediction_probe.call("_make_fighter", 0, Vector2(500.0, 390.0), Color("#24d5d0"), "STRIKE")
+	strike_probe["strike_part"] = "LEG"
+	strike_probe["attack"] = 0.4
+	strike_probe["attack_elapsed"] = 0.08
+	strike_probe["grounded"] = true
+	var leg_pose: Dictionary = prediction_probe.call("_fighter_leg_pose", strike_probe, leg_move_profile)
+	var leg_hitbox_center: Vector2 = prediction_probe.call("_fighter_attack_hitbox_center", strike_probe, leg_move_profile)
+	var arm_hitbox_center: Vector2 = prediction_probe.call("_fighter_attack_hitbox_center", strike_probe, arm_move_profile)
+	var part_specific_hitbox_valid := leg_pose.has("front_foot") and leg_hitbox_center.distance_to(arm_hitbox_center) > 10.0
 	var predicted_start: Vector2 = prediction_probe.get("fighters")[1].get("pos", Vector2.ZERO)
 	prediction_probe.call("_predict_network_client_step", {"axis":1.0,"vertical":0.0,"jump":false,"attack":false,"move_slot":0,"shield":false,"grab":false,"crouch":false,"throw_direction":0}, 1.0/60.0)
 	var predicted_end: Vector2 = prediction_probe.get("fighters")[1].get("pos", Vector2.ZERO)
@@ -189,8 +201,8 @@ func _run_scene_smoke() -> void:
 	network_session.set("is_online", false)
 	network_session.set("is_host", false)
 	var endpoint_validation_valid := valid_ipv4_host and valid_ipv6_host and invalid_ipv6_host and valid_hostname and valid_localhost and invalid_host_empty and invalid_host_path and invalid_host_whitespace and valid_port_range and invalid_port_range and invalid_join_preserves_session and invalid_host_preserves_session
-	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid or not prediction_replay_valid:
-		push_error("LOGIC_SMOKE_FAIL // LAN=%s HOSTS=%s RATE=%s ENDPOINT=%s ACK=%s PREDICT=%s REPLAY=%s" % [lan_beacon_valid, discovered_host_update_valid, network_rate_limit_valid, endpoint_validation_valid, prediction_buffer_ack_valid, local_prediction_valid, prediction_replay_valid])
+	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid or not prediction_replay_valid or not leg_profile_valid or not part_specific_hitbox_valid:
+		push_error("LOGIC_SMOKE_FAIL // LAN=%s HOSTS=%s RATE=%s ENDPOINT=%s ACK=%s PREDICT=%s REPLAY=%s LIMB=%s HITBOX=%s" % [lan_beacon_valid, discovered_host_update_valid, network_rate_limit_valid, endpoint_validation_valid, prediction_buffer_ack_valid, local_prediction_valid, prediction_replay_valid, leg_profile_valid, part_specific_hitbox_valid])
 		quit(1)
 		return
 	for script_path in SCRIPTS:
