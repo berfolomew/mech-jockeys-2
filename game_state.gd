@@ -28,6 +28,15 @@ const GOLIATH_BASE_MODULE_SPECS := {
 }
 
 
+const GOLIATH_INSTALLATION_CLEARANCE := {
+	"Shield Projector":2.4,
+	"Command Uplink":2.6,
+	"Salvage Processor":2.7,
+	"Bulkhead Grid":2.4,
+	"Automated Sentry":2.4,
+	"Signal Scrambler":3.25
+}
+
 const GOLIATH_INTERIOR_OBJECT_CATALOG := {
 	"Modular Storage Locker":{"cost":60,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","size":Vector2(82,104),"function":"A compact lockable locker for field equipment and personal mission supplies.","color":"#72b8c6"},
 	"Telemetry Workstation":{"cost":110,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","size":Vector2(132,96),"function":"A physical console for reviewing relay, navigation and deployment telemetry.","color":"#62d9d1"},
@@ -899,9 +908,20 @@ func goliath_module_tags() -> Array[String]:
 func goliath_installation_requirement(installation: String) -> String:
 	return str(GOLIATH_INSTALLATION_REQUIREMENTS.get(installation, "GENERAL"))
 
+func goliath_module_clearance() -> float:
+	var clearance := 0.0
+	for module_name in goliath.get("modules", []):
+		var spec := goliath_module_spec(str(module_name))
+		clearance = maxf(clearance, float(spec.get("deck_clearance", 2.4)))
+	return clearance
+
+func goliath_installation_min_clearance(installation: String) -> float:
+	return float(GOLIATH_INSTALLATION_CLEARANCE.get(installation, 0.0))
+
 func can_install_goliath_system(installation: String) -> bool:
 	var requirement := goliath_installation_requirement(installation)
-	return requirement == "GENERAL" or goliath_module_tags().has(requirement)
+	var tags_ok := requirement == "GENERAL" or goliath_module_tags().has(requirement)
+	return tags_ok and goliath_module_clearance() >= goliath_installation_min_clearance(installation)
 
 func is_goliath_installation_built(installation: String) -> bool:
 	return goliath.get("installed", []).has(installation)

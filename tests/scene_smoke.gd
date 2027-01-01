@@ -328,6 +328,21 @@ func _run_scene_smoke() -> void:
 				return
 			state.call("set_pilot_integrity", 100)
 		if scene_path == "res://goliath.tscn":
+			var original_hull_state: Dictionary = state.get("goliath").duplicate(true)
+			var base_clearance := float(state.call("goliath_module_clearance"))
+			var signal_blocked_by_clearance := not bool(state.call("can_install_goliath_system", "Signal Scrambler"))
+			var expanded_hull_state: Dictionary = original_hull_state.duplicate(true)
+			var expanded_modules: Array = expanded_hull_state.get("modules", []).duplicate()
+			expanded_modules.append("Sensor Spine")
+			expanded_hull_state["modules"] = expanded_modules
+			state.set("goliath", expanded_hull_state)
+			var expanded_clearance := float(state.call("goliath_module_clearance"))
+			var signal_enabled_by_clearance := bool(state.call("can_install_goliath_system", "Signal Scrambler"))
+			state.set("goliath", original_hull_state)
+			if not signal_blocked_by_clearance or not signal_enabled_by_clearance or base_clearance >= 3.25 or expanded_clearance < 3.25:
+				push_error("LOGIC_SMOKE_FAIL // Hull section deck clearance controls installation compatibility")
+				quit(1)
+				return
 			var hull_modules: Array = state.get("goliath").get("modules", [])
 			var hull_geometry_valid := true
 			for hull_module in hull_modules:
