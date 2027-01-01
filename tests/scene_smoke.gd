@@ -688,6 +688,21 @@ func _run_scene_smoke() -> void:
 				if str(phase_three_shot.get("owner", "ENEMY")) == "ENEMY":
 					campaign_phase_three_enemy_shots.append(phase_three_shot)
 			var campaign_phase_three_attack_valid := campaign_phase_three_enemy_shots.size() == 6 and float(campaign_phase_three_enemy_shots[0].get("damage", 0.0)) >= 24.0
+			var phase_three_archetypes := [{"name":"SALVAGE HARVESTER","shots":7},{"name":"FOUNDRY COLOSSUS","shots":5},{"name":"MERIDIAN GATEKEEPER","shots":7},{"name":"MERIDIAN CORE AVATAR","shots":7},{"name":"UNKNOWN BOSS","shots":5}]
+			var phase_three_archetypes_valid := true
+			for archetype_case in phase_three_archetypes:
+				var archetype_bosses: Array[Dictionary] = [{"x":campaign_player_position.x + 160.0,"y":campaign_player_position.y,"hp":50.0,"max_hp":220.0,"boss":true,"name":str(archetype_case["name"]),"attack_timer":1.5,"boss_phase":2,"phase_count":3}]
+				instance.set("enemies", archetype_bosses)
+				var archetype_projectiles: Array = instance.get("projectiles")
+				archetype_projectiles.clear()
+				instance.call("_update_enemies", 0.1)
+				instance.call("_update_enemies", 1.0)
+				var archetype_enemy_shots := 0
+				for archetype_shot in instance.get("projectiles"):
+					if str(archetype_shot.get("owner", "ENEMY")) == "ENEMY":
+						archetype_enemy_shots += 1
+				if archetype_enemy_shots != int(archetype_case["shots"]):
+					phase_three_archetypes_valid = false
 			instance.set("projectiles", campaign_pre_boss_projectiles)
 			instance.set("enemies", campaign_pre_telegraph_enemies)
 			var campaign_morrow_history: Array = state.get("morrow_history")
@@ -695,8 +710,8 @@ func _run_scene_smoke() -> void:
 			campaign_morrow_history.append_array(campaign_pre_morrow_history)
 			state.set("morrow_rapport", campaign_pre_morrow_rapport)
 			state.call("save_profile")
-			if campaign_player_shots != 4 or campaign_traps.size() != 1 or not campaign_startup_synced or not campaign_active_synced or not campaign_boss_telegraph or not campaign_phase_transition_valid or not campaign_phase_two_attack_valid or not campaign_phase_three_transition_valid or not campaign_phase_three_attack_valid or not campaign_morrow_event_valid:
-				push_error("CAMPAIGN_DIAGNOSTIC // shots=%d traps=%d startup=%s active=%s telegraph=%s phase_transition=%s phase_attack=%s phase3_transition=%s phase3_attack=%s transition_enemies=%s phase_shots=%s phase3_shots=%s notice=%s" % [campaign_player_shots, campaign_traps.size(), str(campaign_startup_synced), str(campaign_active_synced), str(campaign_boss_telegraph), str(campaign_phase_transition_valid), str(campaign_phase_two_attack_valid), str(campaign_phase_three_transition_valid), str(campaign_phase_three_attack_valid), str(campaign_phase_transition_enemies), str(campaign_phase_two_shots), str(campaign_phase_three_shots), str(instance.get("notice"))])
+			if campaign_player_shots != 4 or campaign_traps.size() != 1 or not campaign_startup_synced or not campaign_active_synced or not campaign_boss_telegraph or not campaign_phase_transition_valid or not campaign_phase_two_attack_valid or not campaign_phase_three_transition_valid or not campaign_phase_three_attack_valid or not phase_three_archetypes_valid or not campaign_morrow_event_valid:
+				push_error("CAMPAIGN_DIAGNOSTIC // shots=%d traps=%d startup=%s active=%s telegraph=%s phase_transition=%s phase_attack=%s phase3_transition=%s phase3_attack=%s phase3_archetypes=%s transition_enemies=%s phase_shots=%s phase3_shots=%s notice=%s" % [campaign_player_shots, campaign_traps.size(), str(campaign_startup_synced), str(campaign_active_synced), str(campaign_boss_telegraph), str(campaign_phase_transition_valid), str(campaign_phase_two_attack_valid), str(campaign_phase_three_transition_valid), str(campaign_phase_three_attack_valid), str(phase_three_archetypes_valid), str(campaign_phase_transition_enemies), str(campaign_phase_two_shots), str(campaign_phase_three_shots), str(instance.get("notice"))])
 				push_error("SCENE_SMOKE_FAIL // Campaign projectile, barrage, trap, synchronized hitboxes and boss telegraph")
 				quit(1)
 				return
