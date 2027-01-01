@@ -611,7 +611,10 @@ func _draw() -> void:
 		var ex := float(enemy["x"])
 		var enemy_floor := _floor_y(int(enemy.get("deck", 0)))
 		var hp_ratio := clampf(float(enemy["hp"]) / float(enemy["max_hp"]), 0.0, 1.0)
-		var tint := Color("#ff8069") if str(enemy["name"]) != "HEAVY" else Color("#d6a0ff")
+		var tint := Color("#ffc66d") if bool(enemy.get("coordinator", false)) else (Color("#ff8069") if str(enemy["name"]) != "HEAVY" else Color("#d6a0ff"))
+		if bool(enemy.get("coordinator", false)):
+			draw_arc(Vector2(ex, enemy_floor - 34.0), 42.0, 0.0, TAU, 32, Color("#ffc66d", 0.8), 3.0)
+			draw_string(ThemeDB.fallback_font, Vector2(ex - 44.0, enemy_floor - 96.0), "SQUAD LINK", HORIZONTAL_ALIGNMENT_LEFT, 90.0, 9, Color("#ffc66d"))
 		draw_rect(Rect2(ex - 18, enemy_floor - 62, 36, 62), tint.darkened(0.35))
 		draw_rect(Rect2(ex - 13, enemy_floor - 55, 26, 50), tint)
 		draw_rect(Rect2(ex - 20, enemy_floor - 72, 40.0 * hp_ratio, 5), Color("#f4f6ff"))
