@@ -247,22 +247,35 @@ func _process(delta: float) -> void:
 			notice = "DECK CLEARED // HOSTILE RESERVES DETECTED // WAVE %d INBOUND" % wave
 	queue_redraw()
 
-func _spawn_boarder() -> void:
-	var type_roll := randi_range(0, 2)
-	var is_coordinator := spawned > 0 and posmod(spawned, 4) == 0
-	var hp := 34.0 if type_roll == 0 else (58.0 if type_roll == 1 else 92.0)
-	var speed := 78.0 if type_roll == 0 else (57.0 if type_roll == 1 else 39.0)
-	var damage := 7 if type_roll == 0 else (11 if type_roll == 1 else 17)
-	var title := "RAIDER" if type_roll == 0 else ("BREACHER" if type_roll == 1 else "HEAVY")
+func _boarder_profile(type_roll: int, is_coordinator: bool = false) -> Dictionary:
+	var profile: Dictionary
+	match type_roll:
+		0:
+			profile = {"hp":34.0,"speed":78.0,"damage":7,"name":"RAIDER","role":"RAIDER"}
+		1:
+			profile = {"hp":58.0,"speed":57.0,"damage":11,"name":"BREACHER","role":"BREACHER"}
+		2:
+			profile = {"hp":92.0,"speed":39.0,"damage":17,"name":"HEAVY","role":"HEAVY"}
+		3:
+			profile = {"hp":46.0,"speed":68.0,"damage":8,"name":"SABOTEUR","role":"SABOTEUR"}
+		_:
+			profile = {"hp":72.0,"speed":48.0,"damage":12,"name":"DEMOLITIONIST","role":"DEMOLITIONIST"}
 	if is_coordinator:
-		hp = 86.0
-		speed = 46.0
-		damage = 10
-		title = "BREACH COORDINATOR"
-		type_roll = 3
+		profile = {"hp":86.0,"speed":46.0,"damage":10,"name":"BREACH COORDINATOR","role":"COORDINATOR"}
+	return profile
+
+func _spawn_boarder() -> void:
+	var type_roll := randi_range(0, 4)
+	var is_coordinator := spawned > 0 and posmod(spawned, 4) == 0
+	var profile := _boarder_profile(type_roll, is_coordinator)
+	var hp := float(profile["hp"])
+	var speed := float(profile["speed"])
+	var damage := int(profile["damage"])
+	var title := str(profile["name"])
+	var role := str(profile["role"])
 	if GameState.has_goliath_installation("Bulkhead Grid"):
 		speed *= 0.75
-	var target_name := _preferred_installation_target(type_roll)
+	var target_name := _preferred_installation_target(role)
 	var target_x := SHIP_CORE_X
 	var target_deck := 0
 	if target_name != "":
@@ -271,18 +284,22 @@ func _spawn_boarder() -> void:
 		target_x = clampf(180.0 + target_position.x / hull_length * 850.0, 250.0, 1030.0)
 		target_deck = 1 if target_position.y <= 250.0 else 0
 	var spawn_deck := randi_range(0, 1)
-	enemies.append({"x":1190.0,"deck":spawn_deck,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"attack":0.0,"target_installation":target_name,"target_x":target_x,"target_deck":target_deck,"coordinator":is_coordinator,"squad_id":wave})
+	enemies.append({"x":1190.0,"deck":spawn_deck,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"role":role,"attack":0.0,"target_installation":target_name,"target_x":target_x,"target_deck":target_deck,"coordinator":is_coordinator,"squad_id":wave})
 	spawned += 1
 	notice = "HOSTILE %s DETECTED // INTERCEPT" % title
 
-func _preferred_installation_target(type_roll: int) -> String:
+func _preferred_installation_target(role: String) -> String:
 	var preferences: Array = []
-	match type_roll:
-		3:
+	match role:
+		"COORDINATOR":
 			preferences = ["Command Uplink", "Shield Projector", "Bulkhead Grid"]
-		0:
+		"SABOTEUR":
+			preferences = ["Recon Array", "Command Uplink", "Signal Scrambler"]
+		"DEMOLITIONIST":
+			preferences = ["Bulkhead Grid", "Shield Projector", "Resource Reclaimer"]
+		"RAIDER":
 			preferences = ["Recon Array", "Automated Sentry", "Signal Scrambler"]
-		1:
+		"BREACHER":
 			preferences = ["Bulkhead Grid", "Shield Projector", "Command Uplink"]
 		_:
 			preferences = ["Resource Reclaimer", "Salvage Processor", "Fabrication Bay"]
@@ -357,7 +374,8 @@ func _update_boarders(delta: float) -> void:
 				if absf(x - waypoint.x) < 32.0:
 					var barrier_timer := maxf(0.0, float(enemy.get("attack", 0.0)) - delta)
 					if barrier_timer <= 0.0:
-						barrier["hp"] = maxf(0.0, float(barrier.get("hp", 0.0)) - float(enemy.get("damage", 7)) * squad_damage_multiplier * 2.0)
+						var demolition_multiplier := 1.5 if str(enemy.get("role", "")) == "DEMOLITIONIST" else 1.0
+						barrier["hp"] = maxf(0.0, float(barrier.get("hp", 0.0)) - float(enemy.get("damage", 7)) * squad_damage_multiplier * 2.0 * demolition_multiplier)
 						bulkheads[barrier_index] = barrier
 						barrier_timer = 1.0
 						if float(barrier["hp"]) <= 0.0:
@@ -377,7 +395,8 @@ func _update_boarders(delta: float) -> void:
 				elif target_name != "":
 					var timer := maxf(0.0, float(enemy["attack"]) - delta)
 					if timer <= 0.0:
-						var remaining := GameState.damage_goliath_installation(target_name, int(roundi(float(enemy["damage"]) * squad_damage_multiplier * 2.0)))
+						var sabotage_multiplier := 1.35 if str(enemy.get("role", "")) == "SABOTEUR" else 1.0
+						var remaining := GameState.damage_goliath_installation(target_name, int(roundi(float(enemy["damage"]) * squad_damage_multiplier * 2.0 * sabotage_multiplier)))
 						notice = "%s UNDER ATTACK // SYSTEM INTEGRITY %d%%" % [target_name.to_upper(), remaining]
 						timer = 1.0
 						if remaining <= 0:
