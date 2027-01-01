@@ -93,7 +93,7 @@ func _add_ui() -> void:
 	leg_picker.size = Vector2(455, 44)
 	for item in LEG_NAMES:
 		leg_picker.add_item(item)
-	leg_picker.select(leg_style) if item == LEG_NAMES[leg_style] else null
+	leg_picker.select(leg_style)
 	leg_picker.item_selected.connect(_set_legs)
 	layer.add_child(leg_picker)
 	var core_label := Label.new()
