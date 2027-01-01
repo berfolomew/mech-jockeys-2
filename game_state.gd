@@ -1901,11 +1901,11 @@ func remove_goliath_module(module_name: String) -> bool:
 		if x_position > 0.0 and x_position + 145.0 > next_length:
 			return false
 		placements[key] = x_position
-		if placements_2d.has(str(installation)) and placements_2d[str(installation)] is Vector2:
-			var installation_position: Vector2 = placements_2d[str(installation)]
+		if placements_2d.has(key) and placements_2d[key] is Vector2:
+			var installation_position: Vector2 = placements_2d[key]
 			if installation_position.x >= removed_end:
 				installation_position.x -= removed_length
-			placements_2d[str(installation)] = installation_position
+			placements_2d[key] = installation_position
 	var interior_objects: Array = goliath.get("interior_objects", [])
 	for i in range(interior_objects.size()):
 		var object_name := str(interior_objects[i])
