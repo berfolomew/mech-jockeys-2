@@ -159,7 +159,8 @@ func _update_boarders(delta: float) -> void:
 		if absf(x - player_x) < 56.0:
 			var timer := maxf(0.0, float(enemy["attack"]) - delta)
 			if timer <= 0.0 and player_hit_timer <= 0.0:
-				player_integrity = maxi(0, player_integrity - int(enemy["damage"]))
+				var adjusted_damage := maxi(1, roundi(float(enemy["damage"]) * GameState.jockey_damage_multiplier()))
+				player_integrity = maxi(0, player_integrity - adjusted_damage)
 				GameState.set_pilot_integrity(player_integrity)
 				player_hit_timer = 0.85
 				timer = 1.0

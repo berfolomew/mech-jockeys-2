@@ -488,7 +488,8 @@ func _boss_is_alive() -> bool:
 	return false
 
 func _take_damage(amount: int) -> void:
-	health -= amount
+	var adjusted_damage := maxi(1, roundi(float(amount) * GameState.jockey_damage_multiplier()))
+	health -= adjusted_damage
 	GameState.set_pilot_integrity(health)
 	if health <= 0:
 		health = 0
