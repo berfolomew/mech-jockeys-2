@@ -2320,12 +2320,23 @@ func goliath_module_clearance_at_local_x(module_name: String, local_x: float) ->
 	return minf(rated_clearance, rated_clearance * local_gap / 80.0)
 
 func goliath_module_clearance_for_footprint(module_name: String, local_x: float, footprint_width: float) -> float:
-	var minimum_clearance := INF
-	var safe_width := maxf(0.0, footprint_width)
-	for sample_index in range(5):
-		var sample_x := local_x + safe_width * float(sample_index) / 4.0
-		minimum_clearance = minf(minimum_clearance, goliath_module_clearance_at_local_x(module_name, sample_x))
-	return minimum_clearance if is_finite(minimum_clearance) else 0.0
+	if not is_finite(local_x) or not is_finite(footprint_width) or footprint_width <= 0.0:
+		return 0.0
+	var spec := goliath_module_spec(module_name)
+	var section_length := float(spec.get("length", 420.0))
+	if not is_finite(section_length) or section_length <= 0.0 or local_x < 0.0 or local_x + footprint_width > section_length + 0.001:
+		return 0.0
+	var minimum_clearance := minf(goliath_module_clearance_at_local_x(module_name, local_x), goliath_module_clearance_at_local_x(module_name, local_x + footprint_width))
+	var contour_x: Array = spec.get("geometry_contour_x", [])
+	var contour: Array = spec.get("geometry_contour", [])
+	if contour.size() >= 2:
+		for vertex_index in range(contour.size()):
+			var normalized_x := float(contour_x[vertex_index]) if contour_x.size() == contour.size() else 100.0 * float(vertex_index) / float(contour.size() - 1)
+			var vertex_local_x := section_length * normalized_x / 100.0
+			if vertex_local_x > local_x and vertex_local_x < local_x + footprint_width:
+				minimum_clearance = minf(minimum_clearance, goliath_module_clearance_at_local_x(module_name, vertex_local_x))
+		return minimum_clearance if is_finite(minimum_clearance) else 0.0
+	return goliath_module_clearance_at_local_x(module_name, local_x)
 
 func goliath_module_clearance() -> float:
 	var clearance := 0.0
