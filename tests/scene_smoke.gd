@@ -700,6 +700,22 @@ func _run_scene_smoke() -> void:
 			var touch_left_control := instance.find_child("TouchControl_Left", true, false) as Button
 			var touch_right_control := instance.find_child("TouchControl_Right", true, false) as Button
 			var touch_jump_control := instance.find_child("TouchControl_Jump", true, false) as Button
+			var course_builder := instance as Node2D
+			course_builder.call("_clear_course")
+			course_builder.call("_choose_tool", 0)
+			course_builder.call("_edit_course_at", Vector2(100, 190 + 9 * 40 + 20))
+			var touch_edit_registered := int(course_builder.get("cells").get(Vector2i(0, 9), -1)) == 0
+			course_builder.call("_choose_tool", 2)
+			course_builder.call("_edit_course_at", Vector2(100 + 2 * 40 + 20, 190 + 8 * 40 + 20))
+			course_builder.set("runner_x", 100 + 2 * 40 + 20)
+			course_builder.set("runner_y", 190 + 8 * 40 + 20 - 14)
+			course_builder.set("runner_v", Vector2.ZERO)
+			course_builder.call("_resolve_runner")
+			var boost_remains_reusable := int(course_builder.get("cells").get(Vector2i(2, 8), -1)) == 2
+			if not touch_edit_registered or not boost_remains_reusable:
+				push_error("SCENE_SMOKE_FAIL // Course Forge touch editing and reusable boost behavior")
+				quit(1)
+				return
 			if course_name_control == null or save_course_button == null or saved_course_control == null or load_course_button == null or delete_course_button == null or touch_left_control == null or touch_right_control == null or touch_jump_control == null:
 				push_error("SCENE_SMOKE_FAIL // Course Forge persistent library controls")
 				quit(1)
