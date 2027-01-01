@@ -164,8 +164,11 @@ func _run_scene_smoke() -> void:
 	var npc_credits_before := int(state.get("credits"))
 	var npc_support_choice_ok := bool(state.call("resolve_generated_npc_opportunity", npc_id_for_opportunity, "SUPPORT"))
 	var npc_saved_outcome: Dictionary = state.call("generated_npc_opportunity_outcome", npc_id_for_opportunity)
+	state.call("load_profile")
+	var npc_reloaded_outcome: Dictionary = state.call("generated_npc_opportunity_outcome", npc_id_for_opportunity)
+	var npc_outcome_persisted := str(npc_reloaded_outcome.get("choice", "")) == "SUPPORT"
 	var npc_duplicate_choice_rejected := not bool(state.call("resolve_generated_npc_opportunity", npc_id_for_opportunity, "SALVAGE"))
-	var npc_opportunity_branch_valid := approved_npc_ok and approved_npc_found and npc_support_choice_ok and npc_duplicate_choice_rejected and str(npc_saved_outcome.get("choice", "")) == "SUPPORT" and int(state.call("organization_reputation", npc_org_id)) == npc_standing_before + 2 and int(state.get("credits")) == npc_credits_before + 25 and (state.get("location_support") as Array).has("kestrel_relay_authority") and (state.get("owned_products") as Array).has("kestrel_wisp_frame")
+	var npc_opportunity_branch_valid := approved_npc_ok and approved_npc_found and npc_support_choice_ok and npc_duplicate_choice_rejected and npc_outcome_persisted and str(npc_saved_outcome.get("choice", "")) == "SUPPORT" and int(state.call("organization_reputation", npc_org_id)) == npc_standing_before + 2 and int(state.get("credits")) == npc_credits_before + 25 and (state.get("location_support") as Array).has("kestrel_relay_authority") and (state.get("owned_products") as Array).has("kestrel_wisp_frame")
 	var manufacturer_seed: Dictionary = world_framework.generate_seed("vanta_reach", "MANUFACTURER", 0)
 	var manufacturer_payload_validation: Dictionary = world_framework.validate_generated_payload(manufacturer_seed, {"title":"Recovered Frame Initiative","summary":"A salvage-derived frame family built around adaptable industrial components.","product_family":str(manufacturer_seed.get("product_family", "")),"design_philosophy":"Modular recovered hardware with field-serviceable assemblies."})
 	var approved_manufacturer_payload: Dictionary = manufacturer_payload_validation.get("candidate", {}).duplicate(true)
