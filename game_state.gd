@@ -826,6 +826,22 @@ func is_mech_part_unlocked(slot: String, part: String) -> bool:
 			return true
 	return product_id != "" and owned_products.has(product_id)
 
+func manufacturer_product_for_part(category: String, part_name: String) -> Dictionary:
+	var equip_key := ""
+	match category:
+		"FRAME": equip_key = "frame"
+		"HEAD": equip_key = "head"
+		"ARMS": equip_key = "arms"
+		"LEGS": equip_key = "legs"
+		"CORE": equip_key = "core"
+	if equip_key.is_empty():
+		return {}
+	for product in MANUFACTURER_PRODUCTS:
+		var equip: Dictionary = product.get("equip", {})
+		if str(product.get("category", "")) == category and str(equip.get(equip_key, "")) == part_name:
+			return product.duplicate(true)
+	return {}
+
 func calculate_mech_stats(frame_name: String, legs_name: String, core_name: String, arms_name: String, head_name: String = "VISOR") -> Dictionary:
 	var frame_data := {"SCOUT":{"speed":1.0,"weight":1.0,"jump":1.0},"TANK":{"speed":0.86,"weight":1.2,"jump":0.86},"NOVA":{"speed":1.0,"weight":1.0,"jump":1.05},"RANGER":{"speed":1.08,"weight":0.94,"jump":1.08},"STRIDER":{"speed":1.12,"weight":0.92,"jump":1.15},"SIEGE":{"speed":0.78,"weight":1.34,"jump":0.82}}
 	var leg_data := {"STANDARD":{"speed":1.0,"weight":1.0,"jump":1.0},"VECTOR":{"speed":1.08,"weight":0.98,"jump":1.05},"ANCHOR":{"speed":0.9,"weight":1.15,"jump":0.9},"HOVER":{"speed":1.0,"weight":0.92,"jump":1.18},"CRAWLER":{"speed":0.94,"weight":1.12,"jump":0.9},"AERO":{"speed":1.12,"weight":0.9,"jump":1.22},"MAG-LOCK":{"speed":0.88,"weight":1.35,"jump":0.82}}
