@@ -162,8 +162,8 @@ func _add_ui() -> void:
 	var compartment_plan_button := Button.new()
 	compartment_plan_button.name = "GoliathCompartmentPlanner"
 	compartment_plan_button.text = "COMPARTMENT PLAN"
-	compartment_plan_button.position = Vector2(820, 72)
-	compartment_plan_button.size = Vector2(205, 38)
+	compartment_plan_button.position = Vector2(650, 72)
+	compartment_plan_button.size = Vector2(210, 38)
 	compartment_plan_button.add_theme_font_size_override("font_size", 10)
 	compartment_plan_button.pressed.connect(_open_compartment_planner)
 	layer.add_child(compartment_plan_button)
