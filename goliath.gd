@@ -449,7 +449,7 @@ func _draw() -> void:
 	for x in range(0, 1280, 64):
 		draw_line(Vector2(x, 0), Vector2(x, 720), Color(0.12, 0.28, 0.4, 0.18), 1)
 	draw_rect(Rect2(0, 0, 1280, 115), Color("#10263a"))
-	draw_string(ThemeDB.fallback_font, Vector2(235, 62), "GOLIATH  /  DECK 01  /  WALKABLE OPERATIONS SPINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#d9f5ff"))
+	draw_string(ThemeDB.fallback_font, Vector2(235, 62), "GOLIATH  /  DECK %02d  /  WALKABLE OPERATIONS SPINE" % (player_deck + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#d9f5ff"))
 	draw_string(ThemeDB.fallback_font, Vector2(235, 91), "VISION %d   FABRICATION %d   RESOURCE INTAKE %d   /   PILOT %d%%   /   SYSTEMS %d/%d   /   CREDITS %d" % [GameState.goliath_level("vision"), GameState.goliath_level("fabrication"), GameState.goliath_level("resource_intake"), GameState.pilot_integrity, GameState.goliath.get("installed", []).size(), GameState.goliath_installation_capacity(), GameState.credits], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffc66d"))
 	draw_rect(Rect2(-camera_x, 505, _ship_length(), 215), Color("#1b3042"))
 	var modules: Array = GameState.goliath.get("modules", [])
