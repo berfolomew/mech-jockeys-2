@@ -1,0 +1,282 @@
+# Mech Jockeys — Design Bible
+
+This document is the governing design reference for the Mech Jockeys project. It records established direction, current prototype implementation and unresolved production work. New features should extend this framework rather than quietly replace it.
+
+## 1. Core identity
+
+**Mech Jockeys** is a competitive mech combat game with a substantial single-player world and progression layer.
+
+The player is a **Jockey**: a military operator designed to function independently for extended periods, effectively a self-sufficient one-person sleeper army. Jockeys live aboard enormous military spacecraft called **Goliaths**.
+
+A Goliath is the Jockey's home, headquarters, transportation, operational base and deployment platform. It is physically explorable and strategically consequential.
+
+The **Pilot Mech** is a separate semi-personal battlefield avatar linked to the Goliath. The Jockey is not the ground-level fighter; the player controls the Pilot Mech.
+
+Each Goliath has a supervising ship intelligence. It is a genuine character and operational companion, not merely a menu or status screen.
+
+## 2. Scope boundaries
+
+Keep:
+- Physical Goliath exploration and customization.
+- Modular ship construction and functional installations.
+- Pilot Mech creation, part customization and moveset customization.
+- Competitive Bounty combat and strategic Goliath battles.
+- Travel, nonlinear regional campaigns, missions, NPCs, organizations, businesses, manufacturers and resources.
+- Goliath infiltration and defense.
+- A supervising Goliath AI character.
+- Single-player platforming campaigns.
+
+Do not reintroduce as required gameplay:
+- Master Bedroom functions or activities.
+- Main Room personal-life activities.
+- General personal-life simulation.
+- Five-phase Operator Upkeep routines or mandatory daily upkeep.
+
+The game is not a life simulator. Physical ship traversal remains central.
+
+## 3. Three independent character/system layers
+
+### Jockey
+Jockey attributes:
+- Body
+- Mind
+- Perception
+
+These are the operator's own capabilities. Do not conflate them with Pilot Mech or Goliath statistics.
+
+### Pilot Mech
+Pilot Mech attributes:
+- Speed
+- Weight
+- Jump
+
+The mech is customized through modular physical parts. Frame, head, arm assemblies and appearance are part of the avatar identity. Part-to-stat mappings can expand, but changes should remain coherent with part engineering and manufacturer philosophy.
+
+Combat uses direct side-view platform-fighter controls. The design is inspired by the precision, spacing and knockback dynamics of classic platform fighters, but should use original moves and original presentation.
+
+Established movement:
+- Left/right movement, gravity, air steering and jump.
+- Grounded crouch.
+- Standard double jump.
+- No wall jump, air dodge or fast-fall unless separately designed and approved as a coherent extension.
+
+Customizable move inputs:
+- A, Forward A, Up A, Down A.
+- B, Forward B, Up B, Down B.
+- Crouching A, Crouching B.
+- Air A, Air A Forward, Air A Backward, Air A Up, Air A Down.
+- R grab, R Up, R Down, R Forward.
+- Trigger blocks; trigger plus direction performs a dodge dash.
+
+Combat health is numeric HP, not Smash-style damage percentage. Baseline fighter health is 100. Throw distance does not scale with HP.
+
+### Goliath
+Goliath strategic attributes:
+- Vision: battlefield information, reconnaissance and target acquisition.
+- Fabrication: quality and capability of deployed support units.
+- Resource Intake: conversion of collected material into usable command energy.
+
+Goliath statistics are independent of Jockey and Pilot Mech attributes.
+
+## 4. Goliath construction and operations
+
+### Construction model
+The intended construction system has two stages:
+
+1. Assemble the Goliath from modular physical hull parts. Geometry, size, material, slots, classification, manufacturer and model determine compatibility and interior space.
+2. Explore the ship in a continuous 2D side-scrolling environment and construct its traversable interior with physical objects and functional installations.
+
+Rooms and decks must physically connect through walkable connections, stairs or elevators. Installations are physical objects, not only menu entries.
+
+Functional installations have strategic effects and can be damaged or disabled during infiltration. The ship is a player-built base, not a fixed hallway with decorative stations.
+
+### Existing prototype construction
+The current prototype includes:
+- Persistent installation catalog and installation capacity.
+- Four purchasable hull sections: Auxiliary Deck, Industrial Wing, Command Annex and Hangar Extension.
+- Each added hull section extends the walkable deck by 420 units and increases installation capacity by one.
+- Grid-snapped drag-and-drop placement with clearance checks and persistence.
+- Fabrication Bay, Recon Array, Resource Reclaimer, Deployment Console, Cockpit, Construction Bay, Repair Gantry and Security Console.
+- Shield Projector, Command Uplink and Salvage Processor as purchasable systems.
+- Goliath hull integrity and credit-funded repair.
+
+The prototype hull-section system is a foundation for the full modular hull assembler; it is not yet the complete part-by-part hull construction editor.
+
+### Infiltration and defense
+A hostile force can reach and breach the Goliath, navigate its physical interior and attack the core or installations. Destroying the Pilot Mech alone does not end the strategic conflict.
+
+The current prototype has a playable three-wave boarding defense:
+- Boarders advance toward the Goliath core.
+- The player directly controls the Pilot Mech to intercept them.
+- Recon Array provides automated deck defense.
+- Fabrication and Command Uplink improve defensive strike output.
+- Pilot integrity and Goliath hull integrity persist.
+- The Repair Gantry and Construction Bay provide repair paths.
+
+Full enemy boarding AI, interior pathfinding, installation-specific destruction and multi-deck combat remain to be built.
+
+## 5. Goliath strategic battle
+
+The strategic layer is a real-time deployment battle across four roads. The player can directly control the Pilot Mech or switch to Goliath command; the match continues during control switching.
+
+- Goliath command spends energy to deploy support units.
+- Only the directly controlled Pilot Mech collects material orbs.
+- AI-controlled Pilot Mechs do not collect orbs.
+- Goliath core destruction prevents further replacement units.
+- The opponent's final Pilot Mech must then be eliminated to win.
+- Losing the player's Goliath core creates an internal boarding alert.
+
+The intended battlefield has four interconnected roads, with alleys/back roads that allow movement between roads. Environments contain structures and platforming challenges, not just enemies.
+
+The current prototype has:
+- Four lane roads.
+- Four randomly selected premade terrain columns per match.
+- Cover, hazard, boost and open terrain effects.
+- Resource orbs.
+- Support-unit deployment.
+- Direct Pilot Mech / Goliath command switching.
+- Final enemy Pilot Mech phase after enemy core destruction.
+
+The current battle is a playable local prototype, not an online authoritative PvP implementation. The four-road map still needs fuller traversal, inter-road connections and a wider authored environment library.
+
+## 6. Competitive Bounty combat
+
+Bounty matches are repeatable competitive Pilot Mech combat sets. There is no mandatory upkeep loop between matches.
+
+The current prototype provides a local rival opponent and a best-of-three Bounty set:
+- Each round is a three-stock fight.
+- First to two round wins takes the set.
+- Rival pressure increases across consecutive rounds.
+- Set wins/losses, current streak, best streak and credits persist.
+
+The current rival is a local CPU-controlled opponent. Online matchmaking, network synchronization, server authority, anti-cheat and live PvP services are not implemented yet.
+
+## 7. Moves and combat variants
+
+The shared move catalog currently contains 40 original move concepts, including:
+- Driving Palm, Reverse Heel, Double Impact, Ground Pulse, Charged Nova.
+- Cloud Splitter, Meteor Drop, Spiral Ascent, Comet Drive, Nova Ring.
+- Sliding Rush, Groundbreaker, Arc Jab, Backdraft Elbow, Cyclone Hook.
+- Rail Lance, Echo Burst, Static Snare, Rift Step, Counter Bloom.
+- Iron Verdict, Rising Talon, Gravity Well, Pulse Mine, Beacon Shot.
+- Twin Comet, Aegis Break, Vortex Clamp, Shockwave Kick, Overload Crash.
+- Skyhook, Falling Star, Phase Cutter, Resonance Wall, Ember Sweep.
+- Ion Lariat, Quake Driver, Null Parry, Starfall Barrage, Breaker Line.
+
+The current implementation exposes four configurable slots and gives each move its own damage, reach, knockback and cooldown profile.
+
+Elemental variants are cosmetic only. The current list includes 15 non-neutral visual variants: Arc, Ember, Frost, Storm, Void, Radiant, Umbral, Plasma, Tidal, Terra, Gale, Crystal, Solar, Lunar and Chrono.
+
+Ten eligible moves can use the pogo-style gameplay variant:
+- Adds 10 frames of startup anticipation.
+- Adds 50% damage.
+- Preserves the normal active hit window after the delay.
+- Uses a distinct anticipation effect.
+
+The full set of 19 directional/stance/air inputs and their detailed authored hitboxes, frame data, movement and projectile behaviors remain to be completed. Current four-slot combat is the first connected implementation, not the finished combat system.
+
+## 8. Travel, campaigns and missions
+
+### Regional campaign
+Players can start at any regular location and complete regular locations in any order. Each location has a distinct identity, environment, circumstances, NPCs, organizations, businesses, resources and opportunities.
+
+Current regular locations:
+- **Kestrel Reach** — industrial relay territory.
+- **Vanta Reach** — orbital salvage frontier.
+- **Ashfall** — contested foundry district.
+
+Each currently has an authored platforming operation and a location boss. Completing a regional operation unlocks a location-specific external support relationship:
+- Kestrel Relay Authority: improved reconnaissance while operating in Kestrel Reach.
+- Vanta Salvage Cooperative: improved material-orb yield while operating in Vanta Reach.
+- Ashfall Foundry Freehold: improved deployed-unit performance while operating in Ashfall.
+
+These are external support relationships, not intrinsic permanent stat buffs. Their current prototype effects are active when operating in their associated location.
+
+### Daily field missions
+Missions are distinct deployments offered by local organizations, not simply the regional campaign itself. The player can select one contract per day. An accepted contract remains resumable until completed.
+
+Current mission contracts:
+- Kestrel Reach — Signal Intercept: recalibrate three relay nodes.
+- Vanta Reach — Wreck Recovery: recover three navigation-core fragments.
+- Ashfall — Foundry Sabotage: disable three production relays.
+
+Each has its own objectives and specialized reward. More mission variety, NPC contact interactions and branching outcomes remain to be added.
+
+### Final theatre
+Completing all three regular regional operations unlocks the **Null Meridian** final theatre. It is not a normal travel location and does not provide ordinary regional support bonuses.
+
+Its three operations are strictly linear:
+1. Outer Array — Perimeter Breach.
+2. Control Vault — Warden Prime.
+3. Central Heart — Meridian Core.
+
+The player cannot select a later final operation early. Progress persists between stages.
+
+## 9. Manufacturers and economy
+
+Manufacturers produce coordinated ecosystems of Pilot Mech parts, Goliath components, construction objects, military equipment and specialized technology. Their products should express a consistent engineering philosophy and playstyle.
+
+Current prototype manufacturers:
+- **Kestrel Dynamics** — precision mobility and reconnaissance hardware.
+- **Vanta Salvage Cooperative** — recovered industrial technology rebuilt for adaptable field use.
+- **Ashfall Forgeworks** — heavy fabrication, durable frames and decisive close-range force.
+
+The current Manufacturer Network offers persistent purchasable Pilot Mech frames, optics and actuator assemblies. Purchasing a part equips it; owned parts can be re-equipped later. The catalog should expand to Goliath modules, interior objects and specialized military equipment.
+
+The economy currently uses credits from campaign operations, mission contracts and Bounty set wins. Pricing and progression balance are provisional.
+
+## 10. Goliath ship intelligence
+
+**Morrow** is the current prototype identity for the Goliath's ship intelligence.
+
+Character direction:
+- Calm, observant, restrained and operationally direct.
+- Speaks as a genuine presence aboard the ship, not as a detached menu.
+- Monitors ship integrity, installations, Pilot Mech condition and deployment records.
+- Gives clear recommendations without taking control away from the Jockey.
+- Treats the Jockey as the decision-maker.
+
+Morrow currently has an interactive holographic presence in the Goliath interior and can discuss ship status, Pilot Mech status and deployment assessment. The character's deeper history, voice, personality arc and authority boundaries remain open to development.
+
+## 11. World/content generation philosophy
+
+The world should contain the seeds of its own content. AI agents generate bulk content within user-defined frameworks; they do not own the creative direction.
+
+Underlying relationships, constraints, circumstances and systems should allow agents to derive coherent:
+- NPCs and organizations.
+- Missions and branching objectives.
+- Manufacturers and coordinated product catalogs.
+- Locations, stages, bosses and rewards.
+- Interior objects, military equipment and support services.
+
+Creative standards:
+- **Style** — the visual and tonal identity.
+- **Lore** — the facts and causal relationships of the world.
+- **Personality** — the behavior and voice of characters and organizations.
+
+Distinguish established facts from reasonable new derivations. New content must fit existing lore and not contradict it.
+
+## 12. Production priorities still open
+
+The connected prototype is not the complete game. Remaining large systems include:
+1. Full modular Goliath hull assembly and compatibility rules.
+2. Full installation placement, footprints, interior construction objects and multi-deck connectivity.
+3. Hostile Goliath infiltration, pathfinding and installation-specific destruction.
+4. Complete 19-input move system with authored frame data, hitboxes, throws, projectiles, counters and movement.
+5. Full Pilot Mech modular part library and part-to-stat progression.
+6. Online Bounty matchmaking and authoritative multiplayer.
+7. Broader four-road maps, inter-road connections and authored environmental challenges.
+8. More regional stages, branches, NPC relationships, opportunities and mission contracts.
+9. Full manufacturer ecosystem for all product categories.
+10. Jockey Body, Mind and Perception development.
+11. Morrow's richer character arc, dialogue and shipwide presence.
+12. Framework-driven AI content-generation tools.
+
+## 13. Project integrity
+
+- Continue development on `integration/mech-jockeys-connected-foundation`.
+- Keep `main` untouched.
+- Keep PR #1 draft/open unless the owner explicitly requests otherwise.
+- Verify code with Godot 4.8 GitHub Actions before claiming a change passes.
+- Do not describe prototypes as finished production systems.
+- Preserve the established scope boundaries above.
