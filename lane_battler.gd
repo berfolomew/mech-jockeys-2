@@ -110,13 +110,14 @@ func _deploy(lane: int) -> void:
 
 func _spawn(team: int, lane: int, card: int) -> void:
 	var x: float = 225.0 if team == 0 else 1055.0
-	units.append({"team":team,"lane":lane,"x":x,"hp":85.0 + card * 28.0,"speed":68.0 if card == 1 else 82.0,"range":155.0 if card == 2 else 36.0,"damage":17.0 if card == 1 else 13.0,"cooldown":0.0,"card":card})
+	var fabrication_bonus := 1.0 + float(GameState.goliath_level("fabrication") - 1) * 0.12
+	units.append({"team":team,"lane":lane,"x":x,"hp":(85.0 + card * 28.0) * fabrication_bonus,"speed":68.0 if card == 1 else 82.0,"range":155.0 if card == 2 else 36.0,"damage":(17.0 if card == 1 else 13.0) * fabrication_bonus,"cooldown":0.0,"card":card})
 
 func _process(delta: float) -> void:
 	if result_text != "":
 		queue_redraw()
 		return
-	energy = minf(10.0, energy + delta * 0.72)
+	energy = minf(10.0, energy + delta * 0.55)
 	_pilot_update(delta)
 	orb_timer -= delta
 	if orb_timer <= 0.0:
@@ -179,8 +180,10 @@ func _update_orb_collection() -> void:
 	for i in range(resource_orbs.size() - 1, -1, -1):
 		if pilot_position.distance_to(resource_orbs[i]) < 48.0:
 			resource_orbs.remove_at(i)
-			energy = minf(10.0, energy + 1.5)
-			notice = "RESOURCE ORB COLLECTED // +1.5 ENERGY"
+			var intake_bonus := 1.0 + float(GameState.goliath_level("resource_intake") - 1) * 0.25
+			var orb_value := 1.5 * intake_bonus
+			energy = minf(10.0, energy + orb_value)
+			notice = "RESOURCE ORB COLLECTED // +%.1f ENERGY" % orb_value
 
 func _ai_update(delta: float) -> void:
 	var timer: float = float(get_meta("ai_timer", 0.8)) - delta
@@ -264,6 +267,7 @@ func _draw() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(330, 48), "SCRAP CIRCUIT  /  PILOT + GOLIATH BATTLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#f1e8d4"))
 	draw_string(ThemeDB.fallback_font, Vector2(980, 48), "TIME %02d:%02d" % [int(match_time / 60.0), int(match_time) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, Vector2(500, 600), "ENERGY %.1f / 10     •     %s" % [energy, CARD_NAMES[selected_card]], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#ffdf8a"))
+	draw_string(ThemeDB.fallback_font, Vector2(500, 625), "GOLIATH  VISION %d  /  FABRICATION %d  /  RESOURCE INTAKE %d" % [GameState.goliath_level("vision"), GameState.goliath_level("fabrication"), GameState.goliath_level("resource_intake")], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#c7d7e8"))
 	draw_string(ThemeDB.fallback_font, Vector2(430, 83), notice, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#e8f4ff"))
 	if result_text != "":
 		draw_rect(Rect2(260, 250, 760, 160), Color(0.02, 0.04, 0.09, 0.94))

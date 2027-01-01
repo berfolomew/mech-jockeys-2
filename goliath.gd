@@ -9,9 +9,9 @@ var velocity := Vector2.ZERO
 var camera_x := 0.0
 var notice := "GOLIATH DECKS // Move with A/D or arrows. Tap stations to interact."
 var interactables := [
-	{"rect": Rect2(360, 420, 100, 90), "name": "FABRICATION BAY", "detail": "Fabrication systems convert recovered materials into deployable units."},
-	{"rect": Rect2(760, 390, 120, 120), "name": "RECON ARRAY", "detail": "Recon Array provides battlefield vision and can be disrupted during an enemy breach."},
-	{"rect": Rect2(1210, 420, 110, 90), "name": "DEPLOYMENT CONSOLE", "detail": "This installation authorizes the Goliath to deploy its registered support units."},
+	{"rect": Rect2(360, 420, 100, 90), "name": "FABRICATION BAY", "detail": "Fabrication level improves the durability and effectiveness of deployed support units."},
+	{"rect": Rect2(760, 390, 120, 120), "name": "RECON ARRAY", "detail": "Vision upgrades improve battlefield intelligence and target acquisition."},
+	{"rect": Rect2(1210, 420, 110, 90), "name": "DEPLOYMENT CONSOLE", "detail": "Launch the live four-road Goliath battle. Fabrication and resource intake upgrades apply."},
 	{"rect": Rect2(1640, 390, 130, 120), "name": "COCKPIT", "detail": "The cockpit is your travel gateway. Choose a destination and deploy on a mission."}
 ]
 var touch_axis := 0.0
@@ -76,12 +76,29 @@ func _interact() -> void:
 		var r: Rect2 = item["rect"]
 		if player.distance_to(r.get_center()) < 155.0:
 			notice = str(item["name"]) + " // " + str(item["detail"])
-			if item["name"] == "COCKPIT":
-				GameState.save_profile()
-				get_tree().change_scene_to_file("res://campaign.tscn")
+			match str(item["name"]):
+				"FABRICATION BAY":
+					_upgrade_station("fabrication", 120)
+				"RECON ARRAY":
+					_upgrade_station("vision", 100)
+				"DEPLOYMENT CONSOLE":
+					get_tree().change_scene_to_file("res://lane_battler.tscn")
+				"COCKPIT":
+					GameState.save_profile()
+					get_tree().change_scene_to_file("res://campaign.tscn")
 			queue_redraw()
 			return
 	notice = "Move close to an installation to inspect it."
+
+func _upgrade_station(stat: String, cost: int) -> void:
+	var current := GameState.goliath_level(stat)
+	if current >= 5:
+		notice = "%s // MAXIMUM LEVEL 5" % stat.to_upper()
+	elif GameState.upgrade_goliath_stat(stat, cost):
+		notice = "%s UPGRADED TO LEVEL %d // -%d CREDITS" % [stat.to_upper(), current + 1, cost]
+	else:
+		notice = "UPGRADE REQUIRES %d CREDITS // CURRENT %d" % [cost, GameState.credits]
+	queue_redraw()
 
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 1280, 720), Color("#081421"))
@@ -89,6 +106,7 @@ func _draw() -> void:
 		draw_line(Vector2(x, 0), Vector2(x, 720), Color(0.12, 0.28, 0.4, 0.18), 1)
 	draw_rect(Rect2(0, 0, 1280, 115), Color("#10263a"))
 	draw_string(ThemeDB.fallback_font, Vector2(235, 62), "GOLIATH  /  DECK 01  /  WALKABLE OPERATIONS SPINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#d9f5ff"))
+	draw_string(ThemeDB.fallback_font, Vector2(235, 91), "VISION %d   FABRICATION %d   RESOURCE INTAKE %d   /   CREDITS %d" % [GameState.goliath_level("vision"), GameState.goliath_level("fabrication"), GameState.goliath_level("resource_intake"), GameState.credits], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffc66d"))
 	draw_rect(Rect2(-camera_x, 505, 3000, 215), Color("#1b3042"))
 	draw_line(Vector2(0, 505), Vector2(1280, 505), Color("#4fd6d0"), 4)
 	for i in range(9):

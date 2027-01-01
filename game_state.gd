@@ -21,7 +21,10 @@ var mech := {
 var goliath := {
 	"modules": ["Command Spine", "Fabrication Bay", "Sensor Mast"],
 	"installed": ["Deployment Console", "Repair Gantry", "Recon Array"],
-	"rooms_unlocked": 3
+	"rooms_unlocked": 3,
+	"vision": 1,
+	"fabrication": 1,
+	"resource_intake": 1
 }
 var mission_count: int = 0
 
@@ -50,6 +53,9 @@ func load_profile() -> void:
 	mech = cfg.get_value("profile", "mech", mech)
 	goliath = cfg.get_value("profile", "goliath", goliath)
 	mission_count = int(cfg.get_value("profile", "mission_count", mission_count))
+	for stat in ["vision", "fabrication", "resource_intake"]:
+		if not goliath.has(stat):
+			goliath[stat] = 1
 
 func set_mech_loadout(loadout: Dictionary) -> void:
 	mech = loadout.duplicate(true)
@@ -61,6 +67,19 @@ func complete_stage(stage_id: String, reward: int) -> void:
 		credits += reward
 		campaign_stage = mini(campaign_stage + 1, 3)
 		save_profile()
+
+func goliath_level(stat: String) -> int:
+	return clampi(int(goliath.get(stat, 1)), 1, 5)
+
+func upgrade_goliath_stat(stat: String, cost: int) -> bool:
+	if not ["vision", "fabrication", "resource_intake"].has(stat):
+		return false
+	if credits < cost or goliath_level(stat) >= 5:
+		return false
+	credits -= cost
+	goliath[stat] = goliath_level(stat) + 1
+	save_profile()
+	return true
 
 func award_credits(amount: int) -> void:
 	credits = maxi(0, credits + amount)
