@@ -34,6 +34,9 @@ var touch_throw_direction := 0
 var touch_vertical := 0.0
 var touch_move_index := -1
 var touch_origin := Vector2.ZERO
+var remote_input: Dictionary = {}
+var remote_loadout: Dictionary = {}
+var network_snapshot_timer := 0.0
 
 func _ready() -> void:
 	fighters = [
@@ -50,7 +53,9 @@ func _add_game_switch_button() -> void:
 	home_button.text = "COMMAND DECK"
 	home_button.position = Vector2(24, 20)
 	home_button.size = Vector2(170, 44)
-	home_button.pressed.connect(func(): get_tree().change_scene_to_file("res://hub.tscn"))
+	home_button.pressed.connect(func():
+		NetworkSession.close_session()
+		get_tree().change_scene_to_file("res://hub.tscn"))
 	layer.add_child(home_button)
 	var move_a := Button.new()
 	move_a.text = "A"
@@ -136,11 +141,103 @@ func _open_course_builder() -> void:
 func _open_robot_customizer() -> void:
 	get_tree().change_scene_to_file("res://robot_customizer.tscn")
 
+func _build_network_input() -> Dictionary:
+	var axis := touch_axis
+	if absf(axis) < 0.1:
+		axis = float(Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_LEFT))
+	var vertical := touch_vertical
+	if absf(vertical) < 0.1:
+		vertical = -1.0 if Input.is_key_pressed(KEY_UP) else (1.0 if Input.is_key_pressed(KEY_DOWN) else 0.0)
+	var move_slot := 0
+	if touch_attack_button >= 0:
+		var base_slot := 0 if touch_attack_button == 0 else 4
+		if touch_crouch: move_slot = 8 if touch_attack_button == 0 else 9
+		elif vertical < -0.35: move_slot = 2 if touch_attack_button == 0 else 6
+		elif vertical > 0.35: move_slot = 3 if touch_attack_button == 0 else 7
+		elif absf(axis) > 0.35: move_slot = 1 if touch_attack_button == 0 else 5
+		else: move_slot = base_slot
+	elif Input.is_key_pressed(KEY_SLASH):
+		move_slot = 0 if absf(axis) <= 0.35 else 1
+	return {
+		"axis":axis,
+		"vertical":vertical,
+		"left":axis < -0.1,
+		"right":axis > 0.1,
+		"jump":touch_jump or Input.is_key_pressed(KEY_UP),
+		"attack":touch_attack_button >= 0 or touch_attack or Input.is_key_pressed(KEY_SLASH),
+		"move_slot":move_slot,
+		"shield":touch_shield or Input.is_key_pressed(KEY_PERIOD),
+		"grab":touch_grab or Input.is_key_pressed(KEY_ENTER),
+		"crouch":touch_crouch or Input.is_key_pressed(KEY_DOWN),
+		"throw_direction":touch_throw_direction,
+		"loadout":{"moves":GameState.get_full_mech_moves(),"pogo":GameState.get_mech_pogo_moves(),"elements":GameState.get_mech_move_elements(),"stats":GameState.mech.duplicate(true),"primary":str(GameState.mech.get("primary", "#ff705f"))}
+	}
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _submit_remote_input(packet: Dictionary) -> void:
+	if not NetworkSession.is_host or multiplayer.get_remote_sender_id() != 2:
+		return
+	remote_input = packet
+	remote_loadout = packet.get("loadout", {})
+	var stats: Dictionary = remote_loadout.get("stats", {})
+	if fighters.size() > 1:
+		var remote_fighter: Dictionary = fighters[1]
+		remote_fighter["arm_power"] = float(stats.get("arm_power", 1.0))
+		remote_fighter["speed_mult"] = float(stats.get("speed", 1.0))
+		remote_fighter["jump_mult"] = float(stats.get("jump", 1.0))
+		remote_fighter["weight_mult"] = float(stats.get("weight", 1.0))
+		remote_fighter["color"] = Color(str(remote_loadout.get("primary", "#ff705f")))
+		fighters[1] = remote_fighter
+
+@rpc("authority", "call_remote", "unreliable")
+func _receive_network_snapshot(snapshot: Dictionary) -> void:
+	if NetworkSession.is_host:
+		return
+	fighters.clear()
+	for fighter in snapshot.get("fighters", []):
+		fighters.append(fighter)
+	arena_projectiles.clear()
+	for shot in snapshot.get("projectiles", []):
+		arena_projectiles.append(shot)
+	arena_traps.clear()
+	for trap in snapshot.get("traps", []):
+		arena_traps.append(trap)
+	round_over = bool(snapshot.get("round_over", false))
+	winner = int(snapshot.get("winner", -1))
+	player_round_wins = int(snapshot.get("player_round_wins", 0))
+	rival_round_wins = int(snapshot.get("rival_round_wins", 0))
+	set_over = bool(snapshot.get("set_over", false))
+	bounty_round = int(snapshot.get("bounty_round", 1))
+	if set_over:
+		set_result_text = "BOUNTY SET WON" if rival_round_wins >= 2 else "BOUNTY SET LOST"
+		if not result_recorded:
+			GameState.record_bounty_set(rival_round_wins >= 2)
+			result_recorded = true
+
+func _broadcast_network_snapshot() -> void:
+	if not NetworkSession.has_remote_peer():
+		return
+	network_snapshot_timer -= get_physics_process_delta_time()
+	if network_snapshot_timer > 0.0:
+		return
+	network_snapshot_timer = 1.0 / 30.0
+	var snapshot := {"fighters":fighters,"projectiles":arena_projectiles,"traps":arena_traps,"round_over":round_over,"winner":winner,"player_round_wins":player_round_wins,"rival_round_wins":rival_round_wins,"set_over":set_over,"bounty_round":bounty_round}
+	rpc("_receive_network_snapshot", snapshot)
+
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
-	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_elapsed": 0.0, "attack_startup": 0.08, "attack_active": 0.06, "attack_cooldown": 0.0, "attack_fired": false, "counter_timer": 0.0, "counter_damage": 18.0, "counter_knockback": 470.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
+	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_elapsed": 0.0, "attack_startup": 0.08, "attack_active": 0.06, "attack_cooldown": 0.0, "attack_fired": false, "counter_timer": 0.0, "counter_damage": 18.0, "counter_knockback": 470.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6, "arm_power":float(GameState.mech.get("arm_power", 1.0)) if id == 0 else 1.0, "speed_mult":float(GameState.mech.get("speed", 1.0)) if id == 0 else 1.0, "jump_mult":float(GameState.mech.get("jump", 1.0)) if id == 0 else 1.0, "weight_mult":float(GameState.mech.get("weight", 1.0)) if id == 0 else 1.0}
 
 func _physics_process(delta: float) -> void:
+	if NetworkSession.is_online and not NetworkSession.is_host:
+		if NetworkSession.client_connected():
+			rpc_id(1, "_submit_remote_input", _build_network_input())
+		if set_over and (Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_R)):
+			NetworkSession.close_session()
+			get_tree().change_scene_to_file("res://hub.tscn")
+		queue_redraw()
+		return
 	if set_over:
+		_broadcast_network_snapshot()
 		if Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_R):
 			get_tree().change_scene_to_file("res://hub.tscn")
 		queue_redraw()
@@ -162,6 +259,7 @@ func _physics_process(delta: float) -> void:
 			round_transition_timer -= delta
 			if round_transition_timer <= 0.0:
 				_start_next_bounty_round()
+		_broadcast_network_snapshot()
 		queue_redraw()
 		return
 	for i in range(fighters.size()):
@@ -170,6 +268,7 @@ func _physics_process(delta: float) -> void:
 	_update_arena_projectiles(delta)
 	_update_arena_traps(delta)
 	_check_ringouts()
+	_broadcast_network_snapshot()
 	queue_redraw()
 
 func _start_next_bounty_round() -> void:
@@ -193,11 +292,14 @@ func _update_fighter(i: int, delta: float) -> void:
 	var f: Dictionary = fighters[i]
 	var p: Vector2 = f["pos"]
 	var v: Vector2 = f["vel"]
-	var left: bool = (Input.is_key_pressed(KEY_A) or touch_axis < 0.0) if i == 0 else Input.is_key_pressed(KEY_LEFT)
-	var right: bool = (Input.is_key_pressed(KEY_D) or touch_axis > 0.0) if i == 0 else Input.is_key_pressed(KEY_RIGHT)
-	var jump: bool = (Input.is_key_pressed(KEY_W) or touch_jump) if i == 0 else Input.is_key_pressed(KEY_UP)
-	var attack: bool = (Input.is_key_pressed(KEY_F) or Input.is_key_pressed(KEY_H) or Input.is_key_pressed(KEY_T) or Input.is_key_pressed(KEY_V) or touch_attack_button >= 0 or touch_attack) if i == 0 else Input.is_key_pressed(KEY_SLASH)
-	var move_slot := 0
+	var remote_controlled := i == 1 and NetworkSession.has_remote_peer()
+	var remote_axis := float(remote_input.get("axis", 0.0)) if remote_controlled else 0.0
+	var remote_vertical := float(remote_input.get("vertical", 0.0)) if remote_controlled else 0.0
+	var left: bool = (Input.is_key_pressed(KEY_A) or touch_axis < 0.0) if i == 0 else (remote_axis < -0.1 if remote_controlled else Input.is_key_pressed(KEY_LEFT))
+	var right: bool = (Input.is_key_pressed(KEY_D) or touch_axis > 0.0) if i == 0 else (remote_axis > 0.1 if remote_controlled else Input.is_key_pressed(KEY_RIGHT))
+	var jump: bool = (Input.is_key_pressed(KEY_W) or touch_jump) if i == 0 else (bool(remote_input.get("jump", false)) if remote_controlled else Input.is_key_pressed(KEY_UP))
+	var attack: bool = (Input.is_key_pressed(KEY_F) or Input.is_key_pressed(KEY_H) or Input.is_key_pressed(KEY_T) or Input.is_key_pressed(KEY_V) or touch_attack_button >= 0 or touch_attack) if i == 0 else (bool(remote_input.get("attack", false)) if remote_controlled else Input.is_key_pressed(KEY_SLASH))
+	var move_slot := int(remote_input.get("move_slot", 0)) if remote_controlled else 0
 	if i == 0:
 		if touch_attack_button >= 0:
 			var base_slot := 0 if touch_attack_button == 0 else 4
@@ -237,10 +339,10 @@ func _update_fighter(i: int, delta: float) -> void:
 			elif Input.is_key_pressed(KEY_K): move_slot = 7
 		elif Input.is_key_pressed(KEY_T): move_slot = 2
 		elif Input.is_key_pressed(KEY_V): move_slot = 3
-	var axis: float = float(right) - float(left)
-	var shield: bool = (Input.is_key_pressed(KEY_G) or touch_shield) if i == 0 else Input.is_key_pressed(KEY_PERIOD)
-	var grab: bool = (Input.is_key_pressed(KEY_R) or touch_grab) if i == 0 else Input.is_key_pressed(KEY_ENTER)
-	var throw_direction := touch_throw_direction if i == 0 else (1 if Input.is_key_pressed(KEY_UP) and grab else (-1 if Input.is_key_pressed(KEY_DOWN) and grab else (2 if (Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)) and grab else 0)))
+	var axis: float = remote_axis if remote_controlled else float(right) - float(left)
+	var shield: bool = (Input.is_key_pressed(KEY_G) or touch_shield) if i == 0 else (bool(remote_input.get("shield", false)) if remote_controlled else Input.is_key_pressed(KEY_PERIOD))
+	var grab: bool = (Input.is_key_pressed(KEY_R) or touch_grab) if i == 0 else (bool(remote_input.get("grab", false)) if remote_controlled else Input.is_key_pressed(KEY_ENTER))
+	var throw_direction := touch_throw_direction if i == 0 else (int(remote_input.get("throw_direction", 0)) if remote_controlled else (1 if Input.is_key_pressed(KEY_UP) and grab else (-1 if Input.is_key_pressed(KEY_DOWN) and grab else (2 if (Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)) and grab else 0))))
 	if grab and i == 0:
 		if Input.is_key_pressed(KEY_W): throw_direction = 1
 		elif Input.is_key_pressed(KEY_S): throw_direction = -1
@@ -248,7 +350,7 @@ func _update_fighter(i: int, delta: float) -> void:
 		jump = false
 	elif grab and i == 1:
 		jump = false
-	var crouch_input: bool = (Input.is_key_pressed(KEY_S) or touch_crouch) if i == 0 else Input.is_key_pressed(KEY_DOWN)
+	var crouch_input: bool = (Input.is_key_pressed(KEY_S) or touch_crouch) if i == 0 else (bool(remote_input.get("crouch", false)) if remote_controlled else Input.is_key_pressed(KEY_DOWN))
 	f["crouching"] = crouch_input and bool(f["grounded"]) and not grab
 	if float(f["attack"]) > 0.0:
 		f["attack"] = maxf(0.0, float(f["attack"]) - delta)
@@ -262,7 +364,7 @@ func _update_fighter(i: int, delta: float) -> void:
 	f["hitstun"] = maxf(0.0, float(f["hitstun"]) - delta)
 	f["invuln"] = maxf(0.0, float(f["invuln"]) - delta)
 	f["cpu_cooldown"] = maxf(0.0, float(f["cpu_cooldown"]) - delta)
-	var p2_manual := Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_SLASH) or Input.is_key_pressed(KEY_PERIOD) or Input.is_key_pressed(KEY_ENTER)
+	var p2_manual := remote_controlled or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_SLASH) or Input.is_key_pressed(KEY_PERIOD) or Input.is_key_pressed(KEY_ENTER)
 	if i == 1 and not p2_manual:
 		var target: Vector2 = fighters[0]["pos"]
 		axis = signf(target.x - p.x)
@@ -275,24 +377,34 @@ func _update_fighter(i: int, delta: float) -> void:
 			f["cpu_cooldown"] = maxf(0.5, 0.9 - float(bounty_round - 1) * 0.12)
 	if f["hitstun"] <= 0.0:
 		if axis != 0.0:
-			var mech_speed := float(GameState.mech.get("speed", 1.0)) if i == 0 else 1.0
+			var mech_speed := float(f.get("speed_mult", 1.0)) if i == 0 or remote_controlled else 1.0
 			var crouch_speed := 0.3 if bool(f.get("crouching", false)) else 1.0
 			v.x = move_toward(v.x, axis * RUN_SPEED * mech_speed * crouch_speed * (1.0 + float(bounty_round - 1) * 0.08 if i == 1 else 1.0), 2200.0 * delta)
 			f["facing"] = int(signf(axis))
 		else:
 			v.x = move_toward(v.x, 0.0, (1800.0 if f["grounded"] else 350.0) * delta)
 		if jump and f["grounded"]:
-			v.y = JUMP_SPEED * (float(GameState.mech.get("jump", 1.0)) if i == 0 else 1.0 + float(bounty_round - 1) * 0.07)
+			v.y = JUMP_SPEED * (float(f.get("jump_mult", 1.0)) if i == 0 or remote_controlled else 1.0 + float(bounty_round - 1) * 0.07)
 			f["grounded"] = false
 			f["air_jumps"] = 1
 		elif jump and i == 0 and Input.is_key_pressed(KEY_W) and int(f["air_jumps"]) > 0 and v.y > -100.0:
-			v.y = JUMP_SPEED * 0.86 * float(GameState.mech.get("jump", 1.0))
+			v.y = JUMP_SPEED * 0.86 * float(f.get("jump_mult", 1.0))
 			f["air_jumps"] = 0
 		if attack and float(f["attack_cooldown"]) <= 0.0:
 			f["move_slot"] = move_slot
-			var selected_name := GameState.get_full_mech_moves()[move_slot] if i == 0 else "Driving Palm"
+			var selected_name := "Driving Palm"
+			var pogo_enabled := false
+			if i == 0:
+				selected_name = GameState.get_full_mech_moves()[move_slot]
+				pogo_enabled = GameState.get_mech_pogo_moves()[move_slot]
+			elif remote_controlled:
+				var remote_moves: Array = remote_loadout.get("moves", [])
+				var remote_pogo: Array = remote_loadout.get("pogo", [])
+				if move_slot < remote_moves.size():
+					selected_name = str(remote_moves[move_slot])
+				if move_slot < remote_pogo.size():
+					pogo_enabled = bool(remote_pogo[move_slot])
 			var move_profile := GameState.move_data(selected_name)
-			var pogo_enabled := GameState.get_mech_pogo_moves()[move_slot] if i == 0 else false
 			var pogo_delay := 10.0 / 60.0 if pogo_enabled else 0.0
 			f["attack_pogo"] = pogo_enabled
 			f["attack_elapsed"] = 0.0
@@ -336,7 +448,7 @@ func _apply_arena_hit(target_index: int, damage: float, knockback: float, source
 	var target: Dictionary = fighters[target_index]
 	var guard_factor := 0.22 if guardable and bool(target.get("guarding", false)) else 1.0
 	var knockback_factor := 0.28 if guardable and bool(target.get("guarding", false)) else 1.0
-	var weight_factor := float(GameState.mech.get("weight", 1.0)) if target_index == 0 else 1.0
+	var weight_factor := float(target.get("weight_mult", 1.0))
 	target["health"] = maxf(0.0, float(target["health"]) - damage * guard_factor)
 	target["vel"] = Vector2(source_facing * knockback * knockback_factor / maxf(0.6, weight_factor), -300.0 * knockback_factor / maxf(0.6, weight_factor))
 	target["hitstun"] = 0.12 if guard_factor < 1.0 else 0.38
@@ -356,8 +468,8 @@ func _apply_arena_hit(target_index: int, damage: float, knockback: float, source
 
 func _spawn_move_projectile(owner: int, source: Dictionary, move: Dictionary, move_name: String, spread: float = 0.0) -> void:
 	var slot := int(source.get("move_slot", 0))
-	var element := GameState.get_mech_move_elements()[slot] if owner == 0 else "Neutral"
-	var arm_power := float(GameState.mech.get("arm_power", 1.0)) if owner == 0 else 1.0 + float(bounty_round - 1) * 0.12
+	var element := GameState.get_mech_move_elements()[slot] if owner == 0 else str(remote_loadout.get("elements", []).get(slot, "Neutral")) if NetworkSession.has_remote_peer() else "Neutral"
+	var arm_power := float(source.get("arm_power", 1.0)) if owner == 0 or NetworkSession.has_remote_peer() else 1.0 + float(bounty_round - 1) * 0.12
 	var pogo_bonus := 1.5 if bool(source.get("attack_pogo", false)) else 1.0
 	var speed := float(move.get("projectile_speed", 480.0))
 	var direction := float(source["facing"])
@@ -398,8 +510,13 @@ func _resolve_attacks() -> void:
 			if grab_delta.length() < 68.0:
 				var throw_direction := int(a.get("grab_direction", 0))
 				var throw_slot := int(a.get("grab_move_slot", 15))
-				var throw_move := GameState.move_data(GameState.get_full_mech_moves()[throw_slot]) if i == 0 else GameState.move_data("Driving Palm")
-				var throw_damage := float(throw_move["damage"]) * (float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0)
+				var throw_move_name := GameState.get_full_mech_moves()[throw_slot] if i == 0 else "Driving Palm"
+				if i == 1 and NetworkSession.has_remote_peer():
+					var throw_moves: Array = remote_loadout.get("moves", [])
+					if throw_slot < throw_moves.size():
+						throw_move_name = str(throw_moves[throw_slot])
+				var throw_move := GameState.move_data(throw_move_name)
+				var throw_damage := float(throw_move["damage"]) * float(a.get("arm_power", 1.0))
 				var throw_force := float(throw_move["knockback"])
 				b["health"] = maxf(0.0, float(b["health"]) - throw_damage)
 				if throw_direction > 0:
@@ -424,7 +541,13 @@ func _resolve_attacks() -> void:
 				b["grounded"] = false
 				fighters[j] = b
 		if _arena_attack_is_active(a) and not bool(a.get("attack_fired", false)) and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
-			var move_name := GameState.get_full_mech_moves()[int(a.get("move_slot", 0))] if i == 0 else "Driving Palm"
+			var move_name := "Driving Palm"
+			if i == 0:
+				move_name = GameState.get_full_mech_moves()[int(a.get("move_slot", 0))]
+			elif NetworkSession.has_remote_peer():
+				var remote_moves: Array = remote_loadout.get("moves", [])
+				if int(a.get("move_slot", 0)) < remote_moves.size():
+					move_name = str(remote_moves[int(a.get("move_slot", 0))])
 			var move := GameState.move_data(move_name)
 			var kind := str(move.get("kind", "MELEE"))
 			if kind == "PROJECTILE" or kind == "BARRAGE":
@@ -443,7 +566,7 @@ func _resolve_attacks() -> void:
 				continue
 			if kind == "COUNTER":
 				a["counter_timer"] = 0.42
-				a["counter_damage"] = float(move["damage"]) * (float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0) * (1.5 if bool(a.get("attack_pogo", false)) else 1.0)
+				a["counter_damage"] = float(move["damage"]) * (float(a.get("arm_power", 1.0))) * (1.5 if bool(a.get("attack_pogo", false)) else 1.0)
 				a["counter_knockback"] = float(move["knockback"])
 				a["attack_fired"] = true
 				fighters[i] = a
