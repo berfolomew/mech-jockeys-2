@@ -214,11 +214,11 @@ func _run_scene_smoke() -> void:
 	]
 	breach_phase_probe.set("enemies", breach_phase_enemies)
 	var breach_signal_start: Dictionary = breach_phase_probe.call("_advance_squad_breach_phases", 1.0 / 60.0)
-	var breach_signal_hold := bool((breach_signal_start.get(12, {}) as Dictionary).get("coordinated", false)) and not bool((breach_signal_start.get(12, {}) as Dictionary).get("ready", false))
+	var breach_signal_hold := bool((breach_signal_start.get("12|Command Uplink", {}) as Dictionary).get("coordinated", false)) and not bool((breach_signal_start.get(12, {}) as Dictionary).get("ready", false))
 	var breach_signal_fire: Dictionary = breach_phase_probe.call("_advance_squad_breach_phases", 0.7)
-	var breach_synchronized_strike := bool((breach_signal_fire.get(12, {}) as Dictionary).get("ready", false))
+	var breach_synchronized_strike := bool((breach_signal_fire.get("12|Command Uplink", {}) as Dictionary).get("ready", false))
 	var breach_signal_cooldown: Dictionary = breach_phase_probe.call("_advance_squad_breach_phases", 0.1)
-	var breach_single_strike_window := not bool((breach_signal_cooldown.get(12, {}) as Dictionary).get("ready", false))
+	var breach_single_strike_window := not bool((breach_signal_cooldown.get("12|Command Uplink", {}) as Dictionary).get("ready", false))
 	var boarding_synchronized_breach_valid := breach_signal_hold and breach_synchronized_strike and breach_single_strike_window
 	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid or not prediction_replay_valid or not leg_profile_valid or not part_specific_hitbox_valid or not boarding_formation_valid or not boarding_synchronized_breach_valid:
 		push_error("LOGIC_SMOKE_FAIL // LAN=%s HOSTS=%s RATE=%s ENDPOINT=%s ACK=%s PREDICT=%s REPLAY=%s LIMB=%s HITBOX=%s FORMATION=%s BREACH_SYNC=%s" % [lan_beacon_valid, discovered_host_update_valid, network_rate_limit_valid, endpoint_validation_valid, prediction_buffer_ack_valid, local_prediction_valid, prediction_replay_valid, leg_profile_valid, part_specific_hitbox_valid, boarding_formation_valid, boarding_synchronized_breach_valid])
