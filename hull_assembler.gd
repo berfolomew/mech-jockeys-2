@@ -191,6 +191,21 @@ func _refresh() -> void:
 	custom_grid.add_child(_field("FRONT ATTACHMENT PORT", front_connector))
 	var rear_connector := _connector_picker("CustomHullRearConnector")
 	custom_grid.add_child(_field("REAR ATTACHMENT PORT", rear_connector))
+	var front_offset := _spin(-1.0, 1.0, 0.0, 0.1)
+	front_offset.name = "CustomHullFrontPortOffset"
+	custom_grid.add_child(_field("FRONT PORT DECK OFFSET", front_offset))
+	var rear_offset := _spin(-1.0, 1.0, 0.0, 0.1)
+	rear_offset.name = "CustomHullRearPortOffset"
+	custom_grid.add_child(_field("REAR PORT DECK OFFSET", rear_offset))
+	var front_angle := _spin(-30.0, 30.0, 0.0, 5.0)
+	front_angle.name = "CustomHullFrontPortAngle"
+	custom_grid.add_child(_field("FRONT JOINT ANGLE", front_angle))
+	var rear_angle := _spin(-30.0, 30.0, 0.0, 5.0)
+	rear_angle.name = "CustomHullRearPortAngle"
+	custom_grid.add_child(_field("REAR JOINT ANGLE", rear_angle))
+	var passage_width := _spin(1.6, 3.2, 2.4, 0.1)
+	passage_width.name = "CustomHullPassageWidth"
+	custom_grid.add_child(_field("CONNECTOR PASSAGE WIDTH", passage_width))
 	var geometry_part_a := _geometry_part_picker("CustomHullGeometryPartA")
 	geometry_part_a.select(2)
 	custom_grid.add_child(_field("GEOMETRY COMPONENT 1", geometry_part_a))
@@ -214,7 +229,7 @@ func _refresh() -> void:
 	fabricate.name = "CommissionCustomHullButton"
 	fabricate.text = "FABRICATE AND ATTACH CUSTOM SECTION"
 	fabricate.custom_minimum_size = Vector2(0, 54)
-	fabricate.pressed.connect(_commission_custom.bind(name_input, maker, material, profile, length_input, height_input, clearance_input, hardpoints_input, front_connector, rear_connector, geometry_part_a, geometry_part_b, geometry_part_c))
+	fabricate.pressed.connect(_commission_custom.bind(name_input, maker, material, profile, length_input, height_input, clearance_input, hardpoints_input, front_connector, rear_connector, geometry_part_a, geometry_part_b, geometry_part_c, front_offset, rear_offset, front_angle, rear_angle, passage_width))
 	body.add_child(fabricate)
 	body.add_child(_heading("AVAILABLE EXPANSION SECTIONS"))
 	var catalog := GridContainer.new()
@@ -280,13 +295,13 @@ func _connector_picker(control_name: String) -> OptionButton:
 		picker.add_item(connector)
 	return picker
 
-func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton, geometry_part_a: OptionButton, geometry_part_b: OptionButton, geometry_part_c: OptionButton) -> void:
+func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton, geometry_part_a: OptionButton, geometry_part_b: OptionButton, geometry_part_c: OptionButton, front_offset: SpinBox, rear_offset: SpinBox, front_angle: SpinBox, rear_angle: SpinBox, passage_width: SpinBox) -> void:
 	var geometry_parts: Array[String] = []
 	for picker in [geometry_part_a, geometry_part_b, geometry_part_c]:
 		var part_name := picker.get_item_text(picker.selected)
 		if part_name != "NONE":
 			geometry_parts.append(part_name)
-	var success := GameState.commission_custom_goliath_section(section_name.text, maker.get_item_text(maker.selected), material.get_item_text(material.selected), length_input.value, height_input.value, clearance_input.value, int(hardpoints_input.value), profile.get_item_text(profile.selected), front_connector.get_item_text(front_connector.selected), rear_connector.get_item_text(rear_connector.selected), geometry_parts)
+	var success := GameState.commission_custom_goliath_section(section_name.text, maker.get_item_text(maker.selected), material.get_item_text(material.selected), length_input.value, height_input.value, clearance_input.value, int(hardpoints_input.value), profile.get_item_text(profile.selected), front_connector.get_item_text(front_connector.selected), rear_connector.get_item_text(rear_connector.selected), geometry_parts, {"front_offset":front_offset.value,"rear_offset":rear_offset.value,"front_angle":front_angle.value,"rear_angle":rear_angle.value,"passage_width":passage_width.value})
 	if success:
 		status.text = "CUSTOM SECTION COMMISSIONED // " + section_name.text.strip_edges().to_upper()
 		_refresh()
