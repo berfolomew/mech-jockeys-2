@@ -723,7 +723,10 @@ func build_goliath_interior_object(object_name: String, cost: int) -> bool:
 	return true
 
 func goliath_module_spec(module_name: String) -> Dictionary:
-	return GOLIATH_MODULE_CATALOG.get(module_name, {})
+	var saved_specs: Dictionary = goliath.get("module_specs", {})
+	if saved_specs.has(module_name):
+		return saved_specs[module_name].duplicate(true)
+	return GOLIATH_MODULE_CATALOG.get(module_name, {}).duplicate(true)
 
 func goliath_module_tags() -> Array[String]:
 	var tags: Array[String] = ["COMMAND", "FABRICATION", "SENSOR"]
@@ -779,7 +782,10 @@ func repair_goliath_installation(installation: String) -> int:
 func install_goliath_module(module_name: String, cost: int) -> bool:
 	if not GOLIATH_MODULE_CATALOG.has(module_name) or goliath.get("modules", []).has(module_name):
 		return false
-	if credits < cost or goliath_installation_capacity() >= 10:
+	var module_spec: Dictionary = goliath_module_spec(module_name)
+	var actual_cost := int(module_spec.get("cost", cost))
+	var added_slots := int(module_spec.get("slots", 1))
+	if cost != actual_cost or credits < actual_cost or goliath_installation_capacity() + added_slots > 10:
 		return false
 	var modules: Array = goliath.get("modules", [])
 	modules.append(module_name)
@@ -788,7 +794,7 @@ func install_goliath_module(module_name: String, cost: int) -> bool:
 	module_specs[module_name] = GOLIATH_MODULE_CATALOG[module_name].duplicate(true)
 	goliath["module_specs"] = module_specs
 	award_jockey_experience("mind", 30)
-	credits -= cost
+	credits -= actual_cost
 	save_profile()
 	return true
 
