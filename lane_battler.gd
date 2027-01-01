@@ -5,6 +5,12 @@ class_name LaneBattler
 const LANE_Y: Array[float] = [245.0, 345.0, 445.0, 545.0]
 const CARD_COSTS: Array[int] = [2, 3, 4]
 const CARD_NAMES: Array[String] = ["SPARK SCOUT", "BULWARK", "ARC CASTER"]
+const MAP_COLUMN_PRESETS := [
+	{"name":"SCRAP FIELD","lanes":["COVER","HAZARD","OPEN","BOOST"]},
+	{"name":"RELAY SPINES","lanes":["BOOST","COVER","HAZARD","OPEN"]},
+	{"name":"FOUNDRY RUN","lanes":["HAZARD","OPEN","COVER","BOOST"]},
+	{"name":"SALVAGE CANAL","lanes":["OPEN","BOOST","COVER","HAZARD"]}
+]
 var energy: float = 5.0
 var match_time: float = 90.0
 var units: Array[Dictionary] = []
@@ -21,6 +27,8 @@ var touch_axis := 0.0
 var touch_vertical := 0.0
 var enemy_core_destroyed := false
 var enemy_final_pilot_spawned := false
+var terrain_features: Array[Dictionary] = []
+var battlefield_columns: Array[String] = []
 
 func _ready() -> void:
 	var core_integrity := 320.0 * (1.3 if GameState.has_goliath_installation("Shield Projector") else 1.0)
@@ -29,7 +37,29 @@ func _ready() -> void:
 		towers.append({"x":330.0,"y":LANE_Y[lane],"hp":145.0,"team":0,"name":"SENTRY"})
 	for lane in range(4):
 		towers.append({"x":950.0,"y":LANE_Y[lane],"hp":145.0,"team":1,"name":"SENTRY"})
+	_build_battlefield_columns()
 	_add_ui()
+
+func _build_battlefield_columns() -> void:
+	terrain_features.clear()
+	battlefield_columns.clear()
+	for column in range(4):
+		var preset: Dictionary = MAP_COLUMN_PRESETS[randi_range(0, MAP_COLUMN_PRESETS.size() - 1)]
+		battlefield_columns.append(str(preset["name"]))
+		var lane_types: Array = preset["lanes"]
+		for lane in range(4):
+			var feature_type := str(lane_types[lane])
+			if feature_type != "OPEN":
+				terrain_features.append({"x":350.0 + float(column) * 190.0,"lane":lane,"type":feature_type,"name":str(preset["name"])})
+
+func _terrain_at(x_position: float, lane: int) -> String:
+	for feature in terrain_features:
+		if int(feature["lane"]) == lane and absf(float(feature["x"]) - x_position) < 62.0:
+			return str(feature["type"])
+	return "OPEN"
+
+func _terrain_damage_multiplier(x_position: float, lane: int) -> float:
+	return 0.65 if _terrain_at(x_position, lane) == "COVER" else 1.0
 
 func _add_ui() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
@@ -240,7 +270,8 @@ func _combat_update(delta: float) -> void:
 		if target_unit >= 0 and target_distance < float(unit["range"]) + 25.0:
 			if cooldown <= 0.0:
 				var enemy: Dictionary = units[target_unit]
-				enemy["hp"] = float(enemy["hp"]) - float(unit["damage"])
+				var cover_factor := _terrain_damage_multiplier(float(enemy["x"]), int(enemy["lane"]))
+				enemy["hp"] = float(enemy["hp"]) - float(unit["damage"]) * cover_factor
 				units[target_unit] = enemy
 				cooldown = 0.8
 		elif tower_distance < float(unit["range"]) + 30.0:
@@ -249,7 +280,11 @@ func _combat_update(delta: float) -> void:
 				towers[enemy_tower] = tower
 				cooldown = 0.9
 		else:
-			unit["x"] = clampf(float(unit["x"]) + direction * float(unit["speed"]) * delta, 195.0, 1085.0)
+			var terrain := _terrain_at(float(unit["x"]), lane)
+			if terrain == "HAZARD":
+				unit["hp"] = float(unit["hp"]) - 10.0 * delta
+			var terrain_speed := 1.35 if terrain == "BOOST" else 1.0
+			unit["x"] = clampf(float(unit["x"]) + direction * float(unit["speed"]) * terrain_speed * delta, 195.0, 1085.0)
 		unit["cooldown"] = cooldown
 		units[i] = unit
 	for j in range(units.size() - 1, -1, -1):
@@ -279,6 +314,18 @@ func _draw() -> void:
 		draw_line(Vector2(80, lane_y - 24), Vector2(1200, lane_y - 24), Color("#77a78a"), 2.0)
 	draw_rect(Rect2(632, 90, 16, 500), Color("#2650a0"))
 	draw_string(ThemeDB.fallback_font, Vector2(600, 115), "FOUR-ROAD FRONT", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#c9e5ff"))
+	for feature in terrain_features:
+		var fx := float(feature["x"])
+		var fy := LANE_Y[int(feature["lane"])]
+		var feature_type := str(feature["type"])
+		var feature_color := Color("#ff6c78") if feature_type == "HAZARD" else (Color("#68d8ed") if feature_type == "BOOST" else Color("#d6b477"))
+		draw_rect(Rect2(fx - 38, fy - 25, 76, 50), feature_color.darkened(0.42))
+		draw_rect(Rect2(fx - 31, fy - 18, 62, 36), feature_color)
+		draw_string(ThemeDB.fallback_font, Vector2(fx - 35, fy + 5), feature_type, HORIZONTAL_ALIGNMENT_LEFT, 70, 10, Color("#142238"))
+	for connector_x in [445.0, 835.0]:
+		draw_line(Vector2(connector_x, 230), Vector2(connector_x, 560), Color(0.45, 0.8, 0.95, 0.42), 3.0)
+		draw_circle(Vector2(connector_x, 230), 7, Color("#9ce7f2"))
+		draw_circle(Vector2(connector_x, 560), 7, Color("#9ce7f2"))
 	for tower in towers:
 		var tower_pos: Vector2 = Vector2(tower["x"], tower["y"])
 		var tint: Color = Color("#36d6d1") if tower["team"] == 0 else Color("#ff9868")
@@ -308,6 +355,7 @@ func _draw() -> void:
 			draw_string(ThemeDB.fallback_font, p + Vector2(-52, -34), "FINAL PILOT", HORIZONTAL_ALIGNMENT_LEFT, 110, 12, Color("#fff0a8"))
 		draw_rect(Rect2(p.x - 18, p.y - 27, 36.0 * clampf(float(unit["hp"]) / 140.0, 0.0, 1.0), 4), Color("#b0ffd5"))
 	draw_string(ThemeDB.fallback_font, Vector2(800, 83), "RECON TRACKING  %d HOSTILES" % tracked_hostiles, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#a9d7ff"))
+	draw_string(ThemeDB.fallback_font, Vector2(800, 105), "COLUMNS  " + " / ".join(battlefield_columns), HORIZONTAL_ALIGNMENT_LEFT, 450, 11, Color("#9eb4cf"))
 	draw_string(ThemeDB.fallback_font, Vector2(330, 48), "SCRAP CIRCUIT  /  PILOT + GOLIATH BATTLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#f1e8d4"))
 	draw_string(ThemeDB.fallback_font, Vector2(980, 48), "TIME %02d:%02d" % [int(match_time / 60.0), int(match_time) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 	draw_string(ThemeDB.fallback_font, Vector2(500, 600), "ENERGY %.1f / 10     •     %s" % [energy, CARD_NAMES[selected_card]], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#ffdf8a"))
