@@ -15,6 +15,10 @@ var body_style: int = 0
 var arm_level: int = 0
 var leg_style: int = 0
 var core_style: int = 0
+var available_body_names: Array[String] = []
+var available_leg_names: Array[String] = []
+var available_core_names: Array[String] = []
+var available_arm_levels: Array[int] = []
 var saved_text: String = ""
 var selected_moves: Array[String] = ["Driving Palm", "Reverse Heel", "Ground Pulse", "Charged Nova"]
 var selected_elements: Array[String] = ["Neutral", "Neutral", "Neutral", "Neutral"]
@@ -24,7 +28,10 @@ var pogo_buttons: Array[CheckButton] = []
 func _ready() -> void:
 	primary_color = Color(str(GameState.mech.get("primary", "#23d8cf")))
 	accent_color = Color(str(GameState.mech.get("accent", "#f3c956")))
-	body_style = BODY_NAMES.find(str(GameState.mech.get("frame", "SCOUT")))
+	for part in BODY_NAMES:
+		if GameState.is_mech_part_unlocked("frame", part) or part == str(GameState.mech.get("frame", "NOVA")):
+			available_body_names.append(part)
+	body_style = BODY_NAMES.find(str(GameState.mech.get("frame", "NOVA")))
 	helmet_style = HELMET_NAMES.find(str(GameState.mech.get("head", "VISOR")))
 	if body_style < 0: body_style = 0
 	if helmet_style < 0: helmet_style = 0
@@ -91,9 +98,9 @@ func _add_ui() -> void:
 	var leg_picker := OptionButton.new()
 	leg_picker.position = Vector2(790, 400)
 	leg_picker.size = Vector2(455, 44)
-	for item in LEG_NAMES:
+	for item in available_leg_names:
 		leg_picker.add_item(item)
-	leg_picker.select(leg_style)
+	leg_picker.select(available_leg_names.find(LEG_NAMES[leg_style]))
 	leg_picker.item_selected.connect(_set_legs)
 	layer.add_child(leg_picker)
 	var core_label := Label.new()
@@ -103,9 +110,9 @@ func _add_ui() -> void:
 	var core_picker := OptionButton.new()
 	core_picker.position = Vector2(790, 480)
 	core_picker.size = Vector2(455, 44)
-	for item in CORE_NAMES:
+	for item in available_core_names:
 		core_picker.add_item(item)
-	core_picker.select(core_style)
+	core_picker.select(available_core_names.find(CORE_NAMES[core_style]))
 	core_picker.item_selected.connect(_set_core)
 	layer.add_child(core_picker)
 	var arm_button: Button = Button.new()
@@ -142,19 +149,22 @@ func _set_helmet(index: int) -> void:
 	queue_redraw()
 
 func _set_body(index: int) -> void:
-	body_style = index
+	body_style = BODY_NAMES.find(available_body_names[index])
 	queue_redraw()
 
 func _set_legs(index: int) -> void:
-	leg_style = index
+	leg_style = LEG_NAMES.find(available_leg_names[index])
 	queue_redraw()
 
 func _set_core(index: int) -> void:
-	core_style = index
+	core_style = CORE_NAMES.find(available_core_names[index])
 	queue_redraw()
 
 func _cycle_arms() -> void:
-	arm_level = (arm_level + 1) % 3
+	if available_arm_levels.is_empty():
+		return
+	var current_index := available_arm_levels.find(arm_level)
+	arm_level = available_arm_levels[(current_index + 1) % available_arm_levels.size()]
 	queue_redraw()
 
 func _save_loadout() -> void:

@@ -27,7 +27,7 @@ var completed_stages: Array[String] = []
 var jockey := {"body":1,"mind":1,"perception":1,"body_xp":0,"mind_xp":0,"perception_xp":0}
 var mech := {
 	"name": "Warden",
-	"frame": "SCOUT",
+	"frame": "NOVA",
 	"head": "VISOR",
 	"arms": "MK-1",
 	"legs": "STANDARD",
@@ -306,6 +306,30 @@ func set_mech_move(slot: int, move_name: String) -> void:
 	moves[slot] = move_name
 	mech["moves"] = moves
 	save_profile()
+
+func is_mech_part_unlocked(slot: String, part: String) -> bool:
+	var product_id := ""
+	match slot:
+		"frame":
+			if part == "NOVA": return true
+			if part == "SCOUT": product_id = "kestrel_wisp_frame"
+			elif part == "TANK": product_id = "ashfall_bastion_frame"
+		"arms":
+			if part == "MK-1": return true
+			if part == "MK-2": product_id = "vanta_flux_arms"
+			elif part == "MK-3": product_id = "ashfall_hammer_arms"
+		"legs":
+			if part == "STANDARD": return true
+			if part == "VECTOR": product_id = "kestrel_vector_legs"
+			elif part == "HOVER": product_id = "vanta_drift_legs"
+			elif part == "ANCHOR": product_id = "ashfall_anchor_legs"
+		"core":
+			if part == "MK-1": return true
+			if part == "MK-2": product_id = "vanta_surveyor_core"
+			elif part == "MK-3": product_id = "ashfall_forge_core"
+		_:
+			return true
+	return product_id != "" and owned_products.has(product_id)
 
 func calculate_mech_stats(frame_name: String, legs_name: String, core_name: String, arms_name: String) -> Dictionary:
 	var frame_data := {"SCOUT":{"speed":1.0,"weight":1.0,"jump":1.0},"TANK":{"speed":0.86,"weight":1.2,"jump":0.86},"NOVA":{"speed":1.0,"weight":1.0,"jump":1.05}}
