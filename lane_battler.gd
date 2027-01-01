@@ -39,6 +39,10 @@ var orb_timer := 2.0
 var resource_orbs: Array[Vector2] = []
 var touch_axis := 0.0
 var touch_vertical := 0.0
+var dragging_card_index := -1
+var deployment_drag_origin := Vector2.ZERO
+var deployment_drag_position := Vector2.ZERO
+var deployment_drag_active := false
 var enemy_core_destroyed := false
 var initial_player_core_hp := 320.0
 var enemy_final_pilot_spawned := false
@@ -146,7 +150,7 @@ func _add_ui() -> void:
 		var card_button: Button = Button.new()
 		card_button.position = Vector2(20 + i * 145, 625)
 		card_button.size = Vector2(135, 68)
-		card_button.text = "%s\n%d ENERGY" % [CARD_NAMES[i], CARD_COSTS[i]]
+		card_button.text = "%s\n%d ENERGY\nDRAG TO ROAD" % [CARD_NAMES[i], CARD_COSTS[i]]
 		card_button.pressed.connect(_select_card.bind(i))
 		layer.add_child(card_button)
 	for lane in range(4):
@@ -157,20 +161,98 @@ func _add_ui() -> void:
 		lane_button.pressed.connect(_deploy.bind(lane))
 		layer.add_child(lane_button)
 
+func _input(event: InputEvent) -> void:
+	if pilot_controlled or result_text != "":
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_begin_deployment_drag(event.position)
+		else:
+			_finish_deployment_drag(event.position)
+	elif event is InputEventScreenDrag:
+		_update_deployment_drag(event.position)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_begin_deployment_drag(event.position)
+		else:
+			_finish_deployment_drag(event.position)
+	elif event is InputEventMouseMotion:
+		_update_deployment_drag(event.position)
+
+func _begin_deployment_drag(position: Vector2) -> void:
+	if pilot_controlled:
+		return
+	for card_index in range(CARD_NAMES.size()):
+		var card_rect := Rect2(Vector2(20.0 + float(card_index) * 145.0, 625.0), Vector2(135.0, 68.0))
+		if card_rect.has_point(position):
+			dragging_card_index = card_index
+			deployment_drag_origin = position
+			deployment_drag_position = position
+			deployment_drag_active = false
+			notice = "DRAG %s TO ONE OF THE FOUR ROADS" % CARD_NAMES[card_index]
+			queue_redraw()
+			return
+
+func _update_deployment_drag(position: Vector2) -> void:
+	if dragging_card_index < 0:
+		return
+	deployment_drag_position = position
+	if deployment_drag_origin.distance_to(position) >= 18.0:
+		deployment_drag_active = true
+		notice = "DROP %s ON A ROAD TO DEPLOY" % CARD_NAMES[dragging_card_index]
+	queue_redraw()
+
+func _finish_deployment_drag(position: Vector2) -> void:
+	if dragging_card_index < 0:
+		return
+	var card_index := dragging_card_index
+	var was_dragging := deployment_drag_active
+	dragging_card_index = -1
+	deployment_drag_active = false
+	if was_dragging:
+		var lane := deployment_lane_at(position)
+		if lane >= 0:
+			_deploy_card(lane, card_index)
+		else:
+			notice = "DEPLOYMENT CANCELLED // DROP ON ONE OF THE FOUR ROADS"
+	queue_redraw()
+
+func deployment_lane_at(position: Vector2) -> int:
+	if position.x < 285.0 or position.x > 980.0 or position.y < 195.0 or position.y > 595.0:
+		return -1
+	var nearest_lane := 0
+	var nearest_distance := INF
+	for lane in range(LANE_Y.size()):
+		var distance := absf(position.y - LANE_Y[lane])
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_lane = lane
+	return nearest_lane if nearest_distance <= 52.0 else -1
+
 func _select_card(index: int) -> void:
 	selected_card = index
-	notice = "%s selected — choose a lane" % CARD_NAMES[index]
+	notice = "%s selected — drag it onto a road or choose a road button" % CARD_NAMES[index]
 	queue_redraw()
 
 func _deploy(lane: int) -> void:
-	var cost: int = CARD_COSTS[selected_card]
+	_deploy_card(lane, selected_card)
+
+func _deploy_card(lane: int, card_index: int) -> void:
+	if pilot_controlled:
+		notice = "SWITCH TO GOLIATH COMMAND BEFORE DEPLOYING SUPPORT UNITS"
+		queue_redraw()
+		return
+	if lane < 0 or lane >= LANE_Y.size() or card_index < 0 or card_index >= CARD_NAMES.size():
+		return
+	var cost: int = CARD_COSTS[card_index]
 	if energy < cost:
 		notice = "Not enough energy yet"
 		queue_redraw()
 		return
 	energy -= cost
-	_spawn(0, lane, selected_card)
-	notice = "%s deployed" % CARD_NAMES[selected_card]
+	_spawn(0, lane, card_index)
+	selected_card = card_index
+	notice = "%s deployed on ROAD %d" % [CARD_NAMES[card_index], lane + 1]
 	queue_redraw()
 
 func _spawn(team: int, lane: int, card: int) -> void:
