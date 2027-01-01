@@ -1461,7 +1461,7 @@ func _draw() -> void:
 					draw_line(Vector2(lattice_x + 45, 430), Vector2(lattice_x + 90, 505), module_color, 3)
 		var contour: Array = module_spec.get("geometry_contour", [])
 		var contour_x_positions: Array = module_spec.get("geometry_contour_x", [])
-		if contour.size() >= 3 and contour.size() <= 15:
+		if contour.size() >= 3 and contour.size() <= 64:
 			var contour_points := PackedVector2Array([Vector2(section_x, 505.0)])
 			for contour_index in range(contour.size()):
 				var normalized_x := float(contour_index) / float(contour.size() - 1)
