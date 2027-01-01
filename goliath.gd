@@ -367,7 +367,7 @@ func _open_morrow_dialogue() -> void:
 	dialogue.custom_minimum_size = Vector2(0, 115)
 	dialogue.add_theme_font_size_override("font_size", 17)
 	box.add_child(dialogue)
-	for topic in ["SHIP STATUS", "PILOT STATUS", "DEPLOYMENT ASSESSMENT", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG", "VERIFIED CASE INTELLIGENCE", "HULL JOINT DIAGNOSTICS"]:
+	for topic in ["SHIP STATUS", "PILOT STATUS", "DEPLOYMENT ASSESSMENT", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG", "VERIFIED CASE INTELLIGENCE", "HULL JOINT DIAGNOSTICS", "APPROVED CONTENT ARCHIVE"]:
 		var topic_button := Button.new()
 		topic_button.text = topic
 		topic_button.custom_minimum_size = Vector2(0, 48)
@@ -479,6 +479,11 @@ func _morrow_response(topic: String) -> String:
 				history_lines.append("• " + str(history[index]))
 			var log_text := "No field events have been recorded." if history_lines.is_empty() else "\n".join(history_lines)
 			return "MORROW // DEVELOPMENT: %s\n%s\n\nMORROW: %s\n\n%s" % [GameState.morrow_development_stage_name(), GameState.morrow_development_statement(), log_text, rapport_line]
+		"APPROVED CONTENT ARCHIVE":
+			var approved_count := GameState.approved_generated_content.size()
+			var pending_count := GameState.pending_generated_content.size()
+			var archive_summary := GameState.approved_generated_content_summary()
+			return "MORROW: The persistent World Foundry archive contains %d owner-approved entries. %s There are %d entries still awaiting review. Approval stores content for deliberate release; it does not automatically alter active missions or authored stages. Creative direction and publication authority remain with you. %s" % [approved_count, archive_summary, pending_count, rapport_line]
 		"HULL JOINT DIAGNOSTICS":
 			var modules: Array = GameState.goliath.get("modules", [])
 			var module_specs: Dictionary = GameState.goliath.get("module_specs", {})
