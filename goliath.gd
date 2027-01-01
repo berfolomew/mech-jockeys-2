@@ -346,7 +346,7 @@ func _input(event: InputEvent) -> void:
 func _commit_installation_position(index: int) -> void:
 	var item: Dictionary = interactables[index]
 	var r: Rect2 = item["rect"]
-	var snapped_x := round(r.position.x / 30.0) * 30.0
+	var snapped_x: float = round(r.position.x / 30.0) * 30.0
 	snapped_x = clampf(snapped_x, 220.0, _ship_length() - r.size.x - 220.0)
 	var candidate := Rect2(Vector2(snapped_x, r.position.y), r.size)
 	var valid := true
