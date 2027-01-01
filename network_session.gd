@@ -36,6 +36,9 @@ var relay_game_port := DEFAULT_PORT
 var relay_game_peer_address := ""
 var relay_game_peer_port := 0
 var relay_session_id := ""
+var relay_session_token := ""
+var relay_registration_timer := 0.0
+const RELAY_REGISTRATION_INTERVAL := 5.0
 
 func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
@@ -220,7 +223,7 @@ func close_session() -> void:
 	_set_status("OFFLINE")
 
 func _process(delta: float) -> void:
-	_process_relay_bridge()
+	_process_relay_bridge(delta)
 	_process_lan_discovery(delta)
 	if reconnect_pending and not is_online:
 		reconnect_timer -= delta
@@ -482,15 +485,24 @@ func _start_relay_bridge(role: String, game_port: int, relay_address: String, re
 		return false
 	relay_bridge_port = relay_port
 	relay_session_id = session_id
+	relay_session_token = relay_token
+	relay_registration_timer = 0.0
 	relay_game_peer_address = ""
 	relay_game_peer_port = 0
 	relay_bridge_socket.set_dest_address(relay_bridge_address, relay_bridge_port)
-	var registration := {"type":"MJ_RELAY_REGISTER","session":session_id,"role":role,"token":relay_token}
-	if relay_bridge_socket.put_packet(JSON.stringify(registration).to_utf8_buffer()) != OK:
+	if not _send_relay_registration():
 		_stop_relay_bridge()
 		_set_status("RELAY REGISTRATION SEND FAILED")
 		return false
+	relay_registration_timer = RELAY_REGISTRATION_INTERVAL
 	return true
+
+func _send_relay_registration() -> bool:
+	if relay_bridge_socket == null or relay_session_id.is_empty() or relay_session_token.is_empty():
+		return false
+	relay_bridge_socket.set_dest_address(relay_bridge_address, relay_bridge_port)
+	var registration := {"type":"MJ_RELAY_REGISTER","session":relay_session_id,"role":relay_bridge_role,"token":relay_session_token}
+	return relay_bridge_socket.put_packet(JSON.stringify(registration).to_utf8_buffer()) == OK
 
 func _stop_relay_bridge() -> void:
 	if relay_bridge_socket != null:
@@ -502,10 +514,17 @@ func _stop_relay_bridge() -> void:
 	relay_game_peer_address = ""
 	relay_game_peer_port = 0
 	relay_session_id = ""
+	relay_session_token = ""
+	relay_registration_timer = 0.0
 
-func _process_relay_bridge() -> void:
+func _process_relay_bridge(delta: float) -> void:
 	if relay_bridge_socket == null:
 		return
+	relay_registration_timer -= delta
+	if relay_registration_timer <= 0.0:
+		relay_registration_timer = RELAY_REGISTRATION_INTERVAL
+		if not _send_relay_registration():
+			_set_status("PUBLIC RELAY REGISTRATION RETRY PENDING")
 	while relay_bridge_socket.get_available_packet_count() > 0:
 		var packet := relay_bridge_socket.get_packet()
 		var sender_address := relay_bridge_socket.get_packet_ip()
