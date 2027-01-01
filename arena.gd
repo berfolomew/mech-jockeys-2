@@ -251,7 +251,6 @@ func _receive_network_snapshot(snapshot: Dictionary) -> void:
 	set_over = bool(snapshot.get("set_over", false))
 	bounty_round = int(snapshot.get("bounty_round", 1))
 	round_transition_timer = float(snapshot.get("round_transition_timer", 0.0))
-	notice = str(snapshot.get("notice", notice))
 	if set_over:
 		set_result_text = "BOUNTY SET WON" if rival_round_wins >= 2 else "BOUNTY SET LOST"
 		if not result_recorded:
@@ -265,7 +264,7 @@ func _broadcast_network_snapshot() -> void:
 	if network_snapshot_timer > 0.0:
 		return
 	network_snapshot_timer = 1.0 / 30.0
-	var snapshot := {"fighters":fighters,"projectiles":arena_projectiles,"traps":arena_traps,"round_over":round_over,"winner":winner,"player_round_wins":player_round_wins,"rival_round_wins":rival_round_wins,"set_over":set_over,"bounty_round":bounty_round,"round_transition_timer":round_transition_timer,"notice":notice}
+	var snapshot := {"fighters":fighters,"projectiles":arena_projectiles,"traps":arena_traps,"round_over":round_over,"winner":winner,"player_round_wins":player_round_wins,"rival_round_wins":rival_round_wins,"set_over":set_over,"bounty_round":bounty_round,"round_transition_timer":round_transition_timer}
 	rpc("_receive_network_snapshot", snapshot)
 
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
