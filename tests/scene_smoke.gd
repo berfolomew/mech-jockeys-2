@@ -40,6 +40,24 @@ func _run_scene_smoke() -> void:
 			quit(1)
 			return
 		print("SCRIPT_SMOKE_PASS // " + script_path)
+	var baseline_stats := GameState.calculate_mech_stats("NOVA", "STANDARD", "MK-1", "MK-1")
+	if GameState.get_full_mech_moves().size() != 19 or GameState.get_mech_move_elements().size() != 19 or GameState.get_mech_pogo_moves().size() != 19:
+		push_error("LOGIC_SMOKE_FAIL // Expected 19 configured combat inputs")
+		quit(1)
+		return
+	if absf(float(baseline_stats["speed"]) - 1.0) > 0.001 or absf(float(baseline_stats["weight"]) - 1.0) > 0.001:
+		push_error("LOGIC_SMOKE_FAIL // Baseline Pilot Mech stat calculation")
+		quit(1)
+		return
+	if GameState.goliath_installation_capacity() != 6 or not GameState.can_install_goliath_system("Command Uplink") or GameState.can_install_goliath_system("Shield Projector"):
+		push_error("LOGIC_SMOKE_FAIL // Goliath hull compatibility rules")
+		quit(1)
+		return
+	if not GameState.goliath_module_spec("Industrial Wing").get("install_tags", []).has("DEFENSE"):
+		push_error("LOGIC_SMOKE_FAIL // Hull module compatibility metadata")
+		quit(1)
+		return
+	print("LOGIC_SMOKE_PASS // move slots, derived stats and hull compatibility")
 	for scene_path in SCENES:
 		var packed := load(scene_path) as PackedScene
 		if packed == null:
