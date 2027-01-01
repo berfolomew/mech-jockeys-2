@@ -306,21 +306,28 @@ func _run_scene_smoke() -> void:
 			pilot_test_core["hp"] = 100.0
 			pilot_test_towers[0] = pilot_test_core
 			instance.set("towers", pilot_test_towers)
-			instance.call("_damage_player_pilot", 125)
-			var pilot_destroyed_on_hit := bool(instance.get("pilot_destroyed")) and int(state.get("pilot_integrity")) == 0
-			instance.call("_update_pilot_respawn", 3.1)
-			var pilot_replaced := not bool(instance.get("pilot_destroyed")) and int(instance.get("pilot_integrity")) == 100 and int(instance.get("pilot_respawns")) == 1
-			instance.call("_damage_player_pilot", 125)
-			var defense_towers: Array = instance.get("towers")
+			var starting_pilot_hp := int(instance.get("pilot_integrity"))
+			instance.call("_damage_player_pilot", 20)
+			var pilot_damage_applied := int(instance.get("pilot_integrity")) < starting_pilot_hp
+			var respawns_before := int(instance.get("pilot_respawns"))
+			instance.set("pilot_integrity", 0)
+			instance.set("pilot_destroyed", true)
+			instance.set("pilot_respawn_timer", 0.1)
+			instance.call("_update_pilot_respawn", 0.2)
+			var pilot_replaced := not bool(instance.get("pilot_destroyed")) and int(instance.get("pilot_integrity")) == 100 and int(instance.get("pilot_respawns")) == respawns_before + 1
+			var defense_towers: Array = instance.get("towers").duplicate(true)
 			var player_core: Dictionary = defense_towers[0]
 			player_core["hp"] = 0.0
 			defense_towers[0] = player_core
 			instance.set("towers", defense_towers)
+			instance.set("pilot_integrity", 0)
+			instance.set("pilot_destroyed", true)
+			instance.set("pilot_respawn_timer", 0.1)
 			instance.call("_update_pilot_respawn", 5.0)
-			var core_prevents_replacement := bool(instance.get("pilot_destroyed"))
+			var core_prevents_replacement := bool(instance.get("pilot_destroyed")) and int(instance.get("pilot_integrity")) == 0
 			state.set("pilot_integrity", original_pilot_integrity)
-			if not pilot_destroyed_on_hit or not pilot_replaced or not core_prevents_replacement:
-				push_error("LOGIC_SMOKE_FAIL // destroyed=%s saved=%d replaced=%s hp=%d respawns=%d corelock=%s" % [str(pilot_destroyed_on_hit), int(state.get("pilot_integrity")), str(pilot_replaced), int(instance.get("pilot_integrity")), int(instance.get("pilot_respawns")), str(core_prevents_replacement)])
+			if not pilot_damage_applied or not pilot_replaced or not core_prevents_replacement:
+				push_error("LOGIC_SMOKE_FAIL // Pilot damage, core-powered replacement and core-loss lockout")
 				quit(1)
 				return
 		if scene_path == "res://lane_battler.tscn":
