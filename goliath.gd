@@ -364,6 +364,36 @@ func _open_compartment_planner() -> void:
 				door_button.text = "END OF DECK"
 				door_button.disabled = true
 			row.add_child(door_button)
+	var partition_heading := Label.new()
+	partition_heading.text = "EDITABLE DECK PARTITIONS // ADJUST BAY BOUNDARIES WITH STRUCTURAL CLEARANCE"
+	partition_heading.add_theme_color_override("font_color", Color("#67dcd4"))
+	box.add_child(partition_heading)
+	var module_list: Array = GameState.goliath.get("modules", [])
+	for module_index in range(module_list.size()):
+		var partition_module := str(module_list[module_index])
+		var partition_length := 1000.0 if module_index < 3 else float(GameState.goliath_module_spec(partition_module).get("length", 420.0))
+		for partition_deck in range(2):
+			var partition_positions: Array[float] = GameState.goliath_compartment_partition_positions(partition_module, partition_deck)
+			for boundary_index in range(partition_positions.size()):
+				var minimum_position := 180.0 if boundary_index == 0 else partition_positions[boundary_index - 1] + 180.0
+				var maximum_position := partition_length - 180.0 if boundary_index == partition_positions.size() - 1 else partition_positions[boundary_index + 1] - 180.0
+				var partition_row := HBoxContainer.new()
+				partition_row.add_theme_constant_override("separation", 10)
+				box.add_child(partition_row)
+				var partition_label := Label.new()
+				partition_label.text = "DECK %d // %s // PARTITION %02d // LOCAL X" % [partition_deck + 1, partition_module.to_upper(), boundary_index + 1]
+				partition_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				partition_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				partition_row.add_child(partition_label)
+				var partition_control := SpinBox.new()
+				partition_control.name = "CompartmentPartition_D%d_%s_%02d" % [partition_deck + 1, partition_module.replace(" ", ""), boundary_index + 1]
+				partition_control.min_value = minimum_position
+				partition_control.max_value = maximum_position
+				partition_control.step = 10.0
+				partition_control.value = partition_positions[boundary_index]
+				partition_control.custom_minimum_size = Vector2(155.0, 38.0)
+				partition_control.value_changed.connect(_set_compartment_partition.bind(partition_module, partition_deck, boundary_index, partition_control))
+				partition_row.add_child(partition_control)
 	var connector_records: Array[Dictionary] = GameState.goliath_deck_connector_records()
 	var connector_heading := Label.new()
 	connector_heading.text = "PHYSICAL VERTICAL LINKS // SELECTIVELY OPEN OR SEAL EACH INSTALLED CONNECTOR"
@@ -449,6 +479,18 @@ func _refresh_compartment_connectivity_label() -> void:
 	else:
 		compartment_connectivity_label.text = "WARNING // ISOLATED COMPARTMENT DETECTED // OPEN A PLANNED DOOR OR INSTALL AN ADDITIONAL VERTICAL LINK"
 		compartment_connectivity_label.add_theme_color_override("font_color", Color("#f07872"))
+
+func _set_compartment_partition(local_position: float, module_name: String, deck: int, boundary_index: int, control: SpinBox) -> void:
+	if GameState.set_goliath_compartment_partition(module_name, deck, boundary_index, local_position):
+		notice = "%s // DECK %d PARTITION %d MOVED TO X %.0f" % [module_name.to_upper(), deck + 1, boundary_index + 1, local_position]
+		_refresh_compartment_connectivity_label()
+		queue_redraw()
+		return
+	var current_positions: Array[float] = GameState.goliath_compartment_partition_positions(module_name, deck)
+	if boundary_index >= 0 and boundary_index < current_positions.size():
+		control.set_value_no_signal(current_positions[boundary_index])
+	notice = "PARTITION MOVE REJECTED // MAINTAIN 180-UNIT MINIMUM BAY CLEARANCE"
+	queue_redraw()
 
 func _set_compartment_role(selected_index_value: int, module_name: String, deck: int, bay_index: int) -> void:
 	if selected_index_value < 0 or selected_index_value >= GameState.GOLIATH_COMPARTMENT_ROLES.size():
