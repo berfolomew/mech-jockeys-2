@@ -1937,12 +1937,35 @@ func _run_scene_smoke() -> void:
 			var rotated_rect: Rect2 = rotated_items[0]["rect"]
 			var rotation_state: Dictionary = state.get("goliath").get("rotations_90", {})
 			var furnishing_rotation_valid := int(rotated_rect.size.x) == 120 and int(rotated_rect.size.y) == 80 and bool(rotation_state.get("ROTATION TEST", false))
+			arrange_test_instance.set("interactables", [{"name":"ROTATION TEST","rect":Rect2(600.0, 340.0, 80.0, 120.0),"interior_object":true,"mounting":"FLOOR"},{"name":"BLOCKING TEST","rect":Rect2(610.0, 350.0, 40.0, 40.0),"interior_object":true,"mounting":"FLOOR"}])
+			arrange_test_instance.set("selected_index", 0)
+			arrange_test_instance.call("_rotate_selected_interactable")
+			var blocked_rotation_items: Array = arrange_test_instance.get("interactables")
+			var blocked_rotation_rect: Rect2 = blocked_rotation_items[0]["rect"]
+			var blocked_rotation_valid := int(blocked_rotation_rect.size.x) == 120 and int(blocked_rotation_rect.size.y) == 80
 			state.set("goliath", rotation_original_goliath)
+			var persisted_rotation_goliath: Dictionary = rotation_original_goliath.duplicate(true)
+			persisted_rotation_goliath["interior_objects"] = ["Telemetry Workstation"]
+			persisted_rotation_goliath["rotations_90"] = {"Telemetry Workstation":true}
+			persisted_rotation_goliath["placements_2d"] = {"Telemetry Workstation":Vector2(600.0, 180.0)}
+			state.set("goliath", persisted_rotation_goliath)
+			var rotation_reload_instance: Node2D = load("res://goliath.tscn").instantiate() as Node2D
+			get_root().add_child(rotation_reload_instance)
+			await process_frame
+			var reloaded_items: Array = rotation_reload_instance.get("interactables")
+			var reloaded_rotation_valid := false
+			for reloaded_item in reloaded_items:
+				if str(reloaded_item.get("name", "")) == "Telemetry Workstation":
+					var reloaded_rect: Rect2 = reloaded_item["rect"]
+					reloaded_rotation_valid = int(reloaded_rect.size.x) == 96 and int(reloaded_rect.size.y) == 132
+					break
+			state.set("goliath", rotation_original_goliath)
+			rotation_reload_instance.queue_free()
 			arrange_test_instance.set("interactables", original_arrange_items)
 			arrange_test_instance.queue_free()
 			await process_frame
-			if not extra_connector_valid or not deck_path_valid or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid:
-				push_error("LOGIC_SMOKE_FAIL // Two-deck routing, Pilot Mech transfer, deck-edit cancellation or furnishing rotation")
+			if not extra_connector_valid or not deck_path_valid or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not blocked_rotation_valid or not reloaded_rotation_valid:
+				push_error("LOGIC_SMOKE_FAIL // Two-deck routing, Pilot Mech transfer, deck-edit cancellation, furnishing rotation, overlap rejection or saved orientation reload")
 				quit(1)
 				return
 			var original_defense_goliath: Dictionary = state.get("goliath").duplicate(true)
