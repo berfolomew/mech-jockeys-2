@@ -151,6 +151,9 @@ func _run_scene_smoke() -> void:
 	var world_brief := world_framework.generate_agent_brief(world_seed)
 	var accepted_payload := world_framework.validate_generated_payload(world_seed, {"summary":"A relay telemetry recovery contract with a controlled route and a high-risk interception option."})
 	var rejected_payload := world_framework.validate_generated_payload(world_seed, {"summary":"A new mobility power is introduced.","new_movement_verbs":["wall jump"]})
+	var unknown_field_payload := world_framework.validate_generated_payload(world_seed, {"title":"Relay Upgrade","summary":"A local relay mission.","new_player_ability":"Teleport"})
+	var oversized_payload := world_framework.validate_generated_payload(world_seed, {"title":"X".repeat(100),"summary":"A relay mission."})
+	var malformed_approach_payload := world_framework.validate_generated_payload(world_seed, {"title":"Relay Upgrade","summary":"A local relay mission.","approaches":"CONTROLLED"})
 	var boss_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "BOSS", 0)
 	var boss_payload := world_framework.validate_generated_payload(boss_seed, {"title":"Relay Warden Encounter","summary":"A two-phase fixed-layout encounter built around readable signal attacks.","attack_patterns":["SIGNAL SWEEP","RELAY PULSE"],"phase_count":2})
 	var original_boss_approved: Array = state.get("approved_generated_content").duplicate(true)
@@ -268,7 +271,7 @@ func _run_scene_smoke() -> void:
 	var invalid_boss_rejected := not bool(world_framework.validate_seed(invalid_boss_seed)["valid"])
 	var stage_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "STAGE", 0)
 	var invalid_layout_payload := world_framework.validate_generated_payload(stage_seed, {"title":"Relay Restoration","summary":"Restore the relay.","authored_layout_reference":"procedural_new_map"})
-	if not npc_opportunity_branch_valid or not bool(boss_seed.get("valid", false)) or not bool(boss_payload["accepted"]) or not invalid_boss_rejected or not bool(world_validation["valid"]) or not all_expanded_content_seeds_valid or not invalid_reward_rejected or not bool(accepted_payload["accepted"]) or bool(rejected_payload["accepted"]) or bool(invalid_layout_payload["accepted"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
+	if not npc_opportunity_branch_valid or not bool(boss_seed.get("valid", false)) or not bool(boss_payload["accepted"]) or not invalid_boss_rejected or not bool(world_validation["valid"]) or not all_expanded_content_seeds_valid or not invalid_reward_rejected or not bool(accepted_payload["accepted"]) or bool(rejected_payload["accepted"]) or bool(unknown_field_payload["accepted"]) or bool(oversized_payload["accepted"]) or bool(malformed_approach_payload["accepted"]) or bool(invalid_layout_payload["accepted"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
 		push_error("LOGIC_SMOKE_FAIL // World content framework expanded regional seed libraries and lore constraints")
 		quit(1)
 		return
