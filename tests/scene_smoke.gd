@@ -327,7 +327,7 @@ func _run_scene_smoke() -> void:
 			var core_prevents_replacement := bool(instance.get("pilot_destroyed")) and int(instance.get("pilot_integrity")) == 0
 			state.set("pilot_integrity", original_pilot_integrity)
 			if not pilot_damage_applied or not pilot_replaced or not core_prevents_replacement:
-				push_error("LOGIC_SMOKE_FAIL // Pilot damage, core-powered replacement and core-loss lockout")
+				push_error("LOGIC_SMOKE_FAIL // damage=%s start_hp=%d after_damage=%d replaced=%s respawns_before=%d respawns_after=%d corelock=%s destroyed=%s hp=%d" % [str(pilot_damage_applied), starting_pilot_hp, int(instance.get("pilot_integrity")), str(pilot_replaced), respawns_before, int(instance.get("pilot_respawns")), str(core_prevents_replacement), str(instance.get("pilot_destroyed")), int(instance.get("pilot_integrity"))])
 				quit(1)
 				return
 		if scene_path == "res://lane_battler.tscn":
