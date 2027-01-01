@@ -2013,6 +2013,7 @@ func _run_scene_smoke() -> void:
 			var planner_ui_valid := planner_layer != null and planner_layout.size() > 0
 			var planner_door_ui_valid := planner_ui_valid
 			var connectivity_label := planner_test_instance.get("compartment_connectivity_label") as Label
+			var original_planner_goliath: Dictionary = state.get("goliath").duplicate(true)
 			var initial_connectivity_ui_valid := connectivity_label != null and connectivity_label.text.contains("ALL COMPARTMENTS REACHABLE")
 			var planner_door_close_valid := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, false))
 			planner_test_instance.call("_refresh_compartment_connectivity_label")
@@ -2035,6 +2036,7 @@ func _run_scene_smoke() -> void:
 			var open_door_allows_pilot := is_equal_approx(float(planner_test_instance.call("_clamp_player_to_compartment_doors", command_boundary_x - 80.0, command_boundary_x + 80.0, 0)), command_boundary_x + 80.0)
 			var reverse_closed_door_valid := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, false)) and is_equal_approx(float(planner_test_instance.call("_clamp_player_to_compartment_doors", command_boundary_x + 80.0, command_boundary_x - 80.0, 0)), command_boundary_x + 24.0)
 			var upper_deck_door_independent := is_equal_approx(float(planner_test_instance.call("_clamp_player_to_compartment_doors", command_boundary_x - 80.0, command_boundary_x + 80.0, 1)), command_boundary_x + 80.0)
+			state.set("goliath", original_planner_goliath)
 			planner_test_instance.queue_free()
 			await process_frame
 			if not planner_ui_valid or not planner_door_ui_valid or not initial_connectivity_ui_valid or not planner_door_close_valid or not closed_connectivity_ui_valid or not planner_door_reopen_valid or not reopened_connectivity_ui_valid or not morrow_compartment_valid or not planner_door_close_for_walk or not closed_door_blocks_pilot or not planner_door_reopen_for_walk or not open_door_allows_pilot or not reverse_closed_door_valid or not upper_deck_door_independent:
