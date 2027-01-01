@@ -28,6 +28,8 @@ var pilot_destroyed := false
 var pilot_respawn_timer := 0.0
 var pilot_respawns := 0
 var pilot_attack_cooldown := 0.0
+var pilot_counter_timer := 0.0
+var pilot_counter_damage := 0.0
 var pilot_pending_strike := false
 var pilot_pending_timer := 0.0
 var pilot_pending_pogo := false
@@ -349,6 +351,7 @@ func _pilot_update(delta: float) -> void:
 	if pilot_destroyed:
 		return
 	pilot_attack_cooldown = maxf(0.0, pilot_attack_cooldown - delta)
+	pilot_counter_timer = maxf(0.0, pilot_counter_timer - delta)
 	if pilot_pending_strike:
 		pilot_pending_timer -= delta
 		if pilot_pending_timer <= 0.0:
@@ -439,6 +442,11 @@ func _resolve_pilot_strike(move_name: String, pogo: bool) -> void:
 	if kind == "TRAP":
 		pilot_traps.append({"x":pilot_position.x + pilot_facing * float(move["reach"]) * 0.7,"y":pilot_position.y,"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":damage})
 		notice = "PILOT MECH // %s FIELD DEPLOYED" % move_name.to_upper()
+		return
+	if kind == "COUNTER":
+		pilot_counter_timer = 0.42
+		pilot_counter_damage = damage * (1.5 if pogo else 1.0)
+		notice = "PILOT MECH // %s COUNTER WINDOW ACTIVE" % move_name.to_upper()
 		return
 	if kind == "PULL":
 		var pulled := false
@@ -614,7 +622,13 @@ func _combat_update(delta: float) -> void:
 			continue
 		if team == 1 and not pilot_destroyed and pilot_distance < float(unit["range"]) + 34.0:
 			if cooldown <= 0.0:
-				_damage_player_pilot(maxi(1, roundi(float(unit["damage"]) * 0.65)))
+				if pilot_counter_timer > 0.0:
+					unit["hp"] = float(unit["hp"]) - pilot_counter_damage
+					unit["x"] = clampf(float(unit["x"]) + pilot_facing * 76.0, 195.0, 1085.0)
+					pilot_counter_timer = 0.0
+					notice = "PILOT MECH // COUNTER CONNECTED"
+				else:
+					_damage_player_pilot(maxi(1, roundi(float(unit["damage"]) * 0.65)))
 				cooldown = 0.9
 		elif target_unit >= 0 and target_distance < float(unit["range"]) + 25.0:
 			if cooldown <= 0.0:
