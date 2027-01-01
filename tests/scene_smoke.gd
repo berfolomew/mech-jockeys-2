@@ -138,7 +138,7 @@ func _run_scene_smoke() -> void:
 		if str(approved_mission.get("id", "")) == str(pending_payload.get("id", "")):
 			approved_mission_found = true
 	var generated_reward_profile: Dictionary = state.call("mission_reward_profile", str(pending_payload.get("id", "")))
-	var generated_reward_grounded := str(generated_reward_profile.get("organization_id", "")) == "kestrel_relay_authority" and str(generated_reward_profile.get("high_risk_product", "")) == "kestrel_lattice_optic"
+	var generated_reward_grounded := str(generated_reward_profile.get("organization_id", "")) == "kestrel_relay_authority" and str(generated_reward_profile.get("high_risk_product", "")) == str(pending_payload.get("reward_product", "")) and not state.call("manufacturer_product_spec", str(generated_reward_profile.get("high_risk_product", ""))).is_empty()
 	var mission_board_probe: Node = load("res://mission_board.gd").new()
 	var dynamic_contracts: Array = mission_board_probe.call("_all_contracts")
 	var approved_contract_found := false
