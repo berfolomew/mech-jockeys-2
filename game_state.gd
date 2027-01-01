@@ -405,19 +405,32 @@ func complete_mission(mission_id: String, reward: int) -> void:
 	award_jockey_experience("mind", 20)
 	var organization_id := ""
 	var high_risk_product := ""
+	var standing_product := ""
+	var support_id := ""
 	match mission_id:
 		"kestrel_signal_intercept":
 			organization_id = "kestrel_relay_authority"
 			high_risk_product = "kestrel_lattice_optic"
+			standing_product = "kestrel_wisp_frame"
+			support_id = "kestrel_relay_authority"
 		"vanta_wreck_recovery":
 			organization_id = "vanta_salvage_cooperative"
 			high_risk_product = "vanta_flux_arms"
+			standing_product = "vanta_surveyor_head"
+			support_id = "vanta_salvage_cooperative"
 		"ashfall_foundry_sabotage":
 			organization_id = "ashfall_freehold"
 			high_risk_product = "ashfall_hammer_arms"
+			standing_product = "ashfall_bastion_frame"
+			support_id = "ashfall_foundry_freehold"
 	organization_standing[organization_id] = organization_reputation(organization_id) + (2 if active_mission_variant == "CONTROLLED" else 1)
 	if active_mission_variant == "HIGH-RISK" and high_risk_product != "" and not owned_products.has(high_risk_product):
 		owned_products.append(high_risk_product)
+	if organization_reputation(organization_id) >= 5:
+		if support_id != "" and not location_support.has(support_id):
+			location_support.append(support_id)
+		if standing_product != "" and not owned_products.has(standing_product):
+			owned_products.append(standing_product)
 	active_mission = ""
 	active_mission_variant = ""
 	save_profile()
