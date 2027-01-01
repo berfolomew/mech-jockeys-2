@@ -437,6 +437,14 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://lane_battler.tscn":
+			var selected_columns: Array = instance.get("battlefield_columns")
+			var unique_columns: Dictionary = {}
+			for column_name in selected_columns:
+				unique_columns[str(column_name)] = true
+			if selected_columns.size() != 4 or unique_columns.size() != 4:
+				push_error("LOGIC_SMOKE_FAIL // Four distinct authored battlefield columns selected per match")
+				quit(1)
+				return
 			var lane_touch_press := InputEventScreenTouch.new()
 			lane_touch_press.index = 9
 			lane_touch_press.position = Vector2(160, 530)
