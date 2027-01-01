@@ -397,6 +397,16 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Operational Goliath interior catalog requires complete physical and manufacturer metadata")
 				quit(1)
 				return
+			var default_object_position: Vector2 = instance.call("_find_default_object_position", Vector2(150.0, 110.0))
+			var default_object_rect := Rect2(default_object_position, Vector2(150.0, 110.0))
+			var default_object_clear := default_object_position.x >= 180.0 and default_object_rect.end.x <= float(state.call("goliath_ship_length")) - 100.0
+			for interactable in instance.get("interactables"):
+				if default_object_rect.intersects(interactable["rect"].grow(18.0)):
+					default_object_clear = false
+			if not default_object_clear:
+				push_error("LOGIC_SMOKE_FAIL // New Goliath furnishings receive a clear in-bounds deck footprint")
+				quit(1)
+				return
 			var hull_modules: Array = state.get("goliath").get("modules", [])
 			var hull_geometry_valid := true
 			for hull_module in hull_modules:
