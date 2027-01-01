@@ -917,6 +917,23 @@ func _run_scene_smoke() -> void:
 		if scene_path == "res://arena.tscn":
 			var arena_fighters: Array = instance.get("fighters")
 			var arena_source: Dictionary = arena_fighters[0]
+			var articulated_probe: Dictionary = arena_source.duplicate(true)
+			articulated_probe["pos"] = Vector2(500.0, 400.0)
+			articulated_probe["facing"] = 1.0
+			articulated_probe["attack"] = 0.3
+			articulated_probe["attack_startup"] = 0.08
+			articulated_probe["attack_active"] = 0.06
+			articulated_probe["attack_elapsed"] = 0.0
+			var palm_move: Dictionary = state.call("move_data", "Driving Palm")
+			var startup_hitbox_center: Vector2 = instance.call("_fighter_attack_hitbox_center", articulated_probe, palm_move)
+			articulated_probe["attack_elapsed"] = 0.09
+			var active_arm_pose: Dictionary = instance.call("_fighter_front_arm_pose", articulated_probe)
+			var active_hitbox_center: Vector2 = instance.call("_fighter_attack_hitbox_center", articulated_probe, palm_move)
+			var expected_active_center: Vector2 = active_arm_pose["wrist"] + Vector2(float(articulated_probe["facing"]) * (float(palm_move["hitbox"]["offset"].x) - 42.0 * float(articulated_probe["arm_reach"])), float(palm_move["hitbox"]["offset"].y) + 18.0)
+			var reverse_pose_probe: Dictionary = articulated_probe.duplicate(true)
+			reverse_pose_probe["facing"] = -1.0
+			var reverse_wrist: Vector2 = (instance.call("_fighter_front_arm_pose", reverse_pose_probe) as Dictionary)["wrist"]
+			var joint_hitbox_sync_valid := active_hitbox_center.distance_to(expected_active_center) < 0.001 and active_hitbox_center.x > startup_hitbox_center.x + 15.0 and reverse_wrist.x < float(reverse_pose_probe["pos"].x)
 			var arena_local_geometry_valid := float(arena_source.get("arm_reach", 0.0)) >= 0.9 and float(arena_source.get("arm_width", 0.0)) >= 0.9 and float(arena_source.get("leg_stride", 0.0)) >= 0.85 and float(arena_source.get("leg_stance", 0.0)) >= 0.85
 			var remote_profile_accepted := bool(instance.call("_accept_remote_loadout", {"loadout":{"arm_power":9.0,"arm_reach":2.0,"arm_width":2.0,"leg_stride":2.0,"leg_stance":0.1,"speed":2.0,"jump":0.2,"weight":3.0}}))
 			var remote_fighters: Array = instance.get("fighters")
@@ -942,8 +959,8 @@ func _run_scene_smoke() -> void:
 			instance.call("_receive_network_recovery_snapshot", stale_recovery_snapshot)
 			var recovered_fighters: Array = instance.get("network_current_fighters")
 			var network_recovery_valid := int(instance.get("last_received_snapshot_sequence")) == 17 and recovered_fighters.size() == 2 and int(instance.get("player_round_wins")) == 1 and int(instance.get("rival_round_wins")) == 1 and int(instance.get("bounty_round")) == 2 and Vector2(recovered_fighters[0].get("pos", Vector2.ZERO)) == Vector2(420.0, 380.0)
-			if arena_shots.size() != 1 or arena_traps.size() != 2 or not remote_trap_power_valid or not network_recovery_valid or not snapshot_jitter_smoothing_valid or not arena_local_geometry_valid or not remote_profile_accepted or not remote_geometry_valid:
-				push_error("SCENE_SMOKE_FAIL // Bounty projectile/trap/recovery or part geometry local=%s remote=%s accepted=%s" % [str(arena_local_geometry_valid), str(remote_geometry_valid), str(remote_profile_accepted)])
+			if arena_shots.size() != 1 or arena_traps.size() != 2 or not remote_trap_power_valid or not network_recovery_valid or not snapshot_jitter_smoothing_valid or not arena_local_geometry_valid or not joint_hitbox_sync_valid or not remote_profile_accepted or not remote_geometry_valid:
+				push_error("SCENE_SMOKE_FAIL // Bounty projectile/trap/recovery or joint geometry local=%s joint=%s remote=%s accepted=%s" % [str(arena_local_geometry_valid), str(joint_hitbox_sync_valid), str(remote_geometry_valid), str(remote_profile_accepted)])
 				quit(1)
 				return
 		if scene_path == "res://robot_customizer.tscn":
