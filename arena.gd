@@ -15,7 +15,7 @@ var message_timer: float = 0.0
 
 func _ready() -> void:
 	fighters = [
-		_make_fighter(0, Vector2(530, 390), Color("#24d5d0"), "P1"),
+		_make_fighter(0, Vector2(530, 390), Color(str(GameState.mech.get("primary", "#24d5d0"))), "P1"),
 		_make_fighter(1, Vector2(750, 390), Color("#ff705f"), "P2")
 	]
 	set_process(true)
@@ -61,7 +61,7 @@ func _open_robot_customizer() -> void:
 	get_tree().change_scene_to_file("res://robot_customizer.tscn")
 
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
-	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "damage": 0.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
+	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
 
 func _physics_process(delta: float) -> void:
 	if round_over:
@@ -100,16 +100,17 @@ func _update_fighter(i: int, delta: float) -> void:
 			f["cpu_cooldown"] = 0.9
 	if f["hitstun"] <= 0.0:
 		if axis != 0.0:
-			v.x = move_toward(v.x, axis * RUN_SPEED, 2200.0 * delta)
+			var mech_speed := float(GameState.mech.get("speed", 1.0)) if i == 0 else 1.0
+			v.x = move_toward(v.x, axis * RUN_SPEED * mech_speed, 2200.0 * delta)
 			f["facing"] = int(signf(axis))
 		else:
 			v.x = move_toward(v.x, 0.0, (1800.0 if f["grounded"] else 350.0) * delta)
 		if jump and f["grounded"]:
-			v.y = JUMP_SPEED
+			v.y = JUMP_SPEED * (float(GameState.mech.get("jump", 1.0)) if i == 0 else 1.0)
 			f["grounded"] = false
 			f["air_jumps"] = 1
 		elif jump and i == 0 and Input.is_key_pressed(KEY_W) and int(f["air_jumps"]) > 0 and v.y > -100.0:
-			v.y = JUMP_SPEED * 0.86
+			v.y = JUMP_SPEED * 0.86 * float(GameState.mech.get("jump", 1.0))
 			f["air_jumps"] = 0
 		if attack and float(f["attack"]) <= 0.0:
 			f["attack"] = 0.23
@@ -138,10 +139,20 @@ func _resolve_attacks() -> void:
 		if float(a["attack"]) > 0.10 and float(a["attack"]) < 0.22 and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
 			var delta_pos: Vector2 = b["pos"] - a["pos"]
 			if absf(delta_pos.x - float(a["facing"]) * 52.0) < 55.0 and absf(delta_pos.y) < 68.0:
-				var damage: float = float(b["damage"]) + 12.0
-				b["damage"] = damage
-				b["vel"] = Vector2(float(a["facing"]) * (310.0 + damage * 5.0), -330.0 - damage * 2.2)
-				b["hitstun"] = 0.22 + damage * 0.003
+				b["health"] = maxf(0.0, float(b["health"]) - 12.0)
+				var weight_factor := float(GameState.mech.get("weight", 1.0)) if j == 0 else 1.0
+				b["vel"] = Vector2(float(a["facing"]) * 390.0 / weight_factor, -360.0 / weight_factor)
+				b["hitstun"] = 0.38
+				if float(b["health"]) <= 0.0:
+					b["stocks"] = int(b["stocks"]) - 1
+					if int(b["stocks"]) <= 0:
+						round_over = true
+						winner = i
+					else:
+						b["pos"] = b["spawn"]
+						b["vel"] = Vector2.ZERO
+						b["health"] = 100.0
+						b["invuln"] = 1.3
 				b["grounded"] = false
 				fighters[j] = b
 
@@ -157,7 +168,7 @@ func _check_ringouts() -> void:
 			else:
 				f["pos"] = f["spawn"]
 				f["vel"] = Vector2.ZERO
-				f["damage"] = 0.0
+				f["health"] = 100.0
 				f["hitstun"] = 0.0
 				f["invuln"] = 1.3
 			f["air_jumps"] = 1
@@ -201,8 +212,8 @@ func _draw_fighter(f: Dictionary) -> void:
 	if float(f["attack"]) > 0.0:
 		draw_circle(p + Vector2(facing * 45, -6), 22, Color(1.0, 0.9, 0.35, 0.42))
 		draw_arc(p + Vector2(facing * 45, -6), 23, -1.2, 1.2, 20, Color("#fff1a6"), 4.0)
-	draw_string(ThemeDB.fallback_font, p + Vector2(-28, -44), "%s  %.0f%%" % [f["label"], f["damage"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+	draw_string(ThemeDB.fallback_font, p + Vector2(-28, -44), "%s  %.0f HP" % [f["label"], f["health"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 	var bar_x: float = p.x - 28.0
 	draw_rect(Rect2(bar_x, p.y - 39, 56, 5), Color(0.12, 0.15, 0.2))
-	draw_rect(Rect2(bar_x, p.y - 39, minf(float(f["damage"]) / 150.0, 1.0) * 56, 5), Color("#ff8e59"))
+	draw_rect(Rect2(bar_x, p.y - 39, clampf(float(f["health"]) / 100.0, 0.0, 1.0) * 56, 5), Color("#ff8e59"))
 	draw_string(ThemeDB.fallback_font, p + Vector2(-18, 58), "◆ %d" % int(f["stocks"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#fff0b8"))
