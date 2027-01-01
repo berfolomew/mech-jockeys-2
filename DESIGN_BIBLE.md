@@ -120,7 +120,7 @@ The current prototype has a playable three-wave boarding defense. Destroying the
 The defense includes:
 - Three escalating waves with raider, breacher and heavy boarder classes.
 - Boarders can prioritize installed systems, move to their saved physical deck positions, and damage persistent installation integrity until a system is disabled; surviving boarders then resume their advance toward the core.
-- The player directly controls the Pilot Mech to intercept boarders using the shared left joystick and two configurable A/B action buttons; short presses select grounded/directional moves, holding A performs a contextual grab/throw, holding B guards, and B plus a direction performs an evasive dash. The elevator remains a traversal interaction.
+- The player directly controls the Pilot Mech to intercept boarders using the shared left joystick and two configurable A/B action buttons; short presses select grounded/directional moves, holding A performs a contextual grab/throw, holding B guards, and B plus a direction performs an evasive dash. The elevator remains a traversal interaction. The boarding combat resolver now also supports authored projectile/barrage, trap, counter, dash and pull move behaviors rather than treating every selected move as a generic melee strike.
 - Recon Array and Automated Sentry provide automated deck defense.
 - Fabrication and Command Uplink improve defensive strike output.
 - Bulkhead Grid slows boarders and reduces core damage; Shield Projector further reduces core damage.
