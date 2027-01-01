@@ -306,7 +306,7 @@ func _validate_remote_input_packet(packet: Dictionary) -> Dictionary:
 		return {}
 	var server_time_ms := int(server_time_value)
 	var server_now_ms := Time.get_ticks_msec()
-	if server_time_ms >= 0 and (server_time_ms > server_now_ms + 100 or server_now_ms - server_time_ms > 350):
+	if server_time_ms < -1 or (server_time_ms >= 0 and (server_time_ms > server_now_ms + 100 or server_now_ms - server_time_ms > 350)):
 		return {}
 	for boolean_field in ["jump", "attack", "shield", "grab", "crouch"]:
 		if packet.has(boolean_field) and typeof(packet[boolean_field]) != TYPE_BOOL:
