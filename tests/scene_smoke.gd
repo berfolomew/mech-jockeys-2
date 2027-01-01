@@ -350,15 +350,20 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Four-road switching is restricted to connecting alleys")
 				quit(1)
 				return
-			var enemy_units: Array = instance.get("units").duplicate(true)
-			var enemy_pilot_index := -1
-			for unit_index in range(enemy_units.size()):
-				if bool(enemy_units[unit_index].get("enemy_pilot", false)):
-					enemy_pilot_index = unit_index
+			var initial_enemy_pilot_found := false
+			for unit in instance.get("units"):
+				if bool(unit.get("enemy_pilot", false)):
+					initial_enemy_pilot_found = true
 					break
-			if enemy_pilot_index >= 0:
-				enemy_units.remove_at(enemy_pilot_index)
-			instance.set("units", enemy_units)
+			instance.set("units", [])
+			instance.set("enemy_pilot_respawn_pending", false)
+			instance.set("enemy_pilot_respawn_timer", 0.0)
+			instance.set("enemy_core_destroyed", false)
+			var enemy_test_towers: Array = instance.get("towers").duplicate(true)
+			var enemy_test_core: Dictionary = enemy_test_towers[1]
+			enemy_test_core["hp"] = 320.0
+			enemy_test_towers[1] = enemy_test_core
+			instance.set("towers", enemy_test_towers)
 			instance.call("_update_enemy_pilot_respawn", 0.1)
 			instance.call("_update_enemy_pilot_respawn", 3.1)
 			var replacement_pilot_count := 0
@@ -370,11 +375,12 @@ func _run_scene_smoke() -> void:
 			enemy_core_record["hp"] = 0.0
 			enemy_core_state[1] = enemy_core_record
 			instance.set("towers", enemy_core_state)
+			instance.set("enemy_core_destroyed", true)
 			instance.set("units", [])
 			instance.call("_update_enemy_pilot_respawn", 5.0)
 			var remaining_enemy_units: Array = instance.get("units")
 			var replacement_blocked: bool = remaining_enemy_units.is_empty()
-			if enemy_pilot_index < 0 or replacement_pilot_count != 1 or not replacement_blocked:
+			if not initial_enemy_pilot_found or replacement_pilot_count != 1 or not replacement_blocked:
 				push_error("LOGIC_SMOKE_FAIL // Opposing Pilot Mech replacement and core-loss lockout")
 				quit(1)
 				return
