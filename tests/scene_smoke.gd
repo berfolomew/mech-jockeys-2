@@ -390,8 +390,20 @@ func _run_scene_smoke() -> void:
 			instance.set("strike_cooldown_timer", 0.0)
 			instance.call("_strike", 10)
 			var campaign_air_slot := str(instance.get("pending_move_name")) == str(campaign_moves[10])
-			if not campaign_joystick_valid or campaign_action_buttons != 2 or not campaign_b_slot or not campaign_crouch_slot or not campaign_air_slot:
-				push_error("LOGIC_SMOKE_FAIL // Campaign joystick=%s buttons=%d Bslot=%s crouch=%s air=%s" % [str(campaign_joystick_valid), campaign_action_buttons, str(campaign_b_slot), str(campaign_crouch_slot), str(campaign_air_slot)])
+			var campaign_saved_enemies: Array = instance.get("enemies").duplicate(true)
+			instance.set("enemies", [{"x":float(instance.get("player").x) + 38.0,"y":float(instance.get("player").y),"hp":120.0,"name":"SMOKE PATROL","boss":false}])
+			instance.call("_begin_touch_action", 0)
+			instance.call("_update_touch_action_context", 0.3)
+			var campaign_grab_valid := bool(instance.get("touch_grab")) and instance.get("enemies").size() == 1
+			instance.call("_release_touch_action", 0)
+			instance.call("_begin_touch_action", 1)
+			instance.set("touch_axis", 1.0)
+			instance.call("_update_touch_action_context", 0.3)
+			var campaign_guard_valid := bool(instance.get("touch_guarding"))
+			instance.call("_release_touch_action", 1)
+			instance.set("enemies", campaign_saved_enemies)
+			if not campaign_joystick_valid or campaign_action_buttons != 2 or not campaign_b_slot or not campaign_crouch_slot or not campaign_air_slot or not campaign_grab_valid or not campaign_guard_valid:
+				push_error("LOGIC_SMOKE_FAIL // Campaign joystick=%s buttons=%d Bslot=%s crouch=%s air=%s grab=%s guard=%s" % [str(campaign_joystick_valid), campaign_action_buttons, str(campaign_b_slot), str(campaign_crouch_slot), str(campaign_air_slot), str(campaign_grab_valid), str(campaign_guard_valid)])
 				quit(1)
 				return
 			instance.call("_resolve_campaign_strike", "Charged Nova", false)
