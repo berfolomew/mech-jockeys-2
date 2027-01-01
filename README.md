@@ -25,7 +25,7 @@ Mech Jockeys is a systems-driven mech combat and campaign game built in Godot 4.
 
 ## World content framework
 
-The regional mission board now offers **nine contracts** from nine named contacts across Kestrel Reach, Vanta Reach and Ashfall. Each contract has its own three-objective campaign route and controlled/high-risk variant.
+The regional mission board now offers **nine contracts** from nine named contacts across Kestrel Reach, Vanta Reach and Ashfall. Six contracts use additional authored location-specific stage layouts; all have three-objective routes, controlled/high-risk variants and distinct manufacturer-part rewards.
 
 The Command Deck exposes a **WORLD FOUNDRY** workbench for selecting a regular location and content category, generating the next deterministic seed, validating it, and copying an agent brief to the clipboard.
 
