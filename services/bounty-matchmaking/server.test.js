@@ -82,6 +82,14 @@ test("enforces optional bearer authentication", async () => {
   });
 });
 
+test("rate limits repeated queue requests from one address", async () => {
+  await withService({ host: "203.0.113.8", maxQueueRequestsPerMinute: 2 }, async (base) => {
+    assert.equal((await post(base, "/queue", queuePayload())).status, 200);
+    assert.equal((await post(base, "/queue", queuePayload())).status, 200);
+    assert.equal((await post(base, "/queue", queuePayload())).status, 429);
+  });
+});
+
 test("expires stale queue tickets", async () => {
   let clock = 1000;
   await withService({ host: "203.0.113.8", ttlMs: 100, now: () => clock }, async (base) => {
