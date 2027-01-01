@@ -49,7 +49,7 @@ func _sync_installation_positions() -> void:
 	for i in range(physical_systems.size()):
 		var system: Dictionary = physical_systems[i]
 		var system_name := str(system["name"]).capitalize()
-		if GameState.has_goliath_installation(system_name) and not _has_interactable(str(system["name"])):
+		if GameState.is_goliath_installation_built(system_name) and not _has_interactable(str(system["name"])):
 			var default_x := 1900.0 + float(i) * 220.0 if i < 3 else 3100.0 + float(i - 3) * 200.0
 			interactables.append({"rect":Rect2(GameState.goliath_placement(str(system["name"]), default_x), 400, 120, 110), "name":str(system["name"]), "detail":str(system["detail"])})
 
@@ -113,11 +113,7 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _ship_length() -> float:
-	var modules: Array = GameState.goliath.get("modules", [])
-	var length := 3000.0
-	for i in range(3, modules.size()):
-		length += float(GameState.goliath_module_spec(str(modules[i])).get("length", 420))
-	return length
+	return GameState.goliath_ship_length()
 
 func _interact() -> void:
 	for item in interactables:
@@ -280,11 +276,21 @@ func _open_build_menu() -> void:
 		module_button.pressed.connect(_build_module.bind(module_name, module_cost))
 		box.add_child(module_button)
 	var installed_label := Label.new()
-	installed_label.text = "INSTALLED SYSTEMS: " + ", ".join(GameState.goliath.get("installed", []))
+	var system_status: Array[String] = []
+	for installed_name in GameState.goliath.get("installed", []):
+		system_status.append("%s %d%%" % [str(installed_name).to_upper(), GameState.goliath_installation_integrity(str(installed_name))])
+	installed_label.text = "INSTALLED SYSTEMS // " + ", ".join(system_status)
 	installed_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(installed_label)
-	for system_name in ["Shield Projector", "Command Uplink", "Salvage Processor", "Bulkhead Grid", "Automated Sentry", "Signal Scrambler"]:
-		if GameState.has_goliath_installation(system_name):
+	for system_name in ["Deployment Console", "Repair Gantry", "Recon Array", "Fabrication Bay", "Resource Reclaimer", "Shield Projector", "Command Uplink", "Salvage Processor", "Bulkhead Grid", "Automated Sentry", "Signal Scrambler"]:
+		if GameState.is_goliath_installation_built(system_name) and GameState.goliath_installation_integrity(system_name) < 100:
+			var repair := Button.new()
+			var missing := 100 - GameState.goliath_installation_integrity(system_name)
+			repair.text = "REPAIR %s // %d%% INTEGRITY // %d CREDITS" % [system_name.to_upper(), GameState.goliath_installation_integrity(system_name), missing]
+			repair.disabled = GameState.credits < missing
+			repair.pressed.connect(_repair_installation.bind(system_name))
+			box.add_child(repair)
+		if ["Shield Projector", "Command Uplink", "Salvage Processor", "Bulkhead Grid", "Automated Sentry", "Signal Scrambler"].has(system_name) and GameState.is_goliath_installation_built(system_name):
 			var dismantle := Button.new()
 			var refund := int({"Shield Projector":90,"Command Uplink":110,"Salvage Processor":100,"Bulkhead Grid":110,"Automated Sentry":140,"Signal Scrambler":120}[system_name])
 			dismantle.text = "DISMANTLE %s // REFUND %d CREDITS" % [system_name.to_upper(), refund]
