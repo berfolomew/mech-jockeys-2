@@ -150,6 +150,10 @@ func _build_interface() -> void:
 	battle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	battle.pressed.connect(func(): get_tree().change_scene_to_file("res://lane_battler.tscn"))
 	travel_row.add_child(battle)
+	var final_campaign := _make_button("FINAL THEATRE // NULL MERIDIAN", "Linear endgame campaign — unlock by completing all three regular locations")
+	final_campaign.disabled = not GameState.regular_campaign_complete() or GameState.final_campaign_stage >= 3
+	final_campaign.pressed.connect(_enter_final_campaign)
+	bottom_box.add_child(final_campaign)
 
 func _make_button(label: String, hint: String) -> Button:
 	var b := Button.new()
@@ -164,6 +168,13 @@ func _open_goliath() -> void:
 
 func _open_campaign() -> void:
 	get_tree().change_scene_to_file("res://mission_board.tscn")
+
+func _enter_final_campaign() -> void:
+	if not GameState.regular_campaign_complete() or GameState.final_campaign_stage >= 3:
+		return
+	GameState.current_location = "Null Meridian"
+	GameState.save_profile()
+	_open_campaign()
 
 func _travel_to(destination: String) -> void:
 	GameState.current_location = destination

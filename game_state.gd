@@ -5,6 +5,8 @@ const SAVE_PATH := "user://mech_jockeys_profile.cfg"
 var credits: int = 250
 var current_location: String = "Kestrel Reach"
 var campaign_stage: int = 0
+var final_campaign_stage: int = 0
+var final_completed_stages: Array[String] = []
 var completed_stages: Array[String] = []
 var mech := {
 	"name": "Warden",
@@ -85,6 +87,8 @@ func save_profile() -> void:
 	cfg.set_value("profile", "credits", credits)
 	cfg.set_value("profile", "current_location", current_location)
 	cfg.set_value("profile", "campaign_stage", campaign_stage)
+	cfg.set_value("profile", "final_campaign_stage", final_campaign_stage)
+	cfg.set_value("profile", "final_completed_stages", final_completed_stages)
 	cfg.set_value("profile", "completed_stages", completed_stages)
 	cfg.set_value("profile", "mech", mech)
 	cfg.set_value("profile", "goliath", goliath)
@@ -104,6 +108,8 @@ func load_profile() -> void:
 	credits = int(cfg.get_value("profile", "credits", credits))
 	current_location = str(cfg.get_value("profile", "current_location", current_location))
 	campaign_stage = int(cfg.get_value("profile", "campaign_stage", campaign_stage))
+	final_campaign_stage = clampi(int(cfg.get_value("profile", "final_campaign_stage", final_campaign_stage)), 0, 3)
+	final_completed_stages = cfg.get_value("profile", "final_completed_stages", final_completed_stages)
 	completed_stages = cfg.get_value("profile", "completed_stages", completed_stages)
 	mech = cfg.get_value("profile", "mech", mech)
 	goliath = cfg.get_value("profile", "goliath", goliath)
@@ -150,6 +156,17 @@ func complete_stage(stage_id: String, reward: int) -> void:
 		credits += reward
 		campaign_stage = mini(campaign_stage + 1, 3)
 		save_profile()
+
+func regular_campaign_complete() -> bool:
+	return completed_stages.has("kestrel_reach_operation_01") and completed_stages.has("vanta_reach_operation_01") and completed_stages.has("ashfall_operation_01")
+
+func complete_final_campaign_stage(stage_index: int, reward: int) -> void:
+	if stage_index < 0 or stage_index > 2 or final_completed_stages.has("null_meridian_stage_%02d" % (stage_index + 1)):
+		return
+	final_completed_stages.append("null_meridian_stage_%02d" % (stage_index + 1))
+	credits += reward
+	final_campaign_stage = mini(3, stage_index + 1)
+	save_profile()
 
 func accept_mission(mission_id: String, location: String) -> bool:
 	if mission_id == "" or completed_missions.has(mission_id):

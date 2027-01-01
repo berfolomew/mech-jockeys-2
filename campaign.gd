@@ -39,6 +39,30 @@ func _ready() -> void:
 
 func _build_stage() -> void:
 	match GameState.current_location:
+		"Null Meridian":
+			stage_accent = Color("#63d9f2")
+			match GameState.final_campaign_stage:
+				0:
+					operation_name = "OUTER ARRAY // PERIMETER BREACH"
+					operation_brief = "Break the outer defense lattice and disable the gatekeeper controlling the Meridian approach."
+					operation_reward = 250
+					platforms = [Rect2(0, 520, 420, 50), Rect2(500, 450, 250, 32), Rect2(840, 365, 230, 32), Rect2(1160, 500, 340, 45), Rect2(1580, 420, 260, 32), Rect2(1920, 345, 250, 32), Rect2(2250, 500, 1050, 50)]
+					hazards = [Rect2(420, 520, 80, 50), Rect2(750, 520, 90, 50), Rect2(1070, 500, 90, 50), Rect2(1500, 520, 80, 50), Rect2(1840, 520, 80, 50), Rect2(2170, 520, 80, 50)]
+					enemies = [{"x":350.0,"y":478.0,"hp":65.0,"dir":-1.0},{"x":620.0,"y":418.0,"hp":70.0,"dir":1.0},{"x":960.0,"y":318.0,"hp":75.0,"dir":-1.0},{"x":1340.0,"y":458.0,"hp":80.0,"dir":1.0},{"x":1710.0,"y":378.0,"hp":85.0,"dir":-1.0},{"x":2050.0,"y":303.0,"hp":90.0,"dir":1.0},{"x":2700.0,"y":478.0,"hp":100.0,"dir":-1.0},{"x":3070.0,"y":478.0,"hp":220.0,"dir":-1.0,"boss":true,"name":"MERIDIAN GATEKEEPER","damage":24,"max_hp":220}]
+				1:
+					operation_name = "CONTROL VAULT // WARDEN PRIME"
+					operation_brief = "Cross the control vault, sever the command uplink and defeat its autonomous guardian."
+					operation_reward = 300
+					platforms = [Rect2(0, 500, 360, 45), Rect2(430, 410, 240, 32), Rect2(760, 330, 220, 32), Rect2(1070, 470, 330, 45), Rect2(1450, 380, 250, 32), Rect2(1800, 300, 250, 32), Rect2(2150, 470, 1150, 50)]
+					hazards = [Rect2(360, 500, 70, 45), Rect2(670, 500, 90, 45), Rect2(980, 500, 90, 45), Rect2(1400, 500, 50, 45), Rect2(1700, 500, 100, 45), Rect2(2050, 500, 100, 45)]
+					enemies = [{"x":290.0,"y":458.0,"hp":75.0,"dir":1.0},{"x":550.0,"y":378.0,"hp":85.0,"dir":-1.0},{"x":880.0,"y":298.0,"hp":90.0,"dir":1.0},{"x":1230.0,"y":428.0,"hp":95.0,"dir":-1.0},{"x":1580.0,"y":338.0,"hp":100.0,"dir":1.0},{"x":1930.0,"y":258.0,"hp":105.0,"dir":-1.0},{"x":2700.0,"y":448.0,"hp":120.0,"dir":1.0},{"x":3070.0,"y":448.0,"hp":260.0,"dir":1.0,"boss":true,"name":"WARDEN PRIME","damage":28,"max_hp":260}]
+				_:
+					operation_name = "CENTRAL HEART // MERIDIAN CORE"
+					operation_brief = "Reach the central heart and end the command intelligence directing the sleeper-army conflict."
+					operation_reward = 400
+					platforms = [Rect2(0, 520, 380, 50), Rect2(450, 440, 240, 32), Rect2(760, 350, 230, 32), Rect2(1070, 450, 250, 32), Rect2(1400, 340, 240, 32), Rect2(1730, 430, 250, 32), Rect2(2070, 330, 250, 32), Rect2(2400, 520, 900, 50)]
+					hazards = [Rect2(380, 520, 70, 50), Rect2(690, 520, 70, 50), Rect2(990, 520, 80, 50), Rect2(1320, 520, 80, 50), Rect2(1640, 520, 90, 50), Rect2(1980, 520, 90, 50), Rect2(2320, 520, 80, 50)]
+					enemies = [{"x":300.0,"y":478.0,"hp":85.0,"dir":1.0},{"x":570.0,"y":408.0,"hp":95.0,"dir":-1.0},{"x":880.0,"y":308.0,"hp":100.0,"dir":1.0},{"x":1190.0,"y":418.0,"hp":110.0,"dir":-1.0},{"x":1510.0,"y":298.0,"hp":115.0,"dir":1.0},{"x":1850.0,"y":398.0,"hp":120.0,"dir":-1.0},{"x":2700.0,"y":478.0,"hp":140.0,"dir":1.0},{"x":3070.0,"y":478.0,"hp":320.0,"dir":-1.0,"boss":true,"name":"MERIDIAN CORE AVATAR","damage":30,"max_hp":320}]
 		"Vanta Reach":
 			operation_name = "SALVAGE EXTRACTION"
 			operation_brief = "Recover a sealed navigation core from the orbital salvage field."
@@ -177,6 +201,8 @@ func _physics_process(delta: float) -> void:
 			finished = true
 			if mission_mode:
 				GameState.complete_mission(GameState.active_mission, operation_reward)
+			elif GameState.current_location == "Null Meridian":
+				GameState.complete_final_campaign_stage(GameState.final_campaign_stage, operation_reward)
 			else:
 				GameState.complete_stage(GameState.current_location.to_lower().replace(" ", "_") + "_operation_01", operation_reward)
 			notice = "%s COMPLETE // +%d CREDITS" % [operation_name, operation_reward]
