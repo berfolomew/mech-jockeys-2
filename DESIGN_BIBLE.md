@@ -112,7 +112,9 @@ The prototype hull-section system is a foundation for the full modular hull asse
 ### Infiltration and defense
 A hostile force can reach and breach the Goliath, navigate its physical interior and attack the core or installations. Destroying the Pilot Mech alone does not end the strategic conflict.
 
-The current prototype has a playable three-wave boarding defense:
+The current prototype has a playable three-wave boarding defense. Destroying the player Goliath core in Scrap Circuit automatically transitions into the boarding-defense encounter; a failed defense can be retried from the Security Console. Hull integrity carries between strategic battles and can be repaired in the Construction Bay.
+
+The defense includes:
 - Boarders advance toward the Goliath core.
 - The player directly controls the Pilot Mech to intercept them.
 - Recon Array provides automated deck defense.
