@@ -706,6 +706,42 @@ func complete_mission(mission_id: String, reward: int) -> void:
 			high_risk_product = "ashfall_hammer_arms"
 			standing_product = "ashfall_bastion_frame"
 			support_id = "ashfall_foundry_freehold"
+		"kestrel_deadband_mapping":
+			organization_id = "kestrel_relay_authority"
+			high_risk_product = "kestrel_lattice_optic"
+			standing_product = "kestrel_wisp_frame"
+			support_id = "kestrel_relay_authority"
+		"kestrel_civic_relay_escort":
+			organization_id = "kestrel_relay_authority"
+			high_risk_product = "kestrel_wisp_frame"
+			standing_product = "kestrel_lattice_optic"
+			support_id = "kestrel_relay_authority"
+		"vanta_drone_recovery":
+			organization_id = "vanta_salvage_cooperative"
+			high_risk_product = "vanta_flux_arms"
+			standing_product = "vanta_surveyor_head"
+			support_id = "vanta_salvage_cooperative"
+		"vanta_towline_breaker":
+			organization_id = "vanta_salvage_cooperative"
+			high_risk_product = "vanta_surveyor_head"
+			standing_product = "vanta_flux_arms"
+			support_id = "vanta_salvage_cooperative"
+		"ashfall_shift_evacuation":
+			organization_id = "ashfall_freehold"
+			high_risk_product = "ashfall_hammer_arms"
+			standing_product = "ashfall_bastion_frame"
+			support_id = "ashfall_foundry_freehold"
+		"ashfall_forge_audit":
+			organization_id = "ashfall_freehold"
+			high_risk_product = "ashfall_bastion_frame"
+			standing_product = "ashfall_hammer_arms"
+			support_id = "ashfall_foundry_freehold"
+	if organization_id == "":
+		push_error("MISSION_REWARD_FAIL // No organization mapping for " + mission_id)
+		active_mission = ""
+		active_mission_variant = ""
+		save_profile()
+		return
 	organization_standing[organization_id] = mini(20, organization_reputation(organization_id) + (2 if active_mission_variant == "CONTROLLED" else 1))
 	if active_mission_variant == "HIGH-RISK" and high_risk_product != "" and not owned_products.has(high_risk_product):
 		owned_products.append(high_risk_product)
