@@ -47,7 +47,7 @@ func _all_contracts() -> Array[Dictionary]:
 	var output: Array[Dictionary] = []
 	for contract in CONTRACTS:
 		output.append((contract as Dictionary).duplicate(true))
-	for content in GameState.approved_generated_missions():
+	for content in GameState.approved_generated_deployments():
 		var content_id := str(content.get("id", ""))
 		if content_id.is_empty():
 			continue
@@ -65,7 +65,7 @@ func _all_contracts() -> Array[Dictionary]:
 			"name":str(content.get("title", "APPROVED FIELD OPERATION")),
 			"contact":organization,
 			"contact_name":"WORLD FOUNDRY // APPROVED",
-			"contact_role":"OWNER-APPROVED FIELD CONTACT",
+			"contact_role":"OWNER-APPROVED BOSS ENCOUNTER" if str(content.get("category", "")) == "BOSS" else "OWNER-APPROVED FIELD CONTACT",
 			"org_id":str(reward_profile.get("organization_id", "")),
 			"reward":100,
 			"brief":str(content.get("summary", "")),
