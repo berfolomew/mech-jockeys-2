@@ -20,6 +20,12 @@ var touch_origin := Vector2.ZERO
 var touch_attack_button := -1
 var touch_attack_latched := false
 var touch_jump_latched := false
+var touch_action_hold_time := 0.0
+var touch_action_context_triggered := false
+var touch_grab := false
+var touch_guarding := false
+var player_grounded := false
+const TOUCH_CONTEXT_HOLD_SECONDS := 0.28
 var jump_requested := false
 var enemies: Array[Dictionary] = []
 var projectiles: Array[Dictionary] = []
@@ -392,24 +398,16 @@ func _add_controls() -> void:
 	action_a.position = Vector2(1010, 610)
 	action_a.size = Vector2(96, 76)
 	action_a.add_theme_font_size_override("font_size", 24)
-	action_a.button_down.connect(func():
-		touch_attack_button = 0
-		touch_attack_latched = false)
-	action_a.button_up.connect(func():
-		touch_attack_button = -1
-		touch_attack_latched = false)
+	action_a.button_down.connect(_begin_touch_action.bind(0))
+	action_a.button_up.connect(_release_touch_action.bind(0))
 	layer.add_child(action_a)
 	var action_b := Button.new()
 	action_b.text = "B"
 	action_b.position = Vector2(1120, 610)
 	action_b.size = Vector2(96, 76)
 	action_b.add_theme_font_size_override("font_size", 24)
-	action_b.button_down.connect(func():
-		touch_attack_button = 1
-		touch_attack_latched = false)
-	action_b.button_up.connect(func():
-		touch_attack_button = -1
-		touch_attack_latched = false)
+	action_b.button_down.connect(_begin_touch_action.bind(1))
+	action_b.button_up.connect(_release_touch_action.bind(1))
 	layer.add_child(action_b)
 
 func _input(event: InputEvent) -> void:
@@ -436,7 +434,107 @@ func _input(event: InputEvent) -> void:
 		elif touch_vertical > -0.25:
 			touch_jump_latched = false
 
+func _begin_touch_action(slot: int) -> void:
+	touch_attack_button = slot
+	touch_attack_latched = false
+	touch_action_hold_time = 0.0
+	touch_action_context_triggered = false
+	touch_grab = false
+	touch_guarding = false
+
+func _release_touch_action(slot: int) -> void:
+	if touch_attack_button >= 0 and not touch_action_context_triggered:
+		var move_slot := touch_attack_button * 4
+		if not player_grounded and touch_attack_button == 0:
+			move_slot = 10
+			if touch_axis > 0.35: move_slot = 11
+			elif touch_axis < -0.35: move_slot = 12
+			elif touch_vertical < -0.35: move_slot = 13
+			elif touch_vertical > 0.35: move_slot = 14
+		elif player_grounded and touch_vertical > 0.35:
+			move_slot = 8 if touch_attack_button == 0 else 9
+		elif touch_vertical < -0.35:
+			move_slot += 2
+		elif absf(touch_axis) > 0.35:
+			move_slot += 1
+		_strike(move_slot)
+	touch_attack_button = -1
+	touch_attack_latched = false
+	touch_action_hold_time = 0.0
+	touch_action_context_triggered = false
+	touch_grab = false
+	touch_guarding = false
+
+func _update_touch_action_context(delta: float) -> void:
+	if touch_attack_button < 0 or touch_action_context_triggered:
+		return
+	touch_action_hold_time += delta
+	if touch_action_hold_time < TOUCH_CONTEXT_HOLD_SECONDS:
+		return
+	touch_action_context_triggered = true
+	if touch_attack_button == 0:
+		touch_grab = true
+		_campaign_grab_throw()
+	else:
+		touch_guarding = true
+		if absf(touch_axis) > 0.25:
+			_campaign_dodge()
+
+func _campaign_grab_throw() -> void:
+	var throw_slot := 15
+	if touch_vertical < -0.35:
+		throw_slot = 16
+	elif touch_vertical > 0.35:
+		throw_slot = 17
+	elif absf(touch_axis) > 0.35:
+		throw_slot = 18
+	var moves := GameState.get_full_mech_moves()
+	if throw_slot >= moves.size():
+		return
+	var throw_move := GameState.move_data(str(moves[throw_slot]))
+	var nearest_index := -1
+	var nearest_distance := INF
+	for i in range(enemies.size()):
+		var enemy: Dictionary = enemies[i]
+		var distance := Vector2(float(enemy.get("x", 0.0)) - player.x, float(enemy.get("y", player.y))).length()
+		if distance < 78.0 and distance < nearest_distance:
+			nearest_index = i
+			nearest_distance = distance
+	if nearest_index < 0:
+		notice = "GRAB MISSED // NO HOSTILE IN REACH"
+		return
+	var target: Dictionary = enemies[nearest_index]
+	var throw_damage := float(throw_move.get("damage", 10.0)) * float(GameState.mech.get("arm_power", 1.0))
+	target["hp"] = float(target.get("hp", 0.0)) - throw_damage
+	var force := float(throw_move.get("knockback", 300.0))
+	if throw_slot == 16:
+		target["y"] = maxf(150.0, float(target.get("y", player.y)) - 85.0)
+		target["x"] = player.x + facing * 42.0
+	elif throw_slot == 17:
+		target["y"] = minf(500.0, float(target.get("y", player.y)) + 35.0)
+		target["x"] = player.x + facing * 70.0
+	else:
+		target["x"] = clampf(player.x + facing * force * 0.32, 60.0, STAGE_LENGTH - 60.0)
+	if float(target["hp"]) <= 0.0:
+		if bool(target.get("boss", false)):
+			boss_defeated = true
+			notice = "%s DEFEATED // FINAL GATE OPEN" % str(target.get("name", "BOSS"))
+		else:
+			notice = "HOSTILE DISABLED // THROW CONNECTED"
+		enemies.remove_at(nearest_index)
+	else:
+		enemies[nearest_index] = target
+		notice = "GRAB / THROW CONNECTED // %s" % str(moves[throw_slot]).to_upper()
+
+func _campaign_dodge() -> void:
+	if damage_cooldown > 0.0:
+		return
+	player.x = clampf(player.x + touch_axis * 118.0, 50.0, STAGE_LENGTH - 50.0)
+	damage_cooldown = 0.24
+	notice = "EVASIVE DASH // ATTACK AVOIDED"
+
 func _physics_process(delta: float) -> void:
+	_update_touch_action_context(delta)
 	if finished or failed:
 		if Input.is_key_pressed(KEY_ENTER):
 			get_tree().change_scene_to_file("res://hub.tscn")
@@ -474,23 +572,7 @@ func _physics_process(delta: float) -> void:
 	if (jump_requested or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W)) and grounded:
 		velocity.y = JUMP_SPEED * float(GameState.mech.get("jump", 1.0))
 	jump_requested = false
-	var touch_slot := -1
-	if touch_attack_button >= 0 and not touch_attack_latched:
-		touch_slot = touch_attack_button * 4
-		if not grounded and touch_attack_button == 0:
-			touch_slot = 10
-			if touch_axis > 0.35: touch_slot = 11
-			elif touch_axis < -0.35: touch_slot = 12
-			elif touch_vertical < -0.35: touch_slot = 13
-			elif touch_vertical > 0.35: touch_slot = 14
-		elif grounded and touch_vertical > 0.35:
-			touch_slot = 8 if touch_attack_button == 0 else 9
-		elif touch_vertical < -0.35:
-			touch_slot += 2
-		elif absf(touch_axis) > 0.35:
-			touch_slot += 1
-		_strike(touch_slot)
-		touch_attack_latched = true
+	player_grounded = grounded
 	elif Input.is_key_pressed(KEY_F) and strike_cooldown_timer <= 0.0:
 		var key_slot := 0
 		if not grounded:
@@ -667,7 +749,8 @@ func _boss_is_alive() -> bool:
 	return false
 
 func _take_damage(amount: int) -> void:
-	var adjusted_damage := maxi(1, roundi(float(amount) * GameState.jockey_damage_multiplier()))
+	var guard_factor := 0.35 if touch_guarding else 1.0
+	var adjusted_damage := maxi(1, roundi(float(amount) * GameState.jockey_damage_multiplier() * guard_factor))
 	health -= adjusted_damage
 	GameState.set_pilot_integrity(health)
 	if health <= 0:
