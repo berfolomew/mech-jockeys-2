@@ -61,7 +61,10 @@ func _sync_installation_positions() -> void:
 		var object_size: Vector2 = object_spec.get("size", Vector2(100, 90))
 		var default_position := _find_default_object_position(object_size)
 		var object_position := GameState.goliath_placement_2d(object_name, default_position)
-		interactables.append({"rect":Rect2(object_position, object_size),"name":object_name,"detail":str(object_spec.get("function", "")),"interior_object":true})
+		var saved_positions: Dictionary = GameState.goliath.get("placements_2d", {})
+		if not saved_positions.has(object_name):
+			GameState.set_goliath_placement_2d(object_name, object_position)
+		interactables.append({"rect":Rect2(object_position, object_size),"name":object_name,"detail":str(object_spec.get("function", "")),"interior_object":true,"deck_connector":object_spec.has("connector_type"),"connector_type":str(object_spec.get("connector_type", ""))})
 
 func _find_default_object_position(object_size: Vector2) -> Vector2:
 	var max_x := maxf(180.0, GameState.goliath_ship_length() - object_size.x - 100.0)
@@ -152,6 +155,13 @@ func _interact() -> void:
 				queue_redraw()
 				return
 			notice = str(item["name"]) + " // " + str(item["detail"])
+			if bool(item.get("deck_connector", false)):
+				player_deck = 1 - player_deck
+				player.y = 320.0 if player_deck == 1 else 500.0
+				velocity = Vector2.ZERO
+				notice = "%s // TRANSFERRED TO %s" % [str(item["name"]).to_upper(), "UPPER SERVICE DECK" if player_deck == 1 else "LOWER OPERATIONS DECK"]
+				queue_redraw()
+				return
 			match str(item["name"]):
 				"DECK ELEVATOR":
 					player_deck = 1 - player_deck
@@ -672,6 +682,17 @@ func _draw() -> void:
 			if str(item["name"]) == "Telemetry Workstation":
 				draw_rect(Rect2(screen.position + Vector2(12, 12), Vector2(screen.size.x - 24, 38)), Color("#102c3e"))
 				draw_line(screen.position + Vector2(18, 42), screen.position + Vector2(screen.size.x - 18, 42), Color("#6ff1dd"), 2.0)
+			elif str(item["name"]) == "Stairwell Connector":
+				for step in range(5):
+					var step_x := 12.0 + float(step) * (screen.size.x - 28.0) / 5.0
+					var step_y := screen.size.y - 14.0 - float(step) * (screen.size.y - 34.0) / 5.0
+					draw_line(screen.position + Vector2(step_x, step_y), screen.position + Vector2(step_x + 24.0, step_y), Color("#f4e0bb"), 4.0)
+					draw_line(screen.position + Vector2(step_x, step_y), screen.position + Vector2(step_x, step_y - 10.0), Color("#344a5a"), 2.0)
+			elif str(item["name"]) == "Secondary Service Lift":
+				draw_rect(screen.grow(-18.0), Color("#15354a"))
+				draw_line(screen.position + Vector2(18, 18), screen.position + Vector2(18, screen.size.y - 18), Color("#a6e9e5"), 3.0)
+				draw_line(screen.position + Vector2(screen.size.x - 18, 18), screen.position + Vector2(screen.size.x - 18, screen.size.y - 18), Color("#a6e9e5"), 3.0)
+				draw_line(screen.position + Vector2(18, screen.size.y * 0.5), screen.position + Vector2(screen.size.x - 18, screen.size.y * 0.5), Color("#f2c66d"), 3.0)
 			elif str(item["name"]) == "Salvage Cargo Rack":
 				for shelf in range(1, 4):
 					draw_line(screen.position + Vector2(8, float(shelf) * screen.size.y / 4.0), screen.position + Vector2(screen.size.x - 8, float(shelf) * screen.size.y / 4.0), Color("#e3d4ff"), 3.0)
