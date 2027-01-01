@@ -529,6 +529,8 @@ func _update_pilot_respawn(delta: float) -> void:
 
 func _hostile_is_revealed(hostile_position: Vector2) -> bool:
 	var vision_range := 300.0 + float(GameState.goliath_level("vision")) * 110.0
+	if pilot_controlled:
+		vision_range *= float(GameState.mech.get("sensor_range", 1.0))
 	if GameState.has_location_support("kestrel_relay_authority"):
 		vision_range += 120.0
 	vision_range *= 1.0 + float(GameState.jockey_level("perception") - 1) * 0.03

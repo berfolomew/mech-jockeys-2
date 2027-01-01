@@ -161,7 +161,12 @@ const MANUFACTURER_PRODUCTS := [
 	{"id":"vanta_drift_legs","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Drift Hover Assemblies","category":"LEGS","price":195,"description":"Recovered lift modules provide a higher jump profile and low mass.","equip":{"legs":"HOVER"}},
 	{"id":"ashfall_anchor_legs","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Anchor Greaves","category":"LEGS","price":210,"description":"Reinforced lower assemblies trade speed and jump for stability.","equip":{"legs":"ANCHOR"}},
 	{"id":"vanta_surveyor_core","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Surveyor Reactor Core","category":"CORE","price":175,"description":"Balanced recovered reactor with improved actuator output.","equip":{"core":"MK-2"}},
-	{"id":"ashfall_forge_core","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Forgeheart Core","category":"CORE","price":240,"description":"Dense reactor assembly boosts striking output and structural mass.","equip":{"core":"MK-3"}}
+	{"id":"ashfall_forge_core","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Forgeheart Core","category":"CORE","price":240,"description":"Dense reactor assembly boosts striking output and structural mass.","equip":{"core":"MK-3"}},
+	{"id":"kestrel_ranger_frame","manufacturer":"KESTREL DYNAMICS","philosophy":"Precision mobility systems built for long-range reconnaissance and rapid repositioning.","name":"Ranger Recon Frame","category":"FRAME","price":280,"description":"A responsive long-range chassis with a light structural profile and expanded jump geometry.","equip":{"frame":"RANGER"}},
+	{"id":"kestrel_prism_optic","manufacturer":"KESTREL DYNAMICS","philosophy":"Precision mobility systems built for long-range reconnaissance and rapid repositioning.","name":"Prism Survey Optic","category":"HEAD","price":210,"description":"A refractive multi-aperture sensor head that extends Pilot Mech threat detection.","equip":{"head":"PRISM"}},
+	{"id":"vanta_crawler_legs","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Crawler Salvage Assemblies","category":"LEGS","price":225,"description":"Wide-footed lower assemblies favor traction and structural mass over sprint speed.","equip":{"legs":"CRAWLER"}},
+	{"id":"ashfall_mk4_arms","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Forgehammer Mk-IV Actuators","category":"ARMS","price":310,"description":"A high-torque actuator pair with greater striking output and added arm mass.","equip":{"arms":"MK-4"}},
+	{"id":"ashfall_mk4_core","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Forgeheart Mk-IV Reactor","category":"CORE","price":290,"description":"A dense high-output reactor that increases striking power at a substantial weight cost.","equip":{"core":"MK-4"}}
 ]
 
 var owned_products: Array[String] = []
@@ -409,24 +414,27 @@ func is_mech_part_unlocked(slot: String, part: String) -> bool:
 			return true
 	return product_id != "" and owned_products.has(product_id)
 
-func calculate_mech_stats(frame_name: String, legs_name: String, core_name: String, arms_name: String) -> Dictionary:
-	var frame_data := {"SCOUT":{"speed":1.0,"weight":1.0,"jump":1.0},"TANK":{"speed":0.86,"weight":1.2,"jump":0.86},"NOVA":{"speed":1.0,"weight":1.0,"jump":1.05}}
-	var leg_data := {"STANDARD":{"speed":1.0,"weight":1.0,"jump":1.0},"VECTOR":{"speed":1.08,"weight":0.98,"jump":1.05},"ANCHOR":{"speed":0.9,"weight":1.15,"jump":0.9},"HOVER":{"speed":1.0,"weight":0.92,"jump":1.18}}
-	var core_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.05,"power":1.08},"MK-3":{"weight":1.12,"power":1.18}}
-	var arm_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.04,"power":1.15},"MK-3":{"weight":1.1,"power":1.3}}
+func calculate_mech_stats(frame_name: String, legs_name: String, core_name: String, arms_name: String, head_name: String = "VISOR") -> Dictionary:
+	var frame_data := {"SCOUT":{"speed":1.0,"weight":1.0,"jump":1.0},"TANK":{"speed":0.86,"weight":1.2,"jump":0.86},"NOVA":{"speed":1.0,"weight":1.0,"jump":1.05},"RANGER":{"speed":1.08,"weight":0.94,"jump":1.08}}
+	var leg_data := {"STANDARD":{"speed":1.0,"weight":1.0,"jump":1.0},"VECTOR":{"speed":1.08,"weight":0.98,"jump":1.05},"ANCHOR":{"speed":0.9,"weight":1.15,"jump":0.9},"HOVER":{"speed":1.0,"weight":0.92,"jump":1.18},"CRAWLER":{"speed":0.94,"weight":1.12,"jump":0.9}}
+	var core_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.05,"power":1.08},"MK-3":{"weight":1.12,"power":1.18},"MK-4":{"weight":1.16,"power":1.28}}
+	var arm_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.04,"power":1.15},"MK-3":{"weight":1.1,"power":1.3},"MK-4":{"weight":1.14,"power":1.42}}
+	var head_data := {"VISOR":{"sensor_range":1.0},"CREST":{"sensor_range":0.96},"ANTENNA":{"sensor_range":1.08},"DUAL FIN":{"sensor_range":1.0},"LATTICE":{"sensor_range":1.15},"SURVEYOR":{"sensor_range":1.22},"PRISM":{"sensor_range":1.32}}
 	var frame: Dictionary = frame_data.get(frame_name, frame_data["NOVA"])
 	var legs: Dictionary = leg_data.get(legs_name, leg_data["STANDARD"])
 	var core: Dictionary = core_data.get(core_name, core_data["MK-1"])
 	var arms: Dictionary = arm_data.get(arms_name, arm_data["MK-1"])
+	var head: Dictionary = head_data.get(head_name, head_data["VISOR"])
 	return {
 		"speed":float(frame["speed"]) * float(legs["speed"]),
 		"jump":float(frame["jump"]) * float(legs["jump"]),
 		"weight":float(frame["weight"]) * float(legs["weight"]) * float(core["weight"]) * float(arms["weight"]),
-		"arm_power":float(core["power"]) * float(arms["power"])
+		"arm_power":float(core["power"]) * float(arms["power"]),
+		"sensor_range":float(head["sensor_range"])
 	}
 
 func recalculate_mech_stats() -> void:
-	var stats := calculate_mech_stats(str(mech.get("frame", "NOVA")), str(mech.get("legs", "STANDARD")), str(mech.get("core", "MK-1")), str(mech.get("arms", "MK-1")))
+	var stats := calculate_mech_stats(str(mech.get("frame", "NOVA")), str(mech.get("legs", "STANDARD")), str(mech.get("core", "MK-1")), str(mech.get("arms", "MK-1")), str(mech.get("head", "VISOR")))
 	for stat in stats:
 		mech[stat] = stats[stat]
 

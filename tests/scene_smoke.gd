@@ -48,6 +48,13 @@ func _run_scene_smoke() -> void:
 			return
 		print("SCRIPT_SMOKE_PASS // " + script_path)
 	var baseline_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1")
+	var advanced_stats: Dictionary = state.call("calculate_mech_stats", "RANGER", "CRAWLER", "MK-4", "MK-4", "PRISM")
+	var default_sensor_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1", "VISOR")
+	var expanded_products: Array = state.call("manufacturer_products")
+	if float(advanced_stats["sensor_range"]) <= float(default_sensor_stats["sensor_range"]) or float(advanced_stats["arm_power"]) <= float(baseline_stats["arm_power"]) or float(advanced_stats["weight"]) <= float(baseline_stats["weight"]) or expanded_products.size() < 16:
+		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer parts and sensor/weight/power stat mapping")
+		quit(1)
+		return
 	var original_jockey: Dictionary = state.get("jockey").duplicate(true)
 	var test_jockey: Dictionary = original_jockey.duplicate(true)
 	test_jockey["body"] = 5

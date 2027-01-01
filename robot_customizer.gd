@@ -3,10 +3,10 @@ extends Node2D
 class_name RobotCustomizer
 
 const PALETTES: Array[Color] = [Color("#23d8cf"), Color("#ff7968"), Color("#b58cff"), Color("#f3c956"), Color("#e7edf7"), Color("#75e68d")]
-const HELMET_NAMES: Array[String] = ["VISOR", "CREST", "ANTENNA", "DUAL FIN", "LATTICE", "SURVEYOR"]
-const BODY_NAMES: Array[String] = ["SCOUT", "TANK", "NOVA"]
-const LEG_NAMES: Array[String] = ["STANDARD", "VECTOR", "ANCHOR", "HOVER"]
-const CORE_NAMES: Array[String] = ["MK-1", "MK-2", "MK-3"]
+const HELMET_NAMES: Array[String] = ["VISOR", "CREST", "ANTENNA", "DUAL FIN", "LATTICE", "SURVEYOR", "PRISM"]
+const BODY_NAMES: Array[String] = ["SCOUT", "TANK", "NOVA", "RANGER"]
+const LEG_NAMES: Array[String] = ["STANDARD", "VECTOR", "ANCHOR", "HOVER", "CRAWLER"]
+const CORE_NAMES: Array[String] = ["MK-1", "MK-2", "MK-3", "MK-4"]
 
 var primary_color: Color = PALETTES[0]
 var accent_color: Color = Color("#f3c956")
@@ -41,13 +41,13 @@ func _ready() -> void:
 	for part in CORE_NAMES:
 		if GameState.is_mech_part_unlocked("core", part) or part == str(GameState.mech.get("core", "MK-1")):
 			available_core_names.append(part)
-	for level in range(3):
+	for level in range(4):
 		var arm_name := "MK-%d" % (level + 1)
 		if GameState.is_mech_part_unlocked("arms", arm_name) or arm_name == str(GameState.mech.get("arms", "MK-1")):
 			available_arm_levels.append(level)
-	arm_level = clampi(int(str(GameState.mech.get("arms", "MK-1")).trim_prefix("MK-")) - 1, 0, 2)
+	arm_level = clampi(int(str(GameState.mech.get("arms", "MK-1")).trim_prefix("MK-")) - 1, 0, 3)
 	leg_style = maxi(0, LEG_NAMES.find(str(GameState.mech.get("legs", "STANDARD"))))
-	core_style = clampi(int(str(GameState.mech.get("core", "MK-1")).trim_prefix("MK-")) - 1, 0, 2)
+	core_style = clampi(int(str(GameState.mech.get("core", "MK-1")).trim_prefix("MK-")) - 1, 0, 3)
 	selected_moves = GameState.get_mech_moves()
 	selected_elements = GameState.get_mech_move_elements()
 	selected_pogo = GameState.get_mech_pogo_moves()
@@ -231,7 +231,7 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(790, 680), saved_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#a6f2af"))
 
 func _draw_robot(center: Vector2) -> void:
-	var body_size: Vector2 = Vector2(148, 176) if body_style == 0 else Vector2(190, 198) if body_style == 1 else Vector2(162, 185)
+	var body_size: Vector2 = Vector2(148, 176) if body_style == 0 else Vector2(190, 198) if body_style == 1 else (Vector2(168, 185) if body_style == 3 else Vector2(162, 185))
 	var body_rect: Rect2 = Rect2(center + Vector2(-body_size.x * 0.5, -20), body_size)
 	draw_rect(body_rect, primary_color.darkened(0.32))
 	draw_rect(body_rect.grow(-9.0), primary_color)
@@ -245,15 +245,15 @@ func _draw_robot(center: Vector2) -> void:
 	var arm_width: float = 34.0 + arm_level * 10.0
 	draw_rect(Rect2(center + Vector2(-body_size.x * 0.5 - arm_width - 12, 8), Vector2(arm_width, 88)), primary_color.darkened(0.18))
 	draw_rect(Rect2(center + Vector2(body_size.x * 0.5 + 12, 8), Vector2(arm_width, 88)), primary_color.darkened(0.18))
-	var leg_width := 50.0 if leg_style == 2 else (38.0 if leg_style == 3 else 34.0)
-	var leg_height := 82.0 if leg_style == 3 else 100.0
+	var leg_width := 56.0 if leg_style == 4 else (50.0 if leg_style == 2 else (38.0 if leg_style == 3 else 34.0))
+	var leg_height := 82.0 if leg_style == 3 else (112.0 if leg_style == 4 else 100.0)
 	draw_rect(Rect2(center + Vector2(-leg_width - 14.0, 148), Vector2(leg_width, leg_height)), primary_color.darkened(0.25))
 	draw_rect(Rect2(center + Vector2(14.0, 148), Vector2(leg_width, leg_height)), primary_color.darkened(0.25))
 	if leg_style == 3:
 		draw_circle(center + Vector2(-leg_width * 0.5 - 14.0, 240), 12.0, accent_color)
 		draw_circle(center + Vector2(leg_width * 0.5 + 14.0, 240), 12.0, accent_color)
 	draw_rect(Rect2(center + Vector2(-38, 18), Vector2(76, 40)), Color("#203247"))
-	draw_rect(Rect2(center + Vector2(-26, 25), Vector2(52, 26)), [Color("#9fb9ca"), Color("#8bc9e8"), Color("#ff9876")][core_style])
+	draw_rect(Rect2(center + Vector2(-26, 25), Vector2(52, 26)), [Color("#9fb9ca"), Color("#8bc9e8"), Color("#ff9876"), Color("#73e7d1")][core_style])
 	draw_rect(Rect2(center + Vector2(-75, 240), Vector2(82, 26)), accent_color)
 	draw_rect(Rect2(center + Vector2(-7, 240), Vector2(82, 26)), accent_color)
 	if helmet_style == 1:
@@ -274,4 +274,7 @@ func _draw_robot(center: Vector2) -> void:
 		draw_line(center + Vector2(52, -154), center + Vector2(75, -205), accent_color, 6.0)
 		for offset in [-75.0, 0.0, 75.0]:
 			draw_circle(center + Vector2(offset, -205.0 if offset != 0.0 else -220.0), 9.0, accent_color)
+	elif helmet_style == 6:
+		draw_colored_polygon(PackedVector2Array([center + Vector2(-70, -120), center + Vector2(-38, -172), center + Vector2(0, -188), center + Vector2(38, -172), center + Vector2(70, -120), center + Vector2(0, -132)]), accent_color)
+		draw_line(center + Vector2(0, -182), center + Vector2(0, -132), Color("#e8fbff"), 3.0)
 	draw_line(Vector2(center.x - 210, center.y + 274), Vector2(center.x + 210, center.y + 274), Color("#6783a2"), 3.0)
