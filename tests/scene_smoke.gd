@@ -2012,7 +2012,7 @@ func _run_scene_smoke() -> void:
 			var planner_layout: Array = planner_test_instance.call("_cutaway_compartment_layout")
 			var planner_ui_valid := planner_layer != null and planner_layout.size() > 0
 			var planner_door_ui_valid := planner_ui_valid
-			var connectivity_label := planner_layer.get_node_or_null("PanelContainer/ScrollContainer/VBoxContainer/CompartmentConnectivityStatus") as Label if planner_layer != null else null
+			var connectivity_label := planner_test_instance.get("compartment_connectivity_label") as Label
 			var initial_connectivity_ui_valid := connectivity_label != null and connectivity_label.text.contains("ALL COMPARTMENTS REACHABLE")
 			var planner_door_close_valid := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, false))
 			planner_test_instance.call("_refresh_compartment_connectivity_label")
