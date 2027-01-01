@@ -243,11 +243,13 @@ func _open_morrow_dialogue() -> void:
 		topic_button.pressed.connect(_set_morrow_topic.bind(topic))
 		box.add_child(topic_button)
 	var speak_button := Button.new()
+	speak_button.name = "MorrowSpeakButton"
 	speak_button.text = "HEAR MORROW // SPOKEN RESPONSE"
 	speak_button.custom_minimum_size = Vector2(0, 48)
 	speak_button.pressed.connect(_speak_morrow_response)
 	box.add_child(speak_button)
 	var stop_voice_button := Button.new()
+	stop_voice_button.name = "MorrowStopVoiceButton"
 	stop_voice_button.text = "STOP VOICE"
 	stop_voice_button.custom_minimum_size = Vector2(0, 42)
 	stop_voice_button.pressed.connect(func(): DisplayServer.tts_stop())
