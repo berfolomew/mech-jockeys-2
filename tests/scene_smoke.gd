@@ -876,6 +876,9 @@ func _run_scene_smoke() -> void:
 			var investigation_duplicate_rejected := not bool(state.call("record_investigation_note", "kestrel_signal_intercept", "trace_timing", "kestrel_relay_authority", "Duplicate clue."))
 			var investigation_standing_valid := int(state.call("organization_reputation", "kestrel_relay_authority")) == mini(20, int(original_organization_standing.get("kestrel_relay_authority", 0)) + 1)
 			var investigation_notes_found: Array = state.call("investigation_notes_for_mission", "kestrel_signal_intercept")
+			instance.call("_show_contact", "kestrel_signal_intercept")
+			var investigation_note_visible := str(instance.get("contact_dialogue").text).contains("internal timing discrepancy")
+			var recorded_choice_disabled := bool((instance.get("contact_choices") as HBoxContainer).get_child(0).disabled)
 			var investigation_notes_restore: Array = state.get("investigation_notes")
 			investigation_notes_restore.clear()
 			for saved_note in original_investigation_notes:
@@ -930,7 +933,7 @@ func _run_scene_smoke() -> void:
 			var legacy_contacts_valid := str(kestrel_contact.get("name", "")) == "Mara Venn" and str(vanta_contact.get("name", "")) == "Juno Rake" and str(ashfall_contact.get("name", "")) == "Dax Orin"
 			if not legacy_contacts_valid:
 				mission_test_failures.append("legacy contacts %s / %s / %s" % [str(kestrel_contact.get("name", "")), str(vanta_contact.get("name", "")), str(ashfall_contact.get("name", ""))])
-			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid or investigation_choice_count != 3 or not investigation_saved or not investigation_duplicate_rejected or not investigation_standing_valid or investigation_notes_found.size() != 1:
+			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid or investigation_choice_count != 3 or not investigation_saved or not investigation_duplicate_rejected or not investigation_standing_valid or investigation_notes_found.size() != 1 or not investigation_note_visible or not recorded_choice_disabled:
 				push_error("LOGIC_SMOKE_FAIL // Nine regional NPC contracts and campaign objective wiring // " + str(mission_test_failures))
 				quit(1)
 				return
