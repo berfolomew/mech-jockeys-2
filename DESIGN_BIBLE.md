@@ -115,14 +115,17 @@ A hostile force can reach and breach the Goliath, navigate its physical interior
 The current prototype has a playable three-wave boarding defense. Destroying the player Goliath core in Scrap Circuit automatically transitions into the boarding-defense encounter; a failed defense can be retried from the Security Console. Hull integrity carries between strategic battles and can be repaired in the Construction Bay.
 
 The defense includes:
-- Boarders advance toward the Goliath core.
-- The player directly controls the Pilot Mech to intercept them.
-- Recon Array provides automated deck defense.
+- Three escalating waves with raider, breacher and heavy boarder classes.
+- Boarders can prioritize installed systems, move to their saved physical deck positions, and damage persistent installation integrity until a system is disabled; surviving boarders then resume their advance toward the core.
+- The player directly controls the Pilot Mech to intercept boarders.
+- Recon Array and Automated Sentry provide automated deck defense.
 - Fabrication and Command Uplink improve defensive strike output.
-- Pilot integrity and Goliath hull integrity persist.
+- Bulkhead Grid slows boarders and reduces core damage; Shield Projector further reduces core damage.
+- Signal Scrambler delays reinforcement arrivals.
+- Pilot integrity, installation integrity and Goliath hull integrity persist.
 - The Repair Gantry and Construction Bay provide repair paths.
 
-Full enemy boarding AI, interior pathfinding and installation-specific destruction remain to be built; the first two-deck walkable layout and elevator connection are now present.
+The current boarder navigation is a focused single-corridor combat prototype. Full multi-deck pathfinding, coordinated breach tactics, destructible bulkheads and a broader set of hostile boarding behaviors remain future work; the two-deck walkable Goliath and elevator connection are already present.
 
 ## 5. Goliath strategic battle
 
