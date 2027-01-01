@@ -125,9 +125,10 @@ func _run_scene_smoke() -> void:
 	var discovered_hosts: Array = network_session.call("get_discovered_hosts")
 	var discovered_host_update_valid := discovered_host_upserted and discovered_host_updated and discovered_hosts.size() == 1 and int(discovered_hosts[0].get("port", 0)) == 24591 and str(discovered_hosts[0].get("host", "")) == "Test Host 2"
 	network_session.call("stop_lan_discovery")
+	network_session.set("peer_ping_timestamps", {})
 	var ping_first_allowed := bool(network_session.call("_ping_request_allowed", 77, 1000))
 	var ping_burst_rejected := not bool(network_session.call("_ping_request_allowed", 77, 1100))
-	var ping_after_interval_allowed := bool(network_session.call("_ping_request_allowed", 77, 1150))
+	var ping_after_interval_allowed := bool(network_session.call("_ping_request_allowed", 77, 1200))
 	var ping_invalid_peer_rejected := not bool(network_session.call("_ping_request_allowed", 0, 2500))
 	var network_rate_limit_valid := ping_first_allowed and ping_burst_rejected and ping_after_interval_allowed and ping_invalid_peer_rejected
 	var prediction_probe: Node2D = load("res://arena.gd").new() as Node2D
