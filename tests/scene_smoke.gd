@@ -339,6 +339,7 @@ func _run_scene_smoke() -> void:
 			instance.set("pilot_lane_target", -1)
 			instance.set("pilot_lane_input_latched", false)
 			var connector_access := bool(instance.call("_pilot_near_lane_connector"))
+			instance.call("_update_pilot_lane", -1.0, 0.1)
 			instance.call("_update_pilot_lane", -1.0, 1.0)
 			var connector_switch := int(instance.get("pilot_lane")) == 1 and absf(float(instance.get("pilot_position").y) - 345.0) < 1.0
 			instance.call("_update_pilot_lane", 0.0, 0.1)
