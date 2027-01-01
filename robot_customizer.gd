@@ -26,6 +26,8 @@ var selected_moves: Array[String] = ["Driving Palm", "Reverse Heel", "Ground Pul
 var selected_elements: Array[String] = ["Neutral", "Neutral", "Neutral", "Neutral"]
 var selected_pogo: Array[bool] = [false, false, false, false]
 var pogo_buttons: Array[CheckButton] = []
+var selected_part_category := "HEAD"
+var part_brief_label: Label
 
 func _process(delta: float) -> void:
 	preview_time += delta
@@ -156,6 +158,15 @@ func _add_ui() -> void:
 	move_lab_button.size = Vector2(455, 46)
 	move_lab_button.pressed.connect(_open_move_lab)
 	layer.add_child(move_lab_button)
+	part_brief_label = Label.new()
+	part_brief_label.name = "SelectedManufacturerAssemblyBrief"
+	part_brief_label.position = Vector2(790, 674)
+	part_brief_label.size = Vector2(455, 42)
+	part_brief_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	part_brief_label.add_theme_font_size_override("font_size", 11)
+	part_brief_label.add_theme_color_override("font_color", Color("#a9dce7"))
+	layer.add_child(part_brief_label)
+	_refresh_part_brief()
 
 func _open_move_lab() -> void:
 	_save_loadout()
@@ -171,18 +182,26 @@ func _set_accent_color(color: Color) -> void:
 
 func _set_helmet(index: int) -> void:
 	helmet_style = HELMET_NAMES.find(available_head_names[index])
+	selected_part_category = "HEAD"
+	_refresh_part_brief()
 	queue_redraw()
 
 func _set_body(index: int) -> void:
 	body_style = BODY_NAMES.find(available_body_names[index])
+	selected_part_category = "FRAME"
+	_refresh_part_brief()
 	queue_redraw()
 
 func _set_legs(index: int) -> void:
 	leg_style = LEG_NAMES.find(available_leg_names[index])
+	selected_part_category = "LEGS"
+	_refresh_part_brief()
 	queue_redraw()
 
 func _set_core(index: int) -> void:
 	core_style = CORE_NAMES.find(available_core_names[index])
+	selected_part_category = "CORE"
+	_refresh_part_brief()
 	queue_redraw()
 
 func _cycle_arms() -> void:
@@ -190,7 +209,41 @@ func _cycle_arms() -> void:
 		return
 	var current_index := available_arm_levels.find(arm_level)
 	arm_level = available_arm_levels[(current_index + 1) % available_arm_levels.size()]
+	selected_part_category = "ARMS"
+	_refresh_part_brief()
 	queue_redraw()
+
+func _product_for_part(category: String, part_name: String) -> Dictionary:
+	for product in GameState.MANUFACTURER_PRODUCTS:
+		var equip: Dictionary = product.get("equip", {})
+		if str(product.get("category", "")) == category and str(equip.get(_equip_key_for_category(category), "")) == part_name:
+			return product.duplicate(true)
+	return {}
+
+func _equip_key_for_category(category: String) -> String:
+	match category:
+		"FRAME": return "frame"
+		"HEAD": return "head"
+		"ARMS": return "arms"
+		"LEGS": return "legs"
+		"CORE": return "core"
+	return ""
+
+func _refresh_part_brief() -> void:
+	if not is_instance_valid(part_brief_label):
+		return
+	var part_name := ""
+	match selected_part_category:
+		"FRAME": part_name = BODY_NAMES[body_style]
+		"HEAD": part_name = HELMET_NAMES[helmet_style]
+		"ARMS": part_name = "MK-%d" % (arm_level + 1)
+		"LEGS": part_name = LEG_NAMES[leg_style]
+		"CORE": part_name = CORE_NAMES[core_style]
+	var product := _product_for_part(selected_part_category, part_name)
+	if product.is_empty():
+		part_brief_label.text = "%s // %s // BASELINE ASSEMBLY" % [selected_part_category, part_name]
+	else:
+		part_brief_label.text = "%s // %s\n%s" % [str(product.get("manufacturer", "UNKNOWN MANUFACTURER")), str(product.get("name", part_name)), str(product.get("description", ""))]
 
 func _save_loadout() -> void:
 	var loadout := GameState.mech.duplicate(true)
@@ -327,4 +380,4 @@ func _draw_robot(center: Vector2) -> void:
 	draw_line(Vector2(center.x - 210, center.y + 274), Vector2(center.x + 210, center.y + 274), Color("#6783a2"), 3.0)
 	var preview_stats: Dictionary = GameState.calculate_mech_stats(BODY_NAMES[body_style], LEG_NAMES[leg_style], CORE_NAMES[core_style], "MK-%d" % (arm_level + 1), HELMET_NAMES[helmet_style])
 	var stat_text := "SPEED %.2f  //  WEIGHT %.2f  //  JUMP %.2f  //  SENSOR %.2fx" % [float(preview_stats["speed"]), float(preview_stats["weight"]), float(preview_stats["jump"]), float(preview_stats["sensor_range"])]
-	draw_string(ThemeDB.fallback_font, center + Vector2(-220, 304), stat_text, HORIZONTAL_ALIGNMENT_LEFT, 440, 14, Color("#b5e9ed"))
+	draw_string(ThemeDB.fallback_font, center + Vector2(-220, 286), stat_text, HORIZONTAL_ALIGNMENT_LEFT, 440, 14, Color("#b5e9ed"))
