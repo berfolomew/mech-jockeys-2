@@ -23,7 +23,7 @@ const GOLIATH_MODULE_CATALOG := {
 
 const GOLIATH_BASE_MODULE_SPECS := {
 	"Command Spine":{"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":1000,"width":1000,"height":330,"deck_clearance":2.9,"slots":1,"structural_class":"COMMAND / SENSOR","model":"KD-CS/01","geometry":"Central command spine with a raised bridge housing and protected signal trunk.","profile":"COMMAND","install_tags":["COMMAND","SENSOR"]},
-	"Fabrication Bay":{"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":1000,"width":1000,"height":340,"deck_clearance":2.6,"slots":1,"structural_class":"INDUSTRIAL / FABRICATION","model":"AF-FB/02","geometry":"Industrial hull block with paired load-bearing frames and a reinforced service gantry.","profile":"INDUSTRIAL","install_tags":["FABRICATION","DEFENSE"]},
+	"Fabrication Bay":{"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":1000,"width":1000,"height":340,"deck_clearance":2.6,"slots":1,"structural_class":"INDUSTRIAL / FABRICATION","model":"AF-FB/02","geometry":"Industrial hull block with paired load-bearing frames and a reinforced service gantry.","profile":"INDUSTRIAL","install_tags":["FABRICATION"]},
 	"Sensor Mast":{"manufacturer":"Kestrel Dynamics","material":"Photonic Mesh Composite","length":1000,"width":1000,"height":360,"deck_clearance":3.2,"slots":1,"structural_class":"SENSOR / COMMAND","model":"KD-SM/03","geometry":"Tapered sensor section with a raised mast and shielded photonic conduit.","profile":"SENSOR","install_tags":["SENSOR","COMMAND"]}
 }
 
