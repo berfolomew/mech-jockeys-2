@@ -127,7 +127,9 @@ func _run_scene_smoke() -> void:
 	var original_org_standing: Dictionary = state.get("organization_standing").duplicate(true)
 	var original_content_credits := int(state.get("credits"))
 	var original_content_morrow_rapport := int(state.get("morrow_rapport"))
-	var original_content_morrow_history: Array = (state.get("morrow_history") as Array).duplicate()
+	var original_content_morrow_history: Array[String] = []
+	for prior_morrow_event in state.get("morrow_history"):
+		original_content_morrow_history.append(str(prior_morrow_event))
 	var approved_boss_payload: Dictionary = boss_payload.get("candidate", {}).duplicate(true)
 	var approved_boss_queued := bool(state.call("queue_generated_content", approved_boss_payload))
 	var approved_boss_ok := approved_boss_queued and bool(state.call("approve_generated_content", str(approved_boss_payload.get("id", ""))))
@@ -1274,7 +1276,9 @@ func _run_scene_smoke() -> void:
 			var saved_active_variant := str(state.get("active_mission_variant"))
 			var saved_location := str(state.get("current_location"))
 			var saved_morrow_rapport := int(state.get("morrow_rapport"))
-			var saved_morrow_history: Array = (state.get("morrow_history") as Array).duplicate()
+			var saved_morrow_history: Array[String] = []
+			for prior_morrow_event in state.get("morrow_history"):
+				saved_morrow_history.append(str(prior_morrow_event))
 			state.set("mission_day", Time.get_date_string_from_system())
 			state.set("mission_used_today", true)
 			state.set("active_mission", "")
