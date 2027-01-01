@@ -145,7 +145,9 @@ func _run_scene_smoke() -> void:
 	var predicted_start: Vector2 = prediction_probe.get("fighters")[1].get("pos", Vector2.ZERO)
 	prediction_probe.call("_predict_network_client_step", {"axis":1.0,"vertical":0.0,"jump":false,"attack":false,"move_slot":0,"shield":false,"grab":false,"crouch":false,"throw_direction":0}, 1.0/60.0)
 	var predicted_end: Vector2 = prediction_probe.get("fighters")[1].get("pos", Vector2.ZERO)
-	var local_prediction_valid := predicted_end.x > predicted_start.x and (prediction_probe.get("network_prediction_inputs") as Array).size() == 1
+	var prediction_input_count := (prediction_probe.get("network_prediction_inputs") as Array).size()
+	var local_prediction_valid := predicted_end.x > predicted_start.x and prediction_input_count == 1
+	print("NETWORK_PREDICTION_PROBE // start=%s end=%s inputs=%d mode=%s" % [predicted_start, predicted_end, prediction_input_count, prediction_probe.get("network_client_mode")])
 	prediction_probe.queue_free()
 	await process_frame
 	var valid_ipv4_host := bool(network_session.call("_valid_host_address", "192.168.1.25"))
