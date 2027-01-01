@@ -49,9 +49,13 @@ func _sync_installation_positions() -> void:
 	for i in range(physical_systems.size()):
 		var system: Dictionary = physical_systems[i]
 		var system_name := str(system["name"]).capitalize()
-		if GameState.is_goliath_installation_built(system_name) and not _has_interactable(str(system["name"])):
-			var default_x := 1900.0 + float(i) * 220.0 if i < 3 else 3100.0 + float(i - 3) * 200.0
-			interactables.append({"rect":Rect2(GameState.goliath_placement(str(system["name"]), default_x), 400, 120, 110), "name":str(system["name"]), "detail":str(system["detail"])})
+		if GameState.is_goliath_installation_built(system_name) and not _has_interactable(system_name):
+			var default_position := GameState.goliath_compatible_module_position(system_name, 120.0)
+			var system_position := GameState.goliath_placement_2d(system_name, default_position)
+			if not GameState.can_place_goliath_installation(system_name, system_position):
+				system_position = default_position
+				GameState.set_goliath_placement_2d(system_name, system_position)
+			interactables.append({"rect":Rect2(system_position, Vector2(120, 110)), "name":system_name, "detail":str(system["detail"]), "installation":true})
 	var interior_objects: Array = GameState.goliath.get("interior_objects", [])
 	for i in range(interior_objects.size()):
 		var object_name := str(interior_objects[i])
@@ -513,6 +517,8 @@ func _commit_installation_position(index: int) -> void:
 		if candidate.grow(18.0).intersects(other.grow(18.0)):
 			valid = false
 			break
+	if bool(item.get("installation", false)) and not GameState.can_place_goliath_installation(str(item["name"]), Vector2(snapped_x, snapped_y)):
+		valid = false
 	if absf(snapped_x - player.x) < 110.0:
 		valid = false
 	if valid:
