@@ -433,7 +433,8 @@ func import_custom_course_code(course_code: String) -> Dictionary:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return {"valid":false,"reason":"COURSE CODE DOES NOT CONTAIN A VALID COURSE"}
 	var payload: Dictionary = parsed
-	if str(payload.get("format", "")) != "MECH_JOCKEYS_COURSE" or typeof(payload.get("version", 0)) != TYPE_INT or int(payload.get("version", 0)) != 1:
+	var version_value: Variant = payload.get("version", 0)
+	if str(payload.get("format", "")) != "MECH_JOCKEYS_COURSE" or typeof(version_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(version_value)) or not is_equal_approx(float(version_value), float(int(version_value))) or int(version_value) != 1:
 		return {"valid":false,"reason":"UNSUPPORTED COURSE CODE VERSION"}
 	var name_value: Variant = payload.get("name", "")
 	var cells_value: Variant = payload.get("cells", [])
