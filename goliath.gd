@@ -16,7 +16,8 @@ var interactables := [
 	{"rect": Rect2(1210, 420, 110, 90), "name": "DEPLOYMENT CONSOLE", "detail": "Launch the live four-road Goliath battle. Fabrication and resource intake upgrades apply."},
 	{"rect": Rect2(1640, 390, 130, 120), "name": "COCKPIT", "detail": "The cockpit is your travel gateway. Choose a destination and deploy on a mission."},
 	{"rect": Rect2(1400, 405, 125, 105), "name": "CONSTRUCTION BAY", "detail": "Install additional Goliath systems. New installations persist and alter battlefield performance."},
-	{"rect": Rect2(1880, 405, 125, 105), "name": "SECURITY CONSOLE", "detail": "Shipboard security, breach alerts and internal defense deployment."}
+	{"rect": Rect2(2580, 405, 125, 105), "name": "SECURITY CONSOLE", "detail": "Shipboard security, breach alerts and internal defense deployment."},
+	{"rect": Rect2(2800, 380, 145, 130), "name": "MORROW // SHIP INTELLIGENCE", "detail": "The Goliath intelligence overseeing navigation, operations and shipboard security."}
 ]
 var touch_axis := 0.0
 var arrange_mode := false
@@ -128,6 +129,8 @@ func _interact() -> void:
 					get_tree().change_scene_to_file("res://campaign.tscn")
 				"CONSTRUCTION BAY":
 					_open_build_menu()
+				"MORROW // SHIP INTELLIGENCE":
+					_open_morrow_dialogue()
 				"SECURITY CONSOLE":
 					if GameState.breach_active:
 						get_tree().change_scene_to_file("res://boarding_defense.tscn")
@@ -138,6 +141,76 @@ func _interact() -> void:
 			queue_redraw()
 			return
 	notice = "Move close to an installation to inspect it."
+
+func _open_morrow_dialogue() -> void:
+	var existing := get_node_or_null("MorrowDialogue")
+	if existing != null:
+		existing.queue_free()
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "MorrowDialogue"
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(330, 145)
+	panel.size = Vector2(620, 430)
+	layer.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = "MORROW  //  GOLIATH SHIP INTELLIGENCE"
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", Color("#62e5dc"))
+	box.add_child(title)
+	var dialogue := Label.new()
+	dialogue.name = "MorrowDialogueText"
+	dialogue.text = _morrow_response("GREETING")
+	dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue.custom_minimum_size = Vector2(0, 115)
+	dialogue.add_theme_font_size_override("font_size", 17)
+	box.add_child(dialogue)
+	for topic in ["SHIP STATUS", "PILOT STATUS", "DEPLOYMENT ASSESSMENT"]:
+		var topic_button := Button.new()
+		topic_button.text = topic
+		topic_button.custom_minimum_size = Vector2(0, 48)
+		topic_button.pressed.connect(_set_morrow_topic.bind(topic))
+		box.add_child(topic_button)
+	if GameState.breach_active:
+		var defend := Button.new()
+		defend.text = "BOARDING ALERT // DEFEND THE GOLIATH"
+		defend.custom_minimum_size = Vector2(0, 52)
+		defend.pressed.connect(func(): get_tree().change_scene_to_file("res://boarding_defense.tscn"))
+		box.add_child(defend)
+	var close := Button.new()
+	close.text = "END CONVERSATION"
+	close.pressed.connect(func(): layer.queue_free())
+	box.add_child(close)
+
+func _set_morrow_topic(topic: String) -> void:
+	var layer := get_node_or_null("MorrowDialogue")
+	if layer == null:
+		return
+	var dialogue := layer.get_node_or_null("PanelContainer/VBoxContainer/MorrowDialogueText") as Label
+	if dialogue != null:
+		dialogue.text = _morrow_response(topic)
+
+func _morrow_response(topic: String) -> String:
+	match topic:
+		"SHIP STATUS":
+			return "MORROW: Hull integrity is %d percent. %d installations are online. %s I am maintaining deck telemetry and routing power around damaged systems." % [GameState.goliath_integrity, GameState.goliath.get("installed", []).size(), ("Boarders are inside the ship. I need you at the security console." if GameState.breach_active else "No hostile boarding signatures detected.")]
+		"PILOT STATUS":
+			return "MORROW: Your Pilot Mech is at %d percent integrity. Current frame: %s. Actuator output: %.2f. Your configured moves are %s. I recommend the Repair Gantry before another deployment if condition is low." % [GameState.pilot_integrity, str(GameState.mech.get("frame", "SCOUT")), float(GameState.mech.get("arm_power", 1.0)), ", ".join(GameState.get_mech_moves())]
+		"DEPLOYMENT ASSESSMENT":
+			var assignment := "No active field contract."
+			if GameState.active_mission != "":
+				assignment = "Active contract: " + GameState.active_mission.replace("_", " ").to_upper()
+			return "MORROW: We are currently operating near %s. %s Regional campaign progress: %d of 3 locations. Final theatre progress: %d of 3 operations. I will keep the ship ready while you decide our next deployment." % [GameState.current_location, assignment, GameState.completed_stages.size(), GameState.final_campaign_stage]
+		_:
+			if GameState.breach_active:
+				return "MORROW: I have sealed two bulkheads, but the boarders are advancing toward the core. You are the only Pilot Mech currently aboard. I need you to intercept them."
+			if GameState.pilot_integrity < 55:
+				return "MORROW: Your frame is carrying significant damage. I can route you to the Repair Gantry. We can wait until you are ready."
+			return "MORROW: I have the drive, the deck and our deployment records. I will keep the Goliath operational and tell you what I can verify. Where should we begin?"
 
 func _open_build_menu() -> void:
 	var layer := get_node_or_null("BuildMenuLayer")
@@ -369,11 +442,17 @@ func _draw() -> void:
 		var item: Dictionary = interactables[i]
 		var r: Rect2 = item["rect"]
 		var screen := Rect2(r.position.x - camera_x, r.position.y, r.size.x, r.size.y)
-		draw_rect(screen, Color("#244c60"))
-		draw_rect(screen.grow(-8), Color("#32758a"))
-		draw_rect(Rect2(screen.position + Vector2(12, 10), Vector2(screen.size.x - 24, 8)), Color("#73e7df"))
-		draw_string(ThemeDB.fallback_font, screen.position + Vector2(-5, -12), str(item["name"]), HORIZONTAL_ALIGNMENT_LEFT, 210, 14, Color("#e5f6ff"))
-		draw_circle(screen.get_center(), 13, Color("#f3c66f"))
+		if str(item["name"]) == "MORROW // SHIP INTELLIGENCE":
+			draw_circle(screen.get_center(), 50, Color(0.28, 0.85, 0.85, 0.13))
+			draw_circle(screen.get_center(), 34, Color("#4ccdc8"))
+			draw_circle(screen.get_center(), 23, Color("#b6fff7"))
+			draw_arc(screen.get_center(), 58, 0.0, TAU, 48, Color("#73e7df"), 2.0)
+		else:
+			draw_rect(screen, Color("#244c60"))
+			draw_rect(screen.grow(-8), Color("#32758a"))
+			draw_rect(Rect2(screen.position + Vector2(12, 10), Vector2(screen.size.x - 24, 8)), Color("#73e7df"))
+			draw_circle(screen.get_center(), 13, Color("#f3c66f"))
+		draw_string(ThemeDB.fallback_font, screen.position + Vector2(-5, -12), str(item["name"]), HORIZONTAL_ALIGNMENT_LEFT, 230, 14, Color("#e5f6ff"))
 		if arrange_mode and i == dragging_index:
 			draw_rect(screen.grow(7.0), Color("#f3c66f"), false, 3.0)
 	draw_rect(Rect2(player.x - camera_x - 18, player.y - 70, 36, 70), Color("#2dd7d0"))
