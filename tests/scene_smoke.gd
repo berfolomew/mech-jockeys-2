@@ -860,14 +860,33 @@ func _run_scene_smoke() -> void:
 		if scene_path == "res://goliath.tscn":
 			var morrow_ambient_label := instance.find_child("MorrowAmbientGuidance", true, false) as Label
 			var morrow_ambient_speak := instance.find_child("MorrowAmbientSpeakButton", true, false) as Button
+			var cutaway_toggle := instance.find_child("GoliathCutawayToggle", true, false) as Button
+			var cutaway_default_off := not bool(instance.get("cutaway_enabled")) and cutaway_toggle != null and cutaway_toggle.text == "CUTAWAY // OFF"
+			var cutaway_layout: Array = instance.call("_cutaway_compartment_layout")
+			var cutaway_upper_count := 0
+			var cutaway_lower_count := 0
+			var cutaway_upper_width := 0.0
+			var cutaway_lower_width := 0.0
+			for compartment in cutaway_layout:
+				if int(compartment.get("deck", -1)) == 1:
+					cutaway_upper_count += 1
+					cutaway_upper_width += float(compartment.get("width", 0.0))
+				elif int(compartment.get("deck", -1)) == 0:
+					cutaway_lower_count += 1
+					cutaway_lower_width += float(compartment.get("width", 0.0))
+			instance.call("_toggle_cutaway")
+			var cutaway_toggle_on := bool(instance.get("cutaway_enabled")) and cutaway_toggle != null and cutaway_toggle.text == "CUTAWAY // ON"
+			instance.call("_toggle_cutaway")
+			var cutaway_toggle_restored := not bool(instance.get("cutaway_enabled")) and cutaway_toggle != null and cutaway_toggle.text == "CUTAWAY // OFF"
+			var cutaway_layout_valid := cutaway_upper_count > 0 and cutaway_lower_count == cutaway_upper_count and absf(cutaway_upper_width - float(state.call("goliath_ship_length"))) < 0.1 and absf(cutaway_lower_width - float(state.call("goliath_ship_length"))) < 0.1
 			var ambient_voice_action_valid := morrow_ambient_speak != null and instance.has_method("_speak_morrow_ambient_guidance")
 			var ambient_default_context := str(instance.call("_morrow_contextual_line"))
 			var original_ambient_hull_integrity := int(state.get("goliath_integrity"))
 			state.set("goliath_integrity", 20)
 			var ambient_critical_context := str(instance.call("_morrow_contextual_line"))
 			state.set("goliath_integrity", original_ambient_hull_integrity)
-			if morrow_ambient_label == null or not ambient_voice_action_valid or not ambient_default_context.begins_with("MORROW //") or not ambient_critical_context.contains("HULL INTEGRITY CRITICAL"):
-				push_error("LOGIC_SMOKE_FAIL // Reactive shipwide Morrow ambient guidance and optional spoken playback")
+			if morrow_ambient_label == null or not ambient_voice_action_valid or not ambient_default_context.begins_with("MORROW //") or not ambient_critical_context.contains("HULL INTEGRITY CRITICAL") or not cutaway_default_off or not cutaway_toggle_on or not cutaway_toggle_restored or not cutaway_layout_valid:
+				push_error("LOGIC_SMOKE_FAIL // Morrow ambient guidance and Goliath cutaway compartment planner")
 				quit(1)
 				return
 			var original_hull_state: Dictionary = state.get("goliath").duplicate(true)
