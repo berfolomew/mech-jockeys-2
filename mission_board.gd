@@ -101,7 +101,7 @@ func _build() -> void:
 	title.add_theme_color_override("font_color", Color("#eaf4ff"))
 	root.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "Choose a controlled approach to build stronger organizational standing, or a high-risk approach for extra credits and a manufacturer part. One contract selection per day."
+	subtitle.text = "Choose a controlled approach to build stronger organizational standing, or a high-risk approach for extra credits and a manufacturer part. One contract may be active at a time; completed contracts can be repeated."
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitle.add_theme_color_override("font_color", Color("#9eb4cf"))
 	root.add_child(subtitle)
