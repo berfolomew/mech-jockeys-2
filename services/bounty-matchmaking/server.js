@@ -2,6 +2,7 @@
 
 const http = require("node:http");
 const crypto = require("node:crypto");
+const { createRelayCredential } = require("./relay");
 
 const DEFAULT_PORT = 8080;
 const DEFAULT_GAME = "MECH_JOCKEYS_BOUNTY";
@@ -22,6 +23,10 @@ function createService(options = {}) {
   const ttlMs = options.ttlMs ?? TICKET_TTL_MS;
   const host = options.host ?? process.env.MATCH_HOST ?? "";
   const port = Number(options.port ?? process.env.MATCH_PORT ?? 24590);
+  const relayHost = options.relayHost ?? process.env.RELAY_HOST ?? "";
+  const relayPort = Number(options.relayPort ?? process.env.RELAY_PORT ?? 24591);
+  const relaySecret = String(options.relaySecret ?? process.env.RELAY_SHARED_SECRET ?? "");
+  const relayEnabled = Boolean(relayHost && Number.isInteger(relayPort) && relayPort > 0 && relayPort <= 65535 && relaySecret.length >= 24);
   const now = options.now ?? Date.now;
 
   function cleanExpired() {
@@ -113,6 +118,10 @@ function createService(options = {}) {
     if (waitingId) {
       const waiting = tickets.get(waitingId);
       waiting.status = "matched";
+      if (relayEnabled) {
+        const relaySession = crypto.randomUUID();
+        waiting.relay = { relay_host: relayHost, relay_port: relayPort, relay_session: relaySession, relay_token: createRelayCredential(relaySecret, relaySession, "host") };
+      }
       const client = {
         id,
         createdAt: now(),
@@ -121,6 +130,9 @@ function createService(options = {}) {
         port: waiting.port,
         role: "client",
       };
+      if (relayEnabled) {
+        client.relay = { relay_host: relayHost, relay_port: relayPort, relay_session: waiting.relay.relay_session, relay_token: createRelayCredential(relaySecret, waiting.relay.relay_session, "client") };
+      }
       tickets.set(id, client);
       queue.splice(queue.indexOf(waitingId), 1);
       return send(res, 200, { status: "waiting", ticket: id });
@@ -154,7 +166,7 @@ function createService(options = {}) {
         ticket.lastPollAt = now();
         return send(res, 200, { status: "waiting", ticket: ticket.id });
       }
-      return send(res, 200, { status: "matched", ticket: ticket.id, address: ticket.address, port: ticket.port, role: ticket.role });
+      return send(res, 200, { status: "matched", ticket: ticket.id, address: ticket.address, port: ticket.port, role: ticket.role, ...(ticket.relay || {}) });
     }
     if (req.method === "POST" && pathname === "/cancel") {
       try {
