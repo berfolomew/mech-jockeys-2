@@ -49,6 +49,26 @@ func _build_interface() -> void:
 	jockey_status.add_theme_font_size_override("font_size", 14)
 	jockey_status.add_theme_color_override("font_color", Color("#69d7c6"))
 	root.add_child(jockey_status)
+	var morrow_panel := PanelContainer.new()
+	morrow_panel.name = "MorrowShipwideRelay"
+	var morrow_box := VBoxContainer.new()
+	morrow_box.add_theme_constant_override("separation", 4)
+	morrow_panel.add_child(morrow_box)
+	var morrow_header := Label.new()
+	morrow_header.text = "MORROW // SHIPWIDE OPERATIONS RELAY"
+	morrow_header.add_theme_font_size_override("font_size", 15)
+	morrow_header.add_theme_color_override("font_color", CYAN)
+	morrow_box.add_child(morrow_header)
+	var morrow_report := Label.new()
+	morrow_report.name = "MorrowOperationalReport"
+	morrow_report.text = "%s // RAPPORT %d/100\n%s\nRECENT LOG // %s" % [GameState.morrow_development_stage_name().to_upper(), GameState.morrow_rapport, GameState.morrow_development_statement(), GameState.morrow_recent_event()]
+	morrow_report.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	morrow_report.add_theme_color_override("font_color", MUTED)
+	morrow_box.add_child(morrow_report)
+	var morrow_open := _make_button("OPEN MORROW // GOLIATH HOLOGRAM", "Continue the conversation in the physical ship interior")
+	morrow_open.pressed.connect(_open_goliath)
+	morrow_box.add_child(morrow_open)
+	root.add_child(morrow_panel)
 	var line := ColorRect.new()
 	line.custom_minimum_size.y = 2
 	line.color = Color("#27435f")
