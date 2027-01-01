@@ -396,8 +396,11 @@ func _draw_robot(center: Vector2) -> void:
 		5: leg_width_base = 30.0
 		6: leg_width_base = 62.0
 		7: leg_width_base = 74.0
-	var leg_width := leg_width_base * float(geometry["leg_stance"])
-	var leg_height := 118.0 if leg_style == 7 else (82.0 if leg_style == 3 else (118.0 if leg_style == 6 else (112.0 if leg_style == 4 else (116.0 if leg_style == 5 else 100.0))))
+	var leg_width_by_style: Array[float] = [34.0, 34.0, 50.0, 38.0, 56.0, 30.0, 62.0, 74.0]
+	var leg_height_by_style: Array[float] = [100.0, 100.0, 100.0, 82.0, 112.0, 116.0, 118.0, 118.0]
+	var safe_leg_style := clampi(leg_style, 0, leg_width_by_style.size() - 1)
+	var leg_width := leg_width_by_style[safe_leg_style] * float(geometry["leg_stance"])
+	var leg_height := leg_height_by_style[safe_leg_style]
 	var stance_offset := 14.0 * float(geometry["leg_stance"])
 	var stride_swing := sin(preview_time * 3.2) * 6.0 * float(geometry["leg_stride"])
 	var left_hip := center + Vector2(-leg_width * 0.5 - stance_offset, 148.0)
