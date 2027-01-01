@@ -580,6 +580,20 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 			nearest = absf(distance)
 			target_index = i
 	if target_index < 0:
+		for barrier_index in range(bulkheads.size()):
+			var barrier: Dictionary = bulkheads[barrier_index]
+			if int(barrier.get("deck", -1)) != player_deck or bool(barrier.get("open", false)):
+				continue
+			var barrier_distance := float(barrier.get("x", 0.0)) - (player_x + player_facing * player_active_hitbox_offset)
+			if barrier_distance * player_facing >= -12.0 and absf(barrier_distance) <= player_active_hitbox_width * 0.5:
+				barrier["hp"] = maxf(0.0, float(barrier.get("hp", 0.0)) - damage)
+				if float(barrier["hp"]) <= 0.0:
+					barrier["open"] = true
+					notice = "REINFORCED BULKHEAD DESTROYED // ROUTE OPEN"
+				else:
+					notice = "BULKHEAD DAMAGED // %.0f%% INTEGRITY" % (float(barrier["hp"]) / float(barrier["max_hp"]) * 100.0)
+				bulkheads[barrier_index] = barrier
+				return
 		notice = "STRIKE MISSED // %s" % move_name.to_upper()
 		return
 	var enemy: Dictionary = enemies[target_index]
