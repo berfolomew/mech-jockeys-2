@@ -1009,6 +1009,10 @@ func _draw_fighter(f: Dictionary) -> void:
 		var attack_progress := clampf(float(f.get("attack_elapsed", 0.0)) / attack_duration, 0.0, 1.0)
 		strike = sin(attack_progress * PI)
 	var dodge_lean := 13.0 if float(f.get("dodge_timer", 0.0)) > 0.0 else 0.0
+	var dodge_shift := Vector2(-float(facing) * dodge_lean * 0.35, 0.0)
+	torso_top += dodge_shift
+	torso_bottom += dodge_shift
+	head_center += dodge_shift
 	var chest_center := (torso_top + torso_bottom) * 0.5
 	draw_line(torso_top, torso_bottom, Color("#101b32"), 30.0)
 	draw_line(torso_top, torso_bottom, tint.darkened(0.18), 23.0)
@@ -1017,13 +1021,13 @@ func _draw_fighter(f: Dictionary) -> void:
 	draw_circle(head_center, 15.0, Color("#101b32"))
 	draw_circle(head_center, 12.0, tint)
 	draw_line(head_center + Vector2(facing * -7, 1), head_center + Vector2(facing * 8, 1), accent, 3.0)
-	var shoulder_front := p + Vector2(facing * 11.0, -torso_height + 7.0)
+	var shoulder_front := p + dodge_shift + Vector2(facing * 11.0, -torso_height + 7.0)
 	var elbow_front := shoulder_front + Vector2(facing * (13.0 + strike * 17.0), 9.0 - strike * 5.0)
 	var wrist_front := elbow_front + Vector2(facing * (11.0 + strike * 18.0), 4.0 - strike * 6.0)
 	if guarding:
 		elbow_front = shoulder_front + Vector2(facing * 17.0, -8.0)
 		wrist_front = elbow_front + Vector2(facing * 8.0, -12.0)
-	var shoulder_back := p + Vector2(-facing * 11.0, -torso_height + 8.0)
+	var shoulder_back := p + dodge_shift + Vector2(-facing * 11.0, -torso_height + 8.0)
 	var elbow_back := shoulder_back + Vector2(-facing * 11.0, 12.0 + strike * 3.0)
 	var wrist_back := elbow_back + Vector2(-facing * 8.0, 5.0)
 	_draw_mech_segment(shoulder_back, elbow_back, tint, accent, 8.0)
