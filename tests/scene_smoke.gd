@@ -762,13 +762,14 @@ func _run_scene_smoke() -> void:
 			var radiation_column_count := 0
 			var overcharge_column_count := 0
 			var emp_column_count := 0
+			var repair_column_count := 0
 			for preset in authored_column_library:
 				var preset_name := str(preset.get("name", ""))
 				var preset_lanes: Array = preset.get("lanes", [])
 				if preset_name.is_empty() or authored_column_names.has(preset_name) or preset_lanes.size() != 4:
 					authored_column_shapes_valid = false
 				for lane_type in preset_lanes:
-					if not ["OPEN", "COVER", "HAZARD", "BOOST", "GRAVITY", "ION", "RADIATION", "OVERCHARGE", "EMP"].has(str(lane_type)):
+					if not ["OPEN", "COVER", "HAZARD", "BOOST", "GRAVITY", "ION", "RADIATION", "OVERCHARGE", "EMP", "REPAIR"].has(str(lane_type)):
 						authored_column_shapes_valid = false
 				if preset_lanes.has("GRAVITY"):
 					gravity_column_count += 1
@@ -780,6 +781,8 @@ func _run_scene_smoke() -> void:
 					overcharge_column_count += 1
 				if preset_lanes.has("EMP"):
 					emp_column_count += 1
+				if preset_lanes.has("REPAIR"):
+					repair_column_count += 1
 				authored_column_names[preset_name] = true
 			var gravity_speed_multiplier := float(instance.call("_terrain_speed_multiplier", "GRAVITY"))
 			var boost_speed_multiplier := float(instance.call("_terrain_speed_multiplier", "BOOST"))
@@ -788,8 +791,9 @@ func _run_scene_smoke() -> void:
 			var overcharge_energy_multiplier := float(instance.call("_terrain_energy_multiplier", "OVERCHARGE"))
 			var emp_energy_multiplier := float(instance.call("_terrain_energy_multiplier", "EMP"))
 			var emp_speed_multiplier := float(instance.call("_terrain_speed_multiplier", "EMP"))
+			var repair_amount := int(instance.call("_terrain_pilot_repair", "REPAIR"))
 			var radiation_terrain_valid := radiation_column_count == 8 and radiation_damage == 4 and int(instance.call("_terrain_pilot_damage", "OPEN")) == 0
-			var advanced_terrain_valid := overcharge_column_count == 4 and emp_column_count == 4 and absf(overcharge_energy_multiplier - 1.45) < 0.001 and absf(emp_energy_multiplier - 0.65) < 0.001 and absf(emp_speed_multiplier - 0.78) < 0.001
+			var advanced_terrain_valid := overcharge_column_count == 4 and emp_column_count == 5 and repair_column_count == 4 and repair_amount == 5 and absf(overcharge_energy_multiplier - 1.45) < 0.001 and absf(emp_energy_multiplier - 0.65) < 0.001 and absf(emp_speed_multiplier - 0.78) < 0.001
 			var gravity_terrain_valid := gravity_column_count == 11 and ion_column_count == 10 and absf(gravity_speed_multiplier - 0.65) < 0.001 and absf(boost_speed_multiplier - 1.35) < 0.001 and absf(ion_energy_multiplier - 0.5) < 0.001 and radiation_terrain_valid and advanced_terrain_valid
 			var selected_columns: Array = instance.get("battlefield_columns")
 			var unique_columns: Dictionary = {}
@@ -802,8 +806,8 @@ func _run_scene_smoke() -> void:
 			instance.set("pilot_position", Vector2(650.0, 445.0))
 			var open_road_lane_change_blocked := not bool(instance.call("_pilot_near_lane_connector"))
 			instance.set("pilot_position", Vector2(430.0, 445.0))
-			if authored_column_library.size() != 28 or authored_column_names.size() != 28 or not authored_column_shapes_valid or not gravity_terrain_valid or selected_columns.size() != 4 or unique_columns.size() != 4 or not connector_layout_valid or not connector_lane_access_valid or not open_road_lane_change_blocked:
-				push_error("LOGIC_SMOKE_FAIL // columns=%d names=%d shapes=%s gravity=%d ion=%d radiation=%d damage=%d overcharge=%d emp=%d advanced=%s terrain=%s selected=%d unique=%d connector=%s access=%s blocked=%s" % [authored_column_library.size(),authored_column_names.size(),str(authored_column_shapes_valid),gravity_column_count,ion_column_count,radiation_column_count,radiation_damage,overcharge_column_count,emp_column_count,str(advanced_terrain_valid),str(gravity_terrain_valid),selected_columns.size(),unique_columns.size(),str(connector_layout_valid),str(connector_lane_access_valid),str(open_road_lane_change_blocked)])
+			if authored_column_library.size() != 32 or authored_column_names.size() != 32 or not authored_column_shapes_valid or not gravity_terrain_valid or selected_columns.size() != 4 or unique_columns.size() != 4 or not connector_layout_valid or not connector_lane_access_valid or not open_road_lane_change_blocked:
+				push_error("LOGIC_SMOKE_FAIL // columns=%d names=%d shapes=%s gravity=%d ion=%d radiation=%d damage=%d overcharge=%d emp=%d repair=%d repair_amount=%d advanced=%s terrain=%s selected=%d unique=%d connector=%s access=%s blocked=%s" % [authored_column_library.size(),authored_column_names.size(),str(authored_column_shapes_valid),gravity_column_count,ion_column_count,radiation_column_count,radiation_damage,overcharge_column_count,emp_column_count,repair_column_count,repair_amount,str(advanced_terrain_valid),str(gravity_terrain_valid),selected_columns.size(),unique_columns.size(),str(connector_layout_valid),str(connector_lane_access_valid),str(open_road_lane_change_blocked)])
 				quit(1)
 				return
 			var lane_touch_press := InputEventScreenTouch.new()
