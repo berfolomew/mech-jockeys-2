@@ -561,7 +561,7 @@ func _run_scene_smoke() -> void:
 			instance.set("projectiles", campaign_pre_boss_projectiles)
 			instance.set("enemies", campaign_pre_telegraph_enemies)
 			if campaign_player_shots != 4 or campaign_traps.size() != 1 or not campaign_startup_synced or not campaign_active_synced or not campaign_boss_telegraph or not campaign_phase_transition_valid or not campaign_phase_two_attack_valid:
-				push_error("CAMPAIGN_DIAGNOSTIC // shots=%d traps=%d startup=%s active=%s telegraph=%s enemies=%s" % [campaign_player_shots, campaign_traps.size(), str(campaign_startup_synced), str(campaign_active_synced), str(campaign_boss_telegraph), str(campaign_telegraph_enemies)])
+				push_error("CAMPAIGN_DIAGNOSTIC // shots=%d traps=%d startup=%s active=%s telegraph=%s phase_transition=%s phase_attack=%s transition_enemies=%s phase_shots=%s notice=%s" % [campaign_player_shots, campaign_traps.size(), str(campaign_startup_synced), str(campaign_active_synced), str(campaign_boss_telegraph), str(campaign_phase_transition_valid), str(campaign_phase_two_attack_valid), str(campaign_phase_transition_enemies), str(campaign_phase_two_shots), str(instance.get("notice"))])
 				push_error("SCENE_SMOKE_FAIL // Campaign projectile, barrage, trap, synchronized hitboxes and boss telegraph")
 				quit(1)
 				return
