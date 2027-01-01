@@ -548,8 +548,19 @@ func _run_scene_smoke() -> void:
 			instance.call("_update_enemies", 0.1)
 			var campaign_telegraph_enemies: Array = instance.get("enemies")
 			var campaign_boss_telegraph := not campaign_telegraph_enemies.is_empty() and bool(campaign_telegraph_enemies[0].get("attack_telegraph", false))
+			var campaign_pre_boss_projectiles: Array = instance.get("projectiles").duplicate(true)
+			var campaign_phase_two_bosses: Array[Dictionary] = [{"x":campaign_player_position.x + 160.0,"y":campaign_player_position.y,"hp":90.0,"max_hp":220.0,"boss":true,"name":"WARDEN PRIME","attack_timer":1.5,"boss_phase":1}]
+			instance.set("projectiles", [])
+			instance.set("enemies", campaign_phase_two_bosses)
+			instance.call("_update_enemies", 0.1)
+			var campaign_phase_transition_enemies: Array = instance.get("enemies")
+			var campaign_phase_transition_valid := not campaign_phase_transition_enemies.is_empty() and int(campaign_phase_transition_enemies[0].get("boss_phase", 0)) == 2 and str(instance.get("notice")).contains("PHASE TWO")
+			instance.call("_update_enemies", 1.0)
+			var campaign_phase_two_shots: Array = instance.get("projectiles")
+			var campaign_phase_two_attack_valid := campaign_phase_two_shots.size() == 4 and float(campaign_phase_two_shots[0].get("damage", 0.0)) >= 19.0
+			instance.set("projectiles", campaign_pre_boss_projectiles)
 			instance.set("enemies", campaign_pre_telegraph_enemies)
-			if campaign_player_shots != 4 or campaign_traps.size() != 1 or not campaign_startup_synced or not campaign_active_synced or not campaign_boss_telegraph:
+			if campaign_player_shots != 4 or campaign_traps.size() != 1 or not campaign_startup_synced or not campaign_active_synced or not campaign_boss_telegraph or not campaign_phase_transition_valid or not campaign_phase_two_attack_valid:
 				push_error("CAMPAIGN_DIAGNOSTIC // shots=%d traps=%d startup=%s active=%s telegraph=%s enemies=%s" % [campaign_player_shots, campaign_traps.size(), str(campaign_startup_synced), str(campaign_active_synced), str(campaign_boss_telegraph), str(campaign_telegraph_enemies)])
 				push_error("SCENE_SMOKE_FAIL // Campaign projectile, barrage, trap, synchronized hitboxes and boss telegraph")
 				quit(1)
