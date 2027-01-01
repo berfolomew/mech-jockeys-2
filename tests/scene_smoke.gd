@@ -379,6 +379,16 @@ func _run_scene_smoke() -> void:
 	var advanced_stats: Dictionary = state.call("calculate_mech_stats", "RANGER", "CRAWLER", "MK-4", "MK-4", "PRISM")
 	var default_sensor_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1", "VISOR")
 	var expanded_products: Array = state.call("manufacturer_products")
+	var seen_manufacturers: Dictionary = {}
+	var last_manufacturer := ""
+	var manufacturer_sections_contiguous := true
+	for product in expanded_products:
+		var product_manufacturer := str(product.get("manufacturer", ""))
+		if product_manufacturer != last_manufacturer:
+			if seen_manufacturers.has(product_manufacturer):
+				manufacturer_sections_contiguous = false
+			seen_manufacturers[product_manufacturer] = true
+			last_manufacturer = product_manufacturer
 	var prism_unlocked_before := bool(state.call("is_mech_part_unlocked", "head", "PRISM"))
 	var ranger_unlocked_before := bool(state.call("is_mech_part_unlocked", "frame", "RANGER"))
 	if prism_unlocked_before or ranger_unlocked_before:
@@ -427,7 +437,7 @@ func _run_scene_smoke() -> void:
 	state.set("owned_products", original_owned_parts)
 	state.set("mech", original_mech_loadout)
 	state.call("recalculate_mech_stats")
-	if expanded_products.size() < 32 or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not new_frame_stats_valid or not cross_category_stats_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
+	if expanded_products.size() < 32 or not manufacturer_sections_contiguous or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not new_frame_stats_valid or not cross_category_stats_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
 		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer catalog products=%d purchased=%s unlocked=%s stats=%s" % [expanded_products.size(), str(all_advanced_parts_purchased), str(advanced_parts_unlocked), str(advanced_stats_valid) + " new_frames=" + str(new_frame_stats_valid)])
 		quit(1)
 		return
