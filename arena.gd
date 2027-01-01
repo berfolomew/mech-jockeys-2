@@ -362,7 +362,7 @@ func _receive_network_recovery_snapshot(snapshot: Dictionary) -> void:
 
 @rpc("authority", "call_remote", "unreliable")
 func _smooth_network_snapshot_interval(previous_interval_ms: float, measured_interval_ms: float) -> float:
-	var bounded_measurement := clampf(measured_interval_ms, 16.0, 100.0)
+	var bounded_measurement := clampf(measured_interval_ms, 16.0, 80.0)
 	return clampf(lerpf(previous_interval_ms, bounded_measurement, 0.22), 16.0, 100.0)
 
 func _receive_network_snapshot(snapshot: Dictionary) -> void:
