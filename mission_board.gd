@@ -159,9 +159,9 @@ func _build() -> void:
 			var accept := Button.new()
 			accept.custom_minimum_size = Vector2(150, 70)
 			var active: bool = GameState.active_mission == str(contract["id"]) and GameState.active_mission_variant == str(variant)
-			var slot_used: bool = (GameState.mission_used_today or GameState.active_mission != "") and not active
+			var slot_used: bool = GameState.active_mission != "" and not active
 			var reward := int(contract["reward"]) + (50 if variant == "HIGH-RISK" else 0) + mini(100, GameState.organization_reputation(str(contract["org_id"])) * 5)
-			accept.text = "RESUME" if active else ("REPEAT" if completed and not slot_used else ("SLOT USED" if slot_used else "%s // %d CR" % [variant, reward]))
+			accept.text = "RESUME" if active else ("ANOTHER CONTRACT ACTIVE" if slot_used else ("REPEAT // %d CR" % reward if completed else "%s // %d CR" % [variant, reward]))
 			accept.disabled = slot_used
 			accept.pressed.connect(_accept.bind(str(contract["id"]), str(contract["location"]), variant))
 			choices.add_child(accept)
@@ -210,7 +210,7 @@ func _build() -> void:
 	contact_choices.add_theme_constant_override("separation", 8)
 	contact_box.add_child(contact_choices)
 	var bottom := Label.new()
-	bottom.text = "COMPLETED CONTRACTS: %d   //   DEPLOYMENT RECORD: %d   //   DAILY SLOT: %s" % [GameState.completed_missions.size(), GameState.mission_count, ("USED" if GameState.mission_used_today else "AVAILABLE")]
+	bottom.text = "COMPLETED CONTRACTS: %d   //   DEPLOYMENT RECORD: %d   //   ACTIVE CONTRACT: %s" % [GameState.completed_missions.size(), GameState.mission_count, (GameState.active_mission.replace("_", " ").to_upper() if GameState.active_mission != "" else "NONE")]
 	bottom.add_theme_color_override("font_color", Color("#ffc66d"))
 	root.add_child(bottom)
 
