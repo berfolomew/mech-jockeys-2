@@ -442,12 +442,13 @@ func _run_scene_smoke() -> void:
 			state.set("goliath", hardpoint_goliath)
 			var shield_on_industrial_hardpoint := bool(state.call("can_place_goliath_installation", "Shield Projector", Vector2(3150.0, 400.0)))
 			var shield_wrong_section_rejected := not bool(state.call("can_place_goliath_installation", "Shield Projector", Vector2(1100.0, 400.0)))
+			var footprint_crossing_section_rejected := not bool(state.call("can_place_goliath_installation", "Shield Projector", Vector2(3310.0, 400.0)))
 			var overfilled_industrial_rejected := not bool(state.call("can_place_goliath_installation", "Bulkhead Grid", Vector2(3150.0, 400.0)))
 			var bulkhead_on_bastion := bool(state.call("can_place_goliath_installation", "Bulkhead Grid", Vector2(3600.0, 400.0)))
 			var compatible_bulkhead_position: Vector2 = state.call("goliath_compatible_module_position", "Bulkhead Grid")
 			var occupied_module_protected := not bool(state.call("remove_goliath_module", "Industrial Wing"))
 			state.set("goliath", original_hardpoint_goliath)
-			if not shield_on_industrial_hardpoint or not shield_wrong_section_rejected or not overfilled_industrial_rejected or not bulkhead_on_bastion or compatible_bulkhead_position.x < 3420.0 or not occupied_module_protected:
+			if not shield_on_industrial_hardpoint or not shield_wrong_section_rejected or not footprint_crossing_section_rejected or not overfilled_industrial_rejected or not bulkhead_on_bastion or compatible_bulkhead_position.x < 3420.0 or not occupied_module_protected:
 				push_error("LOGIC_SMOKE_FAIL // Goliath installations require compatible module-local hardpoints and protect occupied modules")
 				quit(1)
 				return
