@@ -661,11 +661,10 @@ func load_profile() -> void:
 	manufacturer_part_mastery = stored_part_mastery.duplicate(true) if typeof(stored_part_mastery) == TYPE_DICTIONARY else {}
 	for mastery_id in manufacturer_part_mastery.keys():
 		var mastery_entry: Variant = manufacturer_part_mastery[mastery_id]
-		if not mastery_entry is Dictionary:
+		if typeof(mastery_entry) == TYPE_INT or typeof(mastery_entry) == TYPE_FLOAT:
+			manufacturer_part_mastery[mastery_id] = clampi(int(mastery_entry), 0, 10000)
+		else:
 			manufacturer_part_mastery.erase(mastery_id)
-			continue
-		mastery_entry["xp"] = clampi(int(mastery_entry.get("xp", 0)), 0, 999999)
-		manufacturer_part_mastery[mastery_id] = mastery_entry
 	investigation_notes.clear()
 	resolved_investigation_cases.clear()
 	for case_id in cfg.get_value("profile", "resolved_investigation_cases", []):
