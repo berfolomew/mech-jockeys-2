@@ -165,6 +165,31 @@ func _build() -> void:
 			accept.disabled = slot_used
 			accept.pressed.connect(_accept.bind(str(contract["id"]), str(contract["location"]), variant))
 			choices.add_child(accept)
+	for npc in GameState.approved_generated_npcs():
+		var npc_panel := PanelContainer.new()
+		npc_panel.custom_minimum_size = Vector2(0, 92)
+		contract_list.add_child(npc_panel)
+		var npc_row := HBoxContainer.new()
+		npc_row.add_theme_constant_override("separation", 14)
+		npc_panel.add_child(npc_row)
+		var npc_details := VBoxContainer.new()
+		npc_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		npc_row.add_child(npc_details)
+		var npc_title := Label.new()
+		npc_title.text = "%s  //  %s // %s" % [str(npc.get("name", "LOCAL CONTACT")).to_upper(), str(npc.get("role", "CONTACT")).to_upper(), str(npc.get("location_name", "")).to_upper()]
+		npc_title.add_theme_font_size_override("font_size", 16)
+		npc_title.add_theme_color_override("font_color", Color("#9ce7f2"))
+		npc_details.add_child(npc_title)
+		var npc_summary := Label.new()
+		npc_summary.text = str(npc.get("summary", npc.get("motivation", "")))
+		npc_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		npc_summary.add_theme_color_override("font_color", Color("#eaf4ff"))
+		npc_details.add_child(npc_summary)
+		var npc_button := Button.new()
+		npc_button.text = "CONTACT"
+		npc_button.custom_minimum_size = Vector2(115, 58)
+		npc_button.pressed.connect(_show_generated_npc.bind(npc))
+		npc_row.add_child(npc_button)
 	contact_panel = PanelContainer.new()
 	contact_panel.custom_minimum_size = Vector2(0, 160)
 	root.add_child(contact_panel)
@@ -207,6 +232,13 @@ func _contact_briefing(mission_id: String) -> Dictionary:
 	if standing >= 5:
 		briefing_text += " " + str(contract["standing_text"])
 	return {"name":str(contract["contact_name"]),"role":str(contract["contact_role"]) + " // " + str(contract["contact"]),"text":briefing_text}
+
+func _show_generated_npc(npc: Dictionary) -> void:
+	contact_heading.text = "%s  //  %s  //  %s" % [str(npc.get("name", "LOCAL CONTACT")).to_upper(), str(npc.get("role", "CONTACT")).to_upper(), str(npc.get("location_name", "")).to_upper()]
+	contact_dialogue.text = str(npc.get("motivation", "The contact has local information to share.")) + "\n\nOPPORTUNITY // " + str(npc.get("opportunity", "Discuss local opportunities."))
+	for child in contact_choices.get_children():
+		contact_choices.remove_child(child)
+		child.queue_free()
 
 func _show_contact(mission_id: String) -> void:
 	var briefing := _contact_briefing(mission_id)
