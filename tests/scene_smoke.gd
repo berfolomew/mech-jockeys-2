@@ -328,6 +328,17 @@ func _run_scene_smoke() -> void:
 				return
 			state.call("set_pilot_integrity", 100)
 		if scene_path == "res://goliath.tscn":
+			var hull_modules: Array = state.get("goliath").get("modules", [])
+			var hull_geometry_valid := true
+			for hull_module in hull_modules:
+				var hull_spec: Dictionary = state.call("goliath_module_spec", str(hull_module))
+				for required_field in ["manufacturer", "material", "length", "width", "height", "deck_clearance", "slots", "structural_class", "model", "geometry", "profile"]:
+					if not hull_spec.has(required_field):
+						hull_geometry_valid = false
+			if not hull_geometry_valid:
+				push_error("LOGIC_SMOKE_FAIL // Goliath hull sections require physical geometry, model and compatibility metadata")
+				quit(1)
+				return
 			var original_morrow_rapport := int(state.get("morrow_rapport"))
 			var original_morrow_history: Array = state.get("morrow_history").duplicate()
 			state.call("record_morrow_event", "Smoke test event", 3)

@@ -11,15 +11,22 @@ const GOLIATH_INSTALLATION_REQUIREMENTS := {
 	"Signal Scrambler":"COMMAND"
 }
 const GOLIATH_MODULE_CATALOG := {
-	"Auxiliary Deck":{"cost":300,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","length":420,"slots":1,"function":"Lightweight lattice-frame expansion for flexible installation placement.","install_tags":["GENERAL"]},
-	"Industrial Wing":{"cost":420,"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":420,"slots":1,"function":"Heavy fabrication and logistics section with reinforced load-bearing frames.","install_tags":["DEFENSE","FABRICATION"]},
-	"Command Annex":{"cost":500,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":420,"slots":1,"function":"Tactical planning and sensor coordination extension.","install_tags":["COMMAND","SENSOR"]},
-	"Hangar Extension":{"cost":600,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Carbon Frame","length":420,"slots":1,"function":"Adaptable launch cradle and maintenance section assembled from recovered hull stock.","install_tags":["SALVAGE","LAUNCH"]},
-	"Sensor Spine":{"cost":480,"manufacturer":"Kestrel Dynamics","material":"Photonic Mesh Composite","length":320,"slots":1,"function":"Narrow, high-clearance sensor corridor that extends long-range tracking and sensor installation compatibility.","install_tags":["SENSOR","COMMAND"]},
-	"Cargo Cradle":{"cost":360,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Rail Alloy","length":500,"slots":1,"function":"Wide salvage-handling bay with reinforced cargo rails and recovery-system compatibility.","install_tags":["SALVAGE","LAUNCH"]},
-	"Armored Bastion":{"cost":700,"manufacturer":"Ashfall Forgeworks","material":"Layered Foundry Plate","length":360,"slots":2,"function":"Compact reinforced hull block with two heavy installation hardpoints and defensive-system compatibility.","install_tags":["DEFENSE","FABRICATION"]},
-	"Relay Gallery":{"cost":450,"manufacturer":"Kestrel Dynamics","material":"Lattice Signal Ceramic","length":460,"slots":1,"function":"Long-form communications gallery that supports command and sensor equipment.","install_tags":["COMMAND","SENSOR"]}
+	"Auxiliary Deck":{"cost":300,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","length":420,"width":420,"height":280,"deck_clearance":2.8,"slots":1,"structural_class":"GENERAL EXPANSION","model":"KD-AD/01","geometry":"Open lattice-frame extension with continuous deck plating.","profile":"LATTICE","function":"Lightweight lattice-frame expansion for flexible installation placement.","install_tags":["GENERAL"]},
+	"Industrial Wing":{"cost":420,"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":420,"width":420,"height":340,"deck_clearance":2.5,"slots":1,"structural_class":"INDUSTRIAL / DEFENSE","model":"AF-IW/04","geometry":"Reinforced load-bearing bay with paired vertical support frames.","profile":"INDUSTRIAL","function":"Heavy fabrication and logistics section with reinforced load-bearing frames.","install_tags":["DEFENSE","FABRICATION"]},
+	"Command Annex":{"cost":500,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":420,"width":420,"height":330,"deck_clearance":2.9,"slots":1,"structural_class":"COMMAND / SENSOR","model":"KD-CA/02","geometry":"Raised command gallery with protected cable runs and a central bridge spine.","profile":"COMMAND","function":"Tactical planning and sensor coordination extension.","install_tags":["COMMAND","SENSOR"]},
+	"Hangar Extension":{"cost":600,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Carbon Frame","length":600,"width":600,"height":390,"deck_clearance":3.4,"slots":1,"structural_class":"LAUNCH / SALVAGE","model":"VSC-HE/07","geometry":"Wide open cradle bay with exposed gantry rails and a tall launch aperture.","profile":"HANGAR","function":"Adaptable launch cradle and maintenance section assembled from recovered hull stock.","install_tags":["SALVAGE","LAUNCH"]},
+	"Sensor Spine":{"cost":480,"manufacturer":"Kestrel Dynamics","material":"Photonic Mesh Composite","length":320,"width":320,"height":360,"deck_clearance":3.3,"slots":1,"structural_class":"SENSOR / COMMAND","model":"KD-SS/05","geometry":"Narrow high-clearance corridor with an elevated sensor trunk and side conduits.","profile":"SENSOR","function":"Narrow, high-clearance sensor corridor that extends long-range tracking and sensor installation compatibility.","install_tags":["SENSOR","COMMAND"]},
+	"Cargo Cradle":{"cost":360,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Rail Alloy","length":500,"width":500,"height":310,"deck_clearance":2.7,"slots":1,"structural_class":"SALVAGE / LAUNCH","model":"VSC-CC/03","geometry":"Wide cargo bay with parallel reinforced recovery rails and cross-bracing.","profile":"CARGO","function":"Wide salvage-handling bay with reinforced cargo rails and recovery-system compatibility.","install_tags":["SALVAGE","LAUNCH"]},
+	"Armored Bastion":{"cost":700,"manufacturer":"Ashfall Forgeworks","material":"Layered Foundry Plate","length":360,"width":360,"height":380,"deck_clearance":2.4,"slots":2,"structural_class":"HEAVY DEFENSE","model":"AF-AB/09","geometry":"Compact armored block with layered bulkheads and two heavy hardpoint housings.","profile":"BASTION","function":"Compact reinforced hull block with two heavy installation hardpoints and defensive-system compatibility.","install_tags":["DEFENSE","FABRICATION"]},
+	"Relay Gallery":{"cost":450,"manufacturer":"Kestrel Dynamics","material":"Lattice Signal Ceramic","length":460,"width":460,"height":300,"deck_clearance":2.8,"slots":1,"structural_class":"COMMUNICATIONS / SENSOR","model":"KD-RG/06","geometry":"Long communications gallery with spaced signal nodes and ceramic waveguides.","profile":"RELAY","function":"Long-form communications gallery that supports command and sensor equipment.","install_tags":["COMMAND","SENSOR"]}
 }
+
+const GOLIATH_BASE_MODULE_SPECS := {
+	"Command Spine":{"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":1000,"width":1000,"height":330,"deck_clearance":2.9,"slots":1,"structural_class":"COMMAND / SENSOR","model":"KD-CS/01","geometry":"Central command spine with a raised bridge housing and protected signal trunk.","profile":"COMMAND","install_tags":["COMMAND","SENSOR"]},
+	"Fabrication Bay":{"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":1000,"width":1000,"height":340,"deck_clearance":2.6,"slots":1,"structural_class":"INDUSTRIAL / FABRICATION","model":"AF-FB/02","geometry":"Industrial hull block with paired load-bearing frames and a reinforced service gantry.","profile":"INDUSTRIAL","install_tags":["FABRICATION","DEFENSE"]},
+	"Sensor Mast":{"manufacturer":"Kestrel Dynamics","material":"Photonic Mesh Composite","length":1000,"width":1000,"height":360,"deck_clearance":3.2,"slots":1,"structural_class":"SENSOR / COMMAND","model":"KD-SM/03","geometry":"Tapered sensor section with a raised mast and shielded photonic conduit.","profile":"SENSOR","install_tags":["SENSOR","COMMAND"]}
+}
+
 
 const GOLIATH_INTERIOR_OBJECT_CATALOG := {
 	"Modular Storage Locker":{"cost":60,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","size":Vector2(82,104),"function":"A compact lockable locker for field equipment and personal mission supplies.","color":"#72b8c6"},
@@ -875,7 +882,9 @@ func goliath_module_spec(module_name: String) -> Dictionary:
 	var saved_specs: Dictionary = goliath.get("module_specs", {})
 	if saved_specs.has(module_name):
 		return saved_specs[module_name].duplicate(true)
-	return GOLIATH_MODULE_CATALOG.get(module_name, {}).duplicate(true)
+	if GOLIATH_MODULE_CATALOG.has(module_name):
+		return GOLIATH_MODULE_CATALOG[module_name].duplicate(true)
+	return GOLIATH_BASE_MODULE_SPECS.get(module_name, {}).duplicate(true)
 
 func goliath_module_tags() -> Array[String]:
 	var tags: Array[String] = ["COMMAND", "FABRICATION", "SENSOR"]

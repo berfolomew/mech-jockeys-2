@@ -308,7 +308,7 @@ func _open_build_menu() -> void:
 		var module_spec := GameState.goliath_module_spec(module_name)
 		var module_cost := int(module_spec.get("cost", 300))
 		var module_button := Button.new()
-		module_button.text = "INSTALL %s // %s // %d CREDITS // +%d DECK LENGTH // +%d CAPACITY\n%s" % [module_name.to_upper(), str(module_spec.get("manufacturer", "GOLIATH WORKS")), module_cost, int(module_spec.get("length", 420)), int(module_spec.get("slots", 1)), str(module_spec.get("function", ""))]
+		module_button.text = "INSTALL %s // %s // %d CREDITS // +%d LENGTH // +%d HARDPOINT\n%s // %s // MODEL %s // CLEARANCE %.1fm\n%s" % [module_name.to_upper(), str(module_spec.get("manufacturer", "GOLIATH WORKS")), module_cost, int(module_spec.get("length", 420)), int(module_spec.get("slots", 1)), str(module_spec.get("structural_class", "GENERAL")), str(module_spec.get("material", "HULL COMPOSITE")), str(module_spec.get("model", "UNSPECIFIED")), float(module_spec.get("deck_clearance", 2.6)), str(module_spec.get("geometry", module_spec.get("function", "")))]
 		module_button.custom_minimum_size = Vector2(0, 58)
 		module_button.disabled = GameState.goliath.get("modules", []).has(module_name) or GameState.credits < module_cost or GameState.goliath_installation_capacity() + int(module_spec.get("slots", 1)) > 10
 		module_button.pressed.connect(_build_module.bind(module_name, module_cost))
@@ -584,17 +584,53 @@ func _draw() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(235, 91), "VISION %d   FABRICATION %d   RESOURCE INTAKE %d   /   HULL %d%%   PILOT %d%%   /   SYSTEMS %d/%d   /   CREDITS %d" % [GameState.goliath_level("vision"), GameState.goliath_level("fabrication"), GameState.goliath_level("resource_intake"), GameState.goliath_integrity, GameState.pilot_integrity, GameState.goliath.get("installed", []).size(), GameState.goliath_installation_capacity(), GameState.credits], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffc66d"))
 	draw_rect(Rect2(-camera_x, 505, _ship_length(), 215), Color("#1b3042"))
 	var modules: Array = GameState.goliath.get("modules", [])
-	var deck_x := 3000.0 - camera_x
-	for module_index in range(3, modules.size()):
+	var deck_x := 0.0
+	for module_index in range(modules.size()):
 		var module_name := str(modules[module_index]).to_upper()
 		var module_spec := GameState.goliath_module_spec(str(modules[module_index]))
-		var module_length := float(module_spec.get("length", 420))
+		var module_length := 1000.0 if module_index < 3 else float(module_spec.get("length", 420))
 		var manufacturer := str(module_spec.get("manufacturer", "GOLIATH WORKS"))
 		var module_color := Color("#f3c66f") if manufacturer == "Kestrel Dynamics" else (Color("#73d6a4") if manufacturer == "Ashfall Forgeworks" else Color("#ff9876"))
-		draw_rect(Rect2(deck_x, 505, module_length, 215), Color("#203b50"))
-		draw_line(Vector2(deck_x, 505), Vector2(deck_x + module_length, 505), module_color, 4)
-		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 40, 565), module_name, HORIZONTAL_ALIGNMENT_LEFT, module_length - 60.0, 18, module_color)
-		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 40, 590), "%s  //  %s" % [manufacturer, str(module_spec.get("material", "HULL COMPOSITE"))], HORIZONTAL_ALIGNMENT_LEFT, module_length - 60.0, 12, Color("#a9c4d8"))
+		var section_x := deck_x - camera_x
+		draw_rect(Rect2(section_x, 505, module_length, 215), Color("#203b50") if module_index < 3 else Color("#203b50"))
+		draw_line(Vector2(section_x, 505), Vector2(section_x + module_length, 505), module_color, 4)
+		var profile := str(module_spec.get("profile", "LATTICE"))
+		match profile:
+			"COMMAND":
+				draw_rect(Rect2(section_x + module_length * 0.35, 430, module_length * 0.3, 75), module_color.darkened(0.35))
+				draw_line(Vector2(section_x + module_length * 0.5, 430), Vector2(section_x + module_length * 0.5, 370), module_color, 5)
+			"INDUSTRIAL":
+				for brace in range(3):
+					var brace_x := section_x + 100.0 + float(brace) * maxf(80.0, module_length - 200.0) / 2.0
+					draw_rect(Rect2(brace_x, 420, 18, 85), module_color.darkened(0.25))
+					draw_line(Vector2(brace_x, 420), Vector2(brace_x + 75, 505), module_color, 3)
+			"SENSOR":
+				for mast in range(3):
+					var mast_x := section_x + module_length * (0.25 + float(mast) * 0.25)
+					draw_line(Vector2(mast_x, 505), Vector2(mast_x, 385 - mast * 12), module_color, 4)
+					draw_circle(Vector2(mast_x, 380 - mast * 12), 7, module_color)
+			"HANGAR":
+				draw_line(Vector2(section_x + 30, 505), Vector2(section_x + 30, 390), module_color, 5)
+				draw_line(Vector2(section_x + 30, 390), Vector2(section_x + module_length - 30, 390), module_color, 5)
+				draw_line(Vector2(section_x + module_length - 30, 390), Vector2(section_x + module_length - 30, 505), module_color, 5)
+			"CARGO":
+				for rail in range(3):
+					draw_rect(Rect2(section_x + 35, 440 + rail * 22, module_length - 70, 6), module_color.darkened(0.15))
+			"BASTION":
+				for buttress in range(4):
+					draw_rect(Rect2(section_x + 25 + buttress * (module_length - 70) / 3.0, 380, 24, 125), module_color.darkened(0.3))
+			"RELAY":
+				for node in range(5):
+					var node_x := section_x + 45 + float(node) * (module_length - 90) / 4.0
+					draw_circle(Vector2(node_x, 450), 9, module_color)
+					draw_line(Vector2(node_x, 450), Vector2(node_x, 505), module_color, 2)
+			_:
+				for lattice in range(3):
+					var lattice_x := section_x + 50 + float(lattice) * (module_length - 100) / 2.0
+					draw_line(Vector2(lattice_x, 505), Vector2(lattice_x + 45, 430), module_color, 3)
+					draw_line(Vector2(lattice_x + 45, 430), Vector2(lattice_x + 90, 505), module_color, 3)
+		draw_string(ThemeDB.fallback_font, Vector2(section_x + 40, 565), module_name, HORIZONTAL_ALIGNMENT_LEFT, module_length - 60.0, 18, module_color)
+		draw_string(ThemeDB.fallback_font, Vector2(section_x + 40, 590), "%s  //  %s  //  %s" % [manufacturer, str(module_spec.get("material", "HULL COMPOSITE")), str(module_spec.get("model", "UNSPECIFIED"))], HORIZONTAL_ALIGNMENT_LEFT, module_length - 60.0, 12, Color("#a9c4d8"))
 		deck_x += module_length
 	draw_line(Vector2(0, 505), Vector2(1280, 505), Color("#4fd6d0"), 4)
 	var upper_deck_width: float = _ship_length()
