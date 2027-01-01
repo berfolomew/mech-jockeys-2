@@ -384,11 +384,15 @@ func _run_scene_smoke() -> void:
 				return
 			var interior_catalog: Dictionary = state.call("goliath_interior_object_catalog")
 			var interior_catalog_valid := interior_catalog.size() >= 16
+			var default_object_footprint := 180.0
 			for object_name in interior_catalog.keys():
 				var object_spec: Dictionary = state.call("goliath_interior_object_spec", str(object_name))
 				for required_field in ["manufacturer", "material", "size", "function", "color", "model", "category", "mounting", "occupancy", "clearance"]:
 					if not object_spec.has(required_field):
 						interior_catalog_valid = false
+				default_object_footprint += float(object_spec.get("size", Vector2(100, 90)).x) + 32.0
+			if default_object_footprint > float(state.call("goliath_ship_length")) - 100.0:
+				interior_catalog_valid = false
 			if not interior_catalog_valid:
 				push_error("LOGIC_SMOKE_FAIL // Operational Goliath interior catalog requires complete physical and manufacturer metadata")
 				quit(1)
