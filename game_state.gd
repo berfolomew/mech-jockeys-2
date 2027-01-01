@@ -1219,9 +1219,9 @@ func manufacturer_product_for_part(category: String, part_name: String) -> Dicti
 	return {}
 
 func calculate_mech_stats(frame_name: String, legs_name: String, core_name: String, arms_name: String, head_name: String = "VISOR") -> Dictionary:
-	var frame_data := {"SCOUT":{"speed":1.0,"weight":1.0,"jump":1.0},"TANK":{"speed":0.86,"weight":1.2,"jump":0.86},"NOVA":{"speed":1.0,"weight":1.0,"jump":1.05},"RANGER":{"speed":1.08,"weight":0.94,"jump":1.08},"STRIDER":{"speed":1.12,"weight":0.92,"jump":1.15},"SIEGE":{"speed":0.78,"weight":1.34,"jump":0.82},"SKYWEAVE":{"speed":1.16,"weight":0.88,"jump":1.2},"PATCHWORK":{"speed":0.96,"weight":1.08,"jump":1.03},"BREACHBREAKER":{"speed":0.82,"weight":1.42,"jump":0.78}}
-	var leg_data := {"STANDARD":{"speed":1.0,"weight":1.0,"jump":1.0,"stride":1.0,"stance":1.0},"VECTOR":{"speed":1.08,"weight":0.98,"jump":1.05,"stride":1.08,"stance":0.96},"ANCHOR":{"speed":0.9,"weight":1.15,"jump":0.9,"stride":0.88,"stance":1.18},"HOVER":{"speed":1.0,"weight":0.92,"jump":1.18,"stride":1.02,"stance":0.9},"CRAWLER":{"speed":0.94,"weight":1.12,"jump":0.9,"stride":0.92,"stance":1.22},"AERO":{"speed":1.12,"weight":0.9,"jump":1.22,"stride":1.14,"stance":0.9},"MAG-LOCK":{"speed":0.88,"weight":1.35,"jump":0.82,"stride":0.9,"stance":1.28},"RAMPART":{"speed":0.9,"weight":1.22,"jump":0.94,"stride":0.94,"stance":1.2}}
-	var core_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.05,"power":1.08},"MK-3":{"weight":1.12,"power":1.18},"MK-4":{"weight":1.16,"power":1.28},"MK-5":{"weight":1.02,"power":1.34},"MK-6":{"weight":1.2,"power":1.52},"MK-7":{"weight":0.94,"power":1.42}}
+	var frame_data := {"SCOUT":{"speed":1.0,"weight":1.0,"jump":1.0},"TANK":{"speed":0.86,"weight":1.2,"jump":0.86},"NOVA":{"speed":1.0,"weight":1.0,"jump":1.05},"RANGER":{"speed":1.08,"weight":0.94,"jump":1.08},"STRIDER":{"speed":1.12,"weight":0.92,"jump":1.15},"SIEGE":{"speed":0.78,"weight":1.34,"jump":0.82},"SKYWEAVE":{"speed":1.16,"weight":0.88,"jump":1.2},"PATCHWORK":{"speed":0.96,"weight":1.08,"jump":1.03},"BREACHBREAKER":{"speed":0.82,"weight":1.42,"jump":0.78},"AEROLANCE":{"speed":1.14,"weight":0.88,"jump":1.2},"BULWARK":{"speed":0.88,"weight":1.25,"jump":0.86}}
+	var leg_data := {"STANDARD":{"speed":1.0,"weight":1.0,"jump":1.0,"stride":1.0,"stance":1.0},"VECTOR":{"speed":1.08,"weight":0.98,"jump":1.05,"stride":1.08,"stance":0.96},"ANCHOR":{"speed":0.9,"weight":1.15,"jump":0.9,"stride":0.88,"stance":1.18},"HOVER":{"speed":1.0,"weight":0.92,"jump":1.18,"stride":1.02,"stance":0.9},"CRAWLER":{"speed":0.94,"weight":1.12,"jump":0.9,"stride":0.92,"stance":1.22},"AERO":{"speed":1.12,"weight":0.9,"jump":1.22,"stride":1.14,"stance":0.9},"MAG-LOCK":{"speed":0.88,"weight":1.35,"jump":0.82,"stride":0.9,"stance":1.28},"RAMPART":{"speed":0.9,"weight":1.22,"jump":0.94,"stride":0.94,"stance":1.2},"VECTOR-STEP":{"speed":1.1,"weight":0.96,"jump":1.12,"stride":1.12,"stance":0.94},"MAG-ANCHOR":{"speed":0.88,"weight":1.28,"jump":0.84,"stride":0.9,"stance":1.25}}
+	var core_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.05,"power":1.08},"MK-3":{"weight":1.12,"power":1.18},"MK-4":{"weight":1.16,"power":1.28},"MK-5":{"weight":1.02,"power":1.34},"MK-6":{"weight":1.2,"power":1.52},"MK-7":{"weight":0.94,"power":1.42},"ION-STACK":{"weight":0.92,"power":1.3},"FORGEHEART":{"weight":1.18,"power":1.45}}
 	var arm_data := {"MK-1":{"weight":1.0,"power":1.0,"reach":1.0,"width":1.0},"MK-2":{"weight":1.04,"power":1.15,"reach":1.03,"width":1.04},"MK-3":{"weight":1.1,"power":1.3,"reach":1.05,"width":1.08},"MK-4":{"weight":1.14,"power":1.42,"reach":1.08,"width":1.1},"MK-5":{"weight":1.18,"power":1.55,"reach":1.10,"width":1.12},"MK-6":{"weight":1.35,"power":1.78,"reach":1.14,"width":1.18},"MK-7":{"weight":1.08,"power":1.48,"reach":1.11,"width":1.15}}
 	var head_data := {"VISOR":{"sensor_range":1.0},"CREST":{"sensor_range":0.96},"ANTENNA":{"sensor_range":1.08},"DUAL FIN":{"sensor_range":1.0},"LATTICE":{"sensor_range":1.15},"SURVEYOR":{"sensor_range":1.22},"PRISM":{"sensor_range":1.32},"MOSAIC":{"sensor_range":1.4},"ECHO":{"sensor_range":1.52}}
 	var frame: Dictionary = frame_data.get(frame_name, frame_data["NOVA"])
@@ -1360,21 +1360,39 @@ func award_equipped_manufacturer_mastery(amount: int) -> void:
 		manufacturer_part_mastery[product_id] = mini(10000, manufacturer_part_mastery_xp(product_id) + amount)
 	save_profile()
 
+const COMMISSIONABLE_PRODUCT_PARTS := {
+	"FRAME":["AEROLANCE", "BULWARK"],
+	"HEAD":["SURVEYOR", "ANTENNA", "CREST", "DUAL FIN"],
+	"LEGS":["VECTOR-STEP", "MAG-ANCHOR"],
+	"CORE":["ION-STACK", "FORGEHEART"]
+}
+
 func _commissioned_product_valid(product: Dictionary) -> bool:
 	var product_id := str(product.get("id", ""))
+	var category := str(product.get("category", ""))
 	var equipment: Variant = product.get("equip", null)
-	var head_name := str(equipment.get("head", "")) if equipment is Dictionary else ""
-	return product_id.begins_with("commissioned_") and product_id.length() <= 100 and str(product.get("category", "")) == "HEAD" and equipment is Dictionary and equipment.size() == 1 and ["ANTENNA", "CREST", "DUAL FIN"].has(head_name) and str(product.get("source_concept_id", "")).length() > 0 and str(product.get("name", "")).length() > 0 and str(product.get("name", "")).length() <= 72 and int(product.get("price", 0)) >= 50 and int(product.get("price", 0)) <= 1000 and MANUFACTURER_ORDER.has(str(product.get("manufacturer", ""))) and str(product.get("description", "")).length() > 0 and str(product.get("description", "")).length() <= 280
+	var equipment_key := category.to_lower()
+	var part_name := str(equipment.get(equipment_key, "")) if equipment is Dictionary else ""
+	var allowed_parts: Array = COMMISSIONABLE_PRODUCT_PARTS.get(category, [])
+	return product_id.begins_with("commissioned_") and product_id.length() <= 100 and allowed_parts.has(part_name) and equipment is Dictionary and equipment.size() == 1 and str(product.get("source_concept_id", "")).length() > 0 and str(product.get("name", "")).length() > 0 and str(product.get("name", "")).length() <= 72 and int(product.get("price", 0)) >= 50 and int(product.get("price", 0)) <= 1000 and MANUFACTURER_ORDER.has(str(product.get("manufacturer", ""))) and str(product.get("description", "")).length() > 0 and str(product.get("description", "")).length() <= 280
 
 func has_commissioned_generated_product(concept_id: String) -> bool:
 	for product in commissioned_products:
-		if str(product.get("source_concept_id", "")) == concept_id:
+		if str(product.get("source_concept_id", "")) == concept_id and _commissioned_product_valid(product):
 			return true
 	return false
 
-func commission_generated_manufacturer_product(concept_id: String) -> bool:
+func has_commissioned_generated_product_for_category(concept_id: String, category: String) -> bool:
+	for product in commissioned_products:
+		if str(product.get("source_concept_id", "")) == concept_id and str(product.get("category", "")) == category and _commissioned_product_valid(product):
+			return true
+	return false
+
+func commission_generated_manufacturer_product(concept_id: String, category: String = "HEAD") -> bool:
 	var clean_id := concept_id.strip_edges()
-	if clean_id.is_empty() or has_commissioned_generated_product(clean_id):
+	var clean_category := category.strip_edges().to_upper()
+	var available_parts: Array = COMMISSIONABLE_PRODUCT_PARTS.get(clean_category, [])
+	if clean_id.is_empty() or available_parts.is_empty() or has_commissioned_generated_product_for_category(clean_id, clean_category):
 		return false
 	var concept: Dictionary = {}
 	for candidate in approved_generated_manufacturers():
@@ -1384,39 +1402,40 @@ func commission_generated_manufacturer_product(concept_id: String) -> bool:
 	if concept.is_empty():
 		return false
 	var selected_part := ""
-	for part_name in ["SURVEYOR", "ANTENNA", "CREST", "DUAL FIN"]:
-		if manufacturer_product_for_part("HEAD", part_name).is_empty():
-			selected_part = part_name
+	for part_name in available_parts:
+		if manufacturer_product_for_part(clean_category, str(part_name)).is_empty():
+			selected_part = str(part_name)
 			break
 	if selected_part.is_empty():
 		return false
 	var safe_id := clean_id.to_lower().replace("-", "_").replace(" ", "_")
-	var product_id := "commissioned_" + safe_id
+	var product_id := "commissioned_" + safe_id if clean_category == "HEAD" else "commissioned_" + safe_id + "_" + clean_category.to_lower()
 	for existing in manufacturer_products():
 		if str(existing.get("id", "")) == product_id:
 			return false
-	var family := str(concept.get("product_family", "Regional Optic")).strip_edges()
+	var family := str(concept.get("product_family", "Regional Hardware")).strip_edges()
 	var manufacturer := str(concept.get("manufacturer", "LOCAL MANUFACTURER")).strip_edges()
 	var philosophy := str(concept.get("design_philosophy", "Regional engineering concept.")).strip_edges()
-	var summary := str(concept.get("summary", "A commissioned regional sensor assembly.")).strip_edges()
+	var summary := str(concept.get("summary", "A commissioned regional equipment assembly.")).strip_edges()
+	var category_label := {"FRAME":"FRAME","HEAD":"SENSOR OPTIC","LEGS":"LEG ASSEMBLY","CORE":"REACTOR CORE"}.get(clean_category, "EQUIPMENT")
+	var category_price := {"FRAME":240,"HEAD":180,"LEGS":200,"CORE":230}.get(clean_category, 200)
 	var product := {
 		"id": product_id,
 		"source_concept_id": clean_id,
 		"manufacturer": manufacturer.to_upper(),
 		"philosophy": philosophy,
-		"name": (family + " " + selected_part + " Optic").substr(0, 72),
-		"category": "HEAD",
-		"price": 180,
-		"description": (summary + " Commissioned as a " + selected_part + " sensor optic.").substr(0, 280),
-		"equip": {"head": selected_part}
+		"name": (family + " " + selected_part + " " + category_label).substr(0, 72),
+		"category": clean_category,
+		"price": int(category_price),
+		"description": (summary + " Commissioned as a " + selected_part + " " + category_label.to_lower() + ".").substr(0, 280),
+		"equip": {clean_category.to_lower(): selected_part}
 	}
 	if not _commissioned_product_valid(product):
 		return false
 	commissioned_products.append(product)
-	record_morrow_event("Manufacturer concept commissioned into a " + selected_part + " optic: " + family, 1)
+	record_morrow_event("Manufacturer concept commissioned into a " + selected_part + " " + category_label.to_lower() + ": " + family, 1)
 	save_profile()
 	return true
-
 func manufacturer_products() -> Array:
 	var products: Array = MANUFACTURER_PRODUCTS.duplicate(true)
 	for commissioned in commissioned_products:
