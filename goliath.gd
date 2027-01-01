@@ -462,6 +462,12 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 70, 565), module_name, HORIZONTAL_ALIGNMENT_LEFT, 300, 18, module_color)
 		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 70, 590), "EXPANDED WALKABLE SHIP SECTION", HORIZONTAL_ALIGNMENT_LEFT, 300, 12, Color("#a9c4d8"))
 	draw_line(Vector2(0, 505), Vector2(1280, 505), Color("#4fd6d0"), 4)
+	var upper_deck_width: float = _ship_length()
+	draw_rect(Rect2(-camera_x, 320, upper_deck_width, 12), Color("#36566d"))
+	draw_line(Vector2(-camera_x, 320), Vector2(upper_deck_width - camera_x, 320), Color("#73d6d0"), 4)
+	for support_x in range(250, int(upper_deck_width), 420):
+		draw_rect(Rect2(float(support_x) - camera_x, 332, 12, 168), Color("#29475d"))
+	draw_string(ThemeDB.fallback_font, Vector2(340 - camera_x, 300), "UPPER SERVICE DECK  //  ELEVATOR ACCESS", HORIZONTAL_ALIGNMENT_LEFT, 420, 13, Color("#8de5dc"))
 	for i in range(9):
 		var x := float(i * 210) - fposmod(camera_x, 210.0)
 		draw_rect(Rect2(x, 535, 120, 7), Color("#35546b"))
