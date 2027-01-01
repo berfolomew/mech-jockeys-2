@@ -19,6 +19,10 @@ var enemies: Array[Dictionary] = []
 var platforms: Array[Rect2] = []
 var hazards: Array[Rect2] = []
 var notice := "KESTREL REACH // Relay Station 01"
+var operation_name := "RELAY RESTORATION"
+var operation_brief := operation_brief
+var operation_reward := 150
+var stage_accent := Color("#54d9d1")
 
 func _ready() -> void:
 	_build_stage()
@@ -26,9 +30,31 @@ func _ready() -> void:
 	queue_redraw()
 
 func _build_stage() -> void:
-	platforms = [Rect2(0, 520, 520, 50), Rect2(600, 465, 260, 35), Rect2(960, 390, 240, 35), Rect2(1300, 520, 420, 50), Rect2(1810, 455, 250, 35), Rect2(2180, 380, 240, 35), Rect2(2540, 520, 760, 50)]
-	hazards = [Rect2(520, 520, 80, 50), Rect2(860, 520, 100, 50), Rect2(1200, 520, 100, 50), Rect2(1720, 520, 90, 50), Rect2(2060, 520, 120, 50), Rect2(2420, 520, 120, 50)]
-	enemies = [{"x":420.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":1090.0,"y":348.0,"hp":45.0,"dir":1.0},{"x":1510.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":2290.0,"y":338.0,"hp":45.0,"dir":-1.0},{"x":2780.0,"y":478.0,"hp":60.0,"dir":1.0}]
+	match GameState.current_location:
+		"Vanta Reach":
+			operation_name = "SALVAGE EXTRACTION"
+			operation_brief = "Recover a sealed navigation core from the orbital salvage field."
+			operation_reward = 190
+			stage_accent = Color("#b58cff")
+			platforms = [Rect2(0, 500, 390, 45), Rect2(470, 420, 250, 32), Rect2(820, 500, 270, 45), Rect2(1190, 385, 260, 32), Rect2(1550, 470, 300, 42), Rect2(1950, 365, 260, 32), Rect2(2310, 500, 990, 45)]
+			hazards = [Rect2(390, 500, 80, 45), Rect2(720, 500, 100, 45), Rect2(1090, 500, 100, 45), Rect2(1450, 500, 100, 45), Rect2(1850, 500, 100, 45), Rect2(2210, 500, 100, 45)]
+			enemies = [{"x":330.0,"y":458.0,"hp":40.0,"dir":-1.0},{"x":620.0,"y":378.0,"hp":50.0,"dir":1.0},{"x":970.0,"y":458.0,"hp":45.0,"dir":-1.0},{"x":1370.0,"y":343.0,"hp":55.0,"dir":-1.0},{"x":1710.0,"y":428.0,"hp":55.0,"dir":1.0},{"x":2070.0,"y":323.0,"hp":65.0,"dir":-1.0},{"x":2750.0,"y":458.0,"hp":70.0,"dir":1.0}]
+		"Ashfall":
+			operation_name = "FOUNDRY SABOTAGE"
+			operation_brief = "Cross the contested foundry and disable the hostile production line."
+			operation_reward = 220
+			stage_accent = Color("#ff8069")
+			platforms = [Rect2(0, 520, 380, 50), Rect2(450, 455, 280, 35), Rect2(810, 370, 260, 35), Rect2(1150, 520, 370, 50), Rect2(1590, 440, 290, 35), Rect2(1960, 350, 280, 35), Rect2(2340, 520, 960, 50)]
+			hazards = [Rect2(380, 520, 70, 50), Rect2(730, 520, 80, 50), Rect2(1070, 520, 80, 50), Rect2(1520, 520, 70, 50), Rect2(1880, 520, 80, 50), Rect2(2240, 520, 100, 50)]
+			enemies = [{"x":300.0,"y":478.0,"hp":50.0,"dir":1.0},{"x":620.0,"y":413.0,"hp":55.0,"dir":-1.0},{"x":950.0,"y":328.0,"hp":65.0,"dir":1.0},{"x":1350.0,"y":478.0,"hp":65.0,"dir":-1.0},{"x":1740.0,"y":403.0,"hp":70.0,"dir":1.0},{"x":2100.0,"y":328.0,"hp":75.0,"dir":-1.0},{"x":2700.0,"y":478.0,"hp":85.0,"dir":-1.0}]
+		_:
+			operation_name = "RELAY RESTORATION"
+			operation_brief = "Restore the relay network. Traverse the industrial approach and clear hostile patrols."
+			operation_reward = 150
+			stage_accent = Color("#54d9d1")
+			platforms = [Rect2(0, 520, 520, 50), Rect2(600, 465, 260, 35), Rect2(960, 390, 240, 35), Rect2(1300, 520, 420, 50), Rect2(1810, 455, 250, 35), Rect2(2180, 380, 240, 35), Rect2(2540, 520, 760, 50)]
+			hazards = [Rect2(520, 520, 80, 50), Rect2(860, 520, 100, 50), Rect2(1200, 520, 100, 50), Rect2(1720, 520, 90, 50), Rect2(2060, 520, 120, 50), Rect2(2420, 520, 120, 50)]
+			enemies = [{"x":420.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":1090.0,"y":348.0,"hp":45.0,"dir":1.0},{"x":1510.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":2290.0,"y":338.0,"hp":45.0,"dir":-1.0},{"x":2780.0,"y":478.0,"hp":60.0,"dir":1.0}]
 
 func _add_controls() -> void:
 	var layer := CanvasLayer.new()
@@ -102,8 +128,8 @@ func _physics_process(delta: float) -> void:
 	camera_x = clampf(player.x - 400.0, 0.0, STAGE_LENGTH - 1280.0)
 	if player.x >= STAGE_LENGTH - 110.0:
 		finished = true
-		GameState.complete_stage(GameState.current_location.to_lower().replace(" ", "_") + "_relay", 150)
-		notice = "RELAY RESTORED // +150 CREDITS"
+		GameState.complete_stage(GameState.current_location.to_lower().replace(" ", "_") + "_operation_01", operation_reward)
+		notice = "%s COMPLETE // +%d CREDITS" % [operation_name, operation_reward]
 
 func _strike() -> void:
 	for i in range(enemies.size() - 1, -1, -1):
@@ -127,12 +153,12 @@ func _draw() -> void:
 	for x in range(0, 1280, 70):
 		draw_line(Vector2(x, 0), Vector2(x, 720), Color(0.2, 0.38, 0.5, 0.16), 1)
 	draw_rect(Rect2(0, 0, 1280, 115), Color("#142c43"))
-	draw_string(ThemeDB.fallback_font, Vector2(220, 43), str(GameState.current_location.to_upper()) + "  /  CAMPAIGN OPERATION 01", HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color("#e9f5ff"))
+	draw_string(ThemeDB.fallback_font, Vector2(220, 43), str(GameState.current_location.to_upper()) + "  /  " + operation_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color("#e9f5ff"))
 	draw_string(ThemeDB.fallback_font, Vector2(220, 75), "Restore the relay network. Traverse the industrial approach and clear hostile patrols.", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#9dbbd5"))
 	for p in platforms:
 		var r := Rect2(p.position.x - camera_x, p.position.y, p.size.x, p.size.y)
 		draw_rect(r, Color("#36536a"))
-		draw_rect(Rect2(r.position, Vector2(r.size.x, 7)), Color("#54d9d1"))
+		draw_rect(Rect2(r.position, Vector2(r.size.x, 7)), stage_accent)
 	for h in hazards:
 		var r := Rect2(h.position.x - camera_x, h.position.y, h.size.x, h.size.y)
 		draw_colored_polygon(PackedVector2Array([r.position + Vector2(0, r.size.y), r.position + Vector2(r.size.x * 0.5, 0), r.position + Vector2(r.size.x, r.size.y)]), Color("#ff657a"))
