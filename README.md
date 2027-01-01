@@ -13,15 +13,15 @@ Mech Jockeys is a systems-driven mech combat and campaign game built in Godot 4.
 ## Current playable systems
 
 - Command Deck hub and persistent profile.
-- Two-deck walkable, expandable Goliath interior with an elevator, physical stations, 2D movable installations, hull modules and repair systems.
+- Two-deck walkable, expandable Goliath interior with an elevator, physical stations, touchscreen arrangement, manufacturer-specific hull modules, compatibility tags, installation integrity and repair systems.
 - Morrow, the Goliath ship intelligence, with interactive ship, pilot and deployment assessments.
-- Pilot Mech avatar customization, manufacturer products and a 40-move catalog.
-- Full 19-input move configuration, elemental cosmetic variants and eligible delayed pogo variants.
+- Pilot Mech frame, head, arms, legs and reactor-core customization, manufacturer-unlocked parts and derived Speed/Weight/Jump/arm-output attributes.
+- Full 19-input move configuration backed by 40 authored move definitions with stable IDs, timing and hitbox metadata, elemental cosmetic variants, eligible delayed pogo variants and distinct projectile/barrage/pull/dash/counter/trap behaviors.
 - Side-view direct combat Bounty sets against a local rival opponent.
 - Four-road Goliath strategy battle with randomized premade battlefield columns, terrain effects, resource orbs and Pilot Mech control.
 - Regional platforming campaigns, daily field contracts and a three-stage linear endgame theatre.
 - Persistent Jockey Body/Mind/Perception progression, regional support relationships, campaign rewards and Bounty records.
-- Playable Goliath boarding defense with three escalating waves.
+- Playable Goliath boarding defense with three escalating waves; boarders can disable physical installations, strategic effects shut down with them, and systems can be repaired from the Construction Bay.
 
 ## Build and verification
 
