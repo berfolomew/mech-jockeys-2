@@ -578,26 +578,44 @@ func jockey_skill_node_data() -> Array[Dictionary]:
 		{"id":"breach_conditioning","branch":"BODY","name":"Breach Conditioning","location":"Ashfall","description":"The foundry-sabotage operation builds the physical discipline required to survive close-quarters pressure.","effect":"Incoming Pilot Mech damage reduced by a further 8%.","unlock_basis":"Complete the Ashfall regional operation."},
 		{"id":"field_repair_protocol","branch":"BODY","name":"Field Repair Protocol","location":"FIELD EXPERIENCE","description":"Repeated maintenance and recovery work teaches the Jockey to prioritize critical repairs and use available materials efficiently.","effect":"Repair Gantry credit efficiency +15%.","unlock_basis":"Reach Body level 3 through field experience."},
 		{"id":"adaptive_repair_technique","branch":"BODY","name":"Adaptive Repair Technique","location":"FIELD EXPERIENCE","description":"Advanced maintenance practice improves material selection and reduces wasted repair effort under pressure.","effect":"Repair Gantry credit efficiency +10%.","unlock_basis":"Reach Body level 4 through field experience."},
-		{"id":"breach_endurance","branch":"BODY","name":"Breach Endurance","location":"FIELD EXPERIENCE","description":"Elite Jockey conditioning improves resilience during sustained close-quarters engagements.","effect":"Incoming Pilot Mech damage reduced by a further 5%.","unlock_basis":"Reach Body level 5 through field experience."}
+		{"id":"breach_endurance","branch":"BODY","name":"Breach Endurance","location":"FIELD EXPERIENCE","description":"Elite Jockey conditioning improves resilience during sustained close-quarters engagements.","effect":"Incoming Pilot Mech damage reduced by a further 5%.","unlock_basis":"Reach Body level 5 through field experience."},
+		{"id":"titan_protocol","branch":"BODY","name":"Titan Protocol","location":"CAPSTONE // BODY","description":"Complete mastery of close-quarters survival turns every repair, guard and recovery lesson into a unified defensive doctrine.","effect":"Incoming Pilot Mech damage reduced by a further 8%.","unlock_basis":"Reach Body level 5 and complete the Ashfall regional operation.","capstone":true},
+		{"id":"command_overdrive","branch":"MIND","name":"Command Overdrive","location":"CAPSTONE // MIND","description":"The Jockey coordinates deployment windows, energy reserves and squad timing as one continuous command cycle.","effect":"Goliath command energy regeneration +15%.","unlock_basis":"Reach Mind level 5 and complete the Vanta Reach regional operation.","capstone":true},
+		{"id":"predictive_combat_matrix","branch":"PERCEPTION","name":"Predictive Combat Matrix","location":"CAPSTONE // PERCEPTION","description":"Sensor interpretation and combat pattern recognition combine into an early-warning model for high-threat encounters.","effect":"Threat-detection range +15% and boss attack telegraphs +0.15 seconds.","unlock_basis":"Reach Perception level 5 and complete the Kestrel Reach regional operation.","capstone":true}
 	]
 
 func jockey_skill_node_unlocked(skill_id: String) -> bool:
 	return jockey_skill_unlocks.has(skill_id)
 
 func unlock_jockey_skill(skill_id: String) -> bool:
-	var valid_ids := ["signal_cartography", "salvage_logistics", "breach_conditioning", "threat_signature_analysis", "command_cycle_optimization", "field_repair_protocol", "multi_spectrum_tracking", "predictive_target_reading", "rapid_command_cycling", "operational_reserve", "adaptive_repair_technique", "breach_endurance"]
+	var valid_ids := ["signal_cartography", "salvage_logistics", "breach_conditioning", "threat_signature_analysis", "command_cycle_optimization", "field_repair_protocol", "multi_spectrum_tracking", "predictive_target_reading", "rapid_command_cycling", "operational_reserve", "adaptive_repair_technique", "breach_endurance", "titan_protocol", "command_overdrive", "predictive_combat_matrix"]
 	if not valid_ids.has(skill_id) or jockey_skill_unlocks.has(skill_id):
 		return false
 	jockey_skill_unlocks.append(skill_id)
 	record_morrow_event("Jockey skill node unlocked: " + skill_id.replace("_", " "), 1)
+	_unlock_available_jockey_capstones()
 	save_profile()
 	return true
+
+func _unlock_available_jockey_capstones() -> void:
+	var capstone_requirements := {
+		"titan_protocol":{"stat":"body","regional":"breach_conditioning"},
+		"command_overdrive":{"stat":"mind","regional":"salvage_logistics"},
+		"predictive_combat_matrix":{"stat":"perception","regional":"signal_cartography"}
+	}
+	for capstone_id in capstone_requirements:
+		var requirement: Dictionary = capstone_requirements[capstone_id]
+		if jockey_level(str(requirement["stat"])) >= 5 and jockey_skill_node_unlocked(str(requirement["regional"])) and not jockey_skill_node_unlocked(str(capstone_id)):
+			jockey_skill_unlocks.append(str(capstone_id))
+			record_morrow_event("Jockey capstone unlocked: " + str(capstone_id).replace("_", " "), 2)
 
 func jockey_sensor_multiplier() -> float:
 	var multiplier := 1.12 if jockey_skill_node_unlocked("signal_cartography") else 1.0
 	for skill_id in ["threat_signature_analysis", "multi_spectrum_tracking", "predictive_target_reading"]:
 		if jockey_skill_node_unlocked(skill_id):
 			multiplier *= 1.15 if skill_id == "threat_signature_analysis" else 1.10
+	if jockey_skill_node_unlocked("predictive_combat_matrix"):
+		multiplier *= 1.15
 	return multiplier
 
 func jockey_resource_multiplier() -> float:
@@ -608,6 +626,8 @@ func jockey_command_regen_multiplier() -> float:
 	for skill_id in ["rapid_command_cycling", "operational_reserve"]:
 		if jockey_skill_node_unlocked(skill_id):
 			multiplier *= 1.10
+	if jockey_skill_node_unlocked("command_overdrive"):
+		multiplier *= 1.15
 	return multiplier
 
 func jockey_repair_multiplier() -> float:
@@ -622,6 +642,8 @@ func jockey_damage_multiplier() -> float:
 		multiplier *= 0.92
 	if jockey_skill_node_unlocked("breach_endurance"):
 		multiplier *= 0.95
+	if jockey_skill_node_unlocked("titan_protocol"):
+		multiplier *= 0.92
 	return multiplier
 
 func jockey_experience(stat: String) -> int:
@@ -644,6 +666,7 @@ func award_jockey_experience(stat: String, amount: int) -> void:
 	for required_level in [3, 4, 5]:
 		if jockey_level(stat) >= required_level:
 			unlock_jockey_skill(str(unlocked_for_stat.get(required_level, "")))
+	_unlock_available_jockey_capstones()
 	save_profile()
 
 func move_catalog_names() -> Array:
