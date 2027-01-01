@@ -27,6 +27,7 @@ function createRelay(options = {}) {
   const maxSessions = options.maxSessions ?? 5000;
   const now = options.now ?? Date.now;
   const sessions = new Map();
+  const endpoints = new Map();
   const socket = dgram.createSocket("udp4");
 
   function endpointKey(rinfo) { return `${rinfo.address}:${rinfo.port}`; }
@@ -36,7 +37,12 @@ function createRelay(options = {}) {
   }
   function cleanExpired() {
     const cutoff = now() - ttlMs;
-    for (const [id, session] of sessions) if (session.updatedAt < cutoff) sessions.delete(id);
+    for (const [id, session] of sessions) {
+      if (session.updatedAt >= cutoff) continue;
+      if (session.host) endpoints.delete(endpointKey(session.host));
+      if (session.client) endpoints.delete(endpointKey(session.client));
+      sessions.delete(id);
+    }
   }
 
   socket.on("message", (message, rinfo) => {
@@ -68,7 +74,13 @@ function createRelay(options = {}) {
         sendJson({ type: "MJ_RELAY_REJECTED", reason: "role_already_registered" }, rinfo);
         return;
       }
+      const endpointOwner = endpoints.get(key);
+      if (endpointOwner && (endpointOwner.sessionId !== sessionId || endpointOwner.role !== role)) {
+        sendJson({ type: "MJ_RELAY_REJECTED", reason: "endpoint_already_registered" }, rinfo);
+        return;
+      }
       session[role] = { address: rinfo.address, port: rinfo.port };
+      endpoints.set(key, { sessionId, role });
       session.updatedAt = now();
       sendJson({ type: "MJ_RELAY_REGISTERED", role }, rinfo);
       if (session.host && session.client) {
@@ -78,20 +90,20 @@ function createRelay(options = {}) {
       return;
     }
 
-    for (const session of sessions.values()) {
-      let destination = null;
-      if (session.host && endpointKey(session.host) === endpointKey(rinfo)) destination = session.client;
-      else if (session.client && endpointKey(session.client) === endpointKey(rinfo)) destination = session.host;
-      if (!destination) continue;
-      session.updatedAt = now();
-      socket.send(message, destination.port, destination.address);
-      return;
-    }
+    const registration = endpoints.get(endpointKey(rinfo));
+    if (!registration) return;
+    const session = sessions.get(registration.sessionId);
+    if (!session) return;
+    const destination = session[registration.role === "host" ? "client" : "host"];
+    if (!destination) return;
+    session.updatedAt = now();
+    socket.send(message, destination.port, destination.address);
   });
 
   return {
     socket,
     sessions,
+    endpoints,
     listen() {
       return new Promise((resolve, reject) => {
         socket.once("error", reject);
