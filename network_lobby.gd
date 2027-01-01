@@ -186,7 +186,7 @@ func _request_matchmaking_queue() -> void:
 		return
 	matchmaking_base_url = endpoint
 	matchmaking_ticket = ""
-	var payload := {"game":NetworkSession.DISCOVERY_GAME,"protocol":NetworkSession.DISCOVERY_PROTOCOL,"mode":"BOUNTY","platform":OS.get_name(),"client":"MECH_JOCKEYS","port":NetworkSession.DEFAULT_PORT}
+	var payload := {"game":NetworkSession.DISCOVERY_GAME,"protocol":NetworkSession.DISCOVERY_PROTOCOL,"mode":"BOUNTY","platform":OS.get_name(),"client":"MECH_JOCKEYS","port":int(port_input.value)}
 	var error := matchmaking_request.request(matchmaking_base_url + "/queue", _matchmaking_headers(), HTTPClient.METHOD_POST, JSON.stringify(payload))
 	if error != OK:
 		matchmaking_status.text = "MATCHMAKING REQUEST FAILED TO START // ERROR %d" % error
