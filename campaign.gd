@@ -1098,7 +1098,7 @@ func _draw() -> void:
 		draw_rect(Rect2(active_center - Vector2(strike_flash_width * 0.5, strike_flash_height * 0.5), Vector2(strike_flash_width, strike_flash_height)), Color(strike_flash_color, 0.12), true)
 		draw_rect(Rect2(active_center - Vector2(strike_flash_width * 0.5, strike_flash_height * 0.5), Vector2(strike_flash_width, strike_flash_height)), strike_flash_color, false, 2.0)
 	if investigation_intel_active:
-		draw_string(ThemeDB.fallback_font, Vector2(980, 138), "VERIFIED CASE INTEL // ACTIVE", HORIZONTAL_ALIGNMENT_LEFT, 280, 12, Color("#75e6df"))
+		draw_string(ThemeDB.fallback_font, Vector2(980, 138), "REGIONAL PATROL INTEL // ACTIVE", HORIZONTAL_ALIGNMENT_LEFT, 280, 12, Color("#75e6df"))
 	draw_rect(Rect2(20, 125, 220, 13), Color("#263b4f"))
 	draw_rect(Rect2(20, 125, 220.0 * float(health) / 100.0, 13), Color("#67e5a3"))
 	draw_string(ThemeDB.fallback_font, Vector2(20, 115), "PILOT INTEGRITY  %d/100" % health, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
