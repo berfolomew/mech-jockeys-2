@@ -296,8 +296,12 @@ func _run_scene_smoke() -> void:
 	var safe_hostile_pogo: Array = safe_hostile_loadout.get("pogo", [])
 	var safe_hostile_elements: Array = safe_hostile_loadout.get("elements", [])
 	var hostile_loadout_rejected: bool = safe_hostile_moves.size() == GameState.MOVE_SLOT_NAMES.size() and safe_hostile_moves[0] != "UNAPPROVED MOVE" and not bool(safe_hostile_pogo[0]) and not safe_hostile_elements.has("UNAPPROVED ELEMENT") and float((safe_hostile_loadout.get("stats", {}) as Dictionary).get("speed", 0.0)) == 3.0
+	var remote_loadout_locked := bool(arena_validator.call("_accept_remote_loadout", sanitized_network_packet))
+	var remote_loadout_change_rejected := not bool(arena_validator.call("_accept_remote_loadout", sanitized_hostile_packet))
+	var locked_remote_stats: Dictionary = (arena_validator.get("remote_loadout") as Dictionary).get("stats", {})
+	var remote_loadout_immutable := is_equal_approx(float(locked_remote_stats.get("speed", 0.0)), 1.2)
 	arena_validator.free()
-	if sanitized_network_packet.is_empty() or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not invalid_move_type_rejected or not invalid_boolean_type_rejected or not remote_rate_first or not remote_rate_burst_rejected or not remote_rate_recovered or not bounded_network_input or not hostile_loadout_rejected:
+	if sanitized_network_packet.is_empty() or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not invalid_move_type_rejected or not invalid_boolean_type_rejected or not remote_rate_first or not remote_rate_burst_rejected or not remote_rate_recovered or not bounded_network_input or not hostile_loadout_rejected or not remote_loadout_locked or not remote_loadout_change_rejected or not remote_loadout_immutable:
 		push_error("LOGIC_SMOKE_FAIL // Network input packet validation and bounds")
 		quit(1)
 		return
