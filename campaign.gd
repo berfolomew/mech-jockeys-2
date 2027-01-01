@@ -73,6 +73,16 @@ func _ready() -> void:
 	_add_controls()
 	queue_redraw()
 
+func _spawn_approved_boss(approved_boss: Dictionary, high_risk: bool) -> bool:
+	if str(approved_boss.get("category", "")) != "BOSS":
+		return false
+	mission_boss_required = true
+	var approved_boss_name := str(approved_boss.get("boss_name", "APPROVED REGIONAL BOSS"))
+	var approved_boss_phases := clampi(int(approved_boss.get("phase_count", 2)), 1, 3)
+	var approved_boss_hp := 240.0 + float(approved_boss_phases - 1) * 65.0 + (45.0 if high_risk else 0.0)
+	enemies.append({"x":3070.0,"y":478.0,"hp":approved_boss_hp,"max_hp":approved_boss_hp,"dir":-1.0,"boss":true,"name":approved_boss_name,"damage":(24 if not high_risk else 28)})
+	return true
+
 func _build_stage() -> void:
 	mission_boss_required = false
 	dynamic_hazards.clear()
@@ -206,11 +216,7 @@ func _build_stage() -> void:
 				for objective_index in range(objective_positions.size()):
 					mission_objectives.append({"x":objective_positions[objective_index],"name":"%s // %s %02d" % [action_name, target_name, objective_index + 1],"done":false})
 				if str(approved_mission.get("category", "")) == "BOSS":
-					mission_boss_required = true
-					var approved_boss_name := str(approved_mission.get("boss_name", "APPROVED REGIONAL BOSS"))
-					var approved_boss_phases := clampi(int(approved_mission.get("phase_count", 2)), 1, 3)
-					var approved_boss_hp := 240.0 + float(approved_boss_phases - 1) * 65.0 + (45.0 if high_risk else 0.0)
-					enemies.append({"x":3070.0,"y":478.0,"hp":approved_boss_hp,"max_hp":approved_boss_hp,"dir":-1.0,"boss":true,"name":approved_boss_name,"damage":(24 if not high_risk else 28)})
+					_spawn_approved_boss(approved_mission, high_risk)
 		_apply_mission_stage_layout(GameState.active_mission, high_risk)
 		var organization_id := "kestrel_relay_authority"
 		if GameState.current_location == "Vanta Reach":
