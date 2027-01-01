@@ -1040,20 +1040,23 @@ func _draw() -> void:
 		var p := Vector2(float(enemy["x"]) - camera_x, float(enemy["y"]))
 		var is_boss := bool(enemy.get("boss", false))
 		var boss_size := Vector2(76, 82) if is_boss else Vector2(36, 48)
-		var boss_color := Color("#ffb45e") if is_boss else (Color("#65c7ed") if str(enemy.get("type", "")) == "SCOUT" else (Color("#d6a85c") if str(enemy.get("type", "")) == "SENTINEL" else Color("#e97878")))
+		var boss_phase_for_visual := int(enemy.get("boss_phase", 1))
+		var boss_color := Color("#c58cff") if is_boss and boss_phase_for_visual >= 3 else (Color("#ffb45e") if is_boss else (Color("#65c7ed") if str(enemy.get("type", "")) == "SCOUT" else (Color("#d6a85c") if str(enemy.get("type", "")) == "SENTINEL" else Color("#e97878"))))
 		draw_rect(Rect2(p - Vector2(boss_size.x * 0.5, boss_size.y * 0.65), boss_size), boss_color.darkened(0.25))
 		draw_rect(Rect2(p - Vector2(boss_size.x * 0.5 - 6, boss_size.y * 0.65 - 6), boss_size - Vector2(12, 12)), boss_color)
 		if not is_boss:
 			draw_string(ThemeDB.fallback_font, p + Vector2(-34, -34), str(enemy.get("type", "SCOUT")), HORIZONTAL_ALIGNMENT_LEFT, 70, 10, Color("#d7e9f8"))
 		if is_boss:
 			var boss_label := str(enemy.get("name", "BOSS"))
-			if int(enemy.get("boss_phase", 1)) >= 2:
+			if boss_phase_for_visual >= 3:
+				boss_label += " // PHASE III"
+			elif boss_phase_for_visual >= 2:
 				boss_label += " // PHASE II"
 			draw_string(ThemeDB.fallback_font, p + Vector2(-110, -62), boss_label, HORIZONTAL_ALIGNMENT_LEFT, 220, 14, Color("#ffe7a5"))
 			draw_rect(Rect2(p.x - 45, p.y - 72, 90, 6), Color("#39252b"))
 			draw_rect(Rect2(p.x - 45, p.y - 72, 90.0 * clampf(float(enemy["hp"]) / float(enemy.get("max_hp", 190.0)), 0.0, 1.0), 6), Color("#ff9c6e"))
 		if bool(enemy.get("attack_telegraph", false)):
-			var warning_color := Color("#ffcf72") if is_boss else Color("#f17b7b")
+			var warning_color := (Color("#c58cff") if boss_phase_for_visual >= 3 else Color("#ffcf72")) if is_boss else Color("#f17b7b")
 			draw_arc(p + Vector2(0, -34), 48.0 if is_boss else 28.0, -PI * 0.9, PI * 0.9, 22, warning_color, 4.0)
 			draw_string(ThemeDB.fallback_font, p + Vector2(-58, -88), "ATTACK INCOMING", HORIZONTAL_ALIGNMENT_LEFT, 120, 10, warning_color)
 	var pp := Vector2(player.x - camera_x, player.y)
