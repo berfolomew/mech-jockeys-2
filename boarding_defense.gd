@@ -111,7 +111,20 @@ func _spawn_boarder() -> void:
 		speed *= 0.75
 	var damage := 7 if type_roll == 0 else (11 if type_roll == 1 else 17)
 	var title := "RAIDER" if type_roll == 0 else ("BREACHER" if type_roll == 1 else "HEAVY")
-	enemies.append({"x":1190.0,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"attack":0.0})
+	var target_name := ""
+	if type_roll == 0 and GameState.is_goliath_installation_built("Recon Array") and GameState.goliath_installation_integrity("Recon Array") > 0:
+		target_name = "Recon Array"
+	elif type_roll == 1:
+		for candidate in ["Bulkhead Grid", "Shield Projector", "Command Uplink"]:
+			if GameState.is_goliath_installation_built(candidate) and GameState.goliath_installation_integrity(candidate) > 0:
+				target_name = candidate
+				break
+	var target_x := 0.0
+	if target_name != "":
+		var hull_length := maxf(1.0, GameState.goliath_ship_length())
+		var fallback_x := 760.0 if target_name == "Recon Array" else 1900.0
+		target_x = clampf(180.0 + GameState.goliath_placement(target_name, fallback_x) / hull_length * 850.0, 250.0, 1030.0)
+	enemies.append({"x":1190.0,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"attack":0.0,"target_installation":target_name,"target_x":target_x})
 	spawned += 1
 	notice = "HOSTILE %s DETECTED // INTERCEPT" % title
 
@@ -128,6 +141,21 @@ func _update_boarders(delta: float) -> void:
 				timer = 1.0
 				notice = "PILOT MECH HIT // INTEGRITY %d/100" % player_integrity
 			enemy["attack"] = timer
+		elif str(enemy.get("target_installation", "")) != "" and GameState.is_goliath_installation_built(str(enemy["target_installation"])) and GameState.goliath_installation_integrity(str(enemy["target_installation"])) > 0:
+			var target_name := str(enemy["target_installation"])
+			var target_x := float(enemy.get("target_x", 600.0))
+			if absf(x - target_x) < 32.0:
+				var timer := maxf(0.0, float(enemy["attack"]) - delta)
+				if timer <= 0.0:
+					var remaining := GameState.damage_goliath_installation(target_name, int(enemy["damage"]) * 2)
+					notice = "%s UNDER ATTACK // SYSTEM INTEGRITY %d%%" % [target_name.to_upper(), remaining]
+					timer = 1.0
+					if remaining <= 0:
+						notice = "%s DISABLED // REPAIR AT CONSTRUCTION BAY" % target_name.to_upper()
+						enemy["target_installation"] = ""
+				enemy["attack"] = timer
+			else:
+				enemy["x"] = move_toward(x, target_x, float(enemy["speed"]) * delta)
 		elif x > SHIP_CORE_X + 34.0:
 			enemy["x"] = x - float(enemy["speed"]) * delta
 		else:
