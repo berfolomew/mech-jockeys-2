@@ -261,16 +261,70 @@ func _build_network_input() -> Dictionary:
 		"loadout":{"moves":GameState.get_full_mech_moves(),"pogo":GameState.get_mech_pogo_moves(),"elements":GameState.get_mech_move_elements(),"stats":GameState.mech.duplicate(true),"primary":str(GameState.mech.get("primary", "#ff705f"))}
 	}
 
+func _validate_remote_input_packet(packet: Dictionary) -> Dictionary:
+	var sequence_value: Variant = packet.get("sequence", 0)
+	if typeof(sequence_value) != TYPE_INT:
+		return {}
+	var sequence := int(sequence_value)
+	if sequence <= 0:
+		return {}
+	var axis_value: Variant = packet.get("axis", 0.0)
+	var vertical_value: Variant = packet.get("vertical", 0.0)
+	if typeof(axis_value) not in [TYPE_INT, TYPE_FLOAT] or typeof(vertical_value) not in [TYPE_INT, TYPE_FLOAT]:
+		return {}
+	var axis := float(axis_value)
+	var vertical := float(vertical_value)
+	if not is_finite(axis) or not is_finite(vertical):
+		return {}
+	var slot := int(packet.get("move_slot", 0))
+	if slot < 0 or slot > 18:
+		return {}
+	var throw_direction := int(packet.get("throw_direction", 0))
+	if throw_direction < -1 or throw_direction > 2:
+		return {}
+	var clean_loadout: Dictionary = {}
+	var incoming_loadout: Variant = packet.get("loadout", {})
+	if incoming_loadout is Dictionary:
+		var incoming_stats: Variant = incoming_loadout.get("stats", {})
+		if incoming_stats is Dictionary:
+			var stats: Dictionary = {}
+			for key in ["arm_power", "speed", "jump", "weight"]:
+				var raw_value: Variant = incoming_stats.get(key, 1.0)
+				if typeof(raw_value) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(raw_value)):
+					stats[key] = clampf(float(raw_value), 0.25, 3.0)
+				else:
+					stats[key] = 1.0
+			clean_loadout["stats"] = stats
+		var primary := str(incoming_loadout.get("primary", "#ff705f"))
+		if primary.is_valid_html_color():
+			clean_loadout["primary"] = primary
+	return {
+		"sequence": sequence,
+		"axis": clampf(axis, -1.0, 1.0),
+		"vertical": clampf(vertical, -1.0, 1.0),
+		"jump": bool(packet.get("jump", false)),
+		"attack": bool(packet.get("attack", false)),
+		"move_slot": slot,
+		"shield": bool(packet.get("shield", false)),
+		"grab": bool(packet.get("grab", false)),
+		"crouch": bool(packet.get("crouch", false)),
+		"throw_direction": throw_direction,
+		"loadout": clean_loadout
+	}
+
 @rpc("any_peer", "call_remote", "unreliable")
 func _submit_remote_input(packet: Dictionary) -> void:
 	if not NetworkSession.is_host or multiplayer.get_remote_sender_id() != 2:
 		return
-	var incoming_sequence := int(packet.get("sequence", 0))
+	var validated_packet := _validate_remote_input_packet(packet)
+	if validated_packet.is_empty():
+		return
+	var incoming_sequence := int(validated_packet["sequence"])
 	if incoming_sequence <= last_remote_input_sequence:
 		return
 	last_remote_input_sequence = incoming_sequence
-	remote_input = packet
-	remote_loadout = packet.get("loadout", {})
+	remote_input = validated_packet
+	remote_loadout = validated_packet.get("loadout", {})
 	var stats: Dictionary = remote_loadout.get("stats", {})
 	if fighters.size() > 1:
 		var remote_fighter: Dictionary = fighters[1]
