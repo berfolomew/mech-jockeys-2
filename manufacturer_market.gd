@@ -99,6 +99,32 @@ func _populate() -> void:
 		buy.disabled = (owned and _is_equipped(product)) or (not owned and GameState.credits < int(product["price"]))
 		buy.pressed.connect(_purchase.bind(str(product["id"])))
 		line.add_child(buy)
+	for concept in GameState.approved_generated_manufacturers():
+		var concept_panel := PanelContainer.new()
+		concept_panel.custom_minimum_size = Vector2(0, 112)
+		content.add_child(concept_panel)
+		var concept_box := VBoxContainer.new()
+		concept_box.add_theme_constant_override("separation", 4)
+		concept_panel.add_child(concept_box)
+		var concept_heading := Label.new()
+		concept_heading.text = "%s  //  OWNER-APPROVED DEVELOPMENT CONCEPT" % str(concept.get("manufacturer", "LOCAL MANUFACTURER")).to_upper()
+		concept_heading.add_theme_font_size_override("font_size", 16)
+		concept_heading.add_theme_color_override("font_color", Color("#f1d49a"))
+		concept_box.add_child(concept_heading)
+		var concept_family := Label.new()
+		concept_family.text = str(concept.get("product_family", "UNSPECIFIED HARDWARE FAMILY"))
+		concept_family.add_theme_color_override("font_color", Color("#eaf4ff"))
+		concept_box.add_child(concept_family)
+		var concept_details := Label.new()
+		concept_details.text = str(concept.get("design_philosophy", "")) + " // " + str(concept.get("summary", ""))
+		concept_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		concept_details.add_theme_color_override("font_color", Color("#9eb4cf"))
+		concept_box.add_child(concept_details)
+		var concept_status := Label.new()
+		concept_status.text = "CONCEPT ONLY // NO PURCHASE OR EQUIPMENT EFFECT UNTIL A FULL PRODUCT SPECIFICATION IS COMMISSIONED"
+		concept_status.add_theme_font_size_override("font_size", 10)
+		concept_status.add_theme_color_override("font_color", Color("#ffc66d"))
+		concept_box.add_child(concept_status)
 	var credits_label := get_node_or_null("CreditsLabel") as Label
 	if credits_label != null:
 		credits_label.text = "CREDITS %d" % GameState.credits
