@@ -842,10 +842,11 @@ func _update_fighter(i: int, delta: float) -> void:
 	f["vel"] = v
 	fighters[i] = f
 
-func _apply_arena_hit(target_index: int, damage: float, knockback: float, source_facing: float, source_index: int, guardable: bool = true) -> void:
+func _apply_arena_hit(target_index: int, damage: float, knockback: float, source_facing: float, source_index: int, guardable: bool = true, historical_guarding: bool = false, use_historical_guarding: bool = false) -> void:
 	var target: Dictionary = fighters[target_index]
-	var guard_factor := 0.22 if guardable and bool(target.get("guarding", false)) else 1.0
-	var knockback_factor := 0.28 if guardable and bool(target.get("guarding", false)) else 1.0
+	var target_guarding := historical_guarding if use_historical_guarding else bool(target.get("guarding", false))
+	var guard_factor := 0.22 if guardable and target_guarding else 1.0
+	var knockback_factor := 0.28 if guardable and target_guarding else 1.0
 	var weight_factor := float(target.get("weight_mult", 1.0))
 	target["health"] = maxf(0.0, float(target["health"]) - damage * guard_factor)
 	target["vel"] = Vector2(source_facing * knockback * knockback_factor / maxf(0.6, weight_factor), -300.0 * knockback_factor / maxf(0.6, weight_factor))
@@ -1027,7 +1028,7 @@ func _resolve_attacks() -> void:
 				var pull_delta: Vector2 = hit_target["pos"] - a["pos"]
 				if pull_delta.length() < float(move["reach"]) * clampf(float(a.get("arm_reach", 1.0)), 0.9, 1.16) + 35.0 and absf(pull_delta.y) < 110.0:
 					var pull_pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
-					_apply_arena_hit(j, float(move["damage"]) * _fighter_arm_power(i, a) * pull_pogo_bonus, float(move["knockback"]), float(a["facing"]), i)
+					_apply_arena_hit(j, float(move["damage"]) * _fighter_arm_power(i, a) * pull_pogo_bonus, float(move["knockback"]), float(a["facing"]), i, true, bool(hit_target.get("guarding", false)), i == 1 and NetworkSession.has_remote_peer())
 					b = fighters[j]
 					b["vel"] = Vector2(-signf(pull_delta.x) * 430.0, -170.0)
 					fighters[j] = b
@@ -1052,7 +1053,7 @@ func _resolve_attacks() -> void:
 			if absf(delta_pos.x) < float(hitbox["width"]) * hitbox_width_scale * 0.5 + 18.0 and absf(delta_pos.y) < (float(hitbox["height"]) * hitbox_height_scale + target_height) * 0.5:
 				var arm_power := float(a.get("arm_power", 1.0 + float(bounty_round - 1) * 0.12))
 				var pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
-				_apply_arena_hit(j, float(move["damage"]) * arm_power * pogo_bonus, float(move["knockback"]), float(a["facing"]), i)
+				_apply_arena_hit(j, float(move["damage"]) * arm_power * pogo_bonus, float(move["knockback"]), float(a["facing"]), i, true, bool(hit_target.get("guarding", false)), i == 1 and NetworkSession.has_remote_peer())
 				a["attack_fired"] = true
 				fighters[i] = a
 
