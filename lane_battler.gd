@@ -661,8 +661,13 @@ func _draw() -> void:
 		if int(unit["team"]) == 1:
 			tracked_hostiles += 1
 		var tint: Color = Color("#36d6d1") if unit["team"] == 0 else Color("#ff8069")
+		if bool(unit.get("disrupts_support", false)):
+			tint = Color("#f3c66f")
+			draw_arc(p, 27.0, 0.0, TAU, 24, Color("#ffe7a5"), 3.0)
 		draw_circle(p, 25 if bool(unit.get("final_pilot", false)) else 19, tint.darkened(0.3))
 		draw_circle(p, 19 if bool(unit.get("final_pilot", false)) else 14, tint)
+		if bool(unit.get("disrupts_support", false)):
+			draw_string(ThemeDB.fallback_font, p + Vector2(-35, -35), "SABOTEUR", HORIZONTAL_ALIGNMENT_LEFT, 85, 10, Color("#ffe7a5"))
 		if bool(unit.get("final_pilot", false)):
 			draw_string(ThemeDB.fallback_font, p + Vector2(-52, -34), "FINAL PILOT", HORIZONTAL_ALIGNMENT_LEFT, 110, 12, Color("#fff0a8"))
 		draw_rect(Rect2(p.x - 18, p.y - 27, 36.0 * clampf(float(unit["hp"]) / 140.0, 0.0, 1.0), 4), Color("#b0ffd5"))
