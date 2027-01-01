@@ -312,7 +312,7 @@ func _open_compartment_planner() -> void:
 	var connector_label := Label.new()
 	var connector_descriptions: Array[String] = []
 	for connector_index in range(connector_positions.size()):
-		connector_descriptions.append("LINK %d // X %.0f" % [connector_index + 1, connector_positions[connector_index].x])
+		connector_descriptions.append("LINK %d // %s // X %.0f" % [connector_index + 1, _compartment_label_at_x(connector_positions[connector_index].x), connector_positions[connector_index].x])
 	connector_label.text = "PHYSICAL VERTICAL LINKS // %d AVAILABLE\n%s" % [connector_positions.size(), "  |  ".join(connector_descriptions)]
 	connector_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(connector_label)
@@ -330,6 +330,14 @@ func _set_compartment_role(selected_index_value: int, module_name: String, deck:
 	else:
 		notice = "COMPARTMENT ASSIGNMENT REJECTED // INVALID HULL BAY"
 	queue_redraw()
+
+func _compartment_label_at_x(world_x: float) -> String:
+	for compartment in _cutaway_compartment_layout():
+		var bay_start := float(compartment["x"])
+		var bay_end := bay_start + float(compartment["width"])
+		if world_x >= bay_start and world_x <= bay_end:
+			return "%s BAY %02d" % [str(compartment["module"]).to_upper(), int(compartment["bay"]) + 1]
+	return "UNMAPPED HULL SECTION"
 
 func _draw_cutaway_overlay() -> void:
 	var layout := _cutaway_compartment_layout()

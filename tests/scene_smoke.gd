@@ -1982,6 +1982,22 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Compartment role persistence or invalid bay/role rejection")
 				quit(1)
 				return
+			var planner_test_instance: Node2D = load("res://goliath.tscn").instantiate() as Node2D
+			get_root().add_child(planner_test_instance)
+			await process_frame
+			planner_test_instance.call("_open_compartment_planner")
+			var planner_layer := planner_test_instance.get_node_or_null("CompartmentPlannerLayer")
+			var planner_pickers: Array = planner_layer.find_children("*", "OptionButton", true, false) if planner_layer != null else []
+			var planner_layout: Array = planner_test_instance.call("_cutaway_compartment_layout")
+			var planner_ui_valid := planner_layer != null and planner_pickers.size() == planner_layout.size() and planner_pickers.size() > 0
+			var morrow_compartment_report := str(planner_test_instance.call("_morrow_response", "COMPARTMENT PLAN"))
+			var morrow_compartment_valid := morrow_compartment_report.contains("authored bays") and morrow_compartment_report.contains("physical vertical links")
+			planner_test_instance.queue_free()
+			await process_frame
+			if not planner_ui_valid or not morrow_compartment_valid:
+				push_error("LOGIC_SMOKE_FAIL // Compartment planner UI or Morrow compartment report")
+				quit(1)
+				return
 			var original_defense_goliath: Dictionary = state.get("goliath").duplicate(true)
 			var defense_goliath: Dictionary = original_defense_goliath.duplicate(true)
 			var defense_installations: Array = defense_goliath.get("installed", []).duplicate()
