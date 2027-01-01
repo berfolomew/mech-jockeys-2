@@ -135,6 +135,55 @@ func _refresh() -> void:
 		remove.custom_minimum_size = Vector2(150, 42)
 		remove.pressed.connect(_remove.bind(module_name))
 		row.add_child(remove)
+	body.add_child(_heading("CUSTOM SECTION FABRICATION // OWNER-DESIGNED GEOMETRY"))
+	var custom_note := Label.new()
+	custom_note.text = "Design a new hull segment with a selected manufacturer, material, structural profile, physical dimensions and hardpoint rating. Custom sections join the same persistent assembly sequence and must fit remaining capacity."
+	custom_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	custom_note.add_theme_color_override("font_color", Color("#a8bad0"))
+	body.add_child(custom_note)
+	var custom_grid := GridContainer.new()
+	custom_grid.columns = 2
+	custom_grid.add_theme_constant_override("h_separation", 12)
+	custom_grid.add_theme_constant_override("v_separation", 8)
+	body.add_child(custom_grid)
+	var name_input := LineEdit.new()
+	name_input.name = "CustomHullName"
+	name_input.placeholder_text = "SECTION NAME"
+	name_input.text = "My Custom Section"
+	custom_grid.add_child(_field("SECTION NAME", name_input))
+	var maker := OptionButton.new()
+	maker.name = "CustomHullManufacturer"
+	for value in ["Kestrel Dynamics", "Vanta Salvage Cooperative", "Ashfall Forgeworks"]:
+		maker.add_item(value)
+	custom_grid.add_child(_field("MANUFACTURER", maker))
+	var material := OptionButton.new()
+	material.name = "CustomHullMaterial"
+	for value in ["Lattice Alloy", "Sensor Composite", "Recovered Rail Alloy", "Reinforced Foundry Steel", "Layered Foundry Plate"]:
+		material.add_item(value)
+	custom_grid.add_child(_field("MATERIAL", material))
+	var profile := OptionButton.new()
+	profile.name = "CustomHullProfile"
+	for value in ["LATTICE", "INDUSTRIAL", "COMMAND", "SENSOR", "HANGAR", "CARGO", "BASTION", "RELAY"]:
+		profile.add_item(value)
+	custom_grid.add_child(_field("STRUCTURAL PROFILE", profile))
+	var length_input := _spin(240, 900, 420, 20)
+	length_input.name = "CustomHullLength"
+	custom_grid.add_child(_field("SECTION LENGTH", length_input))
+	var height_input := _spin(220, 480, 320, 20)
+	height_input.name = "CustomHullHeight"
+	custom_grid.add_child(_field("SECTION HEIGHT", height_input))
+	var clearance_input := _spin(2.0, 4.0, 2.8, 0.1)
+	clearance_input.name = "CustomHullClearance"
+	custom_grid.add_child(_field("DECK CLEARANCE", clearance_input))
+	var hardpoints_input := _spin(1, 3, 2, 1)
+	hardpoints_input.name = "CustomHullHardpoints"
+	custom_grid.add_child(_field("HARDPOINTS", hardpoints_input))
+	var fabricate := Button.new()
+	fabricate.name = "CommissionCustomHullButton"
+	fabricate.text = "FABRICATE AND ATTACH CUSTOM SECTION"
+	fabricate.custom_minimum_size = Vector2(0, 54)
+	fabricate.pressed.connect(_commission_custom.bind(name_input, maker, material, profile, length_input, height_input, clearance_input, hardpoints_input))
+	body.add_child(fabricate)
 	body.add_child(_heading("AVAILABLE EXPANSION SECTIONS"))
 	var catalog := GridContainer.new()
 	catalog.columns = 2
@@ -153,6 +202,36 @@ func _refresh() -> void:
 		button.disabled = owned or GameState.credits < cost or capacity + slots > 10
 		button.pressed.connect(_install.bind(module_name, cost))
 		catalog.add_child(button)
+
+func _field(caption: String, control: Control) -> VBoxContainer:
+	var group := VBoxContainer.new()
+	group.add_theme_constant_override("separation", 4)
+	var label := Label.new()
+	label.text = caption
+	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_color_override("font_color", Color("#a8bad0"))
+	group.add_child(label)
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	control.custom_minimum_size = Vector2(0, 40)
+	group.add_child(control)
+	return group
+
+func _spin(minimum: float, maximum: float, initial: float, step: float) -> SpinBox:
+	var control := SpinBox.new()
+	control.min_value = minimum
+	control.max_value = maximum
+	control.value = initial
+	control.step = step
+	control.rounded = step >= 1.0
+	return control
+
+func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox) -> void:
+	var success := GameState.commission_custom_goliath_section(section_name.text, maker.get_item_text(maker.selected), material.get_item_text(material.selected), length_input.value, height_input.value, clearance_input.value, int(hardpoints_input.value), profile.get_item_text(profile.selected))
+	if success:
+		status.text = "CUSTOM SECTION COMMISSIONED // " + section_name.text.strip_edges().to_upper()
+		_refresh()
+	else:
+		status.text = "FABRICATION BLOCKED // CHECK NAME, DIMENSIONS, CREDITS AND HARDPOINT CAPACITY"
 
 func _heading(value: String) -> Label:
 	var label := Label.new()
