@@ -557,7 +557,11 @@ func _run_scene_smoke() -> void:
 			var campaign_phase_transition_valid := not campaign_phase_transition_enemies.is_empty() and int(campaign_phase_transition_enemies[0].get("boss_phase", 0)) == 2 and str(instance.get("notice")).contains("PHASE TWO")
 			instance.call("_update_enemies", 1.0)
 			var campaign_phase_two_shots: Array = instance.get("projectiles")
-			var campaign_phase_two_attack_valid := campaign_phase_two_shots.size() == 4 and float(campaign_phase_two_shots[0].get("damage", 0.0)) >= 19.0
+			var campaign_phase_two_enemy_shots: Array = []
+			for phase_shot in campaign_phase_two_shots:
+				if str(phase_shot.get("owner", "ENEMY")) == "ENEMY":
+					campaign_phase_two_enemy_shots.append(phase_shot)
+			var campaign_phase_two_attack_valid := campaign_phase_two_enemy_shots.size() == 4 and float(campaign_phase_two_enemy_shots[0].get("damage", 0.0)) >= 19.0
 			instance.set("projectiles", campaign_pre_boss_projectiles)
 			instance.set("enemies", campaign_pre_telegraph_enemies)
 			if campaign_player_shots != 4 or campaign_traps.size() != 1 or not campaign_startup_synced or not campaign_active_synced or not campaign_boss_telegraph or not campaign_phase_transition_valid or not campaign_phase_two_attack_valid:
