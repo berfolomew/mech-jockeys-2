@@ -292,7 +292,10 @@ func _receive_network_recovery_snapshot(snapshot: Dictionary) -> void:
 	if NetworkSession.is_host:
 		return
 	var sequence := int(snapshot.get("sequence", 0))
-	last_received_snapshot_sequence = maxi(last_received_snapshot_sequence, sequence)
+	if sequence < last_received_snapshot_sequence:
+		return
+	last_received_snapshot_sequence = sequence
+	last_acknowledged_input_sequence = int(snapshot.get("ack_input_sequence", 0))
 	network_previous_fighters = snapshot.get("fighters", []).duplicate(true)
 	network_current_fighters = snapshot.get("fighters", []).duplicate(true)
 	network_previous_projectiles = snapshot.get("projectiles", []).duplicate(true)
