@@ -85,14 +85,41 @@ func award_credits(amount: int) -> void:
 	credits = maxi(0, credits + amount)
 	save_profile()
 
+func goliath_installation_capacity() -> int:
+	return mini(10, 3 + (goliath.get("modules", []) as Array).size())
+
 func has_goliath_installation(installation: String) -> bool:
 	return goliath.get("installed", []).has(installation)
+
+func install_goliath_module(module_name: String, cost: int) -> bool:
+	if module_name != "Auxiliary Deck" or goliath.get("modules", []).has(module_name):
+		return false
+	if credits < cost or goliath_installation_capacity() >= 10:
+		return false
+	var modules: Array = goliath.get("modules", [])
+	modules.append(module_name)
+	goliath["modules"] = modules
+	credits -= cost
+	save_profile()
+	return true
+
+func dismantle_goliath_installation(installation: String) -> bool:
+	var protected := ["Deployment Console", "Repair Gantry", "Recon Array"]
+	var installed: Array = goliath.get("installed", [])
+	if protected.has(installation) or not installed.has(installation):
+		return false
+	var refunds := {"Shield Projector":90, "Command Uplink":110, "Salvage Processor":100}
+	installed.erase(installation)
+	goliath["installed"] = installed
+	credits += int(refunds.get(installation, 0))
+	save_profile()
+	return true
 
 func build_goliath_installation(installation: String, cost: int) -> bool:
 	if not ["Shield Projector", "Command Uplink", "Salvage Processor"].has(installation):
 		return false
 	var installed: Array = goliath.get("installed", [])
-	if installed.has(installation) or installed.size() >= 6 or credits < cost:
+	if installed.has(installation) or installed.size() >= goliath_installation_capacity() or credits < cost:
 		return false
 	installed.append(installation)
 	goliath["installed"] = installed

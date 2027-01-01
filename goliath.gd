@@ -106,7 +106,7 @@ func _open_build_menu() -> void:
 	add_child(layer)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(365, 145)
-	panel.size = Vector2(550, 405)
+	panel.size = Vector2(620, 535)
 	layer.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
@@ -116,7 +116,7 @@ func _open_build_menu() -> void:
 	heading.add_theme_font_size_override("font_size", 19)
 	box.add_child(heading)
 	var info := Label.new()
-	info.text = "Installations occupy permanent ship capacity. Maximum: 6 installed systems."
+	info.text = "Ship capacity: %d systems. Hull modules increase capacity. Dismantling a purchased system refunds 50%%." % GameState.goliath_installation_capacity()
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(info)
 	for item in [{"name":"Shield Projector","cost":180,"desc":"Raises your Goliath core's starting integrity by 30% in Scrap Circuit."},{"name":"Command Uplink","cost":220,"desc":"Improves passive command energy regeneration by 20%."},{"name":"Salvage Processor","cost":200,"desc":"Increases collected material-orb energy by 20%."}]:
@@ -124,13 +124,45 @@ func _open_build_menu() -> void:
 		var button := Button.new()
 		button.text = "%s  //  %d CREDITS\n%s" % [name, int(item["cost"]), str(item["desc"])]
 		button.custom_minimum_size = Vector2(0, 68)
-		button.disabled = GameState.has_goliath_installation(name) or GameState.goliath.get("installed", []).size() >= 6 or GameState.credits < int(item["cost"])
+		button.disabled = GameState.has_goliath_installation(name) or GameState.goliath.get("installed", []).size() >= GameState.goliath_installation_capacity() or GameState.credits < int(item["cost"])
 		button.pressed.connect(_build_installation.bind(name, int(item["cost"])))
 		box.add_child(button)
+	var module_button := Button.new()
+	module_button.text = "INSTALL AUXILIARY DECK // 300 CREDITS // +1 SYSTEM CAPACITY"
+	module_button.disabled = GameState.goliath.get("modules", []).has("Auxiliary Deck") or GameState.credits < 300 or GameState.goliath_installation_capacity() >= 10
+	module_button.pressed.connect(_build_module)
+	box.add_child(module_button)
+	var installed_label := Label.new()
+	installed_label.text = "INSTALLED SYSTEMS: " + ", ".join(GameState.goliath.get("installed", []))
+	installed_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(installed_label)
+	for system_name in ["Shield Projector", "Command Uplink", "Salvage Processor"]:
+		if GameState.has_goliath_installation(system_name):
+			var dismantle := Button.new()
+			var refund := 90 if system_name == "Shield Projector" else (110 if system_name == "Command Uplink" else 100)
+			dismantle.text = "DISMANTLE %s // REFUND %d CREDITS" % [system_name.to_upper(), refund]
+			dismantle.pressed.connect(_dismantle_installation.bind(system_name))
+			box.add_child(dismantle)
 	var close := Button.new()
 	close.text = "CLOSE CONSTRUCTION"
 	close.pressed.connect(func(): layer.queue_free())
 	box.add_child(close)
+
+func _build_module() -> void:
+	if GameState.install_goliath_module("Auxiliary Deck", 300):
+		notice = "AUXILIARY DECK INSTALLED // SYSTEM CAPACITY INCREASED"
+	else:
+		notice = "DECK INSTALLATION FAILED // CHECK CREDITS OR CAPACITY"
+	var menu := get_node_or_null("BuildMenuLayer")
+	if menu != null: menu.queue_free()
+	queue_redraw()
+
+func _dismantle_installation(installation: String) -> void:
+	if GameState.dismantle_goliath_installation(installation):
+		notice = "%s DISMANTLED // 50%% CREDIT REFUND" % installation.to_upper()
+	var menu := get_node_or_null("BuildMenuLayer")
+	if menu != null: menu.queue_free()
+	queue_redraw()
 
 func _build_installation(installation: String, cost: int) -> void:
 	if GameState.build_goliath_installation(installation, cost):
@@ -159,7 +191,7 @@ func _draw() -> void:
 		draw_line(Vector2(x, 0), Vector2(x, 720), Color(0.12, 0.28, 0.4, 0.18), 1)
 	draw_rect(Rect2(0, 0, 1280, 115), Color("#10263a"))
 	draw_string(ThemeDB.fallback_font, Vector2(235, 62), "GOLIATH  /  DECK 01  /  WALKABLE OPERATIONS SPINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#d9f5ff"))
-	draw_string(ThemeDB.fallback_font, Vector2(235, 91), "VISION %d   FABRICATION %d   RESOURCE INTAKE %d   /   SYSTEMS %d/6   /   CREDITS %d" % [GameState.goliath_level("vision"), GameState.goliath_level("fabrication"), GameState.goliath_level("resource_intake"), GameState.goliath.get("installed", []).size(), GameState.credits], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffc66d"))
+	draw_string(ThemeDB.fallback_font, Vector2(235, 91), "VISION %d   FABRICATION %d   RESOURCE INTAKE %d   /   SYSTEMS %d/%d   /   CREDITS %d" % [GameState.goliath_level("vision"), GameState.goliath_level("fabrication"), GameState.goliath_level("resource_intake"), GameState.goliath.get("installed", []).size(), GameState.goliath_installation_capacity(), GameState.credits], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffc66d"))
 	draw_rect(Rect2(-camera_x, 505, 3000, 215), Color("#1b3042"))
 	draw_line(Vector2(0, 505), Vector2(1280, 505), Color("#4fd6d0"), 4)
 	for i in range(9):
