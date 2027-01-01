@@ -1001,8 +1001,15 @@ func _run_scene_smoke() -> void:
 			var manufacturer_network_report := str(instance.call("_morrow_response", "MANUFACTURER NETWORK"))
 			var field_contract_report := str(instance.call("_morrow_response", "FIELD CONTRACT"))
 			var boarding_doctrine_report := str(instance.call("_morrow_response", "BOARDING DOCTRINE"))
+			var saved_morrow_history: Array = state.get("morrow_history").duplicate(true)
+			state.set("morrow_history", ["Boss phase escalation observed: WARDEN PRIME"])
+			var morrow_phase_assessment := str(instance.call("_morrow_response", "MORROW // OPERATIONAL LOG"))
+			state.set("morrow_history", ["Boss defeated: WARDEN PRIME"])
+			var morrow_victory_assessment := str(instance.call("_morrow_response", "MORROW // OPERATIONAL LOG"))
+			state.set("morrow_history", saved_morrow_history)
+			var morrow_event_analysis_valid := morrow_phase_assessment.contains("new telegraph cadence") and morrow_victory_assessment.contains("command threat is neutralized")
 			var new_morrow_topics_valid := jockey_development_report.contains("Jockey development") and manufacturer_network_report.contains("standard products") and field_contract_report.contains("completed") and boarding_doctrine_report.contains("physical transfer points")
-			if not morrow_memory_recorded or ship_report.is_empty() or pilot_report.is_empty() or deployment_report.is_empty() or priority_report.is_empty() or case_intelligence_report.is_empty() or not case_intelligence_report.contains("persistent evidence notes") or hull_joint_report.is_empty() or not hull_joint_report.contains("physical sections") or not approved_archive_report.contains("owner-approved entries") or not approved_archive_report.contains("mission contracts") or not approved_archive_report.contains("NPC contacts") or not new_morrow_topics_valid or not ship_report.contains("Operational rapport") or not deployment_report.contains("Most recent event"):
+			if not morrow_memory_recorded or ship_report.is_empty() or pilot_report.is_empty() or deployment_report.is_empty() or priority_report.is_empty() or case_intelligence_report.is_empty() or not case_intelligence_report.contains("persistent evidence notes") or hull_joint_report.is_empty() or not hull_joint_report.contains("physical sections") or not approved_archive_report.contains("owner-approved entries") or not approved_archive_report.contains("mission contracts") or not approved_archive_report.contains("NPC contacts") or not new_morrow_topics_valid or not morrow_event_analysis_valid or not ship_report.contains("Operational rapport") or not deployment_report.contains("Most recent event"):
 				push_error("SCENE_SMOKE_FAIL // Morrow status dialogue")
 				quit(1)
 				return
