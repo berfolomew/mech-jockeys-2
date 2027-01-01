@@ -250,12 +250,12 @@ func _refresh() -> void:
 	add_contour_vertex.name = "CustomHullAddContourVertex"
 	add_contour_vertex.text = "ADD HULL VERTEX"
 	add_contour_vertex.custom_minimum_size = Vector2(0, 42)
-	add_contour_vertex.pressed.connect(_change_contour_vertices.bind(1, contour_controls, contour_count_label))
+	add_contour_vertex.pressed.connect(_change_contour_vertices.bind(1, contour_controls, contour_x_controls, contour_count_label))
 	var remove_contour_vertex := Button.new()
 	remove_contour_vertex.name = "CustomHullRemoveContourVertex"
 	remove_contour_vertex.text = "REMOVE LAST VERTEX"
 	remove_contour_vertex.custom_minimum_size = Vector2(0, 42)
-	remove_contour_vertex.pressed.connect(_change_contour_vertices.bind(-1, contour_controls, contour_count_label))
+	remove_contour_vertex.pressed.connect(_change_contour_vertices.bind(-1, contour_controls, contour_x_controls, contour_count_label))
 	contour_controls_row.add_child(add_contour_vertex)
 	contour_controls_row.add_child(contour_count_label)
 	contour_controls_row.add_child(remove_contour_vertex)
@@ -369,13 +369,13 @@ func _commission_custom(section_name: LineEdit, maker: OptionButton, material: O
 	else:
 		status.text = "FABRICATION BLOCKED // CHECK NAME, DIMENSIONS, CREDITS AND HARDPOINT CAPACITY"
 
-func _change_contour_vertices(delta: int, controls: Array[SpinBox], count_label: Label) -> void:
+func _change_contour_vertices(delta: int, controls: Array[SpinBox], x_controls: Array[SpinBox], count_label: Label) -> void:
 	contour_vertex_count = clampi(contour_vertex_count + delta, 3, 15)
 	for index in range(controls.size()):
 		var contour_field := controls[index].get_parent() as Control
 		if contour_field != null:
 			contour_field.visible = index < contour_vertex_count
-		var contour_x_field := controls[index].get_parent() as Control
+		var contour_x_field := x_controls[index].get_parent() as Control
 		if contour_x_field != null:
 			contour_x_field.visible = index < contour_vertex_count
 	count_label.text = "%d / 15 TOP VERTICES" % contour_vertex_count
