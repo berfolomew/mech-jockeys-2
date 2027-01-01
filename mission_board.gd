@@ -1,0 +1,88 @@
+extends Control
+class_name JockeyMissionBoard
+
+const CONTRACTS := [
+	{"id":"kestrel_signal_intercept","location":"Kestrel Reach","name":"SIGNAL INTERCEPT","contact":"Kestrel Relay Authority","reward":95,"brief":"Recalibrate three relay nodes while hostile patrols contest the network.","color":"#54d9d1"},
+	{"id":"vanta_wreck_recovery","location":"Vanta Reach","name":"WRECK RECOVERY","contact":"Vanta Salvage Cooperative","reward":125,"brief":"Recover three navigation-core fragments from a drifting wreck field.","color":"#b58cff"},
+	{"id":"ashfall_foundry_sabotage","location":"Ashfall","name":"FOUNDRY SABOTAGE","contact":"Ashfall Freehold","reward":145,"brief":"Disable three production relays before the foundry reinforces its perimeter.","color":"#ff8069"}
+]
+
+func _ready() -> void:
+	_build()
+
+func _build() -> void:
+	var background := ColorRect.new()
+	background.color = Color("#091322")
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 40)
+	margin.add_theme_constant_override("margin_right", 40)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 28)
+	add_child(margin)
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 14)
+	margin.add_child(root)
+	var back := Button.new()
+	back.text = "← COMMAND DECK"
+	back.custom_minimum_size = Vector2(190, 46)
+	back.pressed.connect(func(): get_tree().change_scene_to_file("res://hub.tscn"))
+	root.add_child(back)
+	var title := Label.new()
+	title.text = "MISSION BOARD // FIELD CONTRACTS"
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Color("#eaf4ff"))
+	root.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "Independent deployments offered by local organizations. Each contract has its own objectives and one-time completion reward."
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle.add_theme_color_override("font_color", Color("#9eb4cf"))
+	root.add_child(subtitle)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(spacer)
+	for contract in CONTRACTS:
+		var panel := PanelContainer.new()
+		panel.custom_minimum_size = Vector2(0, 125)
+		root.add_child(panel)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 18)
+		panel.add_child(row)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(details)
+		var name := Label.new()
+		name.text = str(contract["name"]) + "  //  " + str(contract["location"]).to_upper()
+		name.add_theme_font_size_override("font_size", 19)
+		name.add_theme_color_override("font_color", Color(str(contract["color"])))
+		details.add_child(name)
+		var contact := Label.new()
+		contact.text = "CONTACT: " + str(contract["contact"])
+		contact.add_theme_font_size_override("font_size", 13)
+		contact.add_theme_color_override("font_color", Color("#9eb4cf"))
+		details.add_child(contact)
+		var brief := Label.new()
+		brief.text = str(contract["brief"])
+		brief.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		brief.add_theme_color_override("font_color", Color("#eaf4ff"))
+		details.add_child(brief)
+		var accept := Button.new()
+		accept.custom_minimum_size = Vector2(245, 70)
+		var completed := GameState.completed_missions.has(str(contract["id"]))
+		accept.text = "COMPLETED" if completed else "ACCEPT // %d CREDITS" % int(contract["reward"])
+		accept.disabled = completed
+		accept.pressed.connect(_accept.bind(str(contract["id"]), str(contract["location"])))
+		row.add_child(accept)
+	var bottom := Label.new()
+	bottom.text = "COMPLETED CONTRACTS: %d   //   DEPLOYMENT RECORD: %d" % [GameState.completed_missions.size(), GameState.mission_count]
+	bottom.add_theme_color_override("font_color", Color("#ffc66d"))
+	root.add_child(bottom)
+	var filler := Control.new()
+	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(filler)
+
+func _accept(mission_id: String, location: String) -> void:
+	if GameState.accept_mission(mission_id, location):
+		get_tree().change_scene_to_file("res://campaign.tscn")

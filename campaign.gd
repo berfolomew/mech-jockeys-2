@@ -25,6 +25,8 @@ var operation_reward := 150
 var stage_accent := Color("#54d9d1")
 var boss_defeated := false
 var boss_notice_shown := false
+var mission_objectives: Array[Dictionary] = []
+var mission_mode := false
 
 func _ready() -> void:
 	health = GameState.pilot_integrity
@@ -62,6 +64,28 @@ func _build_stage() -> void:
 			hazards = [Rect2(520, 520, 80, 50), Rect2(860, 520, 100, 50), Rect2(1200, 520, 100, 50), Rect2(1720, 520, 90, 50), Rect2(2060, 520, 120, 50), Rect2(2420, 520, 120, 50)]
 			enemies = [{"x":420.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":1090.0,"y":348.0,"hp":45.0,"dir":1.0},{"x":1510.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":2290.0,"y":338.0,"hp":45.0,"dir":-1.0},{"x":2780.0,"y":478.0,"hp":60.0,"dir":1.0},{"x":3040.0,"y":478.0,"hp":130.0,"dir":-1.0,"boss":true,"name":"RELAY WARDEN","damage":18,"max_hp":130}]
 
+	if GameState.active_mission != "":
+		mission_mode = true
+		match GameState.active_mission:
+			"kestrel_signal_intercept":
+				operation_name = "SIGNAL INTERCEPT"
+				operation_brief = "Recalibrate three relay nodes while hostile patrols contest the network."
+				operation_reward = 95
+				mission_objectives = [{"x":300.0,"name":"NORTH RELAY","done":false},{"x":1500.0,"name":"CROSSROADS RELAY","done":false},{"x":2800.0,"name":"BEACON RELAY","done":false}]
+			"vanta_wreck_recovery":
+				operation_name = "WRECK RECOVERY"
+				operation_brief = "Recover three navigation-core fragments from the salvage field."
+				operation_reward = 125
+				mission_objectives = [{"x":250.0,"name":"FRAGMENT ALPHA","done":false},{"x":1680.0,"name":"FRAGMENT BETA","done":false},{"x":2780.0,"name":"FRAGMENT GAMMA","done":false}]
+			"ashfall_foundry_sabotage":
+				operation_name = "FOUNDRY SABOTAGE"
+				operation_brief = "Disable three production relays before the foundry can reinforce its perimeter."
+				operation_reward = 145
+				mission_objectives = [{"x":250.0,"name":"FEED LINE","done":false},{"x":1740.0,"name":"ASSEMBLY RELAY","done":false},{"x":2750.0,"name":"CORE REGULATOR","done":false}]
+		for i in range(enemies.size() - 1, -1, -1):
+			if bool(enemies[i].get("boss", false)):
+				enemies.remove_at(i)
+
 func _add_controls() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -97,6 +121,12 @@ func _add_controls() -> void:
 	attack.size = Vector2(180, 65)
 	attack.pressed.connect(_strike)
 	layer.add_child(attack)
+	var action := Button.new()
+	action.text = "ACTION"
+	action.position = Vector2(650, 620)
+	action.size = Vector2(180, 65)
+	action.pressed.connect(_interact_objective)
+	layer.add_child(action)
 
 func _physics_process(delta: float) -> void:
 	if finished or failed:
@@ -133,7 +163,11 @@ func _physics_process(delta: float) -> void:
 			damage_cooldown = 0.8
 	camera_x = clampf(player.x - 400.0, 0.0, STAGE_LENGTH - 1280.0)
 	if player.x >= STAGE_LENGTH - 110.0:
-		if _boss_is_alive():
+		if mission_mode and _mission_objectives_remaining() > 0:
+			player.x = STAGE_LENGTH - 180.0
+			velocity.x = 0.0
+			notice = "EXTRACTION LOCKED // %d OBJECTIVES REMAIN" % _mission_objectives_remaining()
+		elif not mission_mode and _boss_is_alive():
 			player.x = STAGE_LENGTH - 180.0
 			velocity.x = 0.0
 			if not boss_notice_shown:
@@ -141,8 +175,32 @@ func _physics_process(delta: float) -> void:
 				boss_notice_shown = true
 		else:
 			finished = true
-			GameState.complete_stage(GameState.current_location.to_lower().replace(" ", "_") + "_operation_01", operation_reward)
+			if mission_mode:
+				GameState.complete_mission(GameState.active_mission, operation_reward)
+			else:
+				GameState.complete_stage(GameState.current_location.to_lower().replace(" ", "_") + "_operation_01", operation_reward)
 			notice = "%s COMPLETE // +%d CREDITS" % [operation_name, operation_reward]
+
+func _mission_objectives_remaining() -> int:
+	var remaining := 0
+	for objective in mission_objectives:
+		if not bool(objective["done"]):
+			remaining += 1
+	return remaining
+
+func _interact_objective() -> void:
+	if not mission_mode:
+		notice = "NO ACTIVE MISSION OBJECTIVE"
+		return
+	for i in range(mission_objectives.size()):
+		var objective: Dictionary = mission_objectives[i]
+		if not bool(objective["done"]) and absf(float(objective["x"]) - player.x) < 105.0 and absf(470.0 - player.y) < 110.0:
+			objective["done"] = true
+			mission_objectives[i] = objective
+			notice = "%s SECURED // %d OBJECTIVES REMAIN" % [str(objective["name"]), _mission_objectives_remaining()]
+			queue_redraw()
+			return
+	notice = "MOVE CLOSER TO AN ACTIVE OBJECTIVE"
 
 func _strike() -> void:
 	for i in range(enemies.size() - 1, -1, -1):
@@ -190,6 +248,12 @@ func _draw() -> void:
 	for h in hazards:
 		var r := Rect2(h.position.x - camera_x, h.position.y, h.size.x, h.size.y)
 		draw_colored_polygon(PackedVector2Array([r.position + Vector2(0, r.size.y), r.position + Vector2(r.size.x * 0.5, 0), r.position + Vector2(r.size.x, r.size.y)]), Color("#ff657a"))
+	for objective in mission_objectives:
+		var objective_pos := Vector2(float(objective["x"]) - camera_x, 455.0)
+		var objective_color := Color("#65e6a4") if bool(objective["done"]) else Color("#f4cb70")
+		draw_circle(objective_pos, 20.0, objective_color.darkened(0.25))
+		draw_circle(objective_pos, 12.0, objective_color)
+		draw_string(ThemeDB.fallback_font, objective_pos + Vector2(-48, -30), str(objective["name"]), HORIZONTAL_ALIGNMENT_LEFT, 120, 11, Color.WHITE)
 	for enemy in enemies:
 		var p := Vector2(float(enemy["x"]) - camera_x, float(enemy["y"]))
 		var is_boss := bool(enemy.get("boss", false))
@@ -209,7 +273,7 @@ func _draw() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(20, 115), "PILOT INTEGRITY  %d/100" % health, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
 	draw_rect(Rect2(330, 620, 500, 70), Color(0.02, 0.05, 0.1, 0.9))
 	draw_string(ThemeDB.fallback_font, Vector2(350, 650), notice, HORIZONTAL_ALIGNMENT_LEFT, 460, 15, Color("#fff0b8"))
-	draw_string(ThemeDB.fallback_font, Vector2(350, 676), "Move • jump • strike • reach the relay beacon", HORIZONTAL_ALIGNMENT_LEFT, 460, 13, Color("#a9c5df"))
+	draw_string(ThemeDB.fallback_font, Vector2(350, 676), "Move • jump • strike • use ACTION at mission objectives or reach the beacon", HORIZONTAL_ALIGNMENT_LEFT, 460, 13, Color("#a9c5df"))
 	if finished or failed:
 		draw_rect(Rect2(360, 240, 560, 150), Color(0.02, 0.05, 0.1, 0.95))
 		draw_string(ThemeDB.fallback_font, Vector2(430, 305), "OPERATION COMPLETE" if finished else "OPERATION FAILED", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("#ffe0a1"))

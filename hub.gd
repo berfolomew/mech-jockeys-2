@@ -163,7 +163,7 @@ func _open_goliath() -> void:
 	get_tree().change_scene_to_file("res://goliath.tscn")
 
 func _open_campaign() -> void:
-	get_tree().change_scene_to_file("res://campaign.tscn")
+	get_tree().change_scene_to_file("res://mission_board.tscn")
 
 func _travel_to(destination: String) -> void:
 	GameState.current_location = destination
