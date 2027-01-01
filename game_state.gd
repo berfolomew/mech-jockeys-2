@@ -28,6 +28,9 @@ var goliath := {
 	"fabrication": 1,
 	"resource_intake": 1
 }
+const ELEMENTAL_VARIANTS: Array[String] = ["Neutral", "Arc", "Ember", "Frost", "Storm", "Void", "Radiant", "Umbral", "Plasma", "Tidal", "Terra", "Gale", "Crystal", "Solar", "Lunar", "Chrono"]
+const POGO_ELIGIBLE: Array[String] = ["Charged Nova", "Meteor Drop", "Groundbreaker", "Rail Lance", "Iron Verdict", "Overload Crash", "Falling Star", "Quake Driver", "Starfall Barrage", "Breaker Line"]
+
 const MOVE_CATALOG := {
 	"Driving Palm":{"damage":12.0,"reach":82.0,"knockback":390.0,"cooldown":0.34},
 	"Reverse Heel":{"damage":14.0,"reach":94.0,"knockback":430.0,"cooldown":0.42},
@@ -135,6 +138,28 @@ func load_profile() -> void:
 	for stat in ["vision", "fabrication", "resource_intake"]:
 		if not goliath.has(stat):
 			goliath[stat] = 1
+
+func get_mech_move_elements() -> Array[String]:
+	var result: Array[String] = []
+	var stored: Array = mech.get("move_elements", ["Neutral", "Neutral", "Neutral", "Neutral"])
+	for i in range(4):
+		var element := str(stored[i]) if i < stored.size() else "Neutral"
+		result.append(element if ELEMENTAL_VARIANTS.has(element) else "Neutral")
+	return result
+
+func get_mech_pogo_moves() -> Array[bool]:
+	var result: Array[bool] = []
+	var stored: Array = mech.get("pogo_moves", [false, false, false, false])
+	for i in range(4):
+		result.append(bool(stored[i]) if i < stored.size() else false)
+	return result
+
+func move_element_color(element: String) -> Color:
+	var colors := {"Arc":"#8bd8ff","Ember":"#ff875d","Frost":"#9deaff","Storm":"#f6df78","Void":"#a78bfa","Radiant":"#fff2a1","Umbral":"#8b79a8","Plasma":"#ff6fe0","Tidal":"#4ccce0","Terra":"#b7a06a","Gale":"#a4e6c3","Crystal":"#c5b8ff","Solar":"#ffb347","Lunar":"#b8c9ff","Chrono":"#72f0d4"}
+	return Color(str(colors.get(element, "#e7f3ff")))
+
+func move_is_pogo_eligible(move_name: String) -> bool:
+	return POGO_ELIGIBLE.has(move_name)
 
 func move_catalog_names() -> Array:
 	return MOVE_CATALOG.keys()

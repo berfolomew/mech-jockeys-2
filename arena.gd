@@ -108,7 +108,7 @@ func _open_robot_customizer() -> void:
 	get_tree().change_scene_to_file("res://robot_customizer.tscn")
 
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
-	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_cooldown": 0.0, "move_slot": 0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
+	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_cooldown": 0.0, "move_slot": 0, "attack_pogo": false, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
 
 func _physics_process(delta: float) -> void:
 	if round_over:
@@ -170,7 +170,10 @@ func _update_fighter(i: int, delta: float) -> void:
 			f["attack"] = 0.23
 			f["move_slot"] = move_slot
 			var selected_name := GameState.get_mech_moves()[move_slot] if i == 0 else "Driving Palm"
-			f["attack_cooldown"] = float(GameState.move_data(selected_name)["cooldown"])
+			var pogo_enabled := GameState.get_mech_pogo_moves()[move_slot] if i == 0 else false
+			f["attack_pogo"] = pogo_enabled
+			f["attack"] = 0.23 + (10.0 / 60.0 if pogo_enabled else 0.0)
+			f["attack_cooldown"] = float(GameState.move_data(selected_name)["cooldown"]) + (10.0 / 60.0 if pogo_enabled else 0.0)
 		if shield and f["grounded"]:
 			v.x = move_toward(v.x, 0.0, 3000.0 * delta)
 	f["grounded"] = false
@@ -200,7 +203,8 @@ func _resolve_attacks() -> void:
 			var reach := float(move["reach"])
 			if absf(delta_pos.x - float(a["facing"]) * reach * 0.58) < reach * 0.68 and absf(delta_pos.y) < 78.0:
 				var arm_power := float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0
-				b["health"] = maxf(0.0, float(b["health"]) - float(move["damage"]) * arm_power)
+				var pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
+				b["health"] = maxf(0.0, float(b["health"]) - float(move["damage"]) * arm_power * pogo_bonus)
 				var weight_factor := float(GameState.mech.get("weight", 1.0)) if j == 0 else 1.0
 				b["vel"] = Vector2(float(a["facing"]) * float(move["knockback"]) / weight_factor, -360.0 / weight_factor)
 				b["hitstun"] = 0.38

@@ -13,6 +13,9 @@ var body_style: int = 0
 var arm_level: int = 0
 var saved_text: String = ""
 var selected_moves: Array[String] = ["Driving Palm", "Reverse Heel", "Ground Pulse", "Charged Nova"]
+var selected_elements: Array[String] = ["Neutral", "Neutral", "Neutral", "Neutral"]
+var selected_pogo: Array[bool] = [false, false, false, false]
+var pogo_buttons: Array[CheckButton] = []
 
 func _ready() -> void:
 	primary_color = Color(str(GameState.mech.get("primary", "#23d8cf")))
@@ -23,6 +26,8 @@ func _ready() -> void:
 	if helmet_style < 0: helmet_style = 0
 	arm_level = clampi(int(str(GameState.mech.get("arms", "MK-1")).trim_prefix("MK-")) - 1, 0, 2)
 	selected_moves = GameState.get_mech_moves()
+	selected_elements = GameState.get_mech_move_elements()
+	selected_pogo = GameState.get_mech_pogo_moves()
 	_add_ui()
 	queue_redraw()
 
@@ -95,16 +100,46 @@ func _add_ui() -> void:
 	for slot in range(4):
 		var picker := OptionButton.new()
 		picker.position = Vector2(790, 485 + slot * 48)
-		picker.size = Vector2(455, 40)
+		picker.size = Vector2(245, 40)
 		for move_name in GameState.move_catalog_names():
 			picker.add_item(str(move_name))
 			if str(move_name) == selected_moves[slot]:
 				picker.select(picker.item_count - 1)
 		picker.item_selected.connect(_set_move.bind(slot))
 		layer.add_child(picker)
+		var element_picker := OptionButton.new()
+		element_picker.position = Vector2(1040, 485 + slot * 48)
+		element_picker.size = Vector2(115, 40)
+		for element in GameState.ELEMENTAL_VARIANTS:
+			element_picker.add_item(element)
+			if element == selected_elements[slot]:
+				element_picker.select(element_picker.item_count - 1)
+		element_picker.item_selected.connect(_set_element.bind(slot))
+		layer.add_child(element_picker)
+		var pogo := CheckButton.new()
+		pogo.text = "POGO"
+		pogo.position = Vector2(1160, 485 + slot * 48)
+		pogo.size = Vector2(85, 40)
+		pogo.button_pressed = selected_pogo[slot]
+		pogo.disabled = not GameState.move_is_pogo_eligible(selected_moves[slot])
+		pogo.toggled.connect(_set_pogo.bind(slot))
+		layer.add_child(pogo)
+		pogo_buttons.append(pogo)
 
 func _set_move(index: int, slot: int) -> void:
-	selected_moves[slot] = GameState.move_catalog_names()[index]
+	selected_moves[slot] = str(GameState.move_catalog_names()[index])
+	if not GameState.move_is_pogo_eligible(selected_moves[slot]):
+		selected_pogo[slot] = false
+	pogo_buttons[slot].disabled = not GameState.move_is_pogo_eligible(selected_moves[slot])
+	pogo_buttons[slot].button_pressed = selected_pogo[slot]
+	queue_redraw()
+
+func _set_element(index: int, slot: int) -> void:
+	selected_elements[slot] = GameState.ELEMENTAL_VARIANTS[index]
+	queue_redraw()
+
+func _set_pogo(enabled: bool, slot: int) -> void:
+	selected_pogo[slot] = enabled and GameState.move_is_pogo_eligible(selected_moves[slot])
 	queue_redraw()
 
 func _set_primary_color(color: Color) -> void:
@@ -136,6 +171,8 @@ func _save_loadout() -> void:
 	loadout["primary"] = primary_color.to_html(false)
 	loadout["accent"] = accent_color.to_html(false)
 	loadout["moves"] = selected_moves.duplicate()
+	loadout["move_elements"] = selected_elements.duplicate()
+	loadout["pogo_moves"] = selected_pogo.duplicate()
 	loadout["speed"] = 1.12 if body_style == 0 else 0.88 if body_style == 1 else 1.0
 	loadout["weight"] = 0.88 if body_style == 0 else 1.18 if body_style == 1 else 1.0
 	loadout["jump"] = 1.12 if body_style == 0 else 0.9 if body_style == 1 else 1.0
