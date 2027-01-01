@@ -7,6 +7,7 @@ const DEFAULT_PORT = 8080;
 const DEFAULT_GAME = "MECH_JOCKEYS_BOUNTY";
 const DEFAULT_PROTOCOL = 1;
 const TICKET_TTL_MS = 90_000;
+const WAITING_TICKET_IDLE_MS = 15_000;
 const MAX_BODY_BYTES = 16_384;
 
 function createService(options = {}) {
@@ -27,7 +28,7 @@ function createService(options = {}) {
     const currentTime = now();
     const cutoff = currentTime - ttlMs;
     for (const [id, ticket] of tickets) {
-      if (ticket.createdAt < cutoff) {
+      if (ticket.createdAt < cutoff || (ticket.status === "waiting" && currentTime - int(ticket.lastPollAt || ticket.createdAt) > WAITING_TICKET_IDLE_MS)) {
         tickets.delete(id);
         const index = queue.indexOf(id);
         if (index >= 0) queue.splice(index, 1);
@@ -102,6 +103,7 @@ function createService(options = {}) {
     const ticket = {
       id,
       createdAt: now(),
+      lastPollAt: now(),
       status: "waiting",
       address: host || remoteAddress(req),
       port: requestedPort,
@@ -148,7 +150,10 @@ function createService(options = {}) {
       cleanExpired();
       const ticket = tickets.get(match[1]);
       if (!ticket) return send(res, 404, { error: "ticket_not_found_or_expired" });
-      if (ticket.status === "waiting") return send(res, 200, { status: "waiting", ticket: ticket.id });
+      if (ticket.status === "waiting") {
+        ticket.lastPollAt = now();
+        return send(res, 200, { status: "waiting", ticket: ticket.id });
+      }
       return send(res, 200, { status: "matched", ticket: ticket.id, address: ticket.address, port: ticket.port, role: ticket.role });
     }
     if (req.method === "POST" && pathname === "/cancel") {
@@ -179,4 +184,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createService, DEFAULT_GAME, DEFAULT_PROTOCOL, TICKET_TTL_MS };
+module.exports = { createService, DEFAULT_GAME, DEFAULT_PROTOCOL, TICKET_TTL_MS, WAITING_TICKET_IDLE_MS };
