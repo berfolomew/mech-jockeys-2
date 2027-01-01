@@ -30,6 +30,7 @@ var resource_orbs: Array[Vector2] = []
 var touch_axis := 0.0
 var touch_vertical := 0.0
 var enemy_core_destroyed := false
+var initial_player_core_hp := 320.0
 var enemy_final_pilot_spawned := false
 var breach_transition_pending := false
 var breach_transition_timer := 0.0
@@ -37,7 +38,9 @@ var terrain_features: Array[Dictionary] = []
 var battlefield_columns: Array[String] = []
 
 func _ready() -> void:
-	var core_integrity := 320.0 * (1.3 if GameState.has_goliath_installation("Shield Projector") else 1.0)
+	var shield_multiplier := 1.3 if GameState.has_goliath_installation("Shield Projector") else 1.0
+	initial_player_core_hp = 320.0 * shield_multiplier
+	var core_integrity := initial_player_core_hp * float(GameState.goliath_integrity) / 100.0
 	towers = [{"x":150.0,"y":395.0,"hp":core_integrity,"team":0,"name":"CORE"},{"x":1130.0,"y":395.0,"hp":320.0,"team":1,"name":"CORE"}]
 	for lane in range(4):
 		towers.append({"x":330.0,"y":LANE_Y[lane],"hp":145.0,"team":0,"name":"SENTRY"})
@@ -179,6 +182,8 @@ func _process(delta: float) -> void:
 		result_text = "TIME — BLUE WINS" if towers[0]["hp"] > towers[1]["hp"] else "TIME — AMBER WINS"
 	_ai_update(delta)
 	_combat_update(delta)
+	if towers[0]["hp"] > 0.0:
+		GameState.set_goliath_integrity(roundi(float(towers[0]["hp"]) / initial_player_core_hp * 100.0))
 	if towers[0]["hp"] <= 0.0:
 		GameState.begin_goliath_breach()
 		result_text = "AMBER TEAM WINS // GOLIATH BOARDING ALERT"

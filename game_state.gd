@@ -456,6 +456,10 @@ func begin_goliath_breach() -> void:
 		goliath_integrity = maxi(goliath_integrity, 45)
 		save_profile()
 
+func set_goliath_integrity(value: int) -> void:
+	goliath_integrity = clampi(value, 0, 100)
+	save_profile()
+
 func damage_goliath_core(amount: int) -> void:
 	goliath_integrity = maxi(0, goliath_integrity - amount)
 	save_profile()
