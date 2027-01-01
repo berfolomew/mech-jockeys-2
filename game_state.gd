@@ -417,6 +417,9 @@ func queue_generated_content(content: Dictionary) -> bool:
 	for existing in pending_generated_content:
 		if str(existing.get("id", "")) == content_id:
 			return false
+	for approved in approved_generated_content:
+		if str(approved.get("id", "")) == content_id:
+			return false
 	var queued_content := content.duplicate(true)
 	queued_content["review_status"] = "PENDING OWNER REVIEW"
 	pending_generated_content.append(queued_content)
