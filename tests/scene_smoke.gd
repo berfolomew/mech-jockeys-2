@@ -278,7 +278,7 @@ func _run_scene_smoke() -> void:
 		return
 	var expanded_furnishing_catalog: Dictionary = state.call("goliath_interior_object_catalog")
 	var new_furnishing_specs := ["Holo-Tactical Projection Table", "Signal Trace Antenna Rack", "Recovered Drone Service Cradle", "Reinforced Breach Kit Cabinet"]
-	var expanded_furnishing_catalog_valid := expanded_furnishing_catalog.size() == 26
+	var expanded_furnishing_catalog_valid := expanded_furnishing_catalog.size() == 29 and expanded_furnishing_catalog.has("Atmospheric Sampling Station") and expanded_furnishing_catalog.has("Drone Parts Sorting Bench") and expanded_furnishing_catalog.has("Portable Shield Service Rack") and str(expanded_furnishing_catalog["Atmospheric Sampling Station"].get("category", "")) == "ENVIRONMENT" and str(expanded_furnishing_catalog["Drone Parts Sorting Bench"].get("manufacturer", "")) == "Vanta Salvage Cooperative" and str(expanded_furnishing_catalog["Portable Shield Service Rack"].get("occupancy", "")) == "BLOCKING"
 	for furnishing_name in new_furnishing_specs:
 		var furnishing_spec: Dictionary = expanded_furnishing_catalog.get(furnishing_name, {})
 		if furnishing_spec.is_empty() or str(furnishing_spec.get("manufacturer", "")).is_empty() or str(furnishing_spec.get("material", "")).is_empty() or not (furnishing_spec.get("size", null) is Vector2) or not ["FLOOR", "WALL"].has(str(furnishing_spec.get("mounting", ""))) or not ["BLOCKING", "PASSABLE"].has(str(furnishing_spec.get("occupancy", ""))):
