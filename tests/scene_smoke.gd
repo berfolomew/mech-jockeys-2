@@ -92,6 +92,15 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Morrow character-development thresholds")
 		quit(1)
 		return
+	var original_pending_content: Array = state.get("pending_generated_content").duplicate(true)
+	var pending_payload: Dictionary = accepted_payload["candidate"].duplicate(true)
+	var pending_queue_ok := bool(state.call("queue_generated_content", pending_payload)) and int(state.get("pending_generated_content").size()) == original_pending_content.size() + 1
+	var duplicate_queue_rejected := not bool(state.call("queue_generated_content", pending_payload))
+	state.set("pending_generated_content", original_pending_content)
+	if not pending_queue_ok or not duplicate_queue_rejected:
+		push_error("LOGIC_SMOKE_FAIL // Validated world content enters a persistent deduplicated owner-review queue")
+		quit(1)
+		return
 	var baseline_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1")
 	var original_skill_unlocks: Array = state.get("jockey_skill_unlocks").duplicate()
 	var original_skill_rapport := int(state.get("morrow_rapport"))
