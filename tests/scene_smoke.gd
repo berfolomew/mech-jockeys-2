@@ -1447,7 +1447,12 @@ func _run_scene_smoke() -> void:
 			var contour_edge_clearance := float(state.call("goliath_module_clearance_at_local_x", "Clearance Probe", 0.0))
 			var contour_center_clearance := float(state.call("goliath_module_clearance_at_local_x", "Clearance Probe", 230.0))
 			var contour_footprint_clearance := float(state.call("goliath_module_clearance_for_footprint", "Clearance Probe", 110.0, 240.0))
-			var hull_contour_clearance_valid := contour_edge_clearance > 2.9 and contour_center_clearance < 0.01 and contour_footprint_clearance < 0.01
+			var narrow_peak_state: Dictionary = contour_clearance_state.duplicate(true)
+			narrow_peak_state["module_specs"] = {"Clearance Probe":{"length":460.0,"deck_clearance":3.0,"geometry_contour":[0.0,0.0,80.0,0.0,0.0],"geometry_contour_x":[0.0,49.0,49.2,49.4,100.0],"geometry_lower_contour":[0.0,0.0,0.0,0.0,0.0]}}
+			state.set("goliath", narrow_peak_state)
+			var narrow_peak_footprint_clearance := float(state.call("goliath_module_clearance_for_footprint", "Clearance Probe", 225.0, 2.0))
+			var invalid_footprint_clearance := float(state.call("goliath_module_clearance_for_footprint", "Clearance Probe", 459.0, 2.0))
+			var hull_contour_clearance_valid := contour_edge_clearance > 2.9 and contour_center_clearance < 0.01 and contour_footprint_clearance < 0.01 and narrow_peak_footprint_clearance < 0.01 and invalid_footprint_clearance < 0.01
 			var collision_probe_state: Dictionary = original_hull_state.duplicate(true)
 			var collision_probe_modules: Array = ["Command Spine", "Fabrication Wing", "Operations Annex", "Clearance Probe"]
 			collision_probe_state["modules"] = collision_probe_modules
