@@ -377,10 +377,17 @@ func _run_scene_smoke() -> void:
 			enemy_core_state[1] = enemy_core_record
 			instance.set("towers", enemy_core_state)
 			instance.set("enemy_core_destroyed", true)
-			instance.set("units", [])
+			var final_phase_units: Array = instance.get("units").duplicate(true)
+			for unit_index in range(final_phase_units.size() - 1, -1, -1):
+				if bool(final_phase_units[unit_index].get("enemy_pilot", false)):
+					final_phase_units.remove_at(unit_index)
+			instance.set("units", final_phase_units)
 			instance.call("_update_enemy_pilot_respawn", 5.0)
-			var remaining_enemy_units: Array = instance.get("units")
-			var replacement_blocked: bool = remaining_enemy_units.is_empty()
+			var enemy_pilots_after_core_loss := 0
+			for unit in instance.get("units"):
+				if bool(unit.get("enemy_pilot", false)):
+					enemy_pilots_after_core_loss += 1
+			var replacement_blocked: bool = enemy_pilots_after_core_loss == 0
 			if not initial_enemy_pilot_found or replacement_pilot_count != 1 or not replacement_blocked:
 				push_error("LOGIC_SMOKE_FAIL // initial=%s replacement_count=%d blocked=%s core_destroyed=%s pending=%s timer=%.2f enemy_core=%.1f" % [str(initial_enemy_pilot_found), replacement_pilot_count, str(replacement_blocked), str(instance.get("enemy_core_destroyed")), str(instance.get("enemy_pilot_respawn_pending")), float(instance.get("enemy_pilot_respawn_timer")), float(instance.get("towers")[1]["hp"])])
 				quit(1)
