@@ -234,8 +234,12 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 		if typeof(field_check.value) != TYPE_ARRAY:
 			violations.append("Framework list must be an array: " + str(field_check.name))
 	var new_stats_array: Array = new_stats_value if typeof(new_stats_value) == TYPE_ARRAY else []
+	if new_stats_array.size() > 16:
+		violations.append("Generated stat list exceeds the 16-item limit.")
 	var allowed_stats_array: Array = allowed_stats_value if typeof(allowed_stats_value) == TYPE_ARRAY else []
 	var new_movement_array: Array = new_movement_value if typeof(new_movement_value) == TYPE_ARRAY else []
+	if new_movement_array.size() > 16:
+		violations.append("Generated movement list exceeds the 16-item limit.")
 	var allowed_movement_array: Array = allowed_movement_value if typeof(allowed_movement_value) == TYPE_ARRAY else []
 	for stat_name in new_stats_array:
 		if not ALLOWED_STATS.has(str(stat_name)):
