@@ -178,11 +178,11 @@ func _run_scene_smoke() -> void:
 	var approved_pattern_cycle_valid: bool = first_approved_pattern_count == 3 and (campaign_probe.get("projectiles") as Array).size() == 8 and str(((campaign_probe.get("projectiles") as Array)[0]).get("kind", "")) == "BEAM"
 	var final_pattern_counts: Array[int] = []
 	for final_pattern in ["MERIDIAN LATTICE", "VAULT SEAL", "HEART NOVA"]:
-		campaign_probe.set("projectiles", [])
+		(campaign_probe.get("projectiles") as Array).clear()
 		campaign_probe.call("_spawn_approved_boss_pattern", {"x":3070.0,"approved_patterns":[final_pattern],"pattern_cycle":0}, 1, -1.0, 466.0)
 		final_pattern_counts.append((campaign_probe.get("projectiles") as Array).size())
 	var final_patterns_valid := final_pattern_counts == [5, 3, 8]
-	campaign_probe.set("projectiles", [])
+	(campaign_probe.get("projectiles") as Array).clear()
 	campaign_probe.call("_spawn_approved_boss_pattern", {"x":3070.0,"approved_patterns":["HEART NOVA"],"pattern_cycle":0}, 3, -1.0, 466.0)
 	var final_phase_nova_valid := (campaign_probe.get("projectiles") as Array).size() == 14
 	campaign_probe.free()
