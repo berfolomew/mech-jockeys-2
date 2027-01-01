@@ -27,6 +27,7 @@ var goliath := {
 	"resource_intake": 1
 }
 var mission_count: int = 0
+var pilot_integrity: int = 100
 
 func _ready() -> void:
 	load_profile()
@@ -40,6 +41,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "mech", mech)
 	cfg.set_value("profile", "goliath", goliath)
 	cfg.set_value("profile", "mission_count", mission_count)
+	cfg.set_value("profile", "pilot_integrity", pilot_integrity)
 	cfg.save(SAVE_PATH)
 
 func load_profile() -> void:
@@ -53,6 +55,7 @@ func load_profile() -> void:
 	mech = cfg.get_value("profile", "mech", mech)
 	goliath = cfg.get_value("profile", "goliath", goliath)
 	mission_count = int(cfg.get_value("profile", "mission_count", mission_count))
+	pilot_integrity = clampi(int(cfg.get_value("profile", "pilot_integrity", pilot_integrity)), 0, 100)
 	for stat in ["vision", "fabrication", "resource_intake"]:
 		if not goliath.has(stat):
 			goliath[stat] = 1
@@ -67,6 +70,21 @@ func complete_stage(stage_id: String, reward: int) -> void:
 		credits += reward
 		campaign_stage = mini(campaign_stage + 1, 3)
 		save_profile()
+
+func set_pilot_integrity(value: int) -> void:
+	pilot_integrity = clampi(value, 0, 100)
+	save_profile()
+
+func repair_pilot_mech() -> int:
+	var missing := 100 - pilot_integrity
+	if missing <= 0 or credits <= 0:
+		return 0
+	var restored := mini(missing, credits * 2)
+	var cost := int(ceil(float(restored) / 2.0))
+	credits -= cost
+	pilot_integrity += restored
+	save_profile()
+	return restored
 
 func goliath_level(stat: String) -> int:
 	return clampi(int(goliath.get(stat, 1)), 1, 5)

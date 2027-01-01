@@ -10,6 +10,7 @@ var camera_x := 0.0
 var notice := "GOLIATH DECKS // Move with A/D or arrows. Tap stations to interact."
 var interactables := [
 	{"rect": Rect2(360, 420, 100, 90), "name": "FABRICATION BAY", "detail": "Fabrication level improves the durability and effectiveness of deployed support units."},
+	{"rect": Rect2(560, 420, 110, 90), "name": "REPAIR GANTRY", "detail": "Restores Pilot Mech integrity before the next deployment."},
 	{"rect": Rect2(760, 390, 120, 120), "name": "RECON ARRAY", "detail": "Vision upgrades improve battlefield intelligence and target acquisition."},
 	{"rect": Rect2(1010, 420, 110, 90), "name": "RESOURCE RECLAIMER", "detail": "Resource Intake improves the yield from battlefield material orbs."},
 	{"rect": Rect2(1210, 420, 110, 90), "name": "DEPLOYMENT CONSOLE", "detail": "Launch the live four-road Goliath battle. Fabrication and resource intake upgrades apply."},
@@ -113,6 +114,8 @@ func _interact() -> void:
 			match str(item["name"]):
 				"FABRICATION BAY":
 					_upgrade_station("fabrication", 120)
+				"REPAIR GANTRY":
+					_repair_pilot_mech()
 				"RECON ARRAY":
 					_upgrade_station("vision", 100)
 				"RESOURCE RECLAIMER":
@@ -303,6 +306,14 @@ func _build_installation(installation: String, cost: int) -> void:
 		menu.queue_free()
 	queue_redraw()
 
+func _repair_pilot_mech() -> void:
+	var restored := GameState.repair_pilot_mech()
+	if restored > 0:
+		notice = "REPAIR GANTRY // PILOT MECH RESTORED BY %d INTEGRITY // CURRENT %d/100" % [restored, GameState.pilot_integrity]
+	else:
+		notice = "REPAIR GANTRY // PILOT MECH AT FULL INTEGRITY OR INSUFFICIENT CREDITS"
+	queue_redraw()
+
 func _upgrade_station(stat: String, cost: int) -> void:
 	var current := GameState.goliath_level(stat)
 	var upgrade_cost := cost * current
@@ -320,7 +331,7 @@ func _draw() -> void:
 		draw_line(Vector2(x, 0), Vector2(x, 720), Color(0.12, 0.28, 0.4, 0.18), 1)
 	draw_rect(Rect2(0, 0, 1280, 115), Color("#10263a"))
 	draw_string(ThemeDB.fallback_font, Vector2(235, 62), "GOLIATH  /  DECK 01  /  WALKABLE OPERATIONS SPINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#d9f5ff"))
-	draw_string(ThemeDB.fallback_font, Vector2(235, 91), "VISION %d   FABRICATION %d   RESOURCE INTAKE %d   /   SYSTEMS %d/%d   /   CREDITS %d" % [GameState.goliath_level("vision"), GameState.goliath_level("fabrication"), GameState.goliath_level("resource_intake"), GameState.goliath.get("installed", []).size(), GameState.goliath_installation_capacity(), GameState.credits], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffc66d"))
+	draw_string(ThemeDB.fallback_font, Vector2(235, 91), "VISION %d   FABRICATION %d   RESOURCE INTAKE %d   /   PILOT %d%%   /   SYSTEMS %d/%d   /   CREDITS %d" % [GameState.goliath_level("vision"), GameState.goliath_level("fabrication"), GameState.goliath_level("resource_intake"), GameState.pilot_integrity, GameState.goliath.get("installed", []).size(), GameState.goliath_installation_capacity(), GameState.credits], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffc66d"))
 	draw_rect(Rect2(-camera_x, 505, _ship_length(), 215), Color("#1b3042"))
 	if GameState.goliath.get("modules", []).has("Auxiliary Deck"):
 		var deck_x := 3000.0 - camera_x

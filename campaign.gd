@@ -27,6 +27,10 @@ var boss_defeated := false
 var boss_notice_shown := false
 
 func _ready() -> void:
+	health = GameState.pilot_integrity
+	if health <= 0:
+		failed = true
+		notice = "PILOT MECH CRITICAL // RETURN TO THE GOLIATH REPAIR GANTRY"
 	_build_stage()
 	_add_controls()
 	queue_redraw()
@@ -164,8 +168,10 @@ func _boss_is_alive() -> bool:
 
 func _take_damage(amount: int) -> void:
 	health -= amount
+	GameState.set_pilot_integrity(health)
 	if health <= 0:
 		health = 0
+		GameState.set_pilot_integrity(health)
 		failed = true
 		notice = "MISSION FAILED // Return to Goliath and redeploy"
 
@@ -199,7 +205,7 @@ func _draw() -> void:
 	draw_circle(pp + Vector2(0, -27), 13, Color("#e9f4ff"))
 	draw_rect(Rect2(20, 125, 220, 13), Color("#263b4f"))
 	draw_rect(Rect2(20, 125, 220.0 * float(health) / 100.0, 13), Color("#67e5a3"))
-	draw_string(ThemeDB.fallback_font, Vector2(20, 115), "PILOT INTEGRITY  %d" % health, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+	draw_string(ThemeDB.fallback_font, Vector2(20, 115), "PILOT INTEGRITY  %d/100" % health, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
 	draw_rect(Rect2(330, 620, 500, 70), Color(0.02, 0.05, 0.1, 0.9))
 	draw_string(ThemeDB.fallback_font, Vector2(350, 650), notice, HORIZONTAL_ALIGNMENT_LEFT, 460, 15, Color("#fff0b8"))
 	draw_string(ThemeDB.fallback_font, Vector2(350, 676), "Move • jump • strike • reach the relay beacon", HORIZONTAL_ALIGNMENT_LEFT, 460, 13, Color("#a9c5df"))
