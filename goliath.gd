@@ -20,6 +20,7 @@ var touch_axis := 0.0
 var arrange_mode := false
 var dragging_index := -1
 var drag_offset := Vector2.ZERO
+var drag_start_x := 0.0
 
 func _ready() -> void:
 	_sync_installation_positions()
@@ -32,6 +33,23 @@ func _sync_installation_positions() -> void:
 		var r: Rect2 = item["rect"]
 		r.position.x = GameState.goliath_placement(key, r.position.x)
 		item["rect"] = r
+	var physical_systems := [
+		{"name":"SHIELD PROJECTOR", "detail":"Projects a defensive field that increases the Goliath core's starting integrity."},
+		{"name":"COMMAND UPLINK", "detail":"Coordinates command traffic and improves passive command energy regeneration."},
+		{"name":"SALVAGE PROCESSOR", "detail":"Processes collected battlefield material and increases energy yield."}
+	]
+	for i in range(physical_systems.size()):
+		var system: Dictionary = physical_systems[i]
+		var system_name := str(system["name"]).capitalize()
+		if GameState.has_goliath_installation(system_name) and not _has_interactable(str(system["name"])):
+			var default_x := 1900.0 + float(i) * 220.0
+			interactables.append({"rect":Rect2(GameState.goliath_placement(str(system["name"]), default_x), 400, 120, 110), "name":str(system["name"]), "detail":str(system["detail"])})
+
+func _has_interactable(item_name: String) -> bool:
+	for item in interactables:
+		if str(item["name"]) == item_name:
+			return true
+	return false
 
 func _add_ui() -> void:
 	var layer := CanvasLayer.new()
@@ -106,6 +124,8 @@ func _interact() -> void:
 					get_tree().change_scene_to_file("res://campaign.tscn")
 				"CONSTRUCTION BAY":
 					_open_build_menu()
+				"SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR":
+					notice = str(item["name"]) + " // " + str(item["detail"]) + " // STATUS: ONLINE"
 			queue_redraw()
 			return
 	notice = "Move close to an installation to inspect it."
@@ -206,6 +226,7 @@ func _input(event: InputEvent) -> void:
 			if r.has_point(world_pointer):
 				dragging_index = i
 				drag_offset = world_pointer - r.position
+				drag_start_x = r.position.x
 				notice = "MOVING " + str(interactables[i]["name"]) + " // RELEASE TO PLACE"
 				get_viewport().set_input_as_handled()
 				return
@@ -245,9 +266,7 @@ func _commit_installation_position(index: int) -> void:
 		GameState.set_goliath_placement(str(item["name"]), snapped_x)
 		notice = str(item["name"]) + " RELOCATED // DECK PLAN SAVED"
 	else:
-		r.position.x = GameState.goliath_placement(str(item["name"]), 0.0)
-		if r.position.x == 0.0:
-			r.position.x = 360.0 + index * 190.0
+		r.position.x = drag_start_x
 		item["rect"] = r
 		interactables[index] = item
 		notice = "PLACEMENT REJECTED // KEEP CLEARANCE FROM OTHER SYSTEMS AND THE PILOT"
@@ -264,6 +283,10 @@ func _build_module() -> void:
 
 func _dismantle_installation(installation: String) -> void:
 	if GameState.dismantle_goliath_installation(installation):
+		var station_name := installation.to_upper()
+		for i in range(interactables.size() - 1, -1, -1):
+			if str(interactables[i]["name"]) == station_name:
+				interactables.remove_at(i)
 		notice = "%s DISMANTLED // 50%% CREDIT REFUND" % installation.to_upper()
 	var menu := get_node_or_null("BuildMenuLayer")
 	if menu != null: menu.queue_free()
@@ -271,7 +294,8 @@ func _dismantle_installation(installation: String) -> void:
 
 func _build_installation(installation: String, cost: int) -> void:
 	if GameState.build_goliath_installation(installation, cost):
-		notice = "%s INSTALLED // SYSTEM ONLINE" % installation.to_upper()
+		_sync_installation_positions()
+		notice = "%s INSTALLED // PHYSICAL SYSTEM ADDED TO DECK" % installation.to_upper()
 	else:
 		notice = "INSTALLATION FAILED // CHECK CREDITS OR AVAILABLE CAPACITY"
 	var menu := get_node_or_null("BuildMenuLayer")
