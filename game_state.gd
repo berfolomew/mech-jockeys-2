@@ -200,6 +200,25 @@ func get_mech_pogo_moves() -> Array[bool]:
 			result[i] = bool(stored[i])
 	return result
 
+func set_mech_move_element(slot: int, element: String) -> void:
+	if slot < 0 or slot >= MOVE_SLOT_NAMES.size() or not ELEMENTAL_VARIANTS.has(element):
+		return
+	var elements := get_mech_move_elements()
+	elements[slot] = element
+	mech["move_elements"] = elements
+	save_profile()
+
+func set_mech_pogo_move(slot: int, enabled: bool) -> void:
+	if slot < 0 or slot >= MOVE_SLOT_NAMES.size():
+		return
+	var moves := get_full_mech_moves()
+	if not move_is_pogo_eligible(moves[slot]):
+		enabled = false
+	var pogo := get_mech_pogo_moves()
+	pogo[slot] = enabled
+	mech["pogo_moves"] = pogo
+	save_profile()
+
 func move_element_color(element: String) -> Color:
 	var colors := {"Arc":"#8bd8ff","Ember":"#ff875d","Frost":"#9deaff","Storm":"#f6df78","Void":"#a78bfa","Radiant":"#fff2a1","Umbral":"#8b79a8","Plasma":"#ff6fe0","Tidal":"#4ccce0","Terra":"#b7a06a","Gale":"#a4e6c3","Crystal":"#c5b8ff","Solar":"#ffb347","Lunar":"#b8c9ff","Chrono":"#72f0d4"}
 	return Color(str(colors.get(element, "#e7f3ff")))

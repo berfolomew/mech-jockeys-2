@@ -1,6 +1,8 @@
 extends Control
 class_name PilotMechMoveLab
 
+var pogo_buttons: Array[CheckButton] = []
+
 func _ready() -> void:
 	_build()
 
@@ -46,6 +48,8 @@ func _build() -> void:
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
 	var full_moves := GameState.get_full_mech_moves()
+	var elements := GameState.get_mech_move_elements()
+	var pogo := GameState.get_mech_pogo_moves()
 	for slot in range(GameState.MOVE_SLOT_NAMES.size()):
 		var row := HBoxContainer.new()
 		row.custom_minimum_size = Vector2(0, 42)
@@ -65,6 +69,22 @@ func _build() -> void:
 				picker.select(picker.item_count - 1)
 		picker.item_selected.connect(_select_move.bind(slot))
 		row.add_child(picker)
+		var element_picker := OptionButton.new()
+		element_picker.custom_minimum_size = Vector2(125, 38)
+		for element in GameState.ELEMENTAL_VARIANTS:
+			element_picker.add_item(element)
+			if element == elements[slot]:
+				element_picker.select(element_picker.item_count - 1)
+		element_picker.item_selected.connect(_select_element.bind(slot))
+		row.add_child(element_picker)
+		var pogo_toggle := CheckButton.new()
+		pogo_toggle.text = "POGO"
+		pogo_toggle.custom_minimum_size = Vector2(90, 38)
+		pogo_toggle.button_pressed = pogo[slot]
+		pogo_toggle.disabled = not GameState.move_is_pogo_eligible(full_moves[slot])
+		pogo_toggle.toggled.connect(_toggle_pogo.bind(slot))
+		row.add_child(pogo_toggle)
+		pogo_buttons.append(pogo_toggle)
 	var footer := Label.new()
 	footer.text = "40 ORIGINAL MOVES AVAILABLE // 19 DISTINCT INPUT SLOTS // R IS GRAB WITH DIRECTIONAL THROW INPUTS"
 	footer.add_theme_color_override("font_color", Color("#ffc66d"))
@@ -73,3 +93,13 @@ func _build() -> void:
 func _select_move(index: int, slot: int) -> void:
 	var move_name := str(GameState.move_catalog_names()[index])
 	GameState.set_mech_move(slot, move_name)
+	if not GameState.move_is_pogo_eligible(move_name):
+		GameState.set_mech_pogo_move(slot, false)
+	pogo_buttons[slot].disabled = not GameState.move_is_pogo_eligible(move_name)
+	pogo_buttons[slot].button_pressed = GameState.get_mech_pogo_moves()[slot]
+
+func _select_element(index: int, slot: int) -> void:
+	GameState.set_mech_move_element(slot, GameState.ELEMENTAL_VARIANTS[index])
+
+func _toggle_pogo(enabled: bool, slot: int) -> void:
+	GameState.set_mech_pogo_move(slot, enabled)
