@@ -397,6 +397,13 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Operational Goliath interior catalog requires complete physical and manufacturer metadata")
 				quit(1)
 				return
+			var upper_object_y := float(instance.call("_clamp_interior_object_y", 205.0, true))
+			var lower_object_y := float(instance.call("_clamp_interior_object_y", 360.0, true))
+			var fixed_installation_y := float(instance.call("_clamp_interior_object_y", 205.0, false))
+			if absf(upper_object_y - 205.0) > 0.001 or absf(lower_object_y - 360.0) > 0.001 or absf(fixed_installation_y - 300.0) > 0.001:
+				push_error("LOGIC_SMOKE_FAIL // Interior equipment can be placed on either deck while fixed stations retain their deck band")
+				quit(1)
+				return
 			var default_object_position: Vector2 = instance.call("_find_default_object_position", Vector2(150.0, 110.0))
 			var default_object_rect := Rect2(default_object_position, Vector2(150.0, 110.0))
 			var default_object_clear := default_object_position.x >= 180.0 and default_object_rect.end.x <= float(state.call("goliath_ship_length")) - 100.0
