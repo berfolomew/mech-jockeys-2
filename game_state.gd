@@ -415,7 +415,18 @@ func import_custom_course_code(course_code: String) -> Dictionary:
 	var clean_code := course_code.strip_edges()
 	if clean_code.length() < 12 or clean_code.length() > 16000 or not clean_code.begins_with("MJCF1:"):
 		return {"valid":false,"reason":"INVALID COURSE CODE FORMAT"}
-	var raw_data := Marshalls.base64_to_raw(clean_code.substr(6))
+	var encoded_data := clean_code.substr(6)
+	if encoded_data.is_empty() or encoded_data.length() % 4 != 0:
+		return {"valid":false,"reason":"COURSE CODE DATA IS EMPTY OR CORRUPT"}
+	var padding_started := false
+	for index in range(encoded_data.length()):
+		var code := encoded_data.unicode_at(index)
+		var base64_character := (code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or code in [43,47]
+		if code == 61:
+			padding_started = true
+		elif padding_started or not base64_character:
+			return {"valid":false,"reason":"COURSE CODE DATA CONTAINS INVALID BASE64 CHARACTERS"}
+	var raw_data := Marshalls.base64_to_raw(encoded_data)
 	if raw_data.is_empty():
 		return {"valid":false,"reason":"COURSE CODE DATA IS EMPTY OR CORRUPT"}
 	var parsed: Variant = JSON.parse_string(raw_data.get_string_from_utf8())
@@ -436,7 +447,8 @@ func import_custom_course_code(course_code: String) -> Dictionary:
 			return {"valid":false,"reason":"COURSE CODE CONTAINS A MALFORMED TILE"}
 		var cell: Dictionary = raw_cell
 		for field_name in ["x", "y", "tile"]:
-			if typeof(cell.get(field_name, null)) != TYPE_INT:
+			var field_value: Variant = cell.get(field_name, null)
+			if typeof(field_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(field_value)) or not is_equal_approx(float(field_value), float(int(field_value))):
 				return {"valid":false,"reason":"COURSE CODE TILE FIELDS MUST BE INTEGERS"}
 		var coordinate := Vector2i(int(cell["x"]), int(cell["y"]))
 		if decoded.has(coordinate):
