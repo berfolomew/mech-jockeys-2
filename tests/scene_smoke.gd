@@ -1115,7 +1115,21 @@ func _run_scene_smoke() -> void:
 			course_builder.set("runner_v", Vector2.ZERO)
 			course_builder.call("_resolve_runner")
 			var boost_remains_reusable := int(course_builder.get("cells").get(Vector2i(2, 8), -1)) == 2 and is_equal_approx(float((course_builder.get("runner_v") as Vector2).y), -720.0)
-			if not touch_edit_registered or not boost_remains_reusable:
+			course_builder.call("_toggle_play")
+			var invalid_playtest_blocked := not bool(course_builder.get("playing")) and str(course_builder.get("play_message")).begins_with("TEST BLOCKED")
+			var course_cells_for_playtest: Dictionary = course_builder.get("cells")
+			course_cells_for_playtest[Vector2i(5, 8)] = 3
+			course_builder.set("cells", course_cells_for_playtest)
+			course_builder.call("_toggle_play")
+			var valid_playtest_started := bool(course_builder.get("playing"))
+			course_builder.set("runner_x", -100.0)
+			course_builder.call("_clamp_runner_to_course_bounds")
+			var runner_left_boundary_valid := float(course_builder.get("runner_x")) >= 98.0 and is_equal_approx(float((course_builder.get("runner_v") as Vector2).x), 0.0)
+			course_builder.set("runner_x", 1500.0)
+			course_builder.call("_clamp_runner_to_course_bounds")
+			var runner_right_boundary_valid := float(course_builder.get("runner_x")) <= 1182.0 and is_equal_approx(float((course_builder.get("runner_v") as Vector2).x), 0.0)
+			course_builder.call("_toggle_play")
+			if not touch_edit_registered or not boost_remains_reusable or not invalid_playtest_blocked or not valid_playtest_started or not runner_left_boundary_valid or not runner_right_boundary_valid:
 				push_error("SCENE_SMOKE_FAIL // Course Forge touch editing and reusable boost behavior")
 				quit(1)
 				return
