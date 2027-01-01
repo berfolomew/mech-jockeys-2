@@ -411,7 +411,7 @@ func _resolve_attacks() -> void:
 		var j: int = 1 - i
 		var b: Dictionary = fighters[j]
 		if float(b.get("counter_timer", 0.0)) > 0.0 and float(a["attack"]) > 0.10 and float(a["attack"]) < 0.22 and not bool(a.get("attack_fired", false)):
-			_apply_arena_hit(i, 18.0, 470.0, -float(b["facing"]), j, false)
+			_apply_arena_hit(i, 18.0, 470.0, signf(float(a["pos"].x) - float(b["pos"].x)), j, false)
 			b["counter_timer"] = 0.0
 			var attacker_state: Dictionary = fighters[i]
 			attacker_state["attack_fired"] = true
@@ -520,7 +520,7 @@ func _update_arena_traps(delta: float) -> void:
 		var target_index := 1 - int(trap["owner"])
 		var target: Dictionary = fighters[target_index]
 		if Vector2(float(trap["x"]), float(trap["y"])).distance_to(target["pos"]) < float(trap["radius"]) and float(target["invuln"]) <= 0.0:
-			_apply_arena_hit(target_index, float(trap["damage"]), float(trap["knockback"]), signf(float(trap["x"]) - float(target["pos"].x)), int(trap["owner"]))
+			_apply_arena_hit(target_index, float(trap["damage"]), float(trap["knockback"]), -signf(float(trap["x"]) - float(target["pos"].x)), int(trap["owner"]))
 			arena_traps.remove_at(index)
 			continue
 		if float(trap["life"]) <= 0.0:
