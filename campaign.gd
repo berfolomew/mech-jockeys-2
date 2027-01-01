@@ -696,7 +696,7 @@ func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 	var move := GameState.move_data(move_name)
 	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * (1.5 if pogo else 1.0)
 	var kind := str(move.get("kind", "MELEE"))
-	strike_flash_timer = maxf(0.08, float(move.get("active_frames", 4)) / 60.0)
+	strike_flash_timer = maxf(1.0 / 60.0, float(move.get("active_frames", 4)) / 60.0)
 	var elements := GameState.get_mech_move_elements()
 	strike_flash_color = GameState.move_element_color(str(elements[pending_move_slot])) if pending_move_slot < elements.size() else GameState.move_element_color("Neutral")
 	strike_flash_reach = float(move["reach"])
