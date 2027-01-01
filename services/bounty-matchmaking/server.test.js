@@ -286,3 +286,51 @@ test("pairs a new ticket even when the waiting queue is at capacity", async () =
     assert.equal(client.role, "client");
   });
 });
+
+
+test("allows an authenticated relay role to re-register from a changed UDP endpoint", async () => {
+  const secret = "0123456789abcdef0123456789abcdef";
+  const relay = createRelay({ secret, port: 0, host: "127.0.0.1" });
+  const address = await relay.listen();
+  const oldHost = dgram.createSocket("udp4");
+  const newHost = dgram.createSocket("udp4");
+  const client = dgram.createSocket("udp4");
+  const session = "12345678-1234-4234-8234-123456789abc";
+  const bind = (socket) => new Promise((resolve) => socket.bind(0, "127.0.0.1", resolve));
+  const receiveJson = (socket) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("relay registration response timeout")), 1000);
+    socket.once("message", (message) => {
+      clearTimeout(timer);
+      resolve(JSON.parse(message.toString()));
+    });
+  });
+  const send = (socket, value) => new Promise((resolve, reject) => {
+    socket.send(Buffer.from(value), address.port, "127.0.0.1", (error) => error ? reject(error) : resolve());
+  });
+  try {
+    await Promise.all([bind(oldHost), bind(newHost), bind(client)]);
+    await send(oldHost, JSON.stringify({ type: "MJ_RELAY_REGISTER", session, role: "host", token: createRelayCredential(secret, session, "host") }));
+    await receiveJson(oldHost);
+    await send(client, JSON.stringify({ type: "MJ_RELAY_REGISTER", session, role: "client", token: createRelayCredential(secret, session, "client") }));
+    await receiveJson(client);
+    await receiveJson(oldHost);
+
+    const reconnected = receiveJson(newHost);
+    await send(newHost, JSON.stringify({ type: "MJ_RELAY_REGISTER", session, role: "host", token: createRelayCredential(secret, session, "host") }));
+    assert.equal((await reconnected).type, "MJ_RELAY_REGISTERED");
+    assert.equal(relay.sessions.get(session).host.port, newHost.address().port);
+    assert.equal(relay.endpoints.has(`127.0.0.1:${oldHost.address().port}`), false);
+
+    const forwarded = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("re-registered relay forwarding timeout")), 1000);
+      newHost.once("message", (message) => { clearTimeout(timer); resolve(message.toString()); });
+    });
+    await send(client, "after-reregistration");
+    assert.equal(await forwarded, "after-reregistration");
+  } finally {
+    oldHost.close();
+    newHost.close();
+    client.close();
+    await relay.close();
+  }
+});
