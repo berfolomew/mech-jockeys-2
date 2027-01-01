@@ -151,6 +151,7 @@ The current prototype has:
 - Resource orbs.
 - Support-unit deployment.
 - Direct Pilot Mech / Goliath command switching.
+- Pilot Mech direct control uses a left virtual joystick and two configurable A/B move buttons; joystick direction selects directional move slots, and road changes remain restricted to connector corridors.
 - Final enemy Pilot Mech phase after enemy core destruction.
 
 The current battle is a playable local prototype, not an online authoritative PvP implementation. The four-road connector rules are now active; a wider authored environment library, more varied alley geometry and online synchronization remain future work.
