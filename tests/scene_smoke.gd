@@ -160,16 +160,16 @@ func _run_scene_smoke() -> void:
 	authoritative_local["vel"] = Vector2.ZERO
 	authoritative_local["grounded"] = true
 	authoritative_fighters[1] = authoritative_local
-	prediction_probe.set("network_prediction_inputs", [
+	var replay_input_buffer: Array[Dictionary] = [
 		{"sequence":7,"packet":{"axis":1.0,"vertical":0.0,"jump":false,"attack":false,"move_slot":0,"shield":false,"grab":false,"crouch":false,"throw_direction":0},"delta":1.0/60.0},
 		{"sequence":8,"packet":{"axis":1.0,"vertical":0.0,"jump":false,"attack":false,"move_slot":0,"shield":false,"grab":false,"crouch":false,"throw_direction":0},"delta":1.0/60.0}
-	])
+	]
+	prediction_probe.set("network_prediction_inputs", replay_input_buffer)
 	prediction_probe.call("_reconcile_network_prediction", authoritative_fighters, 6)
 	var reconciled_pending: Array = prediction_probe.get("network_prediction_inputs")
 	var reconciled_fighter: Dictionary = prediction_probe.get("network_predicted_fighter")
 	var reconciled_position: Vector2 = reconciled_fighter.get("pos", Vector2.ZERO)
 	var prediction_replay_valid := reconciled_pending.size() == 2 and int(reconciled_pending[0].get("sequence", 0)) == 7 and reconciled_position.x > 600.0
-	print("NETWORK_REPLAY_PROBE // pending=%d first=%d pos=%s mode=%s" % [reconciled_pending.size(), int(reconciled_pending[0].get("sequence", 0)) if not reconciled_pending.is_empty() else -1, reconciled_position, prediction_probe.get("network_client_mode")])
 	prediction_probe.queue_free()
 	await process_frame
 	var valid_ipv4_host := bool(network_session.call("_valid_host_address", "192.168.1.25"))
