@@ -972,7 +972,9 @@ func _morrow_response(topic: String) -> String:
 					ready_cases.append(str(case_id))
 			var resolved_text := "No completed evidence syntheses." if resolved_cases.is_empty() else "Resolved cases: " + ", ".join(resolved_cases) + "."
 			var ready_text := "No case has all three evidence paths recorded yet." if ready_cases.is_empty() else "Ready for synthesis: " + ", ".join(ready_cases) + "."
-			return "MORROW: I have indexed %d persistent evidence notes across %d investigated operations. %s %s A synthesized case provides verified patrol intelligence: reduced hostile integrity and damage, plus a mission completion credit bonus. I will mark the operation briefing when that intelligence is active. %s" % [notes.size(), case_ids.size(), resolved_text, ready_text, rapport_line]
+			var recon_regions: Array[String] = GameState.generated_npc_recon_regions.duplicate()
+			var recon_text := "No funded reconnaissance sweeps are active." if recon_regions.is_empty() else "Funded reconnaissance active in: " + ", ".join(recon_regions) + "."
+			return "MORROW: I have indexed %d persistent evidence notes across %d investigated operations. %s %s %s Verified case synthesis and funded reconnaissance both reduce hostile integrity by 12%% and damage by 10%% across regional operations and field contracts. Only the originating synthesized contract receives the additional 35-credit completion bonus. I will mark the operation briefing when intelligence is active. %s" % [notes.size(), case_ids.size(), resolved_text, ready_text, recon_text, rapport_line]
 		"COMPARTMENT PLAN":
 			var layout := _cutaway_compartment_layout()
 			var assigned_count := 0
