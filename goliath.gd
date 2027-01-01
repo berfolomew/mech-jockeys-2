@@ -52,6 +52,16 @@ func _sync_installation_positions() -> void:
 		if GameState.is_goliath_installation_built(system_name) and not _has_interactable(str(system["name"])):
 			var default_x := 1900.0 + float(i) * 220.0 if i < 3 else 3100.0 + float(i - 3) * 200.0
 			interactables.append({"rect":Rect2(GameState.goliath_placement(str(system["name"]), default_x), 400, 120, 110), "name":str(system["name"]), "detail":str(system["detail"])})
+	var interior_objects: Array = GameState.goliath.get("interior_objects", [])
+	for i in range(interior_objects.size()):
+		var object_name := str(interior_objects[i])
+		if _has_interactable(object_name):
+			continue
+		var object_spec := GameState.goliath_interior_object_spec(object_name)
+		var object_size: Vector2 = object_spec.get("size", Vector2(100, 90))
+		var default_position := Vector2(2050.0 + float(i) * 170.0, 400.0)
+		var object_position := GameState.goliath_placement_2d(object_name, default_position)
+		interactables.append({"rect":Rect2(object_position, object_size),"name":object_name,"detail":str(object_spec.get("function", "")),"interior_object":true})
 
 func _has_interactable(item_name: String) -> bool:
 	for item in interactables:
@@ -313,6 +323,20 @@ func _open_build_menu() -> void:
 		later.disabled = module_index >= attached_modules.size() - 1
 		later.pressed.connect(_reorder_module.bind(attached_name, 1))
 		module_row.add_child(later)
+	var object_heading := Label.new()
+	object_heading.text = "INTERIOR CONSTRUCTION OBJECTS // PHYSICAL DECK FURNISHINGS"
+	object_heading.add_theme_font_size_override("font_size", 16)
+	box.add_child(object_heading)
+	for object_name in ["Modular Storage Locker", "Telemetry Workstation", "Salvage Cargo Rack", "Armorer Tool Bench"]:
+		var object_spec := GameState.goliath_interior_object_spec(object_name)
+		var object_cost := int(object_spec.get("cost", 0))
+		var object_button := Button.new()
+		var owned_objects: Array = GameState.goliath.get("interior_objects", [])
+		object_button.text = "%s // %s // %d CREDITS\n%s // FOOTPRINT %d × %d" % [object_name.to_upper(), str(object_spec.get("manufacturer", "")), object_cost, str(object_spec.get("function", "")), int(object_spec.get("size", Vector2(100, 90)).x), int(object_spec.get("size", Vector2(100, 90)).y)]
+		object_button.custom_minimum_size = Vector2(0, 62)
+		object_button.disabled = owned_objects.has(object_name) or GameState.credits < object_cost
+		object_button.pressed.connect(_build_interior_object.bind(object_name, object_cost))
+		box.add_child(object_button)
 	var installed_label := Label.new()
 	var system_status: Array[String] = []
 	for installed_name in GameState.goliath.get("installed", []):
@@ -452,6 +476,16 @@ func _reorder_module(module_name: String, direction: int) -> void:
 			call_deferred("_open_build_menu")
 		queue_redraw()
 
+func _build_interior_object(object_name: String, cost: int) -> void:
+	if GameState.build_goliath_interior_object(object_name, cost):
+		notice = "INTERIOR OBJECT BUILT // %s // ARRANGE DECK TO POSITION" % object_name.to_upper()
+		var menu := get_node_or_null("BuildMenuLayer")
+		if menu != null:
+			menu.queue_free()
+			call_deferred("_open_build_menu")
+		_sync_installation_positions()
+		queue_redraw()
+
 func _build_module(module_name: String, cost: int) -> void:
 	if GameState.install_goliath_module(module_name, cost):
 		notice = "%s INSTALLED // DECK LENGTH AND SYSTEM CAPACITY INCREASED" % module_name.to_upper()
@@ -545,6 +579,22 @@ func _draw() -> void:
 		var item: Dictionary = interactables[i]
 		var r: Rect2 = item["rect"]
 		var screen := Rect2(r.position.x - camera_x, r.position.y, r.size.x, r.size.y)
+		if bool(item.get("interior_object", false)):
+			var object_spec := GameState.goliath_interior_object_spec(str(item["name"]))
+			var object_color := Color(str(object_spec.get("color", "#8ca9bd")))
+			draw_rect(screen, object_color.darkened(0.45))
+			draw_rect(screen.grow(-7.0), object_color)
+			if str(item["name"]) == "Telemetry Workstation":
+				draw_rect(Rect2(screen.position + Vector2(12, 12), Vector2(screen.size.x - 24, 38)), Color("#102c3e"))
+				draw_line(screen.position + Vector2(18, 42), screen.position + Vector2(screen.size.x - 18, 42), Color("#6ff1dd"), 2.0)
+			elif str(item["name"]) == "Salvage Cargo Rack":
+				for shelf in range(1, 4):
+					draw_line(screen.position + Vector2(8, float(shelf) * screen.size.y / 4.0), screen.position + Vector2(screen.size.x - 8, float(shelf) * screen.size.y / 4.0), Color("#e3d4ff"), 3.0)
+			elif str(item["name"]) == "Armorer Tool Bench":
+				draw_rect(Rect2(screen.position + Vector2(8, screen.size.y * 0.62), Vector2(screen.size.x - 16, 13)), Color("#e7bd76"))
+				draw_line(screen.position + Vector2(24, screen.size.y * 0.62), screen.position + Vector2(24, screen.size.y - 5), Color("#273847"), 5.0)
+				draw_line(screen.position + Vector2(screen.size.x - 24, screen.size.y * 0.62), screen.position + Vector2(screen.size.x - 24, screen.size.y - 5), Color("#273847"), 5.0)
+		else:
 		if str(item["name"]) == "MORROW // SHIP INTELLIGENCE":
 			draw_circle(screen.get_center(), 50, Color(0.28, 0.85, 0.85, 0.13))
 			draw_circle(screen.get_center(), 34, Color("#4ccdc8"))

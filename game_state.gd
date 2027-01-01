@@ -20,6 +20,13 @@ const GOLIATH_MODULE_CATALOG := {
 	"Armored Bastion":{"cost":700,"manufacturer":"Ashfall Forgeworks","material":"Layered Foundry Plate","length":360,"slots":2,"function":"Compact reinforced hull block with two heavy installation hardpoints and defensive-system compatibility.","install_tags":["DEFENSE","FABRICATION"]},
 	"Relay Gallery":{"cost":450,"manufacturer":"Kestrel Dynamics","material":"Lattice Signal Ceramic","length":460,"slots":1,"function":"Long-form communications gallery that supports command and sensor equipment.","install_tags":["COMMAND","SENSOR"]}
 }
+
+const GOLIATH_INTERIOR_OBJECT_CATALOG := {
+	"Modular Storage Locker":{"cost":60,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","size":Vector2(82,104),"function":"A compact lockable locker for field equipment and personal mission supplies.","color":"#72b8c6"},
+	"Telemetry Workstation":{"cost":110,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","size":Vector2(132,96),"function":"A physical console for reviewing relay, navigation and deployment telemetry.","color":"#62d9d1"},
+	"Salvage Cargo Rack":{"cost":85,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Rail Alloy","size":Vector2(148,108),"function":"A reinforced rack for securing recovered components and cargo containers.","color":"#b58cff"},
+	"Armorer Tool Bench":{"cost":125,"manufacturer":"Ashfall Forgeworks","material":"Foundry Steel","size":Vector2(142,96),"function":"A heavy workbench for field repairs, actuator checks and equipment preparation.","color":"#ff9868"}
+}
 var credits: int = 250
 var current_location: String = "Kestrel Reach"
 var campaign_stage: int = 0
@@ -697,6 +704,21 @@ func reorder_goliath_module(module_name: String, direction: int) -> bool:
 	var moved = modules.pop_at(index)
 	modules.insert(destination, moved)
 	goliath["modules"] = modules
+	save_profile()
+	return true
+
+func goliath_interior_object_spec(object_name: String) -> Dictionary:
+	return GOLIATH_INTERIOR_OBJECT_CATALOG.get(object_name, {})
+
+func build_goliath_interior_object(object_name: String, cost: int) -> bool:
+	if not GOLIATH_INTERIOR_OBJECT_CATALOG.has(object_name):
+		return false
+	var objects: Array = goliath.get("interior_objects", []).duplicate()
+	if objects.has(object_name) or credits < cost or cost != int(GOLIATH_INTERIOR_OBJECT_CATALOG[object_name]["cost"]):
+		return false
+	credits -= cost
+	objects.append(object_name)
+	goliath["interior_objects"] = objects
 	save_profile()
 	return true
 

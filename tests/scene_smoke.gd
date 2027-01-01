@@ -92,6 +92,12 @@ func _run_scene_smoke() -> void:
 		quit(1)
 		return
 	var industrial_spec: Dictionary = state.call("goliath_module_spec", "Industrial Wing")
+	var storage_spec: Dictionary = state.call("goliath_interior_object_spec", "Modular Storage Locker")
+	var workstation_spec: Dictionary = state.call("goliath_interior_object_spec", "Telemetry Workstation")
+	if int(storage_spec.get("cost", 0)) != 60 or int(workstation_spec.get("size", Vector2.ZERO).x) != 132 or str(storage_spec.get("manufacturer", "")) != "Kestrel Dynamics":
+		push_error("LOGIC_SMOKE_FAIL // Physical Goliath interior object specifications")
+		quit(1)
+		return
 	var sensor_spine_spec: Dictionary = state.call("goliath_module_spec", "Sensor Spine")
 	var armored_bastion_spec: Dictionary = state.call("goliath_module_spec", "Armored Bastion")
 	if str(sensor_spine_spec.get("manufacturer", "")) != "Kestrel Dynamics" or not sensor_spine_spec.get("install_tags", []).has("SENSOR") or int(sensor_spine_spec.get("length", 0)) != 320 or int(armored_bastion_spec.get("slots", 0)) != 2 or not armored_bastion_spec.get("install_tags", []).has("DEFENSE"):
