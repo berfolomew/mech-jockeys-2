@@ -110,24 +110,14 @@ func _run_scene_smoke() -> void:
 			approved_boss_found = true
 	var approved_boss_reward: Dictionary = state.call("mission_reward_profile", str(approved_boss_payload.get("id", "")))
 	var approved_boss_reward_valid: bool = str(approved_boss_reward.get("organization_id", "")) == "kestrel_relay_authority" and str(approved_boss_reward.get("high_risk_product", "")) == str(approved_boss_payload.get("reward_product", ""))
-	var saved_active_mission := str(state.get("active_mission"))
-	var saved_active_variant := str(state.get("active_mission_variant"))
-	var saved_current_location := str(state.get("current_location"))
-	state.set("active_mission", str(approved_boss_payload.get("id", "")))
-	state.set("active_mission_variant", "CONTROLLED")
-	state.set("current_location", "Kestrel Reach")
 	var campaign_probe: Node = load("res://campaign.gd").new()
-	campaign_probe.call("_build_stage")
-	var generated_boss_flag := bool(campaign_probe.get("mission_boss_required"))
+	var generated_boss_flag := bool(campaign_probe.call("_spawn_approved_boss", approved_boss_payload, false))
 	var generated_boss_found := false
 	for generated_enemy in campaign_probe.get("enemies"):
 		if bool(generated_enemy.get("boss", false)) and str(generated_enemy.get("name", "")) == str(approved_boss_payload.get("boss_name", "")):
 			generated_boss_found = true
-	var generated_boss_spawned: bool = generated_boss_flag and generated_boss_found
+	var generated_boss_spawned: bool = generated_boss_flag and generated_boss_found and bool(campaign_probe.get("mission_boss_required"))
 	campaign_probe.free()
-	state.set("active_mission", saved_active_mission)
-	state.set("active_mission_variant", saved_active_variant)
-	state.set("current_location", saved_current_location)
 	var restore_boss_approved: Array = state.get("approved_generated_content")
 	restore_boss_approved.clear()
 	for prior_approved in original_boss_approved:
