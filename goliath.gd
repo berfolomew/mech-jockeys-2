@@ -385,11 +385,27 @@ func _open_compartment_planner() -> void:
 
 func _toggle_compartment_door(left_module: String, deck: int, left_bay: int, right_module: String, right_bay: int, button: Button) -> void:
 	var next_open := not GameState.goliath_compartment_door_open(left_module, deck, left_bay, right_module, right_bay)
+	if not next_open and _player_blocks_door_closure(deck, right_module, right_bay):
+		notice = "DOOR CLOSURE BLOCKED // MOVE CLEAR OF THE THRESHOLD BEFORE SEALING THIS COMPARTMENT"
+		queue_redraw()
+		return
 	if GameState.set_goliath_compartment_door(left_module, deck, left_bay, right_module, right_bay, next_open):
 		button.text = "DOOR TO NEXT // " + ("OPEN" if next_open else "CLOSED")
 		notice = "%s BAY %d / %s BAY %d // DOOR %s" % [left_module.to_upper(), left_bay + 1, right_module.to_upper(), right_bay + 1, "OPEN" if next_open else "CLOSED"]
 		_refresh_compartment_connectivity_label()
 		queue_redraw()
+
+func _player_blocks_door_closure(deck: int, right_module: String, right_bay: int) -> bool:
+	if player_deck != deck:
+		return false
+	for compartment in _cutaway_compartment_layout():
+		if int(compartment["deck"]) != deck:
+			continue
+		if str(compartment["module"]) != right_module or int(compartment["bay"]) != right_bay:
+			continue
+		var boundary_x := float(compartment["x"])
+		return absf(player.x - boundary_x) < 42.0
+	return false
 
 func _refresh_compartment_connectivity_label() -> void:
 	if not is_instance_valid(compartment_connectivity_label):
