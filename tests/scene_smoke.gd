@@ -658,7 +658,7 @@ func _run_scene_smoke() -> void:
 			var campaign_pre_boss_projectiles: Array = instance.get("projectiles").duplicate(true)
 			var campaign_pre_morrow_history: Array = state.get("morrow_history").duplicate(true)
 			var campaign_pre_morrow_rapport: int = int(state.get("morrow_rapport"))
-			var campaign_phase_two_bosses: Array[Dictionary] = [{"x":campaign_player_position.x + 160.0,"y":campaign_player_position.y,"hp":90.0,"max_hp":220.0,"boss":true,"name":"WARDEN PRIME","attack_timer":1.5,"boss_phase":1}]
+			var campaign_phase_two_bosses: Array[Dictionary] = [{"x":campaign_player_position.x + 160.0,"y":campaign_player_position.y,"hp":90.0,"max_hp":220.0,"boss":true,"name":"WARDEN PRIME","attack_timer":1.5,"boss_phase":1,"phase_count":3}]
 			instance.set("projectiles", [])
 			instance.set("enemies", campaign_phase_two_bosses)
 			instance.call("_update_enemies", 0.1)
@@ -672,6 +672,21 @@ func _run_scene_smoke() -> void:
 				if str(phase_shot.get("owner", "ENEMY")) == "ENEMY":
 					campaign_phase_two_enemy_shots.append(phase_shot)
 			var campaign_phase_two_attack_valid := campaign_phase_two_enemy_shots.size() == 4 and float(campaign_phase_two_enemy_shots[0].get("damage", 0.0)) >= 19.0
+			var phase_three_fixture: Array[Dictionary] = campaign_phase_transition_enemies.duplicate(true)
+			phase_three_fixture[0]["hp"] = 50.0
+			phase_three_fixture[0]["attack_timer"] = 1.5
+			instance.set("enemies", phase_three_fixture)
+			instance.set("projectiles", [])
+			instance.call("_update_enemies", 0.1)
+			var campaign_phase_three_enemies: Array = instance.get("enemies")
+			var campaign_phase_three_transition_valid := not campaign_phase_three_enemies.is_empty() and int(campaign_phase_three_enemies[0].get("boss_phase", 0)) == 3 and str(instance.get("notice")).contains("PHASE THREE")
+			instance.call("_update_enemies", 1.0)
+			var campaign_phase_three_shots: Array = instance.get("projectiles")
+			var campaign_phase_three_enemy_shots: Array = []
+			for phase_three_shot in campaign_phase_three_shots:
+				if str(phase_three_shot.get("owner", "ENEMY")) == "ENEMY":
+					campaign_phase_three_enemy_shots.append(phase_three_shot)
+			var campaign_phase_three_attack_valid := campaign_phase_three_enemy_shots.size() == 6 and float(campaign_phase_three_enemy_shots[0].get("damage", 0.0)) >= 24.0
 			instance.set("projectiles", campaign_pre_boss_projectiles)
 			instance.set("enemies", campaign_pre_telegraph_enemies)
 			var campaign_morrow_history: Array = state.get("morrow_history")
@@ -679,8 +694,8 @@ func _run_scene_smoke() -> void:
 			campaign_morrow_history.append_array(campaign_pre_morrow_history)
 			state.set("morrow_rapport", campaign_pre_morrow_rapport)
 			state.call("save_profile")
-			if campaign_player_shots != 4 or campaign_traps.size() != 1 or not campaign_startup_synced or not campaign_active_synced or not campaign_boss_telegraph or not campaign_phase_transition_valid or not campaign_phase_two_attack_valid or not campaign_morrow_event_valid:
-				push_error("CAMPAIGN_DIAGNOSTIC // shots=%d traps=%d startup=%s active=%s telegraph=%s phase_transition=%s phase_attack=%s transition_enemies=%s phase_shots=%s notice=%s" % [campaign_player_shots, campaign_traps.size(), str(campaign_startup_synced), str(campaign_active_synced), str(campaign_boss_telegraph), str(campaign_phase_transition_valid), str(campaign_phase_two_attack_valid), str(campaign_phase_transition_enemies), str(campaign_phase_two_shots), str(instance.get("notice"))])
+			if campaign_player_shots != 4 or campaign_traps.size() != 1 or not campaign_startup_synced or not campaign_active_synced or not campaign_boss_telegraph or not campaign_phase_transition_valid or not campaign_phase_two_attack_valid or not campaign_phase_three_transition_valid or not campaign_phase_three_attack_valid or not campaign_morrow_event_valid:
+				push_error("CAMPAIGN_DIAGNOSTIC // shots=%d traps=%d startup=%s active=%s telegraph=%s phase_transition=%s phase_attack=%s phase3_transition=%s phase3_attack=%s transition_enemies=%s phase_shots=%s phase3_shots=%s notice=%s" % [campaign_player_shots, campaign_traps.size(), str(campaign_startup_synced), str(campaign_active_synced), str(campaign_boss_telegraph), str(campaign_phase_transition_valid), str(campaign_phase_two_attack_valid), str(campaign_phase_three_transition_valid), str(campaign_phase_three_attack_valid), str(campaign_phase_transition_enemies), str(campaign_phase_two_shots), str(campaign_phase_three_shots), str(instance.get("notice"))])
 				push_error("SCENE_SMOKE_FAIL // Campaign projectile, barrage, trap, synchronized hitboxes and boss telegraph")
 				quit(1)
 				return
