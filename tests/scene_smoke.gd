@@ -754,10 +754,10 @@ func _run_scene_smoke() -> void:
 			screen_drag.position = Vector2(80 + 2 * 40 + 20, 230 + 8 * 40 + 20)
 			course_builder.call("_unhandled_input", screen_drag)
 			course_builder.set("runner_x", 80 + 2 * 40 + 20)
-			course_builder.set("runner_y", 190 + 8 * 40 + 20 - 14)
+			course_builder.set("runner_y", 230 + 8 * 40 + 20 - 14)
 			course_builder.set("runner_v", Vector2.ZERO)
 			course_builder.call("_resolve_runner")
-			var boost_remains_reusable := int(course_builder.get("cells").get(Vector2i(2, 8), -1)) == 2
+			var boost_remains_reusable := int(course_builder.get("cells").get(Vector2i(2, 8), -1)) == 2 and is_equal_approx(float((course_builder.get("runner_v") as Vector2).y), -720.0)
 			if not touch_edit_registered or not boost_remains_reusable:
 				push_error("SCENE_SMOKE_FAIL // Course Forge touch editing and reusable boost behavior")
 				quit(1)
