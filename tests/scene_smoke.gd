@@ -714,9 +714,9 @@ func _run_scene_smoke() -> void:
 			var touch_edit_registered := int(course_builder.get("cells").get(Vector2i(0, 9), -1)) == 0
 			course_builder.call("_choose_tool", 2)
 			var screen_drag := InputEventScreenDrag.new()
-			screen_drag.position = Vector2(100 + 2 * 40 + 20, 190 + 8 * 40 + 20)
+			screen_drag.position = Vector2(80 + 2 * 40 + 20, 190 + 8 * 40 + 20)
 			course_builder.call("_unhandled_input", screen_drag)
-			course_builder.set("runner_x", 100 + 2 * 40 + 20)
+			course_builder.set("runner_x", 80 + 2 * 40 + 20)
 			course_builder.set("runner_y", 190 + 8 * 40 + 20 - 14)
 			course_builder.set("runner_v", Vector2.ZERO)
 			course_builder.call("_resolve_runner")
