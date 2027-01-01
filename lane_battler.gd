@@ -19,10 +19,10 @@ const MAP_COLUMN_PRESETS := [
 	{"name":"DRIFTING GANTRY","lanes":["HAZARD","COVER","OPEN","BOOST"]},
 	{"name":"COOLANT SPILLWAY","lanes":["BOOST","HAZARD","COVER","OPEN"]},
 	{"name":"REACTOR SPUR","lanes":["OPEN","COVER","BOOST","HAZARD"]},
-	{"name":"FREIGHT MAZE","lanes":["COVER","OPEN","HAZARD","BOOST"]},
-	{"name":"ION STORM SHELF","lanes":["HAZARD","BOOST","OPEN","COVER"]},
-	{"name":"BLACK ICE TRANSIT","lanes":["OPEN","HAZARD","COVER","BOOST"]},
-	{"name":"RELAY DEBRIS FIELD","lanes":["BOOST","COVER","OPEN","HAZARD"]}
+	{"name":"FREIGHT MAZE","lanes":["COVER","GRAVITY","HAZARD","BOOST"]},
+	{"name":"ION STORM SHELF","lanes":["HAZARD","BOOST","GRAVITY","COVER"]},
+	{"name":"BLACK ICE TRANSIT","lanes":["OPEN","HAZARD","COVER","GRAVITY"]},
+	{"name":"RELAY DEBRIS FIELD","lanes":["BOOST","COVER","OPEN","GRAVITY"]}
 ]
 var energy: float = 5.0
 var match_time: float = 90.0
@@ -127,6 +127,12 @@ func _terrain_at(x_position: float, lane: int) -> String:
 
 func _terrain_damage_multiplier(x_position: float, lane: int) -> float:
 	return 0.65 if _terrain_at(x_position, lane) == "COVER" else 1.0
+
+func _terrain_speed_multiplier(terrain: String) -> float:
+	match terrain:
+		"BOOST": return 1.35
+		"GRAVITY": return 0.65
+	return 1.0
 
 func _add_ui() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
@@ -392,7 +398,8 @@ func _pilot_update(delta: float) -> void:
 		var vertical := touch_vertical if touch_vertical != 0.0 else Input.get_axis("ui_up", "ui_down")
 		if Input.is_key_pressed(KEY_W): vertical = -1.0
 		elif Input.is_key_pressed(KEY_S): vertical = 1.0
-		pilot_position.x = clampf(pilot_position.x + axis * 290.0 * float(GameState.mech.get("speed", 1.0)) * delta, 270.0, 1010.0)
+		var pilot_terrain_speed := _terrain_speed_multiplier(_terrain_at(pilot_position.x, pilot_lane))
+		pilot_position.x = clampf(pilot_position.x + axis * 290.0 * float(GameState.mech.get("speed", 1.0)) * pilot_terrain_speed * delta, 270.0, 1010.0)
 		_update_pilot_lane(vertical, delta)
 		var attack_slot := touch_attack_button * 4 if touch_attack_button >= 0 else -1
 		if touch_attack_button >= 0:
@@ -414,7 +421,8 @@ func _pilot_update(delta: float) -> void:
 			if int(unit["team"]) == 1:
 				target_x = minf(target_x, float(unit["x"]))
 		pilot_facing = signf(target_x - pilot_position.x) if absf(target_x - pilot_position.x) > 1.0 else pilot_facing
-		pilot_position.x = move_toward(pilot_position.x, target_x - 75.0, 125.0 * delta)
+		var pilot_terrain_speed := _terrain_speed_multiplier(_terrain_at(pilot_position.x, pilot_lane))
+		pilot_position.x = move_toward(pilot_position.x, target_x - 75.0, 125.0 * pilot_terrain_speed * delta)
 		if pilot_attack_cooldown <= 0.0 and absf(target_x - pilot_position.x) < 120.0:
 			_pilot_strike()
 
@@ -683,7 +691,7 @@ func _combat_update(delta: float) -> void:
 			var terrain := _terrain_at(float(unit["x"]), lane)
 			if terrain == "HAZARD":
 				unit["hp"] = float(unit["hp"]) - 10.0 * delta
-			var terrain_speed := 1.35 if terrain == "BOOST" else 1.0
+			var terrain_speed := _terrain_speed_multiplier(terrain)
 			unit["x"] = clampf(float(unit["x"]) + direction * float(unit["speed"]) * terrain_speed * delta, 195.0, 1085.0)
 		unit["cooldown"] = cooldown
 		units[i] = unit
@@ -772,7 +780,7 @@ func _draw() -> void:
 		var fx := float(feature["x"])
 		var fy := LANE_Y[int(feature["lane"])]
 		var feature_type := str(feature["type"])
-		var feature_color := Color("#ff6c78") if feature_type == "HAZARD" else (Color("#68d8ed") if feature_type == "BOOST" else Color("#d6b477"))
+		var feature_color := Color("#ff6c78") if feature_type == "HAZARD" else (Color("#68d8ed") if feature_type == "BOOST" else (Color("#a98be8") if feature_type == "GRAVITY" else Color("#d6b477")))
 		draw_rect(Rect2(fx - 38, fy - 25, 76, 50), feature_color.darkened(0.42))
 		draw_rect(Rect2(fx - 31, fy - 18, 62, 36), feature_color)
 		draw_string(ThemeDB.fallback_font, Vector2(fx - 35, fy + 5), feature_type, HORIZONTAL_ALIGNMENT_LEFT, 70, 10, Color("#142238"))
