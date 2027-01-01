@@ -24,13 +24,19 @@ function createService(options = {}) {
   const now = options.now ?? Date.now;
 
   function cleanExpired() {
-    const cutoff = now() - ttlMs;
+    const currentTime = now();
+    const cutoff = currentTime - ttlMs;
     for (const [id, ticket] of tickets) {
       if (ticket.createdAt < cutoff) {
         tickets.delete(id);
         const index = queue.indexOf(id);
         if (index >= 0) queue.splice(index, 1);
       }
+    }
+    for (const [address, times] of requestTimes) {
+      const active = times.filter((time) => currentTime - time < 60_000);
+      if (active.length === 0) requestTimes.delete(address);
+      else requestTimes.set(address, active);
     }
   }
 
