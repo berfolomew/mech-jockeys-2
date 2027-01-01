@@ -1577,8 +1577,15 @@ func _run_scene_smoke() -> void:
 			instance.call("_switch_player_deck")
 			var player_lift_valid := int(instance.get("player_deck")) == 1
 			instance.set("player_deck", 0)
-			if not extra_connector_valid or not deck_path_valid or not player_lift_valid:
-				push_error("LOGIC_SMOKE_FAIL // Two-deck boarder elevator routing and Pilot Mech transfer")
+			var original_arrange_items: Array = instance.get("interactables").duplicate(true)
+			instance.set("interactables", [{"name":"ARRANGE CANCEL TEST","rect":Rect2(600.0, 360.0, 80.0, 70.0)}])
+			instance.set("dragging_index", 0)
+			instance.set("drag_start_position", Vector2(300.0, 340.0))
+			instance.call("_cancel_drag")
+			var arrange_cancel_valid := int(instance.get("dragging_index")) == -1 and (instance.get("interactables")[0]["rect"] as Rect2).position == Vector2(300.0, 340.0)
+			instance.set("interactables", original_arrange_items)
+			if not extra_connector_valid or not deck_path_valid or not player_lift_valid or not arrange_cancel_valid:
+				push_error("LOGIC_SMOKE_FAIL // Two-deck routing, Pilot Mech transfer or deck-edit cancellation")
 				quit(1)
 				return
 			var original_defense_goliath: Dictionary = state.get("goliath").duplicate(true)
