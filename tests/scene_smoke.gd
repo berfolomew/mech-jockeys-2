@@ -401,7 +401,7 @@ func _run_scene_smoke() -> void:
 		quit(1)
 		return
 	var advanced_product_ids: Array[String] = ["kestrel_skyweave_frame","vanta_patchwork_frame","ashfall_breachbreaker_frame","kestrel_vectorlight_core","vanta_fieldweave_arms","ashfall_rampart_legs","kestrel_strider_frame","kestrel_aero_legs","vanta_mosaic_optic","vanta_reclaimer_core","ashfall_siege_frame","ashfall_mk5_arms","kestrel_echo_optic","vanta_mag_anchor_legs","ashfall_mk6_core","ashfall_mk6_arms"]
-	state.set("credits", 6000)
+	state.set("credits", 7000)
 	var all_advanced_parts_purchased := true
 	for product_id in advanced_product_ids:
 		if not bool(state.call("purchase_manufacturer_product", product_id)):
@@ -420,12 +420,14 @@ func _run_scene_smoke() -> void:
 	var advanced_parts_stats: Dictionary = state.call("calculate_mech_stats", "SIEGE", "MAG-LOCK", "MK-6", "MK-6", "ECHO")
 	var new_frame_stats: Dictionary = state.call("calculate_mech_stats", "SKYWEAVE", "AERO", "MK-1", "MK-1", "VISOR")
 	var new_frame_stats_valid := absf(float(new_frame_stats.get("speed", 0.0)) - 1.2992) < 0.001 and absf(float(new_frame_stats.get("jump", 0.0)) - 1.464) < 0.001
+	var cross_category_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "RAMPART", "MK-7", "MK-7", "VISOR")
+	var cross_category_stats_valid := absf(float(cross_category_stats.get("speed", 0.0)) - 0.9) < 0.001 and absf(float(cross_category_stats.get("jump", 0.0)) - 0.987) < 0.001 and absf(float(cross_category_stats.get("arm_power", 0.0)) - 2.1016) < 0.001
 	var advanced_stats_valid := float(advanced_parts_stats.get("speed", 0.0)) < 0.8 and float(advanced_parts_stats.get("weight", 0.0)) > 2.8 and float(advanced_parts_stats.get("sensor_range", 0.0)) > 1.5 and float(advanced_parts_stats.get("arm_power", 0.0)) > 2.6
 	state.set("credits", original_part_credits)
 	state.set("owned_products", original_owned_parts)
 	state.set("mech", original_mech_loadout)
 	state.call("recalculate_mech_stats")
-	if expanded_products.size() < 32 or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not new_frame_stats_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
+	if expanded_products.size() < 32 or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not new_frame_stats_valid or not cross_category_stats_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
 		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer catalog products=%d purchased=%s unlocked=%s stats=%s" % [expanded_products.size(), str(all_advanced_parts_purchased), str(advanced_parts_unlocked), str(advanced_stats_valid) + " new_frames=" + str(new_frame_stats_valid)])
 		quit(1)
 		return
