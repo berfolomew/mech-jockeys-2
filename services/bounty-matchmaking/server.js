@@ -125,13 +125,13 @@ function createService(options = {}) {
     const waitingId = queue.find((candidate) => tickets.get(candidate)?.status === "waiting");
     if (waitingId) {
       const waiting = tickets.get(waitingId);
+      const waitingIndex = queue.indexOf(waitingId);
+      const waitingSnapshot = { ...waiting };
       waiting.status = "matched";
       if (relayEnabled) {
         const relaySession = crypto.randomUUID();
         waiting.relay = { relay_host: relayHost, relay_port: relayPort, relay_session: relaySession, relay_token: createRelayCredential(relaySecret, relaySession, "host") };
       }
-      const waitingIndex = queue.indexOf(waitingId);
-      const waitingSnapshot = { ...waiting };
       const transportKey = relayEnabled ? crypto.randomBytes(32).toString("hex") : "";
       if (relayEnabled) waiting.transport_key = transportKey;
       const client = {
