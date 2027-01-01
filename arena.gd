@@ -1186,7 +1186,7 @@ func _draw_fighter(f: Dictionary) -> void:
 	var leg_stance_scale := clampf(float(f.get("leg_stance", 1.0)), 0.85, 1.3)
 	var gait_amount := clampf(absf(float(f.get("vel", Vector2.ZERO).x)) / 280.0, 0.0, 1.0) * 8.0 * leg_stride_scale if bool(f.get("grounded", false)) else 0.0
 	var strike := 0.0
-	if float(f.get("attack", 0.0)) > 0.0:
+	if str(f.get("strike_part", "ARM")) == "ARM" and float(f.get("attack", 0.0)) > 0.0:
 		var attack_duration := maxf(0.05, float(f.get("attack_startup", 0.08)) + float(f.get("attack_active", 0.06)))
 		var attack_progress := clampf(float(f.get("attack_elapsed", 0.0)) / attack_duration, 0.0, 1.0)
 		strike = sin(attack_progress * PI)
