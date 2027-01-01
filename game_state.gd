@@ -591,6 +591,8 @@ func unlock_jockey_skill(skill_id: String) -> bool:
 	var valid_ids := ["signal_cartography", "salvage_logistics", "breach_conditioning", "threat_signature_analysis", "command_cycle_optimization", "field_repair_protocol", "multi_spectrum_tracking", "predictive_target_reading", "rapid_command_cycling", "operational_reserve", "adaptive_repair_technique", "breach_endurance", "titan_protocol", "command_overdrive", "predictive_combat_matrix"]
 	if not valid_ids.has(skill_id) or jockey_skill_unlocks.has(skill_id):
 		return false
+	if ["titan_protocol", "command_overdrive", "predictive_combat_matrix"].has(skill_id):
+		return false
 	jockey_skill_unlocks.append(skill_id)
 	record_morrow_event("Jockey skill node unlocked: " + skill_id.replace("_", " "), 1)
 	_unlock_available_jockey_capstones()
