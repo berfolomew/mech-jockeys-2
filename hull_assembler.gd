@@ -230,8 +230,9 @@ func _refresh() -> void:
 	for contour_index in range(15):
 		var contour_control := _spin(-120, 80, 0, 5)
 		contour_control.name = contour_names[contour_index] if contour_index < contour_names.size() else "CustomHullContourExtra%02d" % (contour_index + 1)
-		contour_control.visible = contour_index < contour_vertex_count
-		custom_grid.add_child(_field("TOP CONTOUR VERTEX %02d" % (contour_index + 1), contour_control))
+		var contour_field := _field("TOP CONTOUR VERTEX %02d" % (contour_index + 1), contour_control)
+		contour_field.visible = contour_index < contour_vertex_count
+		custom_grid.add_child(contour_field)
 		contour_controls.append(contour_control)
 	var contour_count_label := Label.new()
 	contour_count_label.name = "CustomHullContourVertexCount"
@@ -357,7 +358,7 @@ func _commission_custom(section_name: LineEdit, maker: OptionButton, material: O
 func _change_contour_vertices(delta: int, controls: Array[SpinBox], count_label: Label) -> void:
 	contour_vertex_count = clampi(contour_vertex_count + delta, 3, 15)
 	for index in range(controls.size()):
-		controls[index].visible = index < contour_vertex_count
+		controls[index].get_parent().visible = index < contour_vertex_count
 	count_label.text = "%d / 15 TOP VERTICES" % contour_vertex_count
 
 func _heading(value: String) -> Label:

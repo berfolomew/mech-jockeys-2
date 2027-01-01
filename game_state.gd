@@ -2075,7 +2075,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 	var allowed_geometry_parts := ["SIDE POD", "REINFORCED SPINE", "SENSOR MAST", "CARGO RAIL", "DOCKING GANTRY", "DEFENSE BULKHEAD"]
 	if geometry_parts.size() > 3:
 		return false
-	if not geometry_contour.is_empty() and (geometry_contour.size() < 3 or geometry_contour.size() > 15):
+	if not geometry_contour.is_empty() and geometry_contour.size() not in [3, 5, 7]:
 		return false
 	var clean_contour: Array[float] = []
 	for contour_value in geometry_contour:
