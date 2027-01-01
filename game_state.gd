@@ -1259,9 +1259,9 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		"install_tags":tags_by_profile[profile].duplicate()
 	}
 	modules.append(clean_name)
+	module_specs[clean_name] = spec
 	if not goliath_module_connections_valid(modules, module_specs):
 		return false
-	module_specs[clean_name] = spec
 	goliath["modules"] = modules
 	goliath["module_specs"] = module_specs
 	credits -= cost
