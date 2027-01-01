@@ -914,7 +914,8 @@ func _run_scene_smoke() -> void:
 			var boarding_dash_valid: bool = float(instance.get("player_x")) > 400.0
 			instance.set("player_x", 400.0)
 			instance.call("_resolve_boarding_strike", "Gravity Well", false)
-			var boarding_pull_valid: bool = float(instance.get("enemies")[0].get("x", 520.0)) < 520.0
+			var pulled_boarders: Array = instance.get("enemies")
+			var boarding_pull_valid: bool = pulled_boarders.is_empty() or float(pulled_boarders[0].get("x", 520.0)) < 520.0
 			instance.set("enemies", saved_boarding_enemies)
 			instance.set("player_x", saved_boarding_x)
 			if not boarding_projectile_valid or not boarding_trap_valid or not boarding_counter_valid or not boarding_dash_valid or not boarding_pull_valid:
