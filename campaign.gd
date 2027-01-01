@@ -35,6 +35,7 @@ var player_counter_timer := 0.0
 var player_counter_multiplier := 1.0
 var platforms: Array[Rect2] = []
 var hazards: Array[Rect2] = []
+var dynamic_hazards: Array[Dictionary] = []
 var notice := "KESTREL REACH // Relay Station 01"
 var operation_name := "RELAY RESTORATION"
 var operation_brief := "Restore the relay network. Traverse the industrial approach and clear hostile patrols."
@@ -74,6 +75,7 @@ func _ready() -> void:
 
 func _build_stage() -> void:
 	mission_boss_required = false
+	dynamic_hazards.clear()
 	match GameState.current_location:
 		"Null Meridian":
 			stage_layout_id = "null_meridian_%d" % GameState.final_campaign_stage
@@ -246,6 +248,60 @@ func _build_stage() -> void:
 		else:
 			enemy["type"] = ["SCOUT", "SENTINEL", "SKIRMISHER"][i % 3]
 		enemies[i] = enemy
+	_initialize_dynamic_hazards()
+
+func _initialize_dynamic_hazards() -> void:
+	dynamic_hazards.clear()
+	var kind := ""
+	var positions: Array[float] = []
+	match GameState.current_location:
+		"Kestrel Reach":
+			kind = "ARC"
+			positions = [920.0, 1840.0, 2580.0]
+		"Vanta Reach":
+			kind = "MAGNETIC"
+			positions = [850.0, 1660.0, 2380.0]
+		"Ashfall":
+			kind = "VENT"
+			positions = [1040.0, 1900.0, 2640.0]
+		_:
+			return
+	for index in range(positions.size()):
+		dynamic_hazards.append({"x":positions[index],"kind":kind,"phase":"COOLDOWN","timer":0.8 + float(index) * 1.05,"active_duration":0.75,"damage":(22 if kind == "VENT" else 16),"hit":false})
+
+func _update_dynamic_hazards(delta: float) -> void:
+	for index in range(dynamic_hazards.size()):
+		var hazard: Dictionary = dynamic_hazards[index]
+		var phase := str(hazard.get("phase", "COOLDOWN"))
+		var timer := float(hazard.get("timer", 0.0)) - delta
+		if phase == "COOLDOWN":
+			if timer <= 0.0:
+				phase = "WARNING"
+				timer = 0.9
+				notice = "%s // ENVIRONMENTAL HAZARD TELEGRAPH" % str(hazard.get("kind", "FIELD")).replace("_", " ")
+		elif phase == "WARNING":
+			if timer <= 0.0:
+				phase = "ACTIVE"
+				timer = float(hazard.get("active_duration", 0.75))
+				hazard["hit"] = false
+		elif phase == "ACTIVE":
+			var hazard_x := float(hazard.get("x", 0.0))
+			if str(hazard.get("kind", "")) == "MAGNETIC":
+				if absf(player.x - hazard_x) < 190.0 and absf(player.y - 480.0) < 125.0:
+					velocity.x += signf(hazard_x - player.x) * 420.0 * delta
+			elif not bool(hazard.get("hit", false)) and Rect2(hazard_x - 48.0, 420.0, 96.0, 120.0).has_point(player):
+				if damage_cooldown <= 0.0:
+					_take_damage(int(hazard.get("damage", 16)))
+					damage_cooldown = 0.7
+					velocity.x += signf(player.x - hazard_x) * 150.0
+					velocity.y = -190.0
+				hazard["hit"] = true
+			if timer <= 0.0:
+				phase = "COOLDOWN"
+				timer = 2.4
+		hazard["phase"] = phase
+		hazard["timer"] = maxf(0.0, timer)
+		dynamic_hazards[index] = hazard
 
 func _spawn_enemy_projectile(x: float, y: float, vx: float, vy: float, damage: int, radius: float, color: Color, kind: String = "BOLT") -> void:
 	projectiles.append({"x":x,"y":y,"vx":vx,"vy":vy,"damage":damage,"radius":radius,"color":color,"life":4.0,"kind":kind,"owner":"ENEMY"})
@@ -692,6 +748,7 @@ func _physics_process(delta: float) -> void:
 	_update_enemies(delta)
 	_update_projectiles(delta)
 	_update_player_traps(delta)
+	_update_dynamic_hazards(delta)
 	for hazard in hazards:
 		if hazard.has_point(player) and damage_cooldown <= 0.0:
 			_take_damage(25)
@@ -876,6 +933,19 @@ func _draw() -> void:
 	for h in hazards:
 		var r := Rect2(h.position.x - camera_x, h.position.y, h.size.x, h.size.y)
 		draw_colored_polygon(PackedVector2Array([r.position + Vector2(0, r.size.y), r.position + Vector2(r.size.x * 0.5, 0), r.position + Vector2(r.size.x, r.size.y)]), Color("#ff657a"))
+	for hazard in dynamic_hazards:
+		var hazard_x := float(hazard.get("x", 0.0)) - camera_x
+		var hazard_kind := str(hazard.get("kind", "FIELD"))
+		var hazard_phase := str(hazard.get("phase", "COOLDOWN"))
+		if hazard_phase == "WARNING":
+			draw_rect(Rect2(hazard_x - 50.0, 430.0, 100.0, 90.0), Color("#ffc66d", 0.22))
+			draw_rect(Rect2(hazard_x - 50.0, 430.0, 100.0, 90.0), Color("#ffc66d"), false, 3.0)
+			draw_string(ThemeDB.fallback_font, Vector2(hazard_x - 55.0, 420.0), "HAZARD // MOVE", HORIZONTAL_ALIGNMENT_LEFT, 120.0, 10, Color("#ffe3a0"))
+		elif hazard_phase == "ACTIVE":
+			var active_color := Color("#6bd9ff") if hazard_kind == "ARC" else (Color("#b58cff") if hazard_kind == "MAGNETIC" else Color("#ff805f"))
+			draw_rect(Rect2(hazard_x - 48.0, 430.0, 96.0, 90.0), Color(active_color.r, active_color.g, active_color.b, 0.25))
+			draw_rect(Rect2(hazard_x - 48.0, 430.0, 96.0, 90.0), active_color, false, 3.0)
+			draw_string(ThemeDB.fallback_font, Vector2(hazard_x - 38.0, 420.0), hazard_kind, HORIZONTAL_ALIGNMENT_LEFT, 90.0, 10, active_color)
 	for objective in mission_objectives:
 		var objective_pos := Vector2(float(objective["x"]) - camera_x, 455.0)
 		var objective_color := Color("#65e6a4") if bool(objective["done"]) else Color("#f4cb70")
