@@ -1003,6 +1003,8 @@ func remove_goliath_module(module_name: String) -> bool:
 		if object_position.x + object_size.x * 0.5 > next_length - 40.0:
 			return false
 	modules.remove_at(module_index)
+	if not goliath_module_connections_valid(modules):
+		return false
 	goliath["modules"] = modules
 	var saved_specs: Dictionary = goliath.get("module_specs", {})
 	saved_specs.erase(module_name)
