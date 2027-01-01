@@ -202,16 +202,23 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 		violations.append("Stage/map generation must use fixed authored layouts.")
 	if str(seed.get("object_policy", "")) != "REARRANGE_OR_TRANSFORM_EXISTING_AUTHORED_OBJECTS_ONLY" or bool(seed.get("random_object_spawn", true)):
 		violations.append("Objects may only be rearranged or transformed from authored instances.")
-	for stat_name in seed.get("new_stats", []):
+	var new_stats_value: Variant = seed.get("new_stats", [])
+	var allowed_stats_value: Variant = seed.get("allowed_stats", [])
+	var new_movement_value: Variant = seed.get("new_movement_verbs", [])
+	var allowed_movement_value: Variant = seed.get("allowed_movement", [])
+	for field_check in [{"name":"new_stats","value":new_stats_value},{"name":"allowed_stats","value":allowed_stats_value},{"name":"new_movement_verbs","value":new_movement_value},{"name":"allowed_movement","value":allowed_movement_value}]:
+		if typeof(field_check.value) != TYPE_ARRAY:
+			violations.append("Framework list must be an array: " + str(field_check.name))
+	for stat_name in new_stats_value if typeof(new_stats_value) == TYPE_ARRAY else []:
 		if not ALLOWED_STATS.has(str(stat_name)):
 			violations.append("Unapproved stat introduced: " + str(stat_name))
-	for stat_name in seed.get("allowed_stats", []):
+	for stat_name in allowed_stats_value if typeof(allowed_stats_value) == TYPE_ARRAY else []:
 		if not ALLOWED_STATS.has(str(stat_name)):
 			violations.append("Unsupported stat in framework allowance: " + str(stat_name))
-	for movement_name in seed.get("new_movement_verbs", []):
+	for movement_name in new_movement_value if typeof(new_movement_value) == TYPE_ARRAY else []:
 		if not ALLOWED_MOVEMENT.has(str(movement_name)):
 			violations.append("Unapproved movement verb introduced: " + str(movement_name))
-	for movement_name in seed.get("allowed_movement", []):
+	for movement_name in allowed_movement_value if typeof(allowed_movement_value) == TYPE_ARRAY else []:
 		if not ALLOWED_MOVEMENT.has(str(movement_name)):
 			violations.append("Unsupported movement verb in framework allowance: " + str(movement_name))
 	return {"valid":violations.is_empty(),"violations":violations}
