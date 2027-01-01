@@ -17,10 +17,21 @@ var interactables := [
 	{"rect": Rect2(1400, 405, 125, 105), "name": "CONSTRUCTION BAY", "detail": "Install additional Goliath systems. New installations persist and alter battlefield performance."}
 ]
 var touch_axis := 0.0
+var arrange_mode := false
+var dragging_index := -1
+var drag_offset := Vector2.ZERO
 
 func _ready() -> void:
+	_sync_installation_positions()
 	_add_ui()
 	queue_redraw()
+
+func _sync_installation_positions() -> void:
+	for item in interactables:
+		var key := str(item["name"])
+		var r: Rect2 = item["rect"]
+		r.position.x = GameState.goliath_placement(key, r.position.x)
+		item["rect"] = r
 
 func _add_ui() -> void:
 	var layer := CanvasLayer.new()
@@ -146,10 +157,101 @@ func _open_build_menu() -> void:
 			dismantle.text = "DISMANTLE %s // REFUND %d CREDITS" % [system_name.to_upper(), refund]
 			dismantle.pressed.connect(_dismantle_installation.bind(system_name))
 			box.add_child(dismantle)
+	var arrange := Button.new()
+	arrange.text = "ARRANGE DECK // DRAG INSTALLATIONS INTO NEW POSITIONS"
+	arrange.custom_minimum_size = Vector2(0, 54)
+	arrange.pressed.connect(_toggle_arrange_mode)
+	box.add_child(arrange)
 	var close := Button.new()
 	close.text = "CLOSE CONSTRUCTION"
 	close.pressed.connect(func(): layer.queue_free())
 	box.add_child(close)
+
+func _toggle_arrange_mode() -> void:
+	arrange_mode = not arrange_mode
+	dragging_index = -1
+	var menu := get_node_or_null("BuildMenuLayer")
+	if menu != null:
+		menu.queue_free()
+	notice = "DECK ARRANGEMENT ACTIVE // DRAG AN INSTALLATION, THEN RELEASE TO SNAP IT INTO PLACE." if arrange_mode else "DECK ARRANGEMENT CLOSED."
+	queue_redraw()
+
+func _input(event: InputEvent) -> void:
+	if not arrange_mode:
+		return
+	var pointer := Vector2.ZERO
+	var pressed := false
+	var released := false
+	var moved := false
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		pointer = event.position
+		pressed = event.pressed
+		released = not event.pressed
+	elif event is InputEventMouseMotion:
+		pointer = event.position
+		moved = true
+	elif event is InputEventScreenTouch:
+		pointer = event.position
+		pressed = event.pressed
+		released = not event.pressed
+	elif event is InputEventScreenDrag:
+		pointer = event.position
+		moved = true
+	else:
+		return
+	var world_pointer := Vector2(pointer.x + camera_x, pointer.y)
+	if pressed:
+		for i in range(interactables.size() - 1, -1, -1):
+			var r: Rect2 = interactables[i]["rect"]
+			if r.has_point(world_pointer):
+				dragging_index = i
+				drag_offset = world_pointer - r.position
+				notice = "MOVING " + str(interactables[i]["name"]) + " // RELEASE TO PLACE"
+				get_viewport().set_input_as_handled()
+				return
+	elif moved and dragging_index >= 0:
+		var item: Dictionary = interactables[dragging_index]
+		var r: Rect2 = item["rect"]
+		r.position.x = clampf(world_pointer.x - drag_offset.x, 220.0, _ship_length() - r.size.x - 220.0)
+		item["rect"] = r
+		interactables[dragging_index] = item
+		queue_redraw()
+		get_viewport().set_input_as_handled()
+	elif released and dragging_index >= 0:
+		_commit_installation_position(dragging_index)
+		dragging_index = -1
+		get_viewport().set_input_as_handled()
+
+func _commit_installation_position(index: int) -> void:
+	var item: Dictionary = interactables[index]
+	var r: Rect2 = item["rect"]
+	var snapped_x := round(r.position.x / 30.0) * 30.0
+	snapped_x = clampf(snapped_x, 220.0, _ship_length() - r.size.x - 220.0)
+	var candidate := Rect2(Vector2(snapped_x, r.position.y), r.size)
+	var valid := true
+	for i in range(interactables.size()):
+		if i == index:
+			continue
+		var other: Rect2 = interactables[i]["rect"]
+			if candidate.grow(18.0).intersects(other.grow(18.0)):
+				valid = false
+				break
+	if absf(snapped_x - player.x) < 110.0:
+		valid = false
+	if valid:
+		r.position.x = snapped_x
+		item["rect"] = r
+		interactables[index] = item
+		GameState.set_goliath_placement(str(item["name"]), snapped_x)
+		notice = str(item["name"]) + " RELOCATED // DECK PLAN SAVED"
+	else:
+		r.position.x = GameState.goliath_placement(str(item["name"]), 0.0)
+		if r.position.x == 0.0:
+			r.position.x = 360.0 + index * 190.0
+		item["rect"] = r
+		interactables[index] = item
+		notice = "PLACEMENT REJECTED // KEEP CLEARANCE FROM OTHER SYSTEMS AND THE PILOT"
+	queue_redraw()
 
 func _build_module() -> void:
 	if GameState.install_goliath_module("Auxiliary Deck", 300):
@@ -206,7 +308,8 @@ func _draw() -> void:
 	for i in range(9):
 		var x := float(i * 210) - fposmod(camera_x, 210.0)
 		draw_rect(Rect2(x, 535, 120, 7), Color("#35546b"))
-	for item in interactables:
+	for i in range(interactables.size()):
+		var item: Dictionary = interactables[i]
 		var r: Rect2 = item["rect"]
 		var screen := Rect2(r.position.x - camera_x, r.position.y, r.size.x, r.size.y)
 		draw_rect(screen, Color("#244c60"))
@@ -214,9 +317,14 @@ func _draw() -> void:
 		draw_rect(Rect2(screen.position + Vector2(12, 10), Vector2(screen.size.x - 24, 8)), Color("#73e7df"))
 		draw_string(ThemeDB.fallback_font, screen.position + Vector2(-5, -12), str(item["name"]), HORIZONTAL_ALIGNMENT_LEFT, 210, 14, Color("#e5f6ff"))
 		draw_circle(screen.get_center(), 13, Color("#f3c66f"))
+		if arrange_mode and i == dragging_index:
+			draw_rect(screen.grow(7.0), Color("#f3c66f"), false, 3.0)
 	draw_rect(Rect2(player.x - camera_x - 18, player.y - 70, 36, 70), Color("#2dd7d0"))
 	draw_rect(Rect2(player.x - camera_x - 12, player.y - 58, 24, 17), Color("#102438"))
 	draw_circle(Vector2(player.x - camera_x, player.y - 77), 18, Color("#e7f3ff"))
 	draw_rect(Rect2(320, 625, 610, 68), Color(0.02, 0.06, 0.12, 0.9))
 	draw_string(ThemeDB.fallback_font, Vector2(340, 652), notice, HORIZONTAL_ALIGNMENT_LEFT, 560, 15, Color("#f1f6ff"))
 	draw_string(ThemeDB.fallback_font, Vector2(340, 678), "Explore the ship physically. Stations provide real strategic functions.", HORIZONTAL_ALIGNMENT_LEFT, 560, 13, Color("#8eacc7"))
+	if arrange_mode:
+		draw_rect(Rect2(850, 15, 410, 48), Color(0.02, 0.08, 0.12, 0.92))
+		draw_string(ThemeDB.fallback_font, Vector2(865, 45), "DECK EDIT MODE // DRAG + RELEASE TO PLACE", HORIZONTAL_ALIGNMENT_LEFT, 390, 14, Color("#f3c66f"))

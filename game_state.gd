@@ -85,6 +85,19 @@ func award_credits(amount: int) -> void:
 	credits = maxi(0, credits + amount)
 	save_profile()
 
+func goliath_placement(installation: String, fallback_x: float) -> float:
+	var placements: Dictionary = goliath.get("placements", {})
+	return float(placements.get(installation, fallback_x))
+
+func set_goliath_placement(installation: String, x_position: float) -> void:
+	var allowed := ["FABRICATION BAY", "RECON ARRAY", "RESOURCE RECLAIMER", "DEPLOYMENT CONSOLE", "COCKPIT", "CONSTRUCTION BAY"]
+	if not allowed.has(installation):
+		return
+	var placements: Dictionary = goliath.get("placements", {})
+	placements[installation] = x_position
+	goliath["placements"] = placements
+	save_profile()
+
 func goliath_installation_capacity() -> int:
 	return mini(10, 3 + (goliath.get("modules", []) as Array).size())
 
