@@ -281,7 +281,8 @@ func validate_complete_candidate(candidate: Dictionary) -> Dictionary:
 	for field_name in mutable_fields:
 		if not allowed_fields.has(field_name):
 			allowed_fields.append(field_name)
-	allowed_fields.append("name")
+	if category == "NPC":
+		allowed_fields.append("name")
 	allowed_fields.append("review_status")
 	for field_name in candidate.keys():
 		if not allowed_fields.has(str(field_name)):
