@@ -62,6 +62,14 @@ func _run_scene_smoke() -> void:
 	var world_framework := WorldContentFramework.new()
 	var world_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "MISSION", 1)
 	var world_validation: Dictionary = world_framework.validate_seed(world_seed)
+	var npc_seeds: Array = world_framework.generate_batch("vanta_reach", "NPC", 3)
+	var all_npc_seeds_valid := true
+	for npc_seed in npc_seeds:
+		if not bool(world_framework.validate_seed(npc_seed)["valid"]):
+			all_npc_seeds_valid = false
+	var invalid_reward_seed: Dictionary = world_seed.duplicate(true)
+	invalid_reward_seed["reward_product"] = "ashfall_hammer_arms"
+	var invalid_reward_rejected := not bool(world_framework.validate_seed(invalid_reward_seed)["valid"])
 	var world_repeat: Dictionary = world_framework.generate_seed("kestrel_reach", "MISSION", 1)
 	var invalid_world_seed: Dictionary = world_seed.duplicate(true)
 	invalid_world_seed["procedural_map_generation"] = true
@@ -69,7 +77,7 @@ func _run_scene_smoke() -> void:
 	var final_location_seed: Dictionary = world_framework.generate_seed("null_meridian", "STAGE", 0)
 	var final_location_rejected := not bool(final_location_seed.get("valid", false))
 	var world_brief := world_framework.generate_agent_brief(world_seed)
-	if not bool(world_validation["valid"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
+	if not bool(world_validation["valid"]) or not all_npc_seeds_valid or not invalid_reward_rejected or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
 		push_error("LOGIC_SMOKE_FAIL // World content framework deterministic seeds and lore constraints")
 		quit(1)
 		return

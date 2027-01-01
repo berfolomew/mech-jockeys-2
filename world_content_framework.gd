@@ -109,6 +109,7 @@ func generate_seed(location_id: String, category: String, ordinal: int = 0) -> D
 			seed["role"] = roles[posmod(ordinal, roles.size())]
 			seed["motivation"] = framework["conflict"]
 			seed["relationship_anchor"] = framework["organization"]
+			seed["reward_source"] = framework["organization"]
 			seed["opportunity"] = "Offer a deployment, resource lead or relationship decision grounded in local circumstances."
 		"MANUFACTURER":
 			var families: Array = framework["manufacturer_families"]
