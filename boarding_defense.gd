@@ -428,10 +428,11 @@ func _update_boarding_projectiles(delta: float) -> void:
 	for i in range(boarding_projectiles.size() - 1, -1, -1):
 		var shot: Dictionary = boarding_projectiles[i]
 		shot["x"] = float(shot.get("x", 0.0)) + float(shot.get("vx", 0.0)) * delta
+		shot["y"] = float(shot.get("y", _floor_y(int(shot.get("deck", 0))) - 42.0)) + float(shot.get("vy", 0.0)) * delta
 		shot["life"] = float(shot.get("life", 0.0)) - delta
 		var hit_index := -1
 		for enemy_index in range(enemies.size()):
-			if int(enemies[enemy_index].get("deck", 0)) == int(shot.get("deck", 0)) and absf(float(enemies[enemy_index].get("x", 0.0)) - float(shot["x"])) < float(shot.get("radius", 10.0)) + 18.0:
+			if int(enemies[enemy_index].get("deck", 0)) == int(shot.get("deck", 0)) and absf(float(enemies[enemy_index].get("x", 0.0)) - float(shot["x"])) < float(shot.get("radius", 10.0)) + 18.0 and absf(_floor_y(int(shot.get("deck", 0))) - 42.0 - float(shot["y"])) < 38.0:
 				hit_index = enemy_index
 				break
 		if hit_index >= 0:
@@ -476,7 +477,7 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 	if kind == "PROJECTILE" or kind == "BARRAGE":
 		var spreads: Array = [-1.0, 0.0, 1.0] if kind == "BARRAGE" else [0.0]
 		for spread in spreads:
-			boarding_projectiles.append({"x":player_x + player_facing * 38.0,"vx":player_facing * float(move.get("projectile_speed", 480.0)),"radius":float(move.get("projectile_radius", 10.0)),"damage":damage,"life":3.0,"deck":player_deck,"spread":spread})
+			boarding_projectiles.append({"x":player_x + player_facing * 38.0,"y":_floor_y(player_deck) - 42.0 + spread * 12.0,"vx":player_facing * float(move.get("projectile_speed", 480.0)),"vy":spread * 110.0,"radius":float(move.get("projectile_radius", 10.0)),"damage":damage,"life":3.0,"deck":player_deck})
 		notice = "%s // PROJECTILE RELEASED" % move_name.to_upper()
 		return
 	if kind == "TRAP":
@@ -577,7 +578,7 @@ func _draw() -> void:
 		var reach := float(GameState.move_data(move_name)["reach"]) * 0.55
 		draw_arc(Vector2(player_x + player_facing * reach, player_floor - 40), 26.0, -1.3, 1.3, 24, GameState.move_element_color(GameState.get_mech_move_elements()[0]), 4.0)
 	for shot in boarding_projectiles:
-		draw_circle(Vector2(float(shot.get("x", 0.0)), _floor_y(int(shot.get("deck", 0))) - 42.0), float(shot.get("radius", 10.0)), Color("#70e7f0"))
+		draw_circle(Vector2(float(shot.get("x", 0.0)), float(shot.get("y", _floor_y(int(shot.get("deck", 0))) - 42.0))), float(shot.get("radius", 10.0)), Color("#70e7f0"))
 	for trap in boarding_traps:
 		draw_arc(Vector2(float(trap.get("x", 0.0)), _floor_y(int(trap.get("deck", 0))) - 4.0), float(trap.get("radius", 40.0)), 0.0, TAU, 24, Color("#b98cff"), 3.0)
 	for enemy in enemies:
