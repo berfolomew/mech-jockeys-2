@@ -83,22 +83,28 @@ func _sync_installation_positions() -> void:
 		if bool(rotations.get(object_name, false)):
 			object_size = Vector2(object_size.y, object_size.x)
 		var object_mounting := str(object_spec.get("mounting", "FLOOR"))
-		var default_position := _find_default_object_position(object_size, object_mounting)
+		var object_clearance := float(object_spec.get("clearance", GOLIATH_MIN_WALKABLE_CLEARANCE))
+		var default_position := _find_default_object_position(object_size, object_mounting, object_clearance)
 		var object_position := GameState.goliath_placement_2d(object_name, default_position)
 		var saved_positions: Dictionary = GameState.goliath.get("placements_2d", {})
 		if not saved_positions.has(object_name):
 			GameState.set_goliath_placement_2d(object_name, object_position)
 		interactables.append({"rect":Rect2(object_position, object_size),"name":object_name,"detail":str(object_spec.get("function", "")),"interior_object":true,"mounting":object_mounting,"occupancy":str(object_spec.get("occupancy", "BLOCKING")),"blocks_floor":GameState.goliath_interior_object_blocks_floor(object_name),"deck_connector":object_spec.has("connector_type"),"connector_type":str(object_spec.get("connector_type", ""))})
 
-func _find_default_object_position(object_size: Vector2, mounting: String = "FLOOR") -> Vector2:
+func _find_default_object_position(object_size: Vector2, mounting: String = "FLOOR", minimum_clearance: float = GOLIATH_MIN_WALKABLE_CLEARANCE) -> Vector2:
+	if not is_finite(object_size.x) or not is_finite(object_size.y) or object_size.x <= 0.0 or object_size.y <= 0.0 or not is_finite(minimum_clearance):
+		return Vector2(-1.0, -1.0)
 	var min_x := 220.0
 	var max_x := GameState.goliath_ship_length() - object_size.x - 220.0
 	for floor_y in [320.0, 505.0]:
+		var deck := 1 if float(floor_y) < 400.0 else 0
 		var x := min_x
 		while x <= max_x:
 			var wall_offset := 10.0 if mounting == "WALL" else 0.0
 			var candidate := Rect2(Vector2(x, float(floor_y) - object_size.y - wall_offset), object_size)
 			var blocked := absf(candidate.get_center().x - player.x) < 110.0
+			if not _goliath_footprint_fits_hull(candidate, deck, minimum_clearance):
+				blocked = true
 			for item in interactables:
 				if blocked:
 					break
