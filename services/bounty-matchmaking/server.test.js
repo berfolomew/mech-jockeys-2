@@ -270,3 +270,19 @@ test("refuses to silently replace a malformed matchmaking state file", () => {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+
+test("pairs a new ticket even when the waiting queue is at capacity", async () => {
+  await withService({ host: "203.0.113.8", maxQueueSize: 1 }, async (base) => {
+    const first = await (await post(base, "/queue", queuePayload(24600))).json();
+    const secondResponse = await post(base, "/queue", queuePayload(24590));
+    assert.equal(secondResponse.status, 200);
+    const second = await secondResponse.json();
+    const host = await (await get(base, `/queue/${first.ticket}`)).json();
+    const client = await (await get(base, `/queue/${second.ticket}`)).json();
+    assert.equal(host.status, "matched");
+    assert.equal(client.status, "matched");
+    assert.equal(host.role, "host");
+    assert.equal(client.role, "client");
+  });
+});
