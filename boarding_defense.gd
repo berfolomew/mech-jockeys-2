@@ -10,6 +10,10 @@ var player_facing := 1.0
 var move_axis := 0.0
 var player_attack_timer := 0.0
 var player_hit_timer := 0.0
+var player_pending_strike := false
+var pending_strike_timer := 0.0
+var pending_move_name := "Driving Palm"
+var pending_pogo := false
 var player_integrity := 100
 var enemies: Array[Dictionary] = []
 var wave := 1
@@ -62,13 +66,18 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	player_attack_timer = maxf(0.0, player_attack_timer - delta)
+	if player_pending_strike:
+		pending_strike_timer -= delta
+		if pending_strike_timer <= 0.0:
+			player_pending_strike = false
+			_resolve_boarding_strike(pending_move_name, pending_pogo)
 	player_hit_timer = maxf(0.0, player_hit_timer - delta)
-	player_x = clampf(player_x + move_axis * 310.0 * delta, 155.0, 1125.0)
+	player_x = clampf(player_x + move_axis * 310.0 * float(GameState.mech.get("speed", 1.0)) * delta, 155.0, 1125.0)
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		player_x = maxf(155.0, player_x - 310.0 * delta)
+		player_x = maxf(155.0, player_x - 310.0 * float(GameState.mech.get("speed", 1.0)) * delta)
 		player_facing = -1.0
 	elif Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		player_x = minf(1125.0, player_x + 310.0 * delta)
+		player_x = minf(1125.0, player_x + 310.0 * float(GameState.mech.get("speed", 1.0)) * delta)
 		player_facing = 1.0
 	if Input.is_key_pressed(KEY_F) and player_attack_timer <= 0.0:
 		_strike()
@@ -149,30 +158,40 @@ func _ship_defenses() -> void:
 		enemies[target_index] = target
 
 func _strike() -> void:
-	if result != "" or player_attack_timer > 0.0:
+	if result != "" or player_attack_timer > 0.0 or player_pending_strike:
 		return
-	player_attack_timer = 0.48
+	pending_move_name = GameState.get_mech_moves()[0]
+	pending_pogo = GameState.get_mech_pogo_moves()[0] and GameState.move_is_pogo_eligible(pending_move_name)
+	var move := GameState.move_data(pending_move_name)
+	player_attack_timer = float(move["cooldown"]) + (10.0 / 60.0 if pending_pogo else 0.0)
+	if pending_pogo:
+		player_pending_strike = true
+		pending_strike_timer = 10.0 / 60.0
+		notice = "%s // POGO ANTICIPATION" % pending_move_name.to_upper()
+	else:
+		_resolve_boarding_strike(pending_move_name, false)
+
+func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
+	var move := GameState.move_data(move_name)
+	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * (1.5 if pogo else 1.0)
 	var target_index := -1
 	var nearest := INF
 	for i in range(enemies.size()):
 		var distance := float(enemies[i]["x"]) - player_x
-		if distance * player_facing >= -12.0 and absf(distance) < 145.0 and absf(distance) < nearest:
+		if distance * player_facing >= -12.0 and absf(distance) < float(move["reach"]) + 35.0 and absf(distance) < nearest:
 			nearest = absf(distance)
 			target_index = i
 	if target_index < 0:
-		notice = "STRIKE MISSED // CLOSE DISTANCE"
+		notice = "STRIKE MISSED // %s" % move_name.to_upper()
 		return
-	var damage := 26.0 + float(GameState.goliath_level("fabrication") - 1) * 4.0
-	if GameState.has_goliath_installation("Command Uplink"):
-		damage *= 1.2
 	var enemy: Dictionary = enemies[target_index]
 	enemy["hp"] = float(enemy["hp"]) - damage
 	if float(enemy["hp"]) <= 0.0:
-		notice = "%s NEUTRALIZED" % str(enemy["name"])
+		notice = "%s NEUTRALIZED // %s" % [str(enemy["name"]), move_name.to_upper()]
 		enemies.remove_at(target_index)
 	else:
 		enemies[target_index] = enemy
-		notice = "%s DAMAGED // %.0f INTEGRITY REMAINS" % [str(enemy["name"]), float(enemy["hp"])]
+		notice = "%s // %.0f DAMAGE" % [move_name.to_upper(), damage]
 
 func _win_defense() -> void:
 	result = "BOARDING REPELLED // GOLIATH SECURE"
@@ -207,6 +226,12 @@ func _draw() -> void:
 	draw_rect(Rect2(player_x - 20, FLOOR_Y - 75, 40, 75), Color(str(GameState.mech.get("primary", "#23d8cf"))))
 	draw_rect(Rect2(player_x - 15, FLOOR_Y - 65, 30, 18), Color("#e8f4ff"))
 	draw_circle(Vector2(player_x, FLOOR_Y - 85), 18, Color("#dcecff"))
+	if player_pending_strike:
+		draw_arc(Vector2(player_x + player_facing * 70.0, FLOOR_Y - 40), 38.0, -1.5, 1.5, 24, GameState.move_element_color(GameState.get_mech_move_elements()[0]), 5.0)
+	elif player_attack_timer > 0.0:
+		var move_name := GameState.get_mech_moves()[0]
+		var reach := float(GameState.move_data(move_name)["reach"]) * 0.55
+		draw_arc(Vector2(player_x + player_facing * reach, FLOOR_Y - 40), 26.0, -1.3, 1.3, 24, GameState.move_element_color(GameState.get_mech_move_elements()[0]), 4.0)
 	for enemy in enemies:
 		var ex := float(enemy["x"])
 		var hp_ratio := clampf(float(enemy["hp"]) / float(enemy["max_hp"]), 0.0, 1.0)
