@@ -194,16 +194,16 @@ func _update_fighter(i: int, delta: float) -> void:
 			jump = true
 		if absf(target.x - p.x) < 145.0 and f["cpu_cooldown"] <= 0.0:
 			attack = true
-			f["cpu_cooldown"] = 0.9
+			f["cpu_cooldown"] = maxf(0.5, 0.9 - float(bounty_round - 1) * 0.12)
 	if f["hitstun"] <= 0.0:
 		if axis != 0.0:
 			var mech_speed := float(GameState.mech.get("speed", 1.0)) if i == 0 else 1.0
-			v.x = move_toward(v.x, axis * RUN_SPEED * mech_speed, 2200.0 * delta)
+			v.x = move_toward(v.x, axis * RUN_SPEED * mech_speed * (1.0 + float(bounty_round - 1) * 0.08 if i == 1 else 1.0), 2200.0 * delta)
 			f["facing"] = int(signf(axis))
 		else:
 			v.x = move_toward(v.x, 0.0, (1800.0 if f["grounded"] else 350.0) * delta)
 		if jump and f["grounded"]:
-			v.y = JUMP_SPEED * (float(GameState.mech.get("jump", 1.0)) if i == 0 else 1.0)
+			v.y = JUMP_SPEED * (float(GameState.mech.get("jump", 1.0)) if i == 0 else 1.0 + float(bounty_round - 1) * 0.07)
 			f["grounded"] = false
 			f["air_jumps"] = 1
 		elif jump and i == 0 and Input.is_key_pressed(KEY_W) and int(f["air_jumps"]) > 0 and v.y > -100.0:
@@ -245,7 +245,7 @@ func _resolve_attacks() -> void:
 			var move := GameState.move_data(move_name)
 			var reach := float(move["reach"])
 			if absf(delta_pos.x - float(a["facing"]) * reach * 0.58) < reach * 0.68 and absf(delta_pos.y) < 78.0:
-				var arm_power := float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0
+				var arm_power := float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0 + float(bounty_round - 1) * 0.12
 				var pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
 				b["health"] = maxf(0.0, float(b["health"]) - float(move["damage"]) * arm_power * pogo_bonus)
 				var weight_factor := float(GameState.mech.get("weight", 1.0)) if j == 0 else 1.0
