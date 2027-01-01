@@ -262,6 +262,10 @@ func _show_generated_npc(npc: Dictionary) -> void:
 	var recon_choice := Button.new()
 	recon_choice.text = "FUND REGIONAL RECON // INTEL, +1 STANDING, 20 CR"
 	recon_choice.custom_minimum_size = Vector2(360, 58)
+	var recon_available := GameState.generated_npc_recon_available(str(npc.get("location_id", "")))
+	recon_choice.disabled = not recon_available
+	if not recon_available:
+		recon_choice.text = "REGIONAL RECON COMPLETE // INTEL ACTIVE"
 	recon_choice.pressed.connect(_resolve_generated_npc_opportunity.bind(npc, "RECON"))
 	contact_choices.add_child(recon_choice)
 
