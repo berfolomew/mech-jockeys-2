@@ -397,6 +397,16 @@ func _medic_support_step(medic_index: int, delta: float) -> bool:
 		notice = "FIELD MEDIC // RESTORING %d SQUADMATE(S)" % healed_count
 	return healed_count > 0
 
+func _fire_marksman_shot(enemy: Dictionary) -> bool:
+	var enemy_x := float(enemy.get("x", 0.0))
+	var deck := int(enemy.get("deck", 0))
+	if deck != player_deck or absf(enemy_x - player_x) < 120.0 or absf(enemy_x - player_x) > 360.0:
+		return false
+	var shot_direction := signf(player_x - enemy_x)
+	boarding_projectiles.append({"x":enemy_x + shot_direction * 22.0,"y":_floor_y(deck) - 46.0,"vx":shot_direction * 430.0,"vy":0.0,"radius":8.0,"damage":float(enemy.get("damage", 9)),"life":2.0,"deck":deck,"hostile":true})
+	notice = "DECK MARKSMAN // RANGED SHOT INBOUND"
+	return true
+
 func _update_boarders(delta: float) -> void:
 	for i in range(enemies.size() - 1, -1, -1):
 		var enemy: Dictionary = enemies[i]
@@ -423,10 +433,8 @@ func _update_boarders(delta: float) -> void:
 		if current_deck == player_deck and str(enemy.get("role", "")) == "MARKSMAN" and absf(x - player_x) >= 120.0 and absf(x - player_x) <= 360.0:
 			var ranged_timer := maxf(0.0, float(enemy.get("attack", 0.0)) - delta)
 			if ranged_timer <= 0.0 and player_hit_timer <= 0.0:
-				var shot_direction := signf(player_x - x)
-				boarding_projectiles.append({"x":x + shot_direction * 22.0,"y":_floor_y(current_deck) - 46.0,"vx":shot_direction * 430.0,"vy":0.0,"radius":8.0,"damage":float(enemy.get("damage", 9)),"life":2.0,"deck":current_deck,"hostile":true})
-				ranged_timer = 1.55
-				notice = "DECK MARKSMAN // RANGED SHOT INBOUND"
+				if _fire_marksman_shot(enemy):
+					ranged_timer = 1.55
 			enemy["attack"] = ranged_timer
 			enemies[i] = enemy
 			continue
