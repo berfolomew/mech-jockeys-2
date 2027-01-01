@@ -166,7 +166,7 @@ func _run_scene_smoke() -> void:
 	network_session.set("is_host", false)
 	var endpoint_validation_valid := valid_ipv4_host and valid_ipv6_host and invalid_ipv6_host and valid_hostname and valid_localhost and invalid_host_empty and invalid_host_path and invalid_host_whitespace and valid_port_range and invalid_port_range and invalid_join_preserves_session and invalid_host_preserves_session
 	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid:
-		push_error("LOGIC_SMOKE_FAIL // LAN discovery, ping rate limiting, endpoint validation or client prediction/reconciliation")
+		push_error("LOGIC_SMOKE_FAIL // LAN=%s HOSTS=%s RATE=%s ENDPOINT=%s ACK=%s PREDICT=%s" % [lan_beacon_valid, discovered_host_update_valid, network_rate_limit_valid, endpoint_validation_valid, prediction_buffer_ack_valid, local_prediction_valid])
 		quit(1)
 		return
 	for script_path in SCRIPTS:
