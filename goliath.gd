@@ -85,9 +85,15 @@ func _sync_installation_positions() -> void:
 		var object_mounting := str(object_spec.get("mounting", "FLOOR"))
 		var object_clearance := float(object_spec.get("clearance", GOLIATH_MIN_WALKABLE_CLEARANCE))
 		var default_position := _find_default_object_position(object_size, object_mounting, object_clearance)
-		var object_position := GameState.goliath_placement_2d(object_name, default_position)
 		var saved_positions: Dictionary = GameState.goliath.get("placements_2d", {})
-		if not saved_positions.has(object_name):
+		var object_position := GameState.goliath_placement_2d(object_name, default_position)
+		var object_deck := 1 if object_position.y + object_size.y * 0.5 < 330.0 else 0
+		var saved_footprint := Rect2(object_position, object_size)
+		var saved_position_valid := object_position.x >= 220.0 and saved_footprint.end.x <= _ship_length() - 220.0 and _goliath_footprint_fits_hull(saved_footprint, object_deck, object_clearance)
+		if saved_positions.has(object_name) and not saved_position_valid:
+			object_position = default_position
+			notice = "INTERIOR PLACEMENT RECOVERED // %s MOVED TO A VALID HULL CLEARANCE POSITION" % object_name.to_upper()
+		if not saved_positions.has(object_name) or not saved_position_valid:
 			GameState.set_goliath_placement_2d(object_name, object_position)
 		interactables.append({"rect":Rect2(object_position, object_size),"name":object_name,"detail":str(object_spec.get("function", "")),"interior_object":true,"mounting":object_mounting,"occupancy":str(object_spec.get("occupancy", "BLOCKING")),"blocks_floor":GameState.goliath_interior_object_blocks_floor(object_name),"deck_connector":object_spec.has("connector_type"),"connector_type":str(object_spec.get("connector_type", ""))})
 
