@@ -150,7 +150,7 @@ func _terrain_speed_multiplier(terrain: String) -> float:
 	return 1.0
 
 func _terrain_energy_multiplier(terrain: String) -> float:
-		if terrain == "ION": return 0.5
+	if terrain == "ION": return 0.5
 	if terrain == "EMP": return 0.65
 	if terrain == "OVERCHARGE": return 1.45
 	return 1.0
