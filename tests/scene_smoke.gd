@@ -764,12 +764,28 @@ func _run_scene_smoke() -> void:
 			var morrow_speak_button := instance.find_child("MorrowSpeakButton", true, false) as Button
 			var morrow_stop_button := instance.find_child("MorrowStopVoiceButton", true, false) as Button
 			var morrow_call_button := instance.find_child("MorrowShipwideCallButton", true, false) as Button
-			if morrow_speak_button == null or morrow_stop_button == null or morrow_call_button == null or not instance.has_method("_speak_morrow_response"):
+			var morrow_auto_voice_button := instance.find_child("MorrowAutoVoiceToggle", true, false) as Button
+			if morrow_speak_button == null or morrow_stop_button == null or morrow_call_button == null or morrow_auto_voice_button == null or not instance.has_method("_speak_morrow_response") or not instance.has_method("_morrow_event_state"):
 				push_error("SCENE_SMOKE_FAIL // Morrow shipwide call and native voice controls")
 				quit(1)
 				return
 			var original_breach_state := bool(state.get("breach_active"))
 			var original_hull_integrity := int(state.get("goliath_integrity"))
+			var original_pilot_integrity := int(state.get("pilot_integrity"))
+			state.set("breach_active", true)
+			var morrow_event_breach: Dictionary = instance.call("_morrow_event_state")
+			state.set("breach_active", false)
+			state.set("goliath_integrity", 20)
+			var morrow_event_hull: Dictionary = instance.call("_morrow_event_state")
+			state.set("goliath_integrity", original_hull_integrity)
+			state.set("pilot_integrity", 20)
+			var morrow_event_pilot: Dictionary = instance.call("_morrow_event_state")
+			state.set("pilot_integrity", original_pilot_integrity)
+			state.set("breach_active", original_breach_state)
+			if str(morrow_event_breach.get("key", "")) != "BOARDING_BREACH" or str(morrow_event_hull.get("key", "")) != "HULL_CRITICAL" or str(morrow_event_pilot.get("key", "")) != "PILOT_CRITICAL":
+				push_error("LOGIC_SMOKE_FAIL // Morrow event-triggered priority voice states")
+				quit(1)
+				return
 			state.set("breach_active", true)
 			var morrow_breach_priority := str(state.call("morrow_shipwide_status")).contains("INTERNAL BREACH")
 			state.set("breach_active", false)
