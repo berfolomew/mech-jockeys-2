@@ -217,8 +217,10 @@ func _physics_process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): axis = 1.0
 	velocity.x = move_toward(velocity.x, axis * WALK_SPEED, 1500.0 * delta)
 	velocity.y += GRAVITY * delta
+	var previous_player_x := player.x
 	player += velocity * delta
 	player.x = clampf(player.x, 100.0, _ship_length() - 100.0)
+	player.x = _clamp_player_to_compartment_doors(previous_player_x, player.x, player_deck)
 	var active_floor_y := 320.0 if player_deck == 1 else 500.0
 	if player.y >= active_floor_y:
 		player.y = active_floor_y
@@ -233,6 +235,32 @@ func _physics_process(delta: float) -> void:
 			morrow_ambient_label.text = _morrow_contextual_line()
 	_monitor_morrow_events(delta)
 	queue_redraw()
+
+func _clamp_player_to_compartment_doors(previous_x: float, desired_x: float, deck: int) -> float:
+	if is_equal_approx(previous_x, desired_x) or deck < 0 or deck > 1:
+		return desired_x
+	var layout := GameState.goliath_compartment_layout()
+	var deck_layout: Array[Dictionary] = []
+	for compartment in layout:
+		if int(compartment["deck"]) == deck:
+			deck_layout.append(compartment)
+	const PLAYER_DOOR_CLEARANCE := 24.0
+	var clamped_x := desired_x
+	for index in range(deck_layout.size() - 1):
+		var left: Dictionary = deck_layout[index]
+		var right: Dictionary = deck_layout[index + 1]
+		var left_module := str(left["module"])
+		var right_module := str(right["module"])
+		var left_bay := int(left["bay"])
+		var right_bay := int(right["bay"])
+		if GameState.goliath_compartment_door_open(left_module, deck, left_bay, right_module, right_bay):
+			continue
+		var boundary_x := float(right["x"])
+		if desired_x > previous_x and previous_x <= boundary_x and clamped_x > boundary_x - PLAYER_DOOR_CLEARANCE:
+			clamped_x = minf(clamped_x, boundary_x - PLAYER_DOOR_CLEARANCE)
+		elif desired_x < previous_x and previous_x >= boundary_x and clamped_x < boundary_x + PLAYER_DOOR_CLEARANCE:
+			clamped_x = maxf(clamped_x, boundary_x + PLAYER_DOOR_CLEARANCE)
+	return clamped_x
 
 func _toggle_cutaway() -> void:
 	cutaway_enabled = not cutaway_enabled
@@ -401,11 +429,19 @@ func _draw_cutaway_overlay() -> void:
 			var boundary_x := float(right["x"]) - camera_x
 			if boundary_x < -30.0 or boundary_x > 1310.0:
 				continue
-			var center_y := 220.0 if deck == 1 else 610.0
+			var door_top := 132.0 if deck == 1 else 505.0
+			var door_bottom := 315.0 if deck == 1 else 710.0
+			var center_y := (door_top + door_bottom) * 0.5
 			var door_color := Color("#69d9a7") if door_open else Color("#f07872")
-			draw_line(Vector2(boundary_x, center_y - 18.0), Vector2(boundary_x, center_y + 18.0), door_color, 4.0)
-			draw_circle(Vector2(boundary_x, center_y), 5.0, door_color)
-			draw_string(ThemeDB.fallback_font, Vector2(boundary_x + 7.0, center_y + 4.0), "OPEN" if door_open else "CLOSED", HORIZONTAL_ALIGNMENT_LEFT, 60.0, 9, door_color)
+			if door_open:
+				draw_line(Vector2(boundary_x, door_top), Vector2(boundary_x, center_y - 22.0), door_color, 5.0)
+				draw_line(Vector2(boundary_x, center_y + 22.0), Vector2(boundary_x, door_bottom), door_color, 5.0)
+				draw_circle(Vector2(boundary_x, center_y), 6.0, door_color)
+			else:
+				draw_rect(Rect2(boundary_x - 7.0, door_top, 14.0, door_bottom - door_top), Color(0.45, 0.18, 0.2, 0.92))
+				draw_line(Vector2(boundary_x - 12.0, door_top + 8.0), Vector2(boundary_x + 12.0, door_top + 8.0), door_color, 3.0)
+				draw_line(Vector2(boundary_x - 12.0, door_bottom - 8.0), Vector2(boundary_x + 12.0, door_bottom - 8.0), door_color, 3.0)
+			draw_string(ThemeDB.fallback_font, Vector2(boundary_x + 15.0, center_y + 4.0), "OPEN" if door_open else "SEALED", HORIZONTAL_ALIGNMENT_LEFT, 60.0, 9, door_color)
 	for item in interactables:
 		if not bool(item.get("deck_connector", false)) and str(item.get("name", "")) != "DECK ELEVATOR":
 			continue
