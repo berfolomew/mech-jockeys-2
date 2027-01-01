@@ -646,6 +646,7 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 			var original_morrow_rapport := int(state.get("morrow_rapport"))
+			var original_morrow_arc_stage := int(state.get("morrow_arc_stage"))
 			var original_morrow_history: Array = state.get("morrow_history").duplicate()
 			state.call("record_morrow_event", "Smoke test event", 3)
 			var morrow_memory_recorded := int(state.get("morrow_rapport")) == original_morrow_rapport + 3 and str(state.call("morrow_recent_event")) == "Smoke test event"
@@ -887,6 +888,7 @@ func _run_scene_smoke() -> void:
 				investigation_notes_restore.append((saved_note as Dictionary).duplicate(true))
 			state.set("organization_standing", original_organization_standing)
 			state.set("morrow_rapport", original_morrow_rapport)
+			state.set("morrow_arc_stage", original_morrow_arc_stage)
 			var morrow_history_restore: Array = state.get("morrow_history")
 			morrow_history_restore.clear()
 			for saved_event in original_morrow_history:
