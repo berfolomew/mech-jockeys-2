@@ -831,7 +831,8 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://lane_battler.tscn":
-			instance.set("lane_connectors", [445.0, 835.0])
+			var smoke_lane_connectors: Array[float] = [445.0, 835.0]
+			instance.set("lane_connectors", smoke_lane_connectors)
 			instance.set("pilot_position", Vector2(445, 445))
 			instance.set("pilot_lane", 2)
 			instance.set("pilot_lane_target", -1)
