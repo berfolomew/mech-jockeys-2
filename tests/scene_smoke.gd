@@ -1033,6 +1033,8 @@ func _run_scene_smoke() -> void:
 			var reverse_wrist: Vector2 = (instance.call("_fighter_front_arm_pose", reverse_pose_probe) as Dictionary)["wrist"]
 			var forward_arm_basis: Dictionary = instance.call("_fighter_attack_hitbox_basis", articulated_probe, palm_move)
 			var reverse_arm_basis: Dictionary = instance.call("_fighter_attack_hitbox_basis", reverse_pose_probe, palm_move)
+			var forward_arm_axis: Vector2 = forward_arm_basis.get("axis", Vector2.ZERO)
+			var reverse_arm_axis: Vector2 = reverse_arm_basis.get("axis", Vector2.ZERO)
 			var palm_target := {"pos":active_hitbox_center + Vector2(0.0, 32.0),"crouching":false}
 			var palm_contact_valid := bool(instance.call("_fighter_attack_hits_target", articulated_probe, palm_move, palm_target))
 			var palm_miss_rejected := not bool(instance.call("_fighter_attack_hits_target", articulated_probe, palm_move, {"pos":active_hitbox_center + Vector2(0.0, 500.0),"crouching":false}))
@@ -1040,9 +1042,11 @@ func _run_scene_smoke() -> void:
 			heel_probe["strike_part"] = "LEG"
 			var heel_move: Dictionary = state.call("move_data", "Reverse Heel")
 			var heel_basis: Dictionary = instance.call("_fighter_attack_hitbox_basis", heel_probe, heel_move)
+			var heel_start: Vector2 = heel_basis.get("start", Vector2.ZERO)
+			var heel_end: Vector2 = heel_basis.get("end", Vector2.ZERO)
 			var heel_target := {"pos":Vector2(heel_basis["center"]) + Vector2(0.0, 32.0),"crouching":false}
 			var heel_contact_valid := bool(instance.call("_fighter_attack_hits_target", heel_probe, heel_move, heel_target))
-			var joint_hitbox_sync_valid := active_hitbox_center.distance_to(expected_active_center) < 0.001 and active_hitbox_center.x > startup_hitbox_center.x + 15.0 and reverse_wrist.x < float(reverse_pose_probe["pos"].x) and float(forward_arm_basis["axis"].x) > 0.0 and float(reverse_arm_basis["axis"].x) < 0.0 and palm_contact_valid and palm_miss_rejected and float((heel_basis["end"] as Vector2).distance_to(heel_basis["start"])) > 0.0 and heel_contact_valid
+			var joint_hitbox_sync_valid := active_hitbox_center.distance_to(expected_active_center) < 0.001 and active_hitbox_center.x > startup_hitbox_center.x + 15.0 and reverse_wrist.x < float(reverse_pose_probe["pos"].x) and forward_arm_axis.x > 0.0 and reverse_arm_axis.x < 0.0 and palm_contact_valid and palm_miss_rejected and heel_end.distance_to(heel_start) > 0.0 and heel_contact_valid
 			var arena_local_geometry_valid := float(arena_source.get("arm_reach", 0.0)) >= 0.9 and float(arena_source.get("arm_width", 0.0)) >= 0.9 and float(arena_source.get("leg_stride", 0.0)) >= 0.85 and float(arena_source.get("leg_stance", 0.0)) >= 0.85
 			var remote_profile_accepted := bool(instance.call("_accept_remote_loadout", {"loadout":{"arm_power":9.0,"arm_reach":2.0,"arm_width":2.0,"leg_stride":2.0,"leg_stance":0.1,"speed":2.0,"jump":0.2,"weight":3.0}}))
 			var remote_fighters: Array = instance.get("fighters")
