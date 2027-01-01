@@ -441,7 +441,7 @@ func _draw() -> void:
 	for module_index in range(3, modules.size()):
 		var deck_x := 3000.0 + float(module_index - 3) * 420.0 - camera_x
 		var module_name := str(modules[module_index]).to_upper()
-		var module_color := [Color("#f3c66f"), Color("#73d6a4"), Color("#9fafff"), Color("#ff9876")][module_index - 3]
+		var module_color: Color = [Color("#f3c66f"), Color("#73d6a4"), Color("#9fafff"), Color("#ff9876")][module_index - 3]
 		draw_rect(Rect2(deck_x, 505, 420, 215), Color("#203b50"))
 		draw_line(Vector2(deck_x, 505), Vector2(deck_x + 420, 505), module_color, 4)
 		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 70, 565), module_name, HORIZONTAL_ALIGNMENT_LEFT, 300, 18, module_color)
