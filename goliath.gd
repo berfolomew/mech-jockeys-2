@@ -9,6 +9,8 @@ var player_deck := 0
 var velocity := Vector2.ZERO
 var camera_x := 0.0
 var notice := "GOLIATH DECKS // Move with A/D or arrows. Tap stations to interact."
+var morrow_ambient_timer := 0.0
+var morrow_ambient_label: Label
 var interactables := [
 	{"rect": Rect2(220, 390, 90, 100), "name": "DECK ELEVATOR", "detail": "Transfers the Pilot Jockey between the lower and upper service decks."},
 	{"rect": Rect2(360, 420, 100, 90), "name": "FABRICATION BAY", "detail": "Fabrication level improves the durability and effectiveness of deployed support units."},
