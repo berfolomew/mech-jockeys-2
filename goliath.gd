@@ -364,14 +364,27 @@ func _open_compartment_planner() -> void:
 				door_button.text = "END OF DECK"
 				door_button.disabled = true
 			row.add_child(door_button)
-	var connector_positions: Array[Vector2] = GameState.goliath_deck_connector_positions()
-	var connector_label := Label.new()
-	var connector_descriptions: Array[String] = []
-	for connector_index in range(connector_positions.size()):
-		connector_descriptions.append("LINK %d // %s // X %.0f" % [connector_index + 1, _compartment_label_at_x(connector_positions[connector_index].x), connector_positions[connector_index].x])
-	connector_label.text = "PHYSICAL VERTICAL LINKS // %d AVAILABLE\n%s" % [connector_positions.size(), "  |  ".join(connector_descriptions)]
-	connector_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(connector_label)
+	var connector_records: Array[Dictionary] = GameState.goliath_deck_connector_records()
+	var connector_heading := Label.new()
+	connector_heading.text = "PHYSICAL VERTICAL LINKS // SELECTIVELY OPEN OR SEAL EACH INSTALLED CONNECTOR"
+	connector_heading.add_theme_color_override("font_color", Color("#67dcd4"))
+	box.add_child(connector_heading)
+	for connector_record in connector_records:
+		var connector_name := str(connector_record.get("name", "UNKNOWN LINK"))
+		var connector_position: Vector2 = connector_record.get("position", Vector2.ZERO)
+		var connector_row := HBoxContainer.new()
+		box.add_child(connector_row)
+		var connector_detail := Label.new()
+		connector_detail.text = "%s // %s // X %.0f" % [connector_name.to_upper(), _compartment_label_at_x(connector_position.x), connector_position.x]
+		connector_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		connector_detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		connector_row.add_child(connector_detail)
+		var connector_button := Button.new()
+		connector_button.name = "VerticalLink_" + connector_name.replace(" ", "")
+		connector_button.custom_minimum_size = Vector2(150.0, 38.0)
+		connector_button.text = "LINK // " + ("OPEN" if bool(connector_record.get("open", true)) else "SEALED")
+		connector_button.pressed.connect(_toggle_deck_connector.bind(connector_name, connector_button))
+		connector_row.add_child(connector_button)
 	compartment_connectivity_label = Label.new()
 	compartment_connectivity_label.name = "CompartmentConnectivityStatus"
 	compartment_connectivity_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -382,6 +395,14 @@ func _open_compartment_planner() -> void:
 	close.text = "CLOSE COMPARTMENT PLAN"
 	close.pressed.connect(func(): layer.queue_free())
 	box.add_child(close)
+
+func _toggle_deck_connector(connector_name: String, button: Button) -> void:
+	var next_open := not GameState.goliath_deck_connector_is_open(connector_name)
+	if GameState.set_goliath_deck_connector_open(connector_name, next_open):
+		button.text = "LINK // " + ("OPEN" if next_open else "SEALED")
+		notice = "%s // VERTICAL PASSAGE %s" % [connector_name.to_upper(), "OPEN" if next_open else "SEALED"]
+		_refresh_compartment_connectivity_label()
+		queue_redraw()
 
 func _toggle_compartment_door(left_module: String, deck: int, left_bay: int, right_module: String, right_bay: int, button: Button) -> void:
 	var next_open := not GameState.goliath_compartment_door_open(left_module, deck, left_bay, right_module, right_bay)
@@ -492,10 +513,12 @@ func _draw_cutaway_overlay() -> void:
 		var connector_x := connector_rect.get_center().x - camera_x
 		if connector_x < -40.0 or connector_x > 1320.0:
 			continue
-		draw_line(Vector2(connector_x, 300.0), Vector2(connector_x, 535.0), Color("#f4c66e"), 3.0)
-		draw_circle(Vector2(connector_x, 320.0), 7.0, Color("#f4c66e"))
-		draw_circle(Vector2(connector_x, 505.0), 7.0, Color("#f4c66e"))
-		draw_string(ThemeDB.fallback_font, Vector2(connector_x + 10.0, 420.0), "DECK LINK", HORIZONTAL_ALIGNMENT_LEFT, 100.0, 9, Color("#f4c66e"))
+		var connector_open := GameState.goliath_deck_connector_is_open(str(item["name"]))
+		var connector_color := Color("#f4c66e") if connector_open else Color("#f07872")
+		draw_line(Vector2(connector_x, 300.0), Vector2(connector_x, 535.0), connector_color, 3.0 if connector_open else 1.5)
+		draw_circle(Vector2(connector_x, 320.0), 7.0, connector_color)
+		draw_circle(Vector2(connector_x, 505.0), 7.0, connector_color)
+		draw_string(ThemeDB.fallback_font, Vector2(connector_x + 10.0, 420.0), "LINK OPEN" if connector_open else "LINK SEALED", HORIZONTAL_ALIGNMENT_LEFT, 100.0, 9, connector_color)
 
 func _toggle_morrow_auto_voice() -> void:
 	morrow_auto_voice_enabled = not morrow_auto_voice_enabled
@@ -600,7 +623,7 @@ func _interact() -> void:
 				return
 			notice = str(item["name"]) + " // " + str(item["detail"])
 			if bool(item.get("deck_connector", false)) or str(item["name"]) == "DECK ELEVATOR":
-				var connector_access: Dictionary = GameState.goliath_deck_connector_access(player.x, 100.0)
+				var connector_access: Dictionary = GameState.goliath_deck_connector_access(player.x, 100.0, str(item["name"]))
 				if connector_access.is_empty():
 					notice = "VERTICAL TRANSFER UNAVAILABLE // NO CONNECTOR AT THIS POSITION"
 					queue_redraw()
