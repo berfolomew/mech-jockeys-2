@@ -481,6 +481,20 @@ func approve_generated_content(content_id: String) -> bool:
 		return true
 	return false
 
+func approved_generated_missions() -> Array[Dictionary]:
+	var output: Array[Dictionary] = []
+	for content in approved_generated_content:
+		if str(content.get("category", "")) != "MISSION" or not _generated_candidate_valid(content):
+			continue
+		output.append(content.duplicate(true))
+	return output
+
+func approved_generated_mission(mission_id: String) -> Dictionary:
+	for content in approved_generated_missions():
+		if str(content.get("id", "")) == mission_id:
+			return content
+	return {}
+
 func reject_generated_content(content_id: String) -> bool:
 	var clean_id := content_id.strip_edges()
 	if clean_id.is_empty():
@@ -1044,6 +1058,34 @@ func mission_reward_profile(mission_id: String) -> Dictionary:
 			return {"organization_id":"vanta_salvage_cooperative","high_risk_product":"vanta_crawler_legs","standing_product":"vanta_flux_arms","support_id":"vanta_salvage_cooperative"}
 		"ashfall_colossus_hunt":
 			return {"organization_id":"ashfall_freehold","high_risk_product":"ashfall_mk4_arms","standing_product":"ashfall_mk4_core","support_id":"ashfall_foundry_freehold"}
+	for content in approved_generated_missions():
+		if str(content.get("id", "")) != mission_id:
+			continue
+		var location_id := str(content.get("location_id", ""))
+		var organization_id := ""
+		var support_id := ""
+		match location_id:
+			"kestrel_reach":
+				organization_id = "kestrel_relay_authority"
+				support_id = "kestrel_relay_authority"
+			"vanta_reach":
+				organization_id = "vanta_salvage_cooperative"
+				support_id = "vanta_salvage_cooperative"
+			"ashfall":
+				organization_id = "ashfall_freehold"
+				support_id = "ashfall_foundry_freehold"
+		if organization_id == "":
+			return {}
+		var framework := WorldContentFramework.new()
+		var local_framework := framework.location_framework(location_id)
+		var local_products: Array = local_framework.get("reward_products", [])
+		var reward_product := str(content.get("reward_product", ""))
+		var standing_product := reward_product
+		for product_id in local_products:
+			if str(product_id) != reward_product:
+				standing_product = str(product_id)
+				break
+		return {"organization_id":organization_id,"high_risk_product":reward_product,"standing_product":standing_product,"support_id":support_id}
 	return {}
 
 func complete_mission(mission_id: String, reward: int) -> void:
