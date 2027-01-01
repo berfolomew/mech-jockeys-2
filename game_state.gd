@@ -1853,10 +1853,12 @@ func remove_goliath_module(module_name: String) -> bool:
 	for i in range(module_index):
 		var previous_length := 1000.0 if i < 3 else float(goliath_module_spec(str(modules[i])).get("length", 420))
 		removed_start += previous_length
-	var removed_end := removed_start + float(module_spec.get("length", 420))
+	var removed_length := float(module_spec.get("length", 420))
+	var removed_end := removed_start + removed_length
 	for installation_name in goliath.get("installed", []):
 		var installed_position := goliath_placement_2d(str(installation_name), Vector2(-10000.0, 0.0))
-		if installed_position.x >= removed_start and installed_position.x < removed_end:
+		var installation_width := 145.0
+		if installed_position.x < removed_end and installed_position.x + installation_width > removed_start:
 			return false
 	var next_capacity := 6
 	for i in range(3, modules.size()):
@@ -1883,32 +1885,48 @@ func remove_goliath_module(module_name: String) -> bool:
 			return false
 		if remaining_clearance < goliath_installation_min_clearance(str(installation)):
 			return false
-	var next_length := goliath_ship_length() - float(module_spec.get("length", 420))
+	var next_length := goliath_ship_length() - removed_length
 	var default_positions := {
 		"DEPLOYMENT CONSOLE":1210.0,"REPAIR GANTRY":560.0,"RECON ARRAY":760.0,
 		"SHIELD PROJECTOR":1900.0,"COMMAND UPLINK":2120.0,"SALVAGE PROCESSOR":2340.0,
 		"BULKHEAD GRID":2560.0,"AUTOMATED SENTRY":2780.0,"SIGNAL SCRAMBLER":3000.0
 	}
-	var placements: Dictionary = goliath.get("placements", {})
+	var placements: Dictionary = goliath.get("placements", {}).duplicate(true)
+	var placements_2d: Dictionary = goliath.get("placements_2d", {}).duplicate(true)
 	for installation in installed:
 		var key := str(installation).to_upper()
 		var x_position := float(placements.get(key, default_positions.get(key, 0.0)))
+		if x_position >= removed_end:
+			x_position -= removed_length
 		if x_position > 0.0 and x_position + 145.0 > next_length:
 			return false
+		placements[key] = x_position
+		if placements_2d.has(str(installation)) and placements_2d[str(installation)] is Vector2:
+			var installation_position: Vector2 = placements_2d[str(installation)]
+			if installation_position.x >= removed_end:
+				installation_position.x -= removed_length
+			placements_2d[str(installation)] = installation_position
 	var interior_objects: Array = goliath.get("interior_objects", [])
-	var placements_2d: Dictionary = goliath.get("placements_2d", {})
 	for i in range(interior_objects.size()):
 		var object_name := str(interior_objects[i])
 		var object_spec := goliath_interior_object_spec(object_name)
 		var object_size: Vector2 = object_spec.get("size", Vector2(120.0, 100.0))
 		var fallback_position := Vector2(1600.0 + float(i) * 190.0, 500.0)
-		var object_position: Vector2 = placements_2d.get(object_name, Vector2(goliath_placement(object_name, fallback_position.x), fallback_position.y))
-		if object_position.x + object_size.x * 0.5 > next_length - 40.0:
+		var object_position: Vector2 = placements_2d.get(object_name, Vector2(placements.get(object_name, fallback_position.x), fallback_position.y))
+		if object_position.x < removed_end and object_position.x + object_size.x > removed_start:
 			return false
+		if object_position.x >= removed_end:
+			object_position.x -= removed_length
+		if object_position.x < 220.0 or object_position.x + object_size.x > next_length - 40.0:
+			return false
+		placements_2d[object_name] = object_position
+		placements[object_name] = object_position.x
 	modules.remove_at(module_index)
 	if not goliath_module_connections_valid(modules):
 		return false
 	goliath["modules"] = modules
+	goliath["placements"] = placements
+	goliath["placements_2d"] = placements_2d
 	var saved_specs: Dictionary = goliath.get("module_specs", {})
 	saved_specs.erase(module_name)
 	goliath["module_specs"] = saved_specs
