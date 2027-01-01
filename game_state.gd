@@ -9,6 +9,7 @@ const INVESTIGATION_CHOICES := {
 }
 const MANUFACTURER_ORDER := ["KESTREL DYNAMICS", "VANTA SALVAGE COOPERATIVE", "ASHFALL FORGEWORKS"]
 const PRODUCT_CATEGORY_ORDER := ["FRAME", "HEAD", "ARMS", "LEGS", "CORE"]
+const GOLIATH_COMPARTMENT_ROLES: Array[String] = ["UNASSIGNED", "COMMAND", "FABRICATION", "REPAIR", "MEDICAL", "CREW", "CARGO", "SECURITY", "SENSOR", "POWER", "UTILITY"]
 const GOLIATH_INSTALLATION_REQUIREMENTS := {
 	"Shield Projector":"DEFENSE",
 	"Command Uplink":"COMMAND",
@@ -1846,6 +1847,31 @@ func reorder_goliath_module(module_name: String, direction: int) -> bool:
 	if not goliath_module_connections_valid(modules):
 		return false
 	goliath["modules"] = modules
+	save_profile()
+	return true
+
+func goliath_compartment_key(module_name: String, deck: int, bay_index: int) -> String:
+	return "%s::DECK_%d::BAY_%d" % [module_name, deck + 1, bay_index + 1]
+
+func goliath_compartment_role(module_name: String, deck: int, bay_index: int) -> String:
+	var key := goliath_compartment_key(module_name, deck, bay_index)
+	var assignments: Dictionary = goliath.get("compartment_roles", {})
+	var role := str(assignments.get(key, "UNASSIGNED"))
+	return role if GOLIATH_COMPARTMENT_ROLES.has(role) else "UNASSIGNED"
+
+func set_goliath_compartment_role(module_name: String, deck: int, bay_index: int, role: String) -> bool:
+	var modules: Array = goliath.get("modules", [])
+	if not modules.has(module_name) or deck < 0 or deck > 1 or not GOLIATH_COMPARTMENT_ROLES.has(role):
+		return false
+	var module_spec := goliath_module_spec(module_name)
+	var module_index := modules.find(module_name)
+	var module_length := 1000.0 if module_index < 3 else float(module_spec.get("length", 420.0))
+	var bay_count := clampi(int(ceil(module_length / 520.0)), 1, 3)
+	if bay_index < 0 or bay_index >= bay_count:
+		return false
+	var assignments: Dictionary = goliath.get("compartment_roles", {}).duplicate(true)
+	assignments[goliath_compartment_key(module_name, deck, bay_index)] = role
+	goliath["compartment_roles"] = assignments
 	save_profile()
 	return true
 

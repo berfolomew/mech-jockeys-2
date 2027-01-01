@@ -159,6 +159,14 @@ func _add_ui() -> void:
 	morrow_call.size = Vector2(190, 48)
 	morrow_call.pressed.connect(_open_morrow_dialogue)
 	layer.add_child(morrow_call)
+	var compartment_plan_button := Button.new()
+	compartment_plan_button.name = "GoliathCompartmentPlanner"
+	compartment_plan_button.text = "COMPARTMENT PLAN"
+	compartment_plan_button.position = Vector2(820, 72)
+	compartment_plan_button.size = Vector2(205, 38)
+	compartment_plan_button.add_theme_font_size_override("font_size", 10)
+	compartment_plan_button.pressed.connect(_open_compartment_planner)
+	layer.add_child(compartment_plan_button)
 	cutaway_toggle_button = Button.new()
 	cutaway_toggle_button.name = "GoliathCutawayToggle"
 	cutaway_toggle_button.text = "CUTAWAY // OFF"
@@ -255,6 +263,74 @@ func _cutaway_compartment_layout() -> Array[Dictionary]:
 		section_x += module_length
 	return layout
 
+func _open_compartment_planner() -> void:
+	var existing := get_node_or_null("CompartmentPlannerLayer")
+	if existing != null:
+		existing.queue_free()
+	var layer := CanvasLayer.new()
+	layer.name = "CompartmentPlannerLayer"
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(260.0, 105.0)
+	panel.size = Vector2(760.0, 510.0)
+	layer.add_child(panel)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 8)
+	scroll.add_child(box)
+	var heading := Label.new()
+	heading.text = "GOLIATH COMPARTMENT PLAN // TWO-DECK OPERATIONS"
+	heading.add_theme_font_size_override("font_size", 18)
+	box.add_child(heading)
+	var guidance := Label.new()
+	guidance.text = "Assign an operational purpose to each authored bay. Assignments stay with their hull section when modules are reordered. Physical vertical links are listed below; connector placement remains governed by the construction catalogue."
+	guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(guidance)
+	for compartment in _cutaway_compartment_layout():
+		var module_name := str(compartment["module"])
+		var deck := int(compartment["deck"])
+		var bay_index := int(compartment["bay"])
+		var row := HBoxContainer.new()
+		box.add_child(row)
+		var label := Label.new()
+		label.text = "DECK %d // %s // BAY %02d" % [deck + 1, module_name.to_upper(), bay_index + 1]
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(label)
+		var role_picker := OptionButton.new()
+		for role in GameState.GOLIATH_COMPARTMENT_ROLES:
+			role_picker.add_item(role)
+		var current_role := GameState.goliath_compartment_role(module_name, deck, bay_index)
+		role_picker.select(maxi(0, GameState.GOLIATH_COMPARTMENT_ROLES.find(current_role)))
+		role_picker.item_selected.connect(_set_compartment_role.bind(module_name, deck, bay_index))
+		role_picker.custom_minimum_size = Vector2(180.0, 38.0)
+		row.add_child(role_picker)
+	var connector_positions: Array[Vector2] = GameState.goliath_deck_connector_positions()
+	var connector_label := Label.new()
+	var connector_descriptions: Array[String] = []
+	for connector_index in range(connector_positions.size()):
+		connector_descriptions.append("LINK %d // X %.0f" % [connector_index + 1, connector_positions[connector_index].x])
+	connector_label.text = "PHYSICAL VERTICAL LINKS // %d AVAILABLE\n%s" % [connector_positions.size(), "  |  ".join(connector_descriptions)]
+	connector_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(connector_label)
+	var close := Button.new()
+	close.text = "CLOSE COMPARTMENT PLAN"
+	close.pressed.connect(func(): layer.queue_free())
+	box.add_child(close)
+
+func _set_compartment_role(selected_index_value: int, module_name: String, deck: int, bay_index: int) -> void:
+	if selected_index_value < 0 or selected_index_value >= GameState.GOLIATH_COMPARTMENT_ROLES.size():
+		return
+	var role := GameState.GOLIATH_COMPARTMENT_ROLES[selected_index_value]
+	if GameState.set_goliath_compartment_role(module_name, deck, bay_index, role):
+		notice = "%s // DECK %d BAY %d ASSIGNED %s" % [module_name.to_upper(), deck + 1, bay_index + 1, role]
+	else:
+		notice = "COMPARTMENT ASSIGNMENT REJECTED // INVALID HULL BAY"
+	queue_redraw()
+
 func _draw_cutaway_overlay() -> void:
 	var layout := _cutaway_compartment_layout()
 	for compartment in layout:
@@ -272,6 +348,8 @@ func _draw_cutaway_overlay() -> void:
 		var module_label := str(compartment["module"]).to_upper()
 		var bay_label := "%s // BAY %02d" % [module_label, int(compartment["bay"]) + 1]
 		draw_string(ThemeDB.fallback_font, Vector2(bay_x + 12.0, bay_top + 20.0), bay_label, HORIZONTAL_ALIGNMENT_LEFT, maxf(40.0, bay_width - 24.0), 10, Color("#9bdce2"))
+		var assigned_role := GameState.goliath_compartment_role(module_label, deck, int(compartment["bay"]))
+		draw_string(ThemeDB.fallback_font, Vector2(bay_x + 12.0, bay_top + 38.0), assigned_role, HORIZONTAL_ALIGNMENT_LEFT, maxf(40.0, bay_width - 24.0), 12, Color("#f4c66e") if assigned_role != "UNASSIGNED" else Color("#7895a8"))
 		draw_line(Vector2(bay_x + 12.0, bay_bottom - 24.0), Vector2(bay_x + bay_width - 12.0, bay_bottom - 24.0), Color(0.45, 0.86, 0.82, 0.5), 2.0)
 		draw_string(ThemeDB.fallback_font, Vector2(bay_x + 14.0, bay_bottom - 31.0), "WALKABLE SPINE", HORIZONTAL_ALIGNMENT_LEFT, maxf(40.0, bay_width - 28.0), 9, Color("#72c9c7"))
 	for item in interactables:

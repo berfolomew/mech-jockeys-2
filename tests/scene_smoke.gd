@@ -1974,6 +1974,14 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Two-deck routing, Pilot Mech transfer, deck-edit cancellation, furnishing rotation, overlap rejection, saved orientation reload or safe default furnishing placement")
 				quit(1)
 				return
+			var original_compartment_goliath: Dictionary = state.get("goliath").duplicate(true)
+			var compartment_assignment_valid := bool(state.call("set_goliath_compartment_role", "Command Spine", 0, 0, "COMMAND")) and str(state.call("goliath_compartment_role", "Command Spine", 0, 0)) == "COMMAND"
+			var invalid_compartment_rejected := not bool(state.call("set_goliath_compartment_role", "Command Spine", 2, 0, "COMMAND")) and not bool(state.call("set_goliath_compartment_role", "Command Spine", 0, 0, "AIRLOCK")) and not bool(state.call("set_goliath_compartment_role", "UNKNOWN MODULE", 0, 0, "CREW"))
+			state.set("goliath", original_compartment_goliath)
+			if not compartment_assignment_valid or not invalid_compartment_rejected:
+				push_error("LOGIC_SMOKE_FAIL // Compartment role persistence or invalid bay/role rejection")
+				quit(1)
+				return
 			var original_defense_goliath: Dictionary = state.get("goliath").duplicate(true)
 			var defense_goliath: Dictionary = original_defense_goliath.duplicate(true)
 			var defense_installations: Array = defense_goliath.get("installed", []).duplicate()
