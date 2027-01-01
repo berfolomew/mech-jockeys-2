@@ -53,7 +53,9 @@ const GOLIATH_INTERIOR_OBJECT_CATALOG := {
 	"Power Distribution Cabinet":{"cost":195,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","size":Vector2(102,144),"function":"A protected power-routing cabinet for isolating deck circuits and monitoring installation load.","color":"#78c9e0","model":"KD-PDC/08","category":"POWER","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.7},
 	"Emergency Supply Locker":{"cost":95,"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Carbon Frame","size":Vector2(86,108),"function":"A sealed reserve locker for emergency repair components, field packs and mission consumables.","color":"#a98de2","model":"VSC-ESL/04","category":"LOGISTICS","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.2},
 	"Pilot Mech Service Gantry":{"cost":280,"manufacturer":"Ashfall Forgeworks","material":"Layered Foundry Plate","size":Vector2(236,164),"function":"A full-height maintenance gantry for inspecting Pilot Mech frame alignment, actuators and armor interfaces.","color":"#f0a06a","model":"AF-PMG/10","category":"MAINTENANCE","mounting":"FLOOR","occupancy":"BLOCKING","clearance":3.0},
-	"Thermal Control Manifold":{"cost":155,"manufacturer":"Ashfall Forgeworks","material":"Foundry Steel","size":Vector2(110,132),"function":"A service manifold for routing coolant and monitoring thermal load across deck machinery and fabrication systems.","color":"#e28d69","model":"AF-TCM/05","category":"ENVIRONMENT","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.6}
+	"Thermal Control Manifold":{"cost":155,"manufacturer":"Ashfall Forgeworks","material":"Foundry Steel","size":Vector2(110,132),"function":"A service manifold for routing coolant and monitoring thermal load across deck machinery and fabrication systems.","color":"#e28d69","model":"AF-TCM/05","category":"ENVIRONMENT","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.6},
+	"Stairwell Connector":{"cost":220,"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","size":Vector2(142,156),"function":"A reinforced stairwell that creates a second walkable connection between the upper service deck and lower operations deck.","color":"#e49b6d","model":"AF-SC/11","category":"DECK CONNECTION","mounting":"FLOOR","occupancy":"BLOCKING","clearance":3.0,"connector_type":"STAIRWELL"},
+	"Secondary Service Lift":{"cost":260,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","size":Vector2(126,154),"function":"A compact powered lift that creates an additional transfer point between the Goliath's connected decks.","color":"#70d4dc","model":"KD-SSL/09","category":"DECK CONNECTION","mounting":"FLOOR","occupancy":"BLOCKING","clearance":3.0,"connector_type":"LIFT"}
 }
 
 var credits: int = 250
@@ -893,6 +895,14 @@ func reorder_goliath_module(module_name: String, direction: int) -> bool:
 
 func goliath_interior_object_catalog() -> Dictionary:
 	return GOLIATH_INTERIOR_OBJECT_CATALOG.duplicate(true)
+
+func goliath_deck_connector_positions() -> Array[Vector2]:
+	var positions: Array[Vector2] = [goliath_placement_2d("DECK ELEVATOR", Vector2(265.0, 390.0))]
+	for object_name in goliath.get("interior_objects", []):
+		var spec := goliath_interior_object_spec(str(object_name))
+		if spec.has("connector_type"):
+			positions.append(goliath_placement_2d(str(object_name), Vector2.ZERO))
+	return positions
 
 func goliath_interior_object_spec(object_name: String) -> Dictionary:
 	return GOLIATH_INTERIOR_OBJECT_CATALOG.get(object_name, {})
