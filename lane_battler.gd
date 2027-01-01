@@ -421,8 +421,8 @@ func _pilot_update(delta: float) -> void:
 			if int(unit["team"]) == 1:
 				target_x = minf(target_x, float(unit["x"]))
 		pilot_facing = signf(target_x - pilot_position.x) if absf(target_x - pilot_position.x) > 1.0 else pilot_facing
-		var pilot_terrain_speed := _terrain_speed_multiplier(_terrain_at(pilot_position.x, pilot_lane))
-		pilot_position.x = move_toward(pilot_position.x, target_x - 75.0, 125.0 * pilot_terrain_speed * delta)
+		var autopilot_terrain_speed := _terrain_speed_multiplier(_terrain_at(pilot_position.x, pilot_lane))
+		pilot_position.x = move_toward(pilot_position.x, target_x - 75.0, 125.0 * autopilot_terrain_speed * delta)
 		if pilot_attack_cooldown <= 0.0 and absf(target_x - pilot_position.x) < 120.0:
 			_pilot_strike()
 
