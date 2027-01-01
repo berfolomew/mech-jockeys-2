@@ -349,13 +349,13 @@ func _run_scene_smoke() -> void:
 	var remote_rate_recovered := bool(arena_validator.call("_remote_input_rate_allowed", 1008))
 	var bounded_network_input := float(sanitized_network_packet.get("axis", 0.0)) == 1.0 and float((sanitized_network_packet.get("loadout", {}) as Dictionary).get("stats", {}).get("arm_power", 0.0)) == 3.0
 	var hostile_loadout := valid_network_packet.duplicate(true)
-	hostile_loadout["loadout"] = {"moves":["UNAPPROVED MOVE"],"pogo":[true],"elements":["UNAPPROVED ELEMENT"],"stats":{"speed":999.0}}
+	hostile_loadout["loadout"] = {"moves":["UNAPPROVED MOVE"],"pogo":[true],"elements":["UNAPPROVED ELEMENT"],"stats":{"speed":999.0,"arm_reach":99.0,"arm_width":"oversized","leg_stride":-99.0,"leg_stance":99.0}}
 	var sanitized_hostile_packet: Dictionary = arena_validator.call("_validate_remote_input_packet", hostile_loadout)
 	var safe_hostile_loadout: Dictionary = sanitized_hostile_packet.get("loadout", {})
 	var safe_hostile_moves: Array = safe_hostile_loadout.get("moves", [])
 	var safe_hostile_pogo: Array = safe_hostile_loadout.get("pogo", [])
 	var safe_hostile_elements: Array = safe_hostile_loadout.get("elements", [])
-	var hostile_loadout_rejected: bool = safe_hostile_moves.size() == GameState.MOVE_SLOT_NAMES.size() and safe_hostile_moves[0] != "UNAPPROVED MOVE" and not bool(safe_hostile_pogo[0]) and not safe_hostile_elements.has("UNAPPROVED ELEMENT") and float((safe_hostile_loadout.get("stats", {}) as Dictionary).get("speed", 0.0)) == 3.0
+	var hostile_loadout_rejected: bool = safe_hostile_moves.size() == GameState.MOVE_SLOT_NAMES.size() and safe_hostile_moves[0] != "UNAPPROVED MOVE" and not bool(safe_hostile_pogo[0]) and not safe_hostile_elements.has("UNAPPROVED ELEMENT") and float((safe_hostile_loadout.get("stats", {}) as Dictionary).get("speed", 0.0)) == 3.0 and is_equal_approx(float((safe_hostile_loadout.get("stats", {}) as Dictionary).get("arm_reach", 0.0)), 1.16) and is_equal_approx(float((safe_hostile_loadout.get("stats", {}) as Dictionary).get("arm_width", 0.0)), 1.0) and is_equal_approx(float((safe_hostile_loadout.get("stats", {}) as Dictionary).get("leg_stride", 0.0)), 0.85) and is_equal_approx(float((safe_hostile_loadout.get("stats", {}) as Dictionary).get("leg_stance", 0.0)), 1.3)
 	var remote_loadout_locked := bool(arena_validator.call("_accept_remote_loadout", sanitized_network_packet))
 	var remote_loadout_change_rejected := not bool(arena_validator.call("_accept_remote_loadout", sanitized_hostile_packet))
 	var locked_remote_loadout: Dictionary = arena_validator.get("remote_loadout")
