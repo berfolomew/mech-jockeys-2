@@ -200,8 +200,8 @@ func _pilot_update(delta: float) -> void:
 		var vertical := touch_vertical if touch_vertical != 0.0 else Input.get_axis("ui_up", "ui_down")
 		if Input.is_key_pressed(KEY_W): vertical = -1.0
 		elif Input.is_key_pressed(KEY_S): vertical = 1.0
-		pilot_position.x = clampf(pilot_position.x + axis * 290.0 * delta, 270.0, 1010.0)
-		pilot_position.y = clampf(pilot_position.y + vertical * 220.0 * delta, 250.0, 535.0)
+		pilot_position.x = clampf(pilot_position.x + axis * 290.0 * float(GameState.mech.get("speed", 1.0)) * delta, 270.0, 1010.0)
+		pilot_position.y = clampf(pilot_position.y + vertical * 220.0 * float(GameState.mech.get("jump", 1.0)) * delta, 250.0, 535.0)
 		if Input.is_key_pressed(KEY_F) and pilot_attack_cooldown <= 0.0:
 			_pilot_strike()
 	else:
