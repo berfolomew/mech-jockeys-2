@@ -531,9 +531,13 @@ func _draw() -> void:
 		_draw_fighter(f)
 	draw_string(ThemeDB.fallback_font, Vector2(34, 38), "MECH JOCKEYS  /  BOUNTY SET  /  ROUND %d OF 3" % bounty_round, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#e5f1ff"))
 	draw_string(ThemeDB.fallback_font, Vector2(890, 90), "SET SCORE  %d - %d" % [player_round_wins, rival_round_wins], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#ffc66d"))
-	draw_string(ThemeDB.fallback_font, Vector2(34, 65), "P1  WASD move  F/H attacks  K down attacks  G block/dodge  R grab/throw     P2  arrows + / attack + Enter grab", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#a9c4e5"))
+	draw_string(ThemeDB.fallback_font, Vector2(34, 65), "TOUCH: LEFT JOYSTICK MOVE / UP JUMP / DOWN CROUCH  •  A / B USE CONFIGURED MOVES", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#a9c4e5"))
+	var stick_center := touch_origin if touch_move_index >= 0 else Vector2(180, 610)
+	draw_circle(stick_center, 68.0, Color(0.15, 0.27, 0.39, 0.48))
+	draw_arc(stick_center, 68.0, 0.0, TAU, 40, Color("#80b8d0"), 3.0)
+	draw_circle(stick_center + Vector2(touch_axis, touch_vertical) * 48.0, 25.0, Color(0.35, 0.78, 0.83, 0.72))
 	var move_names := GameState.get_mech_moves()
-	draw_string(ThemeDB.fallback_font, Vector2(34, 88), "A: %s   B: %s   UP: %s   DOWN: %s" % [move_names[0], move_names[1], move_names[2], move_names[3]], HORIZONTAL_ALIGNMENT_LEFT, 900, 13, Color("#f3c66f"))
+	draw_string(ThemeDB.fallback_font, Vector2(34, 88), "A: %s   B: %s   UP A: %s   DOWN A: %s" % [move_names[0], move_names[1], move_names[2], move_names[3]], HORIZONTAL_ALIGNMENT_LEFT, 900, 13, Color("#f3c66f"))
 	if round_over or set_over:
 		draw_rect(Rect2(320, 250, 640, 170), Color(0.02, 0.04, 0.09, 0.94))
 		if set_over:
