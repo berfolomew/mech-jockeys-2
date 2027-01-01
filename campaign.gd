@@ -428,7 +428,7 @@ func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 	if kind == "PROJECTILE" or kind == "BARRAGE":
 		var speed := float(move.get("projectile_speed", 480.0))
 		var radius := float(move.get("projectile_radius", 10.0))
-		var spreads: Array[float] = [-1.0, 0.0, 1.0] if kind == "BARRAGE" else [0.0]
+		var spreads: Array = [-1.0, 0.0, 1.0] if kind == "BARRAGE" else [0.0]
 		for spread in spreads:
 			projectiles.append({"owner":"PLAYER","x":player.x + player_facing * 38.0,"y":player.y - 18.0 + spread * 14.0,"vx":player_facing * speed,"vy":spread * 120.0,"radius":radius,"damage":damage,"life":3.0,"color":strike_flash_color,"move_name":move_name})
 		notice = "%s // PROJECTILE RELEASED" % move_name.to_upper()

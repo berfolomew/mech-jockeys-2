@@ -257,7 +257,7 @@ func _resolve_pilot_strike(move_name: String, pogo: bool) -> void:
 	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * (1.5 if pogo else 1.0)
 	var kind := str(move.get("kind", "MELEE"))
 	if kind == "PROJECTILE" or kind == "BARRAGE":
-		var spreads: Array[float] = [-1.0, 0.0, 1.0] if kind == "BARRAGE" else [0.0]
+		var spreads: Array = [-1.0, 0.0, 1.0] if kind == "BARRAGE" else [0.0]
 		for spread in spreads:
 			pilot_projectiles.append({"x":pilot_position.x + pilot_facing * 38.0,"y":pilot_position.y - 18.0 + spread * 14.0,"vx":pilot_facing * float(move.get("projectile_speed", 480.0)),"vy":spread * 120.0,"radius":float(move.get("projectile_radius", 10.0)),"damage":damage,"life":3.0,"color":GameState.move_element_color(GameState.get_mech_move_elements()[0])})
 		notice = "PILOT MECH // %s PROJECTILE RELEASED" % move_name.to_upper()
