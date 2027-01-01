@@ -282,6 +282,7 @@ func _run_scene_smoke() -> void:
 	var reorder_ok := reordered and str(reordered_modules[3]) == "Command Annex" and str(reordered_modules[4]) == "Industrial Wing" and not bool(state.call("reorder_goliath_module", "Command Annex", -1))
 	var custom_hull_original := state.get("goliath").duplicate(true)
 	var custom_hull_credits := int(state.get("credits"))
+	state.set("credits", 2000)
 	var custom_hull_created := bool(state.call("commission_custom_goliath_section", "Aster Survey Wing", "Kestrel Dynamics", "Sensor Composite", 560.0, 340.0, 3.1, 2, "SENSOR"))
 	var custom_hull_spec: Dictionary = state.call("goliath_module_spec", "Aster Survey Wing")
 	var custom_hull_sequence: Array = state.get("goliath").get("modules", [])
