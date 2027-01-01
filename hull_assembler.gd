@@ -202,10 +202,13 @@ func _refresh() -> void:
 	quote.add_theme_color_override("font_color", Color("#ffc66d"))
 	quote.add_theme_font_size_override("font_size", 13)
 	body.add_child(quote)
-	length_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input))
-	height_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input))
-	hardpoints_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input))
-	_update_custom_quote(0.0, quote, length_input, height_input, hardpoints_input)
+	length_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_a, geometry_part_b, geometry_part_c))
+	height_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_a, geometry_part_b, geometry_part_c))
+	hardpoints_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_a, geometry_part_b, geometry_part_c))
+	geometry_part_a.item_selected.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_a, geometry_part_b, geometry_part_c))
+	geometry_part_b.item_selected.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_a, geometry_part_b, geometry_part_c))
+	geometry_part_c.item_selected.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_a, geometry_part_b, geometry_part_c))
+	_update_custom_quote(0.0, quote, length_input, height_input, hardpoints_input, geometry_part_a, geometry_part_b, geometry_part_c)
 	var fabricate := Button.new()
 	fabricate.name = "CommissionCustomHullButton"
 	fabricate.text = "FABRICATE AND ATTACH CUSTOM SECTION"
@@ -253,10 +256,14 @@ func _spin(minimum: float, maximum: float, initial: float, step: float) -> SpinB
 	control.rounded = step >= 1.0
 	return control
 
-func _update_custom_quote(_value: float, quote: Label, length_input: SpinBox, height_input: SpinBox, hardpoints_input: SpinBox) -> void:
-	var cost := int(180 + length_input.value * 0.28 + height_input.value * 0.12 + hardpoints_input.value * 65)
+func _update_custom_quote(_value: float, quote: Label, length_input: SpinBox, height_input: SpinBox, hardpoints_input: SpinBox, geometry_part_a: OptionButton, geometry_part_b: OptionButton, geometry_part_c: OptionButton) -> void:
+	var component_count := 0
+	for picker in [geometry_part_a, geometry_part_b, geometry_part_c]:
+		if picker.get_item_text(picker.selected) != "NONE":
+			component_count += 1
+	var cost := int(180 + length_input.value * 0.28 + height_input.value * 0.12 + hardpoints_input.value * 65 + component_count * 45)
 	var slots := 2 if int(hardpoints_input.value) >= 3 else 1
-	quote.text = "FABRICATION QUOTE // %d CR  •  %d HARDPOINTS  •  %d CAPACITY SLOT(S)" % [cost, int(hardpoints_input.value), slots]
+	quote.text = "FABRICATION QUOTE // %d CR  •  %d HARDPOINTS  •  %d GEOMETRY COMPONENTS  •  %d CAPACITY SLOT(S)" % [cost, int(hardpoints_input.value), component_count, slots]
 
 func _geometry_part_picker(control_name: String) -> OptionButton:
 	var picker := OptionButton.new()
