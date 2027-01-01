@@ -104,7 +104,6 @@ function createService(options = {}) {
     if (recent.length >= maxQueueRequestsPerMinute) return send(res, 429, { error: "queue_rate_limited" });
     recent.push(now());
     requestTimes.set(requester, recent);
-    if (queue.length >= maxQueueSize) return send(res, 503, { error: "queue_full" });
     if (payload.game !== game || payload.protocol !== protocol || payload.mode !== "BOUNTY") {
       return send(res, 400, { error: "unsupported_game_or_protocol" });
     }
@@ -158,6 +157,7 @@ function createService(options = {}) {
       }
       return send(res, 200, { status: "waiting", ticket: id });
     }
+    if (queue.length >= maxQueueSize) return send(res, 503, { error: "queue_full" });
     tickets.set(id, ticket);
     queue.push(id);
     try {
