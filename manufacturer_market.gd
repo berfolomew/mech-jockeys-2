@@ -103,7 +103,7 @@ func _populate() -> void:
 		line.add_child(buy)
 	for concept in GameState.approved_generated_manufacturers():
 		var concept_panel := PanelContainer.new()
-		concept_panel.custom_minimum_size = Vector2(0, 112)
+		concept_panel.custom_minimum_size = Vector2(0, 154)
 		content.add_child(concept_panel)
 		var concept_box := VBoxContainer.new()
 		concept_box.add_theme_constant_override("separation", 4)
@@ -127,13 +127,19 @@ func _populate() -> void:
 		concept_status.add_theme_font_size_override("font_size", 10)
 		concept_status.add_theme_color_override("font_color", Color("#ffc66d"))
 		concept_box.add_child(concept_status)
+		var concept_id := str(concept.get("id", ""))
+		var commission_category_picker := OptionButton.new()
+		commission_category_picker.name = "CommissionCategory_" + concept_id.replace("-", "_")
+		commission_category_picker.custom_minimum_size = Vector2(250, 38)
+		for category in ["HEAD", "FRAME", "LEGS", "CORE"]:
+			commission_category_picker.add_item(category)
+		concept_box.add_child(commission_category_picker)
 		var commission_button := Button.new()
 		commission_button.custom_minimum_size = Vector2(250, 42)
-		var concept_id := str(concept.get("id", ""))
-		var commissioned := GameState.has_commissioned_generated_product(concept_id)
-		commission_button.text = "PRODUCT COMMISSIONED" if commissioned else "COMMISSION SENSOR OPTIC // 180 CR"
-		commission_button.disabled = commissioned
-		commission_button.pressed.connect(_commission_concept.bind(concept_id))
+		commission_button.name = "CommissionButton_" + concept_id.replace("-", "_")
+		_update_commission_button(0, concept_id, commission_category_picker, commission_button)
+		commission_category_picker.item_selected.connect(_update_commission_button.bind(concept_id, commission_category_picker, commission_button))
+		commission_button.pressed.connect(_commission_concept.bind(concept_id, commission_category_picker))
 		concept_box.add_child(commission_button)
 	var credits_label := get_node_or_null("CreditsLabel") as Label
 	if credits_label != null:
@@ -150,6 +156,18 @@ func _purchase(product_id: String) -> void:
 	if GameState.purchase_manufacturer_product(product_id) or GameState.equip_manufacturer_product(product_id):
 		_populate()
 
-func _commission_concept(concept_id: String) -> void:
-	if GameState.commission_generated_manufacturer_product(concept_id):
+func _update_commission_button(selected_index: int, concept_id: String, category_picker: OptionButton, commission_button: Button) -> void:
+	if selected_index < 0 or selected_index >= category_picker.item_count:
+		return
+	var category := category_picker.get_item_text(selected_index)
+	var category_price := {"HEAD":180,"FRAME":240,"LEGS":200,"CORE":230}.get(category, 200)
+	var commissioned := GameState.has_commissioned_generated_product_for_category(concept_id, category)
+	commission_button.text = "PRODUCT COMMISSIONED" if commissioned else "COMMISSION %s // %d CR" % [category, int(category_price)]
+	commission_button.disabled = commissioned
+
+func _commission_concept(concept_id: String, category_picker: OptionButton) -> void:
+	if category_picker == null or category_picker.selected < 0:
+		return
+	var category := category_picker.get_item_text(category_picker.selected)
+	if GameState.commission_generated_manufacturer_product(concept_id, category):
 		_populate()

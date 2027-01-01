@@ -4,9 +4,9 @@ class_name RobotCustomizer
 
 const PALETTES: Array[Color] = [Color("#23d8cf"), Color("#ff7968"), Color("#b58cff"), Color("#f3c956"), Color("#e7edf7"), Color("#75e68d")]
 const HELMET_NAMES: Array[String] = ["VISOR", "CREST", "ANTENNA", "DUAL FIN", "LATTICE", "SURVEYOR", "PRISM", "MOSAIC", "ECHO"]
-const BODY_NAMES: Array[String] = ["SCOUT", "TANK", "NOVA", "RANGER", "STRIDER", "SIEGE", "SKYWEAVE", "PATCHWORK", "BREACHBREAKER"]
-const LEG_NAMES: Array[String] = ["STANDARD", "VECTOR", "ANCHOR", "HOVER", "CRAWLER", "AERO", "MAG-LOCK", "RAMPART"]
-const CORE_NAMES: Array[String] = ["MK-1", "MK-2", "MK-3", "MK-4", "MK-5", "MK-6", "MK-7"]
+const BODY_NAMES: Array[String] = ["SCOUT", "TANK", "NOVA", "RANGER", "STRIDER", "SIEGE", "SKYWEAVE", "PATCHWORK", "BREACHBREAKER", "AEROLANCE", "BULWARK"]
+const LEG_NAMES: Array[String] = ["STANDARD", "VECTOR", "ANCHOR", "HOVER", "CRAWLER", "AERO", "MAG-LOCK", "RAMPART", "VECTOR-STEP", "MAG-ANCHOR"]
+const CORE_NAMES: Array[String] = ["MK-1", "MK-2", "MK-3", "MK-4", "MK-5", "MK-6", "MK-7", "ION-STACK", "FORGEHEART"]
 
 var primary_color: Color = PALETTES[0]
 var accent_color: Color = Color("#f3c956")
@@ -58,7 +58,7 @@ func _ready() -> void:
 			available_arm_levels.append(level)
 	arm_level = clampi(int(str(GameState.mech.get("arms", "MK-1")).trim_prefix("MK-")) - 1, 0, 6)
 	leg_style = maxi(0, LEG_NAMES.find(str(GameState.mech.get("legs", "STANDARD"))))
-	core_style = clampi(int(str(GameState.mech.get("core", "MK-1")).trim_prefix("MK-")) - 1, 0, 6)
+	core_style = maxi(0, CORE_NAMES.find(str(GameState.mech.get("core", "MK-1"))))
 	selected_moves = GameState.get_mech_moves()
 	selected_elements = GameState.get_mech_move_elements()
 	selected_pogo = GameState.get_mech_pogo_moves()
