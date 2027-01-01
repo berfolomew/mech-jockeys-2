@@ -209,16 +209,20 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 	for field_check in [{"name":"new_stats","value":new_stats_value},{"name":"allowed_stats","value":allowed_stats_value},{"name":"new_movement_verbs","value":new_movement_value},{"name":"allowed_movement","value":allowed_movement_value}]:
 		if typeof(field_check.value) != TYPE_ARRAY:
 			violations.append("Framework list must be an array: " + str(field_check.name))
-	for stat_name in new_stats_value if typeof(new_stats_value) == TYPE_ARRAY else []:
+	var new_stats_array: Array = new_stats_value if typeof(new_stats_value) == TYPE_ARRAY else []
+	var allowed_stats_array: Array = allowed_stats_value if typeof(allowed_stats_value) == TYPE_ARRAY else []
+	var new_movement_array: Array = new_movement_value if typeof(new_movement_value) == TYPE_ARRAY else []
+	var allowed_movement_array: Array = allowed_movement_value if typeof(allowed_movement_value) == TYPE_ARRAY else []
+	for stat_name in new_stats_array:
 		if not ALLOWED_STATS.has(str(stat_name)):
 			violations.append("Unapproved stat introduced: " + str(stat_name))
-	for stat_name in allowed_stats_value if typeof(allowed_stats_value) == TYPE_ARRAY else []:
+	for stat_name in allowed_stats_array:
 		if not ALLOWED_STATS.has(str(stat_name)):
 			violations.append("Unsupported stat in framework allowance: " + str(stat_name))
-	for movement_name in new_movement_value if typeof(new_movement_value) == TYPE_ARRAY else []:
+	for movement_name in new_movement_array:
 		if not ALLOWED_MOVEMENT.has(str(movement_name)):
 			violations.append("Unapproved movement verb introduced: " + str(movement_name))
-	for movement_name in allowed_movement_value if typeof(allowed_movement_value) == TYPE_ARRAY else []:
+	for movement_name in allowed_movement_array:
 		if not ALLOWED_MOVEMENT.has(str(movement_name)):
 			violations.append("Unsupported movement verb in framework allowance: " + str(movement_name))
 	return {"valid":violations.is_empty(),"violations":violations}
