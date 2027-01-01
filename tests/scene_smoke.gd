@@ -434,6 +434,13 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // Network lobby starts safely offline with a valid port")
 				quit(1)
 				return
+			var host_started := bool(network_session.call("host", int(network_session.get("DEFAULT_PORT"))))
+			var host_active := bool(network_session.get("is_online")) and bool(network_session.get("is_host"))
+			network_session.call("close_session")
+			if not host_started or not host_active or bool(network_session.get("is_online")):
+				push_error("LOGIC_SMOKE_FAIL // ENet host startup and clean session shutdown")
+				quit(1)
+				return
 		if scene_path == "res://mission_board.tscn":
 			var kestrel_contact: Dictionary = instance.call("_contact_briefing", "kestrel_signal_intercept")
 			var vanta_contact: Dictionary = instance.call("_contact_briefing", "vanta_wreck_recovery")

@@ -12,6 +12,8 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 
 func host(port: int = DEFAULT_PORT) -> bool:
 	close_session()
@@ -57,6 +59,12 @@ func close_session() -> void:
 	is_online = false
 	is_host = false
 	_set_status("OFFLINE")
+
+func _on_peer_connected(peer_id: int) -> void:
+	_set_status("RIVAL CONNECTED // PEER %d // AUTHORITATIVE BOUNTY ACTIVE" % peer_id)
+
+func _on_peer_disconnected(peer_id: int) -> void:
+	_set_status("RIVAL DISCONNECTED // PEER %d // LOCAL RIVAL ACTIVE" % peer_id)
 
 func _on_connected_to_server() -> void:
 	_set_status("CONNECTED // BOUNTY HOST")

@@ -37,12 +37,14 @@ var touch_origin := Vector2.ZERO
 var remote_input: Dictionary = {}
 var remote_loadout: Dictionary = {}
 var network_snapshot_timer := 0.0
+var network_client_mode := false
 
 func _ready() -> void:
 	fighters = [
 		_make_fighter(0, Vector2(530, 390), Color(str(GameState.mech.get("primary", "#24d5d0"))), "P1"),
 		_make_fighter(1, Vector2(750, 390), Color("#ff705f"), "P2")
 	]
+	network_client_mode = NetworkSession.is_online and not NetworkSession.is_host
 	set_process(true)
 	_add_game_switch_button()
 	queue_redraw()
@@ -241,7 +243,7 @@ func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dicti
 	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_elapsed": 0.0, "attack_startup": 0.08, "attack_active": 0.06, "attack_cooldown": 0.0, "attack_fired": false, "counter_timer": 0.0, "counter_damage": 18.0, "counter_knockback": 470.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6, "arm_power":float(GameState.mech.get("arm_power", 1.0)) if id == 0 else 1.0, "speed_mult":float(GameState.mech.get("speed", 1.0)) if id == 0 else 1.0, "jump_mult":float(GameState.mech.get("jump", 1.0)) if id == 0 else 1.0, "weight_mult":float(GameState.mech.get("weight", 1.0)) if id == 0 else 1.0}
 
 func _physics_process(delta: float) -> void:
-	if NetworkSession.is_online and not NetworkSession.is_host:
+	if network_client_mode:
 		if NetworkSession.client_connected():
 			rpc_id(1, "_submit_remote_input", _build_network_input())
 		if set_over and (Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_R)):
@@ -682,6 +684,11 @@ func _check_ringouts() -> void:
 			fighters[i] = f
 
 func _draw() -> void:
+	if network_client_mode and not NetworkSession.client_connected():
+		draw_rect(Rect2(280, 250, 720, 180), Color(0.02, 0.06, 0.11, 0.92))
+		draw_string(ThemeDB.fallback_font, Vector2(330, 330), NetworkSession.status_text, HORIZONTAL_ALIGNMENT_LEFT, 620, 24, Color("#ffc66d"))
+		draw_string(ThemeDB.fallback_font, Vector2(330, 370), "PRESS R TO RETURN TO COMMAND DECK", HORIZONTAL_ALIGNMENT_LEFT, 620, 16, Color("#a8bad0"))
+		return
 	draw_rect(Rect2(0, 0, 1280, 720), Color("#101b32"))
 	for x in range(0, 1280, 64):
 		draw_line(Vector2(x, 0), Vector2(x, 720), Color(0.18, 0.28, 0.44, 0.22), 1.0)
