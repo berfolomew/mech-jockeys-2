@@ -59,7 +59,7 @@ func _build() -> void:
 	contract_scroll.add_child(contract_list)
 	for contract in CONTRACTS:
 		var panel := PanelContainer.new()
-		panel.custom_minimum_size = Vector2(0, 110)
+		panel.custom_minimum_size = Vector2(0, 132)
 		contract_list.add_child(panel)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 18)
@@ -82,6 +82,15 @@ func _build() -> void:
 		brief.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		brief.add_theme_color_override("font_color", Color("#eaf4ff"))
 		details.add_child(brief)
+		var reward_profile: Dictionary = GameState.mission_reward_profile(str(contract["id"]))
+		var high_risk_product: Dictionary = GameState.manufacturer_product_spec(str(reward_profile.get("high_risk_product", "")))
+		var standing_product: Dictionary = GameState.manufacturer_product_spec(str(reward_profile.get("standing_product", "")))
+		var reward_details := Label.new()
+		reward_details.text = "CONTROLLED // +2 STANDING   •   HIGH-RISK // +50 CR + %s   •   STANDING 5 // %s" % [str(high_risk_product.get("name", "PART PENDING")), str(standing_product.get("name", "PART PENDING"))]
+		reward_details.add_theme_font_size_override("font_size", 11)
+		reward_details.add_theme_color_override("font_color", Color("#f1d49a"))
+		reward_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(reward_details)
 		var choices := HBoxContainer.new()
 		choices.add_theme_constant_override("separation", 8)
 		row.add_child(choices)
