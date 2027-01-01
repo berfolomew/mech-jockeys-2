@@ -195,7 +195,7 @@ func _build_stage() -> void:
 				operation_reward = 240
 				mission_objectives = [{"x":(650.0 if high_risk else 520.0),"name":("PRESSURE SCHEMA" if high_risk else "FURNACE REGULATOR A"),"done":false},{"x":(1650.0 if high_risk else 1500.0),"name":("COOLANT RECORD" if high_risk else "FURNACE REGULATOR B"),"done":false},{"x":(2850.0 if high_risk else 2600.0),"name":("CORE SHUTDOWN KEY" if high_risk else "FURNACE REGULATOR C"),"done":false}]
 		if mission_objectives.is_empty():
-			var approved_mission := GameState.approved_generated_mission(GameState.active_mission)
+			var approved_mission := GameState.approved_generated_deployment(GameState.active_mission)
 			if not approved_mission.is_empty():
 				operation_name = str(approved_mission.get("title", "APPROVED FIELD OPERATION")).to_upper()
 				operation_brief = str(approved_mission.get("summary", "Complete the approved local deployment.")) + " OWNER-APPROVED WORLD FOUNDRY CONTRACT."
