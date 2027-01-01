@@ -447,6 +447,22 @@ func _set_morrow_topic(topic: String) -> void:
 	if dialogue != null:
 		dialogue.text = _morrow_response(topic)
 
+func _morrow_event_assessment(event_text: String) -> String:
+	var event_lower := event_text.to_lower()
+	if event_lower.contains("boss defeated"):
+		return "Assessment: the command threat is neutralized, but the event is not proof that the wider theatre is secure. Confirm extraction conditions and remaining objectives."
+	if event_lower.contains("boss phase escalation"):
+		return "Assessment: the opponent changed its attack pattern under pressure. Treat the new telegraph cadence as the current threat model; do not reuse the phase-one timing."
+	if event_lower.contains("boarding") or event_lower.contains("boarder"):
+		return "Assessment: internal security has been tested. Recheck the core route, transfer points and defensive installation integrity before the next deployment."
+	if event_lower.contains("repair"):
+		return "Assessment: restored integrity improves readiness, but repair completion does not replace a pre-deployment systems check."
+	if event_lower.contains("installation"):
+		return "Assessment: installation state changes the ship's defensive options. Confirm the system is operational before relying on its support."
+	if event_lower.contains("contract") or event_lower.contains("mission"):
+		return "Assessment: recorded contract progress should be separated from regional control and organization standing; verify the briefing before committing."
+	return "Assessment: event retained in the operational record. I will use verified outcomes to refine future recommendations, not infer facts that telemetry has not established."
+
 func _morrow_response(topic: String) -> String:
 	var rapport_line := "Operational rapport: %d/100." % GameState.morrow_rapport
 	var recent_line := "Most recent event: " + GameState.morrow_recent_event() + "."
@@ -528,7 +544,8 @@ func _morrow_response(topic: String) -> String:
 			for index in range(start_index, history.size()):
 				history_lines.append("• " + str(history[index]))
 			var log_text := "No field events have been recorded." if history_lines.is_empty() else "\n".join(history_lines)
-			return "MORROW // DEVELOPMENT: %s\n%s\n\nMORROW: %s\n\n%s" % [GameState.morrow_development_stage_name(), GameState.morrow_development_statement(), log_text, rapport_line]
+			var event_assessment := _morrow_event_assessment(GameState.morrow_recent_event())
+			return "MORROW // DEVELOPMENT: %s\n%s\n\nOPERATIONAL RECORD\n%s\n\n%s\n\n%s" % [GameState.morrow_development_stage_name(), GameState.morrow_development_statement(), log_text, event_assessment, rapport_line]
 		"APPROVED CONTENT ARCHIVE":
 			var approved_count := GameState.approved_generated_content.size()
 			var pending_count := GameState.pending_generated_content.size()
