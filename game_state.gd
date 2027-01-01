@@ -699,8 +699,12 @@ func remove_goliath_module(module_name: String) -> bool:
 	if module_index < 3:
 		return false
 	var module_spec := goliath_module_spec(module_name)
-	var removed_slots := int(module_spec.get("slots", 1))
-	var next_capacity := goliath_installation_capacity() - removed_slots
+	var next_capacity := 6
+	for i in range(3, modules.size()):
+		if i == module_index:
+			continue
+		next_capacity += int(goliath_module_spec(str(modules[i])).get("slots", 1))
+	next_capacity = mini(10, next_capacity)
 	var installed: Array = goliath.get("installed", [])
 	if installed.size() > next_capacity:
 		return false
