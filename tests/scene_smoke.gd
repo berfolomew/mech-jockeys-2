@@ -621,7 +621,8 @@ func _run_scene_smoke() -> void:
 			for contract in contracts:
 				var mission_id := str(contract.get("id", ""))
 				var briefing: Dictionary = instance.call("_contact_briefing", mission_id)
-				if mission_id.is_empty() or contract_ids.has(mission_id) or briefing.is_empty() or str(briefing.get("name", "")).is_empty() or str(briefing.get("text", "")).is_empty():
+				var reward_profile: Dictionary = state.call("mission_reward_profile", mission_id)
+				if mission_id.is_empty() or contract_ids.has(mission_id) or briefing.is_empty() or str(briefing.get("name", "")).is_empty() or str(briefing.get("text", "")).is_empty() or str(reward_profile.get("organization_id", "")) != str(contract.get("org_id", "")) or str(reward_profile.get("high_risk_product", "")).is_empty() or str(reward_profile.get("standing_product", "")).is_empty():
 					contract_catalog_valid = false
 				contract_ids[mission_id] = true
 			var kestrel_contact: Dictionary = instance.call("_contact_briefing", "kestrel_signal_intercept")
