@@ -126,11 +126,23 @@ func _run_scene_smoke() -> void:
 		local_ipv4_list_valid = local_ipv4_list_valid and bool(network_session.call("_is_valid_ipv4_address", str(local_address))) and not str(local_address).begins_with("127.") and not str(local_address).begins_with("169.254.")
 	var relay_probe_session := "12345678-1234-4234-8234-123456789abc"
 	var relay_probe_token := "a".repeat(64)
-	var relay_host_bridge_started := bool(network_session.call("_start_relay_bridge", "host", 24590, "127.0.0.1", 24591, relay_probe_session, relay_probe_token))
+	var relay_probe_key := "b".repeat(64)
+	var relay_host_bridge_started := bool(network_session.call("_start_relay_bridge", "host", 24590, "127.0.0.1", 24591, relay_probe_session, relay_probe_token, relay_probe_key))
 	var relay_host_bridge_valid := relay_host_bridge_started and network_session.get("relay_bridge_socket") != null and (network_session.get("relay_bridge_socket") as PacketPeerUDP).is_bound() and str(network_session.get("relay_bridge_role")) == "host"
 	network_session.call("_stop_relay_bridge")
-	var relay_client_bridge_started := bool(network_session.call("_start_relay_bridge", "client", 0, "127.0.0.1", 24591, relay_probe_session, relay_probe_token))
+	var relay_client_bridge_started := bool(network_session.call("_start_relay_bridge", "client", 0, "127.0.0.1", 24591, relay_probe_session, relay_probe_token, relay_probe_key))
 	var relay_client_bridge_valid := relay_client_bridge_started and network_session.get("relay_bridge_socket") != null and (network_session.get("relay_bridge_socket") as PacketPeerUDP).is_bound() and str(network_session.get("relay_bridge_role")) == "client"
+	var relay_plain_packet := PackedByteArray([0, 1, 2, 3, 255])
+	var relay_encrypted_packet: PackedByteArray = network_session.call("_encrypt_relay_datagram", relay_plain_packet)
+	network_session.set("relay_bridge_role", "host")
+	var relay_decrypted_packet: PackedByteArray = network_session.call("_decrypt_relay_datagram", relay_encrypted_packet)
+	var relay_tampered_packet := relay_encrypted_packet.duplicate()
+	if not relay_tampered_packet.is_empty():
+		relay_tampered_packet[relay_tampered_packet.size() - 1] = int(relay_tampered_packet[relay_tampered_packet.size() - 1]) ^ 1
+	var relay_tamper_rejected := (network_session.call("_decrypt_relay_datagram", relay_tampered_packet) as PackedByteArray).is_empty()
+	var relay_replay_rejected := (network_session.call("_decrypt_relay_datagram", relay_encrypted_packet) as PackedByteArray).is_empty()
+	var relay_crypto_valid := relay_client_bridge_started and relay_encrypted_packet.size() > relay_plain_packet.size() and relay_decrypted_packet == relay_plain_packet and relay_tamper_rejected and relay_replay_rejected
+	network_session.set("relay_bridge_role", "client")
 	network_session.call("_stop_relay_bridge")
 	var discovered_host_upserted := bool(network_session.call("_upsert_discovered_host", {"address":"192.168.1.50","port":24590,"host":"Test Host"}))
 	var discovered_host_updated := bool(network_session.call("_upsert_discovered_host", {"address":"192.168.1.50","port":24591,"host":"Test Host 2"}))
@@ -142,7 +154,7 @@ func _run_scene_smoke() -> void:
 	var ping_burst_rejected := not bool(network_session.call("_ping_request_allowed", 77, 1100))
 	var ping_after_interval_allowed := bool(network_session.call("_ping_request_allowed", 77, 1200))
 	var ping_invalid_peer_rejected := not bool(network_session.call("_ping_request_allowed", 0, 2500))
-	var network_rate_limit_valid := ping_first_allowed and ping_burst_rejected and ping_after_interval_allowed and ping_invalid_peer_rejected and relay_host_bridge_valid and relay_client_bridge_valid
+	var network_rate_limit_valid := ping_first_allowed and ping_burst_rejected and ping_after_interval_allowed and ping_invalid_peer_rejected and relay_host_bridge_valid and relay_client_bridge_valid and relay_crypto_valid
 	var prediction_probe: Node2D = load("res://arena.gd").new() as Node2D
 	get_root().add_child(prediction_probe)
 	await process_frame
