@@ -20,7 +20,7 @@ Mech Jockeys is a systems-driven mech combat and campaign game built in Godot 4.
 - Side-view direct combat Bounty sets against a local rival or a direct-IP network opponent. The host simulates combat authoritatively; remote input is streamed to the host and state snapshots are sent to the client.
 - Four-road Goliath strategy battle with randomized premade battlefield columns, terrain effects, resource orbs and Pilot Mech control.
 - Regional platforming campaigns, daily field contracts and a three-stage linear endgame theatre.
-- Persistent Jockey Body/Mind/Perception progression, regional support relationships, campaign rewards and Bounty records.
+- Persistent Jockey Body/Mind/Perception progression with six skill nodes: three regional-operation unlocks and three level-three field-experience specializations for repair efficiency, command regeneration and threat detection; regional support relationships, campaign rewards and Bounty records.
 - Playable Goliath boarding defense with three escalating waves; boarders can disable physical installations, strategic effects shut down with them, and systems can be repaired from the Construction Bay.
 
 ## World content framework
