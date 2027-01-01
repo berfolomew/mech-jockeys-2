@@ -1790,8 +1790,8 @@ func _run_scene_smoke() -> void:
 			var add_contour_vertex := instance.find_child("CustomHullAddContourVertex", true, false) as Button
 			var remove_contour_vertex := instance.find_child("CustomHullRemoveContourVertex", true, false) as Button
 			var contour_count_label := instance.find_child("CustomHullContourVertexCount", true, false) as Label
-			var extra_contour_control := instance.find_child("CustomHullContourExtra08", true, false) as SpinBox
-			var contour_x_control := instance.find_child("CustomHullContourX08", true, false) as SpinBox
+			var extra_contour_control := instance.find_child("CustomHullContourExtra64", true, false) as SpinBox
+			var contour_x_control := instance.find_child("CustomHullContourX64", true, false) as SpinBox
 			var geometry_picker_f := instance.find_child("CustomHullGeometryPartF", true, false) as OptionButton
 			var geometry_picker_count := 0
 			for component_letter in ["A", "B", "C", "D", "E", "F"]:
@@ -1801,10 +1801,10 @@ func _run_scene_smoke() -> void:
 			if connector_controls_valid:
 				add_contour_vertex.emit_signal("pressed")
 				var extra_field := extra_contour_control.get_parent() as Control
-				var expanded_contour_ui := extra_field != null and extra_field.visible and contour_count_label.text == "8 / 15 TOP VERTICES"
+				var expanded_contour_ui := extra_field != null and extra_field.visible and contour_count_label.text == "8 / 64 TOP VERTICES"
 				var expanded_horizontal_vertex_ui := (contour_x_control.get_parent() as Control).visible
 				remove_contour_vertex.emit_signal("pressed")
-				connector_controls_valid = expanded_contour_ui and expanded_horizontal_vertex_ui and extra_field != null and not extra_field.visible and contour_count_label.text == "7 / 15 TOP VERTICES"
+				connector_controls_valid = expanded_contour_ui and expanded_horizontal_vertex_ui and extra_field != null and not extra_field.visible and contour_count_label.text == "7 / 64 TOP VERTICES"
 			if not connector_controls_valid:
 				push_error("SCENE_SMOKE_FAIL // Hull Assembly Bay dimensional connector joint editor")
 				quit(1)
