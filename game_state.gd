@@ -330,6 +330,34 @@ func morrow_shipwide_status() -> String:
 func morrow_recent_event() -> String:
 	return morrow_history[morrow_history.size() - 1] if not morrow_history.is_empty() else "No recorded field events yet."
 
+func _sanitize_saved_custom_courses(stored: Variant) -> Dictionary:
+	var clean: Dictionary = {}
+	if typeof(stored) != TYPE_DICTIONARY:
+		return clean
+	for raw_id in stored.keys():
+		if clean.size() >= 12:
+			break
+		var entry: Variant = stored[raw_id]
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var course_name := str(entry.get("name", "")).strip_edges()
+		var raw_cells: Variant = entry.get("cells", [])
+		if course_name.length() < 3 or course_name.length() > 32 or typeof(raw_cells) != TYPE_ARRAY:
+			continue
+		var decoded: Dictionary = {}
+		for raw_cell in raw_cells:
+			if typeof(raw_cell) != TYPE_DICTIONARY:
+				continue
+			var x := int(raw_cell.get("x", -1))
+			var y := int(raw_cell.get("y", -1))
+			var tile := int(raw_cell.get("tile", -1))
+			if x >= 0 and x < 28 and y >= 0 and y < 10 and tile >= 0 and tile <= 3:
+				decoded[Vector2i(x,y)] = tile
+		var validation := custom_course_validate(decoded)
+		if bool(validation.get("valid", false)):
+			clean[str(raw_id)] = {"name":course_name,"cells":validation.cells,"platforms":validation.platforms,"hazards":validation.hazards,"boosts":validation.boosts}
+	return clean
+
 func custom_course_validate(course_cells: Dictionary) -> Dictionary:
 	if course_cells.size() < 2 or course_cells.size() > 280:
 		return {"valid":false,"reason":"COURSE MUST CONTAIN 2–280 TILES"}
@@ -340,7 +368,10 @@ func custom_course_validate(course_cells: Dictionary) -> Dictionary:
 		if typeof(key) != TYPE_VECTOR2I:
 			return {"valid":false,"reason":"INVALID GRID COORDINATE"}
 		var cell: Vector2i = key
-		var tile := int(course_cells[key])
+		var raw_tile: Variant = course_cells[key]
+		if typeof(raw_tile) not in [TYPE_INT, TYPE_FLOAT] or not is_equal_approx(float(raw_tile), float(int(raw_tile))):
+			return {"valid":false,"reason":"INVALID TILE TYPE"}
+		var tile := int(raw_tile)
 		if cell.x < 0 or cell.x >= 28 or cell.y < 0 or cell.y >= 10 or tile < 0 or tile > 3:
 			return {"valid":false,"reason":"TILE OUTSIDE COURSE BOUNDS"}
 		if tile == 0:
@@ -503,7 +534,7 @@ func load_profile() -> void:
 	var stored_npc_outcomes: Variant = cfg.get_value("profile", "generated_npc_outcomes", {})
 	generated_npc_outcomes = stored_npc_outcomes.duplicate(true) if typeof(stored_npc_outcomes) == TYPE_DICTIONARY else {}
 	var stored_custom_courses: Variant = cfg.get_value("profile", "custom_courses", {})
-	custom_courses = stored_custom_courses.duplicate(true) if typeof(stored_custom_courses) == TYPE_DICTIONARY else {}
+	custom_courses = _sanitize_saved_custom_courses(stored_custom_courses)
 	var stored_part_mastery: Variant = cfg.get_value("profile", "manufacturer_part_mastery", {})
 	manufacturer_part_mastery = stored_part_mastery.duplicate(true) if typeof(stored_part_mastery) == TYPE_DICTIONARY else {}
 	investigation_notes.clear()
