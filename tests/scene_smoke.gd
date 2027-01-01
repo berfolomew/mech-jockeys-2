@@ -1925,9 +1925,7 @@ func _run_scene_smoke() -> void:
 			var compartment_door_test_enemies: Array[Dictionary] = [{"name":"BREACHER","role":"BREACHER","x":door_screen_x + 20.0,"deck":0,"target_deck":0,"target_x":door_screen_x - 100.0,"speed":90.0,"attack":0.0,"damage":12,"hp":100.0,"max_hp":100.0,"squad_id":9}]
 			instance.set("enemies", compartment_door_test_enemies)
 			instance.call("_update_boarders", 1.1)
-			print("DOOR_TRACE // after first progress=%s enemies=%s" % [str(instance.get("compartment_door_breach_progress")), str(instance.get("enemies"))])
 			instance.call("_update_boarders", 1.1)
-			print("DOOR_TRACE // after second progress=%s enemies=%s" % [str(instance.get("compartment_door_breach_progress")), str(instance.get("enemies"))])
 			instance.call("_update_boarders", 1.1)
 			var compartment_door_breached := bool(state.call("goliath_compartment_door_open", "Command Spine", 0, 0, "Command Spine", 1))
 			state.set("goliath", original_compartment_door_state)
@@ -2014,11 +2012,19 @@ func _run_scene_smoke() -> void:
 			var planner_layout: Array = planner_test_instance.call("_cutaway_compartment_layout")
 			var planner_ui_valid := planner_layer != null and planner_layout.size() > 0
 			var planner_door_ui_valid := planner_ui_valid
+			var connectivity_label := planner_layer.get_node_or_null("PanelContainer/ScrollContainer/VBoxContainer/CompartmentConnectivityStatus") as Label if planner_layer != null else null
+			var initial_connectivity_ui_valid := connectivity_label != null and connectivity_label.text.contains("ALL COMPARTMENTS REACHABLE")
+			var planner_door_close_valid := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, false))
+			planner_test_instance.call("_refresh_compartment_connectivity_label")
+			var closed_connectivity_ui_valid := connectivity_label != null and connectivity_label.text.contains("ISOLATED COMPARTMENT")
+			var planner_door_reopen_valid := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, true))
+			planner_test_instance.call("_refresh_compartment_connectivity_label")
+			var reopened_connectivity_ui_valid := connectivity_label != null and connectivity_label.text.contains("ALL COMPARTMENTS REACHABLE")
 			var morrow_compartment_report := str(planner_test_instance.call("_morrow_response", "COMPARTMENT PLAN"))
 			var morrow_compartment_valid := morrow_compartment_report.contains("authored bays") and morrow_compartment_report.contains("physical vertical links") and morrow_compartment_report.contains("connected")
 			planner_test_instance.queue_free()
 			await process_frame
-			if not planner_ui_valid or not planner_door_ui_valid or not morrow_compartment_valid:
+			if not planner_ui_valid or not planner_door_ui_valid or not initial_connectivity_ui_valid or not planner_door_close_valid or not closed_connectivity_ui_valid or not planner_door_reopen_valid or not reopened_connectivity_ui_valid or not morrow_compartment_valid:
 				push_error("LOGIC_SMOKE_FAIL // Compartment planner UI or Morrow compartment report")
 				quit(1)
 				return

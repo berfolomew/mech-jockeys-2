@@ -33,6 +33,7 @@ var touch_axis := 0.0
 var arrange_mode := false
 var cutaway_enabled := false
 var cutaway_toggle_button: Button
+var compartment_connectivity_label: Label
 var dragging_index := -1
 var selected_index := -1
 var drag_offset := Vector2.ZERO
@@ -316,6 +317,12 @@ func _open_compartment_planner() -> void:
 	connector_label.text = "PHYSICAL VERTICAL LINKS // %d AVAILABLE\n%s" % [connector_positions.size(), "  |  ".join(connector_descriptions)]
 	connector_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(connector_label)
+	compartment_connectivity_label = Label.new()
+	compartment_connectivity_label.name = "CompartmentConnectivityStatus"
+	compartment_connectivity_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	compartment_connectivity_label.add_theme_font_size_override("font_size", 13)
+	box.add_child(compartment_connectivity_label)
+	_refresh_compartment_connectivity_label()
 	var close := Button.new()
 	close.text = "CLOSE COMPARTMENT PLAN"
 	close.pressed.connect(func(): layer.queue_free())
@@ -326,7 +333,18 @@ func _toggle_compartment_door(left_module: String, deck: int, left_bay: int, rig
 	if GameState.set_goliath_compartment_door(left_module, deck, left_bay, right_module, right_bay, next_open):
 		button.text = "DOOR TO NEXT // " + ("OPEN" if next_open else "CLOSED")
 		notice = "%s BAY %d / %s BAY %d // DOOR %s" % [left_module.to_upper(), left_bay + 1, right_module.to_upper(), right_bay + 1, "OPEN" if next_open else "CLOSED"]
+		_refresh_compartment_connectivity_label()
 		queue_redraw()
+
+func _refresh_compartment_connectivity_label() -> void:
+	if not is_instance_valid(compartment_connectivity_label):
+		return
+	if GameState.goliath_compartment_plan_connected():
+		compartment_connectivity_label.text = "CONNECTIVITY // ALL COMPARTMENTS REACHABLE THROUGH OPEN DOORS AND INSTALLED DECK LINKS"
+		compartment_connectivity_label.add_theme_color_override("font_color", Color("#69d9a7"))
+	else:
+		compartment_connectivity_label.text = "WARNING // ISOLATED COMPARTMENT DETECTED // OPEN A PLANNED DOOR OR INSTALL AN ADDITIONAL VERTICAL LINK"
+		compartment_connectivity_label.add_theme_color_override("font_color", Color("#f07872"))
 
 func _set_compartment_role(selected_index_value: int, module_name: String, deck: int, bay_index: int) -> void:
 	if selected_index_value < 0 or selected_index_value >= GameState.GOLIATH_COMPARTMENT_ROLES.size():

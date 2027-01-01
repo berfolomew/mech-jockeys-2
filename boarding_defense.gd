@@ -487,7 +487,6 @@ func _update_boarders(delta: float) -> void:
 			var barrier_index := _blocking_bulkhead(current_deck, x, waypoint.x) if current_deck == target_deck else -1
 			var bulkhead_is_nearer := barrier_index >= 0 and (closed_door.is_empty() or absf(x - float(bulkheads[barrier_index].get("x", waypoint.x))) <= absf(x - float(closed_door.get("x", waypoint.x))))
 			if not closed_door.is_empty() and not bulkhead_is_nearer:
-				print("DOOR_TRACE // deck=%d x=%.1f target=%.1f door=%.1f attack=%.1f" % [current_deck, x, waypoint.x, float(closed_door["x"]), float(enemy.get("attack", 0.0))])
 				waypoint.x = float(closed_door["x"])
 				if absf(x - waypoint.x) < 32.0:
 					var door_timer := maxf(0.0, float(enemy.get("attack", 0.0)) - delta)
