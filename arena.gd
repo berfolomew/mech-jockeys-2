@@ -295,6 +295,30 @@ func _validate_remote_input_packet(packet: Dictionary) -> Dictionary:
 				else:
 					stats[key] = 1.0
 			clean_loadout["stats"] = stats
+		var allowed_moves: Array = GameState.move_catalog_names()
+		var clean_moves: Array = GameState.get_full_mech_moves()
+		var incoming_moves: Variant = incoming_loadout.get("moves", [])
+		if incoming_moves is Array:
+			for move_index in range(mini(incoming_moves.size(), GameState.MOVE_SLOT_NAMES.size())):
+				var move_value: Variant = incoming_moves[move_index]
+				if typeof(move_value) == TYPE_STRING and allowed_moves.has(str(move_value)):
+					clean_moves[move_index] = str(move_value)
+		clean_loadout["moves"] = clean_moves
+		var clean_pogo: Array = GameState.get_mech_pogo_moves()
+		var incoming_pogo: Variant = incoming_loadout.get("pogo", [])
+		if incoming_pogo is Array:
+			for pogo_index in range(mini(incoming_pogo.size(), GameState.MOVE_SLOT_NAMES.size())):
+				if typeof(incoming_pogo[pogo_index]) == TYPE_BOOL:
+					clean_pogo[pogo_index] = bool(incoming_pogo[pogo_index]) and GameState.move_is_pogo_eligible(str(clean_moves[pogo_index]))
+		clean_loadout["pogo"] = clean_pogo
+		var clean_elements: Array = GameState.get_mech_move_elements()
+		var incoming_elements: Variant = incoming_loadout.get("elements", [])
+		if incoming_elements is Array:
+			for element_index in range(mini(incoming_elements.size(), GameState.MOVE_SLOT_NAMES.size())):
+				var element_value: Variant = incoming_elements[element_index]
+				if typeof(element_value) == TYPE_STRING and GameState.ELEMENTAL_VARIANTS.has(str(element_value)):
+					clean_elements[element_index] = str(element_value)
+		clean_loadout["elements"] = clean_elements
 		var primary := str(incoming_loadout.get("primary", "#ff705f"))
 		if primary.is_valid_html_color():
 			clean_loadout["primary"] = primary
