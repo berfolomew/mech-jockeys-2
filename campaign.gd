@@ -32,6 +32,7 @@ var boss_defeated := false
 var boss_notice_shown := false
 var mission_objectives: Array[Dictionary] = []
 var mission_mode := false
+var stage_layout_id := ""
 var pending_strike := false
 var pending_strike_timer := 0.0
 var strike_cooldown_timer := 0.0
@@ -55,6 +56,7 @@ func _ready() -> void:
 func _build_stage() -> void:
 	match GameState.current_location:
 		"Null Meridian":
+			stage_layout_id = "null_meridian_%d" % GameState.final_campaign_stage
 			stage_accent = Color("#63d9f2")
 			match GameState.final_campaign_stage:
 				0:
@@ -79,6 +81,7 @@ func _build_stage() -> void:
 					hazards = [Rect2(380, 520, 70, 50), Rect2(690, 520, 70, 50), Rect2(990, 520, 80, 50), Rect2(1320, 520, 80, 50), Rect2(1640, 520, 90, 50), Rect2(1980, 520, 90, 50), Rect2(2320, 520, 80, 50)]
 					enemies = [{"x":300.0,"y":478.0,"hp":85.0,"dir":1.0},{"x":570.0,"y":408.0,"hp":95.0,"dir":-1.0},{"x":880.0,"y":308.0,"hp":100.0,"dir":1.0},{"x":1190.0,"y":418.0,"hp":110.0,"dir":-1.0},{"x":1510.0,"y":298.0,"hp":115.0,"dir":1.0},{"x":1850.0,"y":398.0,"hp":120.0,"dir":-1.0},{"x":2700.0,"y":478.0,"hp":140.0,"dir":1.0},{"x":3070.0,"y":478.0,"hp":320.0,"dir":-1.0,"boss":true,"name":"MERIDIAN CORE AVATAR","damage":30,"max_hp":320}]
 		"Vanta Reach":
+			stage_layout_id = "vanta_salvage_extraction"
 			operation_name = "SALVAGE EXTRACTION"
 			operation_brief = "Recover a sealed navigation core from the orbital salvage field."
 			operation_reward = 190
@@ -87,6 +90,7 @@ func _build_stage() -> void:
 			hazards = [Rect2(390, 500, 80, 45), Rect2(720, 500, 100, 45), Rect2(1090, 500, 100, 45), Rect2(1450, 500, 100, 45), Rect2(1850, 500, 100, 45), Rect2(2210, 500, 100, 45)]
 			enemies = [{"x":330.0,"y":458.0,"hp":40.0,"dir":-1.0},{"x":620.0,"y":378.0,"hp":50.0,"dir":1.0},{"x":970.0,"y":458.0,"hp":45.0,"dir":-1.0},{"x":1370.0,"y":343.0,"hp":55.0,"dir":-1.0},{"x":1710.0,"y":428.0,"hp":55.0,"dir":1.0},{"x":2070.0,"y":323.0,"hp":65.0,"dir":-1.0},{"x":2750.0,"y":458.0,"hp":70.0,"dir":1.0},{"x":3040.0,"y":458.0,"hp":160.0,"dir":-1.0,"boss":true,"name":"SALVAGE HARVESTER","damage":20,"max_hp":160}]
 		"Ashfall":
+			stage_layout_id = "ashfall_foundry_sabotage"
 			operation_name = "FOUNDRY SABOTAGE"
 			operation_brief = "Cross the contested foundry and disable the hostile production line."
 			operation_reward = 220
@@ -95,6 +99,7 @@ func _build_stage() -> void:
 			hazards = [Rect2(380, 520, 70, 50), Rect2(730, 520, 80, 50), Rect2(1070, 520, 80, 50), Rect2(1520, 520, 70, 50), Rect2(1880, 520, 80, 50), Rect2(2240, 520, 100, 50)]
 			enemies = [{"x":300.0,"y":478.0,"hp":50.0,"dir":1.0},{"x":620.0,"y":413.0,"hp":55.0,"dir":-1.0},{"x":950.0,"y":328.0,"hp":65.0,"dir":1.0},{"x":1350.0,"y":478.0,"hp":65.0,"dir":-1.0},{"x":1740.0,"y":403.0,"hp":70.0,"dir":1.0},{"x":2100.0,"y":328.0,"hp":75.0,"dir":-1.0},{"x":2700.0,"y":478.0,"hp":85.0,"dir":-1.0},{"x":3040.0,"y":478.0,"hp":190.0,"dir":1.0,"boss":true,"name":"FOUNDRY COLOSSUS","damage":24,"max_hp":190}]
 		_:
+			stage_layout_id = "kestrel_relay_restoration"
 			operation_name = "RELAY RESTORATION"
 			operation_brief = "Restore the relay network. Traverse the industrial approach and clear hostile patrols."
 			operation_reward = 150
@@ -152,6 +157,7 @@ func _build_stage() -> void:
 				operation_brief = "Secure three production records to trace missing alloy stock and expose the source of the foundry shortage."
 				operation_reward = 165
 				mission_objectives = [{"x":(600.0 if high_risk else 300.0),"name":("FORGE LEDGER" if high_risk else "MATERIAL SAMPLE A"),"done":false},{"x":(1800.0 if high_risk else 1450.0),"name":("ALLOY SCHEMA" if high_risk else "MATERIAL SAMPLE B"),"done":false},{"x":(2850.0 if high_risk else 2650.0),"name":("CONTROL REGISTER" if high_risk else "MATERIAL SAMPLE C"),"done":false}]
+		_apply_mission_stage_layout(GameState.active_mission, high_risk)
 		var organization_id := "kestrel_relay_authority"
 		if GameState.current_location == "Vanta Reach":
 			organization_id = "vanta_salvage_cooperative"
@@ -305,6 +311,57 @@ func _update_player_traps(delta: float) -> void:
 			player_traps.remove_at(i)
 		else:
 			player_traps[i] = trap
+
+func _apply_mission_stage_layout(mission_id: String, high_risk: bool) -> void:
+	match mission_id:
+		"kestrel_deadband_mapping":
+			stage_layout_id = "kestrel_deadband_cartography"
+			platforms = [Rect2(0, 520, 420, 50), Rect2(500, 455, 250, 35), Rect2(820, 380, 220, 35), Rect2(1120, 520, 320, 50), Rect2(1500, 430, 260, 35), Rect2(1830, 350, 230, 35), Rect2(2140, 520, 300, 50), Rect2(2500, 440, 250, 35), Rect2(2800, 520, 500, 50)]
+			hazards = [Rect2(420, 520, 80, 50), Rect2(750, 520, 70, 50), Rect2(1040, 520, 80, 50), Rect2(1440, 520, 60, 50), Rect2(1760, 520, 70, 50), Rect2(2060, 520, 80, 50), Rect2(2440, 520, 60, 50), Rect2(2750, 520, 50, 50)]
+			enemies = [{"x":330.0,"y":478.0,"hp":48.0,"dir":-1.0},{"x":620.0,"y":413.0,"hp":52.0,"dir":1.0},{"x":930.0,"y":338.0,"hp":58.0,"dir":-1.0},{"x":1270.0,"y":478.0,"hp":55.0,"dir":1.0},{"x":1620.0,"y":393.0,"hp":62.0,"dir":-1.0},{"x":1950.0,"y":313.0,"hp":66.0,"dir":1.0},{"x":2300.0,"y":478.0,"hp":68.0,"dir":-1.0},{"x":2920.0,"y":478.0,"hp":72.0,"dir":1.0}]
+			if high_risk:
+				hazards.append(Rect2(1050, 465, 70, 55))
+				hazards.append(Rect2(2070, 465, 70, 55))
+		"kestrel_civic_relay_escort":
+			stage_layout_id = "kestrel_civic_relay"
+			platforms = [Rect2(0, 520, 520, 50), Rect2(600, 460, 260, 35), Rect2(940, 400, 260, 35), Rect2(1280, 520, 380, 50), Rect2(1740, 445, 260, 35), Rect2(2080, 380, 250, 35), Rect2(2400, 520, 900, 50)]
+			hazards = [Rect2(520, 520, 80, 50), Rect2(860, 520, 80, 50), Rect2(1200, 520, 80, 50), Rect2(1660, 520, 80, 50), Rect2(2000, 520, 80, 50), Rect2(2330, 520, 70, 50)]
+			enemies = [{"x":420.0,"y":478.0,"hp":50.0,"dir":1.0},{"x":730.0,"y":418.0,"hp":55.0,"dir":-1.0},{"x":1070.0,"y":358.0,"hp":58.0,"dir":1.0},{"x":1450.0,"y":478.0,"hp":60.0,"dir":-1.0},{"x":1850.0,"y":403.0,"hp":64.0,"dir":1.0},{"x":2200.0,"y":338.0,"hp":68.0,"dir":-1.0},{"x":2750.0,"y":478.0,"hp":72.0,"dir":1.0}]
+			if high_risk:
+				hazards.append(Rect2(1660, 460, 70, 60))
+				enemies.append({"x":2450.0,"y":478.0,"hp":78.0,"dir":-1.0})
+		"vanta_drone_recovery":
+			stage_layout_id = "vanta_drone_blackbox_recovery"
+			platforms = [Rect2(0, 520, 480, 50), Rect2(560, 440, 220, 35), Rect2(850, 350, 220, 35), Rect2(1160, 480, 270, 40), Rect2(1510, 390, 230, 35), Rect2(1830, 320, 220, 35), Rect2(2150, 470, 280, 40), Rect2(2500, 520, 800, 50)]
+			hazards = [Rect2(480, 520, 80, 50), Rect2(780, 520, 70, 50), Rect2(1070, 520, 90, 50), Rect2(1430, 520, 80, 50), Rect2(1740, 520, 90, 50), Rect2(2050, 520, 100, 50), Rect2(2430, 520, 70, 50)]
+			enemies = [{"x":360.0,"y":478.0,"hp":52.0,"dir":-1.0},{"x":660.0,"y":398.0,"hp":56.0,"dir":1.0},{"x":950.0,"y":308.0,"hp":62.0,"dir":-1.0},{"x":1280.0,"y":438.0,"hp":60.0,"dir":1.0},{"x":1620.0,"y":348.0,"hp":66.0,"dir":-1.0},{"x":1940.0,"y":278.0,"hp":70.0,"dir":1.0},{"x":2280.0,"y":428.0,"hp":74.0,"dir":-1.0},{"x":2800.0,"y":478.0,"hp":78.0,"dir":1.0}]
+			if high_risk:
+				hazards.append(Rect2(1070, 460, 80, 60))
+				hazards.append(Rect2(2050, 460, 80, 60))
+		"vanta_towline_breaker":
+			stage_layout_id = "vanta_towline_breaker"
+			platforms = [Rect2(0, 520, 380, 50), Rect2(460, 450, 210, 35), Rect2(750, 380, 190, 35), Rect2(1020, 520, 300, 50), Rect2(1400, 440, 210, 35), Rect2(1690, 365, 200, 35), Rect2(1980, 520, 300, 50), Rect2(2360, 445, 220, 35), Rect2(2660, 520, 640, 50)]
+			hazards = [Rect2(380, 520, 80, 50), Rect2(670, 520, 80, 50), Rect2(940, 520, 80, 50), Rect2(1320, 520, 80, 50), Rect2(1610, 520, 80, 50), Rect2(1890, 520, 90, 50), Rect2(2280, 520, 80, 50), Rect2(2580, 520, 80, 50)]
+			enemies = [{"x":300.0,"y":478.0,"hp":55.0,"dir":1.0},{"x":560.0,"y":408.0,"hp":58.0,"dir":-1.0},{"x":840.0,"y":338.0,"hp":62.0,"dir":1.0},{"x":1160.0,"y":478.0,"hp":65.0,"dir":-1.0},{"x":1500.0,"y":398.0,"hp":68.0,"dir":1.0},{"x":1790.0,"y":323.0,"hp":72.0,"dir":-1.0},{"x":2120.0,"y":478.0,"hp":75.0,"dir":1.0},{"x":2460.0,"y":403.0,"hp":80.0,"dir":-1.0},{"x":2900.0,"y":478.0,"hp":84.0,"dir":1.0}]
+			if high_risk:
+				hazards.append(Rect2(1320, 465, 80, 55))
+				hazards.append(Rect2(2280, 465, 80, 55))
+		"ashfall_shift_evacuation":
+			stage_layout_id = "ashfall_shift_evacuation"
+			platforms = [Rect2(0, 520, 480, 50), Rect2(560, 460, 260, 35), Rect2(900, 380, 250, 35), Rect2(1230, 520, 360, 50), Rect2(1670, 440, 270, 35), Rect2(2020, 360, 250, 35), Rect2(2350, 520, 950, 50)]
+			hazards = [Rect2(480, 520, 80, 50), Rect2(820, 520, 80, 50), Rect2(1150, 520, 80, 50), Rect2(1590, 520, 80, 50), Rect2(1940, 520, 80, 50), Rect2(2270, 520, 80, 50)]
+			enemies = [{"x":360.0,"y":478.0,"hp":60.0,"dir":-1.0},{"x":680.0,"y":418.0,"hp":64.0,"dir":1.0},{"x":1010.0,"y":338.0,"hp":68.0,"dir":-1.0},{"x":1410.0,"y":478.0,"hp":72.0,"dir":1.0},{"x":1810.0,"y":398.0,"hp":76.0,"dir":-1.0},{"x":2150.0,"y":318.0,"hp":80.0,"dir":1.0},{"x":2740.0,"y":478.0,"hp":85.0,"dir":-1.0}]
+			if high_risk:
+				hazards.append(Rect2(1150, 470, 80, 50))
+				enemies.append({"x":2450.0,"y":478.0,"hp":90.0,"dir":1.0})
+		"ashfall_forge_audit":
+			stage_layout_id = "ashfall_forge_material_audit"
+			platforms = [Rect2(0, 520, 400, 50), Rect2(480, 445, 220, 35), Rect2(780, 360, 220, 35), Rect2(1080, 520, 320, 50), Rect2(1480, 430, 230, 35), Rect2(1790, 340, 230, 35), Rect2(2110, 520, 280, 50), Rect2(2470, 435, 230, 35), Rect2(2780, 520, 520, 50)]
+			hazards = [Rect2(400, 520, 80, 50), Rect2(700, 520, 80, 50), Rect2(1000, 520, 80, 50), Rect2(1400, 520, 80, 50), Rect2(1710, 520, 80, 50), Rect2(2020, 520, 90, 50), Rect2(2390, 520, 80, 50), Rect2(2700, 520, 80, 50)]
+			enemies = [{"x":320.0,"y":478.0,"hp":62.0,"dir":1.0},{"x":580.0,"y":403.0,"hp":66.0,"dir":-1.0},{"x":880.0,"y":318.0,"hp":72.0,"dir":1.0},{"x":1230.0,"y":478.0,"hp":75.0,"dir":-1.0},{"x":1600.0,"y":388.0,"hp":80.0,"dir":1.0},{"x":1900.0,"y":298.0,"hp":84.0,"dir":-1.0},{"x":2250.0,"y":478.0,"hp":88.0,"dir":1.0},{"x":2580.0,"y":393.0,"hp":92.0,"dir":-1.0},{"x":2920.0,"y":478.0,"hp":98.0,"dir":1.0}]
+			if high_risk:
+				hazards.append(Rect2(1000, 465, 80, 55))
+				hazards.append(Rect2(2390, 465, 80, 55))
 
 func _add_controls() -> void:
 	var layer := CanvasLayer.new()
