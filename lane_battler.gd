@@ -20,7 +20,7 @@ const MAP_COLUMN_PRESETS := [
 	{"name":"COOLANT SPILLWAY","lanes":["BOOST","HAZARD","COVER","OPEN"]},
 	{"name":"REACTOR SPUR","lanes":["OPEN","COVER","BOOST","HAZARD"]},
 	{"name":"FREIGHT MAZE","lanes":["COVER","GRAVITY","HAZARD","ION"]},
-	{"name":"ION STORM SHELF","lanes":["HAZARD","BOOST","ION","COVER"]},
+	{"name":"ION STORM SHELF","lanes":["HAZARD","BOOST","GRAVITY","ION"]},
 	{"name":"BLACK ICE TRANSIT","lanes":["OPEN","HAZARD","COVER","GRAVITY"]},
 	{"name":"RELAY DEBRIS FIELD","lanes":["BOOST","COVER","ION","GRAVITY"]}
 ]
