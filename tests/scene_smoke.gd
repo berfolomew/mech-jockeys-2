@@ -110,6 +110,22 @@ func _run_scene_smoke() -> void:
 			approved_boss_found = true
 	var approved_boss_reward: Dictionary = state.call("mission_reward_profile", str(approved_boss_payload.get("id", "")))
 	var approved_boss_reward_valid: bool = str(approved_boss_reward.get("organization_id", "")) == "kestrel_relay_authority" and str(approved_boss_reward.get("high_risk_product", "")) == str(approved_boss_payload.get("reward_product", ""))
+	var saved_active_mission := str(state.get("active_mission"))
+	var saved_active_variant := str(state.get("active_mission_variant"))
+	var saved_current_location := str(state.get("current_location"))
+	state.set("active_mission", str(approved_boss_payload.get("id", "")))
+	state.set("active_mission_variant", "CONTROLLED")
+	state.set("current_location", "Kestrel Reach")
+	var campaign_probe: Node = load("res://campaign.gd").new()
+	campaign_probe.call("_build_stage")
+	var generated_boss_spawned := bool(campaign_probe.get("mission_boss_required"))
+	for generated_enemy in campaign_probe.get("enemies"):
+		if bool(generated_enemy.get("boss", false)) and str(generated_enemy.get("name", "")) == str(approved_boss_payload.get("boss_name", "")):
+			generated_boss_spawned = true
+	campaign_probe.free()
+	state.set("active_mission", saved_active_mission)
+	state.set("active_mission_variant", saved_active_variant)
+	state.set("current_location", saved_current_location)
 	var restore_boss_approved: Array = state.get("approved_generated_content")
 	restore_boss_approved.clear()
 	for prior_approved in original_boss_approved:
@@ -187,7 +203,7 @@ func _run_scene_smoke() -> void:
 	for approved_item in original_approved_content:
 		restored_approved_content.append((approved_item as Dictionary).duplicate(true))
 	state.call("save_profile")
-	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found or not approved_boss_ok or not approved_boss_found or not approved_boss_reward_valid:
+	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found or not approved_boss_ok or not approved_boss_found or not approved_boss_reward_valid or not generated_boss_spawned:
 		push_error("LOGIC_SMOKE_FAIL // World content owner approval, archive and rejection workflow")
 		quit(1)
 		return
