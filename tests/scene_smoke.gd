@@ -234,6 +234,28 @@ func _run_scene_smoke() -> void:
 				push_error("SCENE_SMOKE_FAIL // Goliath warfare projectile, barrage and trap moves")
 				quit(1)
 				return
+			instance.call("_damage_player_pilot", 100)
+			if not bool(instance.get("pilot_destroyed")):
+				push_error("SCENE_SMOKE_FAIL // Pilot Mech destruction state")
+				quit(1)
+				return
+			instance.call("_update_pilot_respawn", 3.1)
+			if bool(instance.get("pilot_destroyed")) or int(instance.get("pilot_integrity")) != 100:
+				push_error("SCENE_SMOKE_FAIL // Goliath core replacement Pilot Mech")
+				quit(1)
+				return
+			var defense_towers: Array = instance.get("towers")
+			var player_core: Dictionary = defense_towers[0]
+			player_core["hp"] = 0.0
+			defense_towers[0] = player_core
+			instance.set("towers", defense_towers)
+			instance.call("_damage_player_pilot", 100)
+			instance.call("_update_pilot_respawn", 3.1)
+			if not bool(instance.get("pilot_destroyed")):
+				push_error("SCENE_SMOKE_FAIL // No replacement after Goliath core destruction")
+				quit(1)
+				return
+			state.call("set_pilot_integrity", 100)
 		if scene_path == "res://goliath.tscn":
 			var ship_report := str(instance.call("_morrow_response", "SHIP STATUS"))
 			var pilot_report := str(instance.call("_morrow_response", "PILOT STATUS"))
