@@ -182,6 +182,12 @@ func _refresh() -> void:
 	custom_grid.add_child(_field("FRONT ATTACHMENT PORT", front_connector))
 	var rear_connector := _connector_picker("CustomHullRearConnector")
 	custom_grid.add_child(_field("REAR ATTACHMENT PORT", rear_connector))
+	var geometry_part_a := _geometry_part_picker("CustomHullGeometryPartA")
+	custom_grid.add_child(_field("GEOMETRY COMPONENT 1", geometry_part_a))
+	var geometry_part_b := _geometry_part_picker("CustomHullGeometryPartB")
+	custom_grid.add_child(_field("GEOMETRY COMPONENT 2", geometry_part_b))
+	var geometry_part_c := _geometry_part_picker("CustomHullGeometryPartC")
+	custom_grid.add_child(_field("GEOMETRY COMPONENT 3", geometry_part_c))
 	var quote := Label.new()
 	quote.name = "CustomHullFabricationQuote"
 	quote.add_theme_color_override("font_color", Color("#ffc66d"))
@@ -195,7 +201,7 @@ func _refresh() -> void:
 	fabricate.name = "CommissionCustomHullButton"
 	fabricate.text = "FABRICATE AND ATTACH CUSTOM SECTION"
 	fabricate.custom_minimum_size = Vector2(0, 54)
-	fabricate.pressed.connect(_commission_custom.bind(name_input, maker, material, profile, length_input, height_input, clearance_input, hardpoints_input, front_connector, rear_connector))
+	fabricate.pressed.connect(_commission_custom.bind(name_input, maker, material, profile, length_input, height_input, clearance_input, hardpoints_input, front_connector, rear_connector, geometry_part_a, geometry_part_b, geometry_part_c))
 	body.add_child(fabricate)
 	body.add_child(_heading("AVAILABLE EXPANSION SECTIONS"))
 	var catalog := GridContainer.new()
@@ -243,6 +249,13 @@ func _update_custom_quote(_value: float, quote: Label, length_input: SpinBox, he
 	var slots := 2 if int(hardpoints_input.value) >= 3 else 1
 	quote.text = "FABRICATION QUOTE // %d CR  •  %d HARDPOINTS  •  %d CAPACITY SLOT(S)" % [cost, int(hardpoints_input.value), slots]
 
+func _geometry_part_picker(control_name: String) -> OptionButton:
+	var picker := OptionButton.new()
+	picker.name = control_name
+	for part in ["NONE", "SIDE POD", "REINFORCED SPINE", "SENSOR MAST", "CARGO RAIL", "DOCKING GANTRY", "DEFENSE BULKHEAD"]:
+		picker.add_item(part)
+	return picker
+
 func _connector_picker(control_name: String) -> OptionButton:
 	var picker := OptionButton.new()
 	picker.name = control_name
@@ -250,8 +263,13 @@ func _connector_picker(control_name: String) -> OptionButton:
 		picker.add_item(connector)
 	return picker
 
-func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton) -> void:
-	var success := GameState.commission_custom_goliath_section(section_name.text, maker.get_item_text(maker.selected), material.get_item_text(material.selected), length_input.value, height_input.value, clearance_input.value, int(hardpoints_input.value), profile.get_item_text(profile.selected), front_connector.get_item_text(front_connector.selected), rear_connector.get_item_text(rear_connector.selected))
+func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton, geometry_part_a: OptionButton, geometry_part_b: OptionButton, geometry_part_c: OptionButton) -> void:
+	var geometry_parts: Array[String] = []
+	for picker in [geometry_part_a, geometry_part_b, geometry_part_c]:
+		var part_name := picker.get_item_text(picker.selected)
+		if part_name != "NONE":
+			geometry_parts.append(part_name)
+	var success := GameState.commission_custom_goliath_section(section_name.text, maker.get_item_text(maker.selected), material.get_item_text(material.selected), length_input.value, height_input.value, clearance_input.value, int(hardpoints_input.value), profile.get_item_text(profile.selected), front_connector.get_item_text(front_connector.selected), rear_connector.get_item_text(rear_connector.selected), geometry_parts)
 	if success:
 		status.text = "CUSTOM SECTION COMMISSIONED // " + section_name.text.strip_edges().to_upper()
 		_refresh()
