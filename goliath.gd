@@ -106,6 +106,13 @@ func _add_ui() -> void:
 	back.size = Vector2(190, 48)
 	back.pressed.connect(func(): get_tree().change_scene_to_file("res://hub.tscn"))
 	layer.add_child(back)
+	var morrow_call := Button.new()
+	morrow_call.name = "MorrowShipwideCallButton"
+	morrow_call.text = "CALL MORROW"
+	morrow_call.position = Vector2(1040, 16)
+	morrow_call.size = Vector2(190, 48)
+	morrow_call.pressed.connect(_open_morrow_dialogue)
+	layer.add_child(morrow_call)
 	var interact := Button.new()
 	interact.text = "INTERACT"
 	interact.position = Vector2(1040, 630)
