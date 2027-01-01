@@ -935,16 +935,8 @@ func _rotate_selected_interactable() -> void:
 	var candidate := Rect2(old_rect.position, Vector2(old_rect.size.y, old_rect.size.x))
 	var mounting := str(item.get("mounting", "FLOOR"))
 	candidate.position.y = _clamp_wall_object_y(candidate.position.y, candidate.size.y) if mounting == "WALL" else _clamp_interior_object_y(candidate.position.y, true, candidate.size.y)
-	var valid := absf(candidate.get_center().x - player.x) >= 110.0
-	for i in range(interactables.size()):
-		if i == selected_index or str(interactables[i].get("mounting", "FLOOR")) != mounting:
-			continue
-		var other: Rect2 = interactables[i]["rect"]
-		if candidate.grow(18.0).intersects(other.grow(18.0)):
-			valid = false
-			break
-	if not valid:
-		notice = "ROTATION REJECTED // FOOTPRINT MUST CLEAR NEIGHBOURING OBJECTS AND PILOT ACCESS"
+	if not _is_interactable_placement_valid(selected_index, candidate):
+		notice = "ROTATION REJECTED // FOOTPRINT MUST FIT THE HULL, CLEAR NEIGHBOURS AND PRESERVE PILOT ACCESS"
 		return
 	item["rect"] = candidate
 	interactables[selected_index] = item
@@ -983,6 +975,25 @@ func _clamp_wall_object_y(desired_y: float, object_height: float) -> float:
 	var lower_max := 505.0 - object_height - 10.0
 	return clampf(desired_y, maxf(280.0, lower_max - 45.0), lower_max)
 
+func _is_interactable_placement_valid(index: int, candidate: Rect2) -> bool:
+	if index < 0 or index >= interactables.size():
+		return false
+	var item: Dictionary = interactables[index]
+	var mounting := str(item.get("mounting", "FLOOR"))
+	if candidate.position.x < 220.0 or candidate.end.x > _ship_length() - 220.0:
+		return false
+	if absf(candidate.get_center().x - player.x) < 110.0:
+		return false
+	for i in range(interactables.size()):
+		if i == index or str(interactables[i].get("mounting", "FLOOR")) != mounting:
+			continue
+		var other: Rect2 = interactables[i]["rect"]
+		if candidate.grow(18.0).intersects(other.grow(18.0)):
+			return false
+	if bool(item.get("installation", false)) and not GameState.can_place_goliath_installation(str(item["name"]), candidate.position, candidate.size.x):
+		return false
+	return true
+
 func _commit_installation_position(index: int) -> void:
 	var item: Dictionary = interactables[index]
 	var r: Rect2 = item["rect"]
@@ -993,20 +1004,7 @@ func _commit_installation_position(index: int) -> void:
 	snapped_x = clampf(snapped_x, 220.0, _ship_length() - r.size.x - 220.0)
 	snapped_y = _clamp_wall_object_y(snapped_y, r.size.y) if mounting == "WALL" else _clamp_interior_object_y(snapped_y, interior_object, r.size.y)
 	var candidate := Rect2(Vector2(snapped_x, snapped_y), r.size)
-	var valid := true
-	for i in range(interactables.size()):
-		if i == index:
-			continue
-		if str(interactables[i].get("mounting", "FLOOR")) != mounting:
-			continue
-		var other: Rect2 = interactables[i]["rect"]
-		if candidate.grow(18.0).intersects(other.grow(18.0)):
-			valid = false
-			break
-	if bool(item.get("installation", false)) and not GameState.can_place_goliath_installation(str(item["name"]), Vector2(snapped_x, snapped_y), r.size.x):
-		valid = false
-	if absf(snapped_x - player.x) < 110.0:
-		valid = false
+	var valid := _is_interactable_placement_valid(index, candidate)
 	if valid:
 		r.position = Vector2(snapped_x, snapped_y)
 		item["rect"] = r
