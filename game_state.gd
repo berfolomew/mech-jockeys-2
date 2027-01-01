@@ -1250,7 +1250,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		return false
 	var modules: Array = goliath.get("modules", []).duplicate()
 	var module_specs: Dictionary = goliath.get("module_specs", {}).duplicate(true)
-	if modules.size() >= 12 or module_specs.has(clean_name) or modules.has(clean_name):
+	if modules.size() >= 12 or module_specs.has(clean_name) or modules.has(clean_name) or GOLIATH_MODULE_CATALOG.has(clean_name) or GOLIATH_BASE_MODULE_SPECS.has(clean_name):
 		return false
 	var tags_by_profile := {
 		"LATTICE":["GENERAL"], "INDUSTRIAL":["DEFENSE","FABRICATION"], "COMMAND":["COMMAND","SENSOR"],
