@@ -100,22 +100,32 @@ func _build_stage() -> void:
 
 	if GameState.active_mission != "":
 		mission_mode = true
+		var high_risk := GameState.active_mission_variant == "HIGH-RISK"
 		match GameState.active_mission:
 			"kestrel_signal_intercept":
 				operation_name = "SIGNAL INTERCEPT"
 				operation_brief = "Recalibrate three relay nodes while hostile patrols contest the network."
 				operation_reward = 95
-				mission_objectives = [{"x":300.0,"name":"NORTH RELAY","done":false},{"x":1500.0,"name":"CROSSROADS RELAY","done":false},{"x":2800.0,"name":"BEACON RELAY","done":false}]
+				mission_objectives = [{"x":300.0,"name":("PATROL LOG" if high_risk else "NORTH RELAY"),"done":false},{"x":1500.0,"name":("COMMAND RELAY" if high_risk else "CROSSROADS RELAY"),"done":false},{"x":2800.0,"name":("BLACK BOX" if high_risk else "BEACON RELAY"),"done":false}]
 			"vanta_wreck_recovery":
 				operation_name = "WRECK RECOVERY"
 				operation_brief = "Recover three navigation-core fragments from the salvage field."
 				operation_reward = 125
-				mission_objectives = [{"x":250.0,"name":"FRAGMENT ALPHA","done":false},{"x":1680.0,"name":"FRAGMENT BETA","done":false},{"x":2780.0,"name":"FRAGMENT GAMMA","done":false}]
+				mission_objectives = [{"x":250.0,"name":("SALVAGE MANIFEST" if high_risk else "FRAGMENT ALPHA"),"done":false},{"x":1680.0,"name":("CORE SHARD" if high_risk else "FRAGMENT BETA"),"done":false},{"x":2780.0,"name":("DRIVE RECORD" if high_risk else "FRAGMENT GAMMA"),"done":false}]
 			"ashfall_foundry_sabotage":
 				operation_name = "FOUNDRY SABOTAGE"
 				operation_brief = "Disable three production relays before the foundry can reinforce its perimeter."
 				operation_reward = 145
-				mission_objectives = [{"x":250.0,"name":"FEED LINE","done":false},{"x":1740.0,"name":"ASSEMBLY RELAY","done":false},{"x":2750.0,"name":"CORE REGULATOR","done":false}]
+				mission_objectives = [{"x":250.0,"name":("FORGE BLUEPRINT" if high_risk else "FEED LINE"),"done":false},{"x":1740.0,"name":("CONTROL SCHEMA" if high_risk else "ASSEMBLY RELAY"),"done":false},{"x":2750.0,"name":("PRODUCTION LEDGER" if high_risk else "CORE REGULATOR"),"done":false}]
+		if high_risk:
+			operation_reward += 50
+			operation_brief += " High-risk route: additional hostile patrols guard the objectives."
+			enemies.append({"x":2450.0,"y":478.0,"hp":95.0,"dir":-1.0})
+			enemies.append({"x":2520.0,"y":478.0,"hp":105.0,"dir":1.0})
+		else:
+			operation_brief += " Controlled route: fewer patrols, lower exposure."
+			if enemies.size() > 2:
+				enemies.remove_at(1)
 		for i in range(enemies.size() - 1, -1, -1):
 			if bool(enemies[i].get("boss", false)):
 				enemies.remove_at(i)

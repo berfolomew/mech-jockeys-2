@@ -68,15 +68,20 @@ func _build() -> void:
 		brief.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		brief.add_theme_color_override("font_color", Color("#eaf4ff"))
 		details.add_child(brief)
-		var accept := Button.new()
-		accept.custom_minimum_size = Vector2(245, 70)
+		var choices := HBoxContainer.new()
+		choices.add_theme_constant_override("separation", 8)
+		row.add_child(choices)
 		var completed := GameState.completed_missions.has(str(contract["id"]))
-		var active := GameState.active_mission == str(contract["id"])
-		var slot_used := (GameState.mission_used_today or GameState.active_mission != "") and not active
-		accept.text = "RESUME ACTIVE CONTRACT" if active else ("REPEAT CONTRACT // %d CREDITS" % int(contract["reward"]) if completed else ("DAILY SLOT USED" if slot_used else "ACCEPT // %d CREDITS" % int(contract["reward"])))
-		accept.disabled = slot_used
-		accept.pressed.connect(_accept.bind(str(contract["id"]), str(contract["location"])))
-		row.add_child(accept)
+		for variant in ["CONTROLLED", "HIGH-RISK"]:
+			var accept := Button.new()
+			accept.custom_minimum_size = Vector2(150, 70)
+			var active := GameState.active_mission == str(contract["id"]) and GameState.active_mission_variant == variant
+			var slot_used := (GameState.mission_used_today or GameState.active_mission != "") and not active
+			var reward := int(contract["reward"]) + (50 if variant == "HIGH-RISK" else 0)
+			accept.text = "RESUME" if active else ("REPEAT" if completed and not slot_used else ("SLOT USED" if slot_used else "%s // %d CR" % [variant, reward]))
+			accept.disabled = slot_used
+			accept.pressed.connect(_accept.bind(str(contract["id"]), str(contract["location"]), variant))
+			choices.add_child(accept)
 	var bottom := Label.new()
 	bottom.text = "COMPLETED CONTRACTS: %d   //   DEPLOYMENT RECORD: %d   //   DAILY SLOT: %s" % [GameState.completed_missions.size(), GameState.mission_count, ("USED" if GameState.mission_used_today else "AVAILABLE")]
 	bottom.add_theme_color_override("font_color", Color("#ffc66d"))
@@ -85,6 +90,6 @@ func _build() -> void:
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(filler)
 
-func _accept(mission_id: String, location: String) -> void:
-	if GameState.accept_mission(mission_id, location):
+func _accept(mission_id: String, location: String, variant: String) -> void:
+	if GameState.accept_mission(mission_id, location, variant):
 		get_tree().change_scene_to_file("res://campaign.tscn")

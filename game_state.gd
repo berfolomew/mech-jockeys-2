@@ -95,6 +95,7 @@ var bounty_streak: int = 0
 var bounty_best_streak: int = 0
 var mission_count: int = 0
 var active_mission: String = ""
+var active_mission_variant: String = ""
 var mission_day: String = ""
 var mission_used_today: bool = false
 var completed_missions: Array[String] = []
@@ -126,6 +127,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "bounty_best_streak", bounty_best_streak)
 	cfg.set_value("profile", "mission_count", mission_count)
 	cfg.set_value("profile", "active_mission", active_mission)
+	cfg.set_value("profile", "active_mission_variant", active_mission_variant)
 	cfg.set_value("profile", "mission_day", mission_day)
 	cfg.set_value("profile", "mission_used_today", mission_used_today)
 	cfg.set_value("profile", "completed_missions", completed_missions)
@@ -156,6 +158,7 @@ func load_profile() -> void:
 	bounty_best_streak = int(cfg.get_value("profile", "bounty_best_streak", bounty_best_streak))
 	mission_count = int(cfg.get_value("profile", "mission_count", mission_count))
 	active_mission = str(cfg.get_value("profile", "active_mission", active_mission))
+	active_mission_variant = str(cfg.get_value("profile", "active_mission_variant", active_mission_variant))
 	mission_day = str(cfg.get_value("profile", "mission_day", mission_day))
 	mission_used_today = bool(cfg.get_value("profile", "mission_used_today", mission_used_today))
 	completed_missions = cfg.get_value("profile", "completed_missions", completed_missions)
@@ -370,15 +373,16 @@ func _refresh_daily_mission_slot() -> void:
 		mission_used_today = false
 		save_profile()
 
-func accept_mission(mission_id: String, location: String) -> bool:
+func accept_mission(mission_id: String, location: String, variant: String) -> bool:
 	_refresh_daily_mission_slot()
 	if mission_id == "":
 		return false
 	if active_mission != "":
-		return active_mission == mission_id
+		return active_mission == mission_id and active_mission_variant == variant
 	if mission_used_today:
 		return false
 	active_mission = mission_id
+	active_mission_variant = variant
 	current_location = location
 	mission_used_today = true
 	save_profile()
@@ -394,6 +398,7 @@ func complete_mission(mission_id: String, reward: int) -> void:
 	award_jockey_experience("perception", 35)
 	award_jockey_experience("mind", 20)
 	active_mission = ""
+	active_mission_variant = ""
 	save_profile()
 
 func begin_goliath_breach() -> void:
