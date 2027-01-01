@@ -69,11 +69,57 @@ func join(address: String, port: int = DEFAULT_PORT) -> bool:
 func _valid_port(port: int) -> bool:
 	return port >= 1 and port <= 65535
 
+func _is_valid_ipv4_address(address: String) -> bool:
+	var octets := address.split(".")
+	if octets.size() != 4:
+		return false
+	for octet in octets:
+		if octet.is_empty() or octet.length() > 3 or not octet.is_valid_int():
+			return false
+		var value := octet.to_int()
+		if value < 0 or value > 255:
+			return false
+	return true
+
+func _is_valid_ipv6_group(group: String) -> bool:
+	if group.is_empty() or group.length() > 4:
+		return false
+	for index in range(group.length()):
+		var code := group.to_lower().unicode_at(index)
+		var is_hex := (code >= 48 and code <= 57) or (code >= 97 and code <= 102)
+		if not is_hex:
+			return false
+	return true
+
+func _is_valid_ipv6_address(address: String) -> bool:
+	var candidate := address.to_lower()
+	if not candidate.contains(":") or candidate.contains("%") or candidate.count("::") > 1:
+		return false
+	var groups: Array = []
+	if candidate.contains("::"):
+		var halves := candidate.split("::")
+		if halves.size() != 2:
+			return false
+		var left: Array = [] if halves[0].is_empty() else halves[0].split(":")
+		var right: Array = [] if halves[1].is_empty() else halves[1].split(":")
+		groups.append_array(left)
+		groups.append_array(right)
+		if groups.size() >= 8:
+			return false
+	else:
+		groups = candidate.split(":")
+		if groups.size() != 8:
+			return false
+	for group in groups:
+		if not _is_valid_ipv6_group(str(group)):
+			return false
+	return true
+
 func _valid_host_address(address: String) -> bool:
 	var candidate := address.strip_edges()
 	if candidate.is_empty() or candidate.length() > 253:
 		return false
-	if candidate.to_lower() == "localhost" or IP.is_valid_ip_address(candidate):
+	if candidate.to_lower() == "localhost" or _is_valid_ipv4_address(candidate) or _is_valid_ipv6_address(candidate):
 		return true
 	if candidate.contains(" ") or candidate.contains("/") or candidate.contains("\\") or candidate.contains(":"):
 		return false
