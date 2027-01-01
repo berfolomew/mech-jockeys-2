@@ -1309,7 +1309,8 @@ func _run_scene_smoke() -> void:
 			var priority_report := str(instance.call("_morrow_response", "SYSTEM PRIORITY"))
 			var case_intelligence_report := str(instance.call("_morrow_response", "VERIFIED CASE INTELLIGENCE"))
 			var hull_joint_report := str(instance.call("_morrow_response", "HULL JOINT DIAGNOSTICS"))
-			var morrow_geometry_fixture: Dictionary = state.get("goliath").duplicate(true)
+			var morrow_original_goliath: Dictionary = state.get("goliath").duplicate(true)
+			var morrow_geometry_fixture: Dictionary = morrow_original_goliath.duplicate(true)
 			var morrow_geometry_modules: Array = morrow_geometry_fixture.get("modules", []).duplicate()
 			morrow_geometry_modules.append("Morrow Geometry Test")
 			morrow_geometry_fixture["modules"] = morrow_geometry_modules
@@ -1318,7 +1319,7 @@ func _run_scene_smoke() -> void:
 			morrow_geometry_fixture["module_specs"] = morrow_geometry_specs
 			state.set("goliath", morrow_geometry_fixture)
 			var morrow_geometry_report := str(instance.call("_morrow_response", "HULL JOINT DIAGNOSTICS"))
-			state.set("goliath", original_goliath)
+			state.set("goliath", morrow_original_goliath)
 			var approved_archive_report := str(instance.call("_morrow_response", "APPROVED CONTENT ARCHIVE"))
 			var jockey_development_report := str(instance.call("_morrow_response", "JOCKEY DEVELOPMENT"))
 			var manufacturer_network_report := str(instance.call("_morrow_response", "MANUFACTURER NETWORK"))
