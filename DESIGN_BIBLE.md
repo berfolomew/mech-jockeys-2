@@ -275,19 +275,19 @@ Distinguish established facts from reasonable new derivations. New content must 
 
 ## 12. Production priorities still open
 
-The connected prototype is not the complete game. Remaining large systems include:
-1. Full modular Goliath hull assembly and compatibility rules.
-2. Full installation placement, footprints, interior construction objects and multi-deck connectivity.
-3. Hostile Goliath infiltration, pathfinding and installation-specific destruction.
-4. Complete 19-input move system with authored frame data, hitboxes, throws, projectiles, counters and movement.
-5. Full Pilot Mech modular part library and part-to-stat progression.
-6. Online Bounty matchmaking and authoritative multiplayer.
-7. Broader four-road maps, inter-road connections and authored environmental challenges.
-8. More regional stages, branches, NPC relationships, opportunities and mission contracts.
-9. Full manufacturer ecosystem for all product categories.
-10. Jockey Body, Mind and Perception development.
-11. Morrow's richer character arc, dialogue and shipwide presence.
-12. Framework-driven AI content-generation tools.
+The connected prototype is not the complete game. Current accounting of the major systems:
+1. **Partially implemented — Goliath hull assembly.** Eight manufacturer-specific sections, compatibility tags, hardpoint limits, saved section reordering and safe removal are implemented. Full modular part geometry and assembly-stage authoring remain.
+2. **Partially implemented — interior construction.** Physical installations and four furnishing types have footprints, saved positions and clearance-aware drag placement. Two walkable decks and an elevator are present; a complete room/deck connection editor and broader object catalog remain.
+3. **Partially implemented — boarding.** Three escalating waves, target-prioritizing boarders, persistent installation damage and a Repair Gantry loop are present. Full multi-deck pathfinding, coordinated breach tactics and destructible bulkheads remain.
+4. **Partially implemented — Pilot Mech combat.** All 19 loadout slots and 40 individually authored move frame/hitbox profiles are connected to local Bounty combat. Specialized move behavior, animation synchronization and full campaign parity remain.
+5. **Partially implemented — modular Pilot Mech.** Frame, head, arms, legs and reactor customization plus manufacturer products and derived Speed/Weight/Jump stats are present. A larger part library and deeper part-specific progression remain.
+6. **Not implemented — online Bounty matchmaking and authoritative multiplayer.**
+7. **Partially implemented — four-road battlefield.** Road changes are restricted to two connector alleys, and both sides field Pilot Mechs with core-dependent replacement. More road columns, alley geometry and authored environmental challenges remain.
+8. **Partially implemented — regional progression.** Three nonlinear regular locations, a final linear campaign, three named mission contacts and controlled/high-risk mission branches are present. More stages, deeper branching outcomes, opportunities and mission contracts remain.
+9. **Partially implemented — manufacturer ecosystem.** Three manufacturers supply Pilot Mech products and Goliath hull/furnishing families. Specialized military equipment and a broader cross-category product economy remain.
+10. **Implemented at prototype level — Jockey Body, Mind and Perception.** All three stats gain experience and have gameplay effects; balancing and more unlock nodes remain.
+11. **Partially implemented — Morrow.** Contextual ship, pilot and deployment dialogue is present. A richer character arc, dialogue history and shipwide presence remain.
+12. **Not implemented — framework-driven AI content-generation tools.**
 
 ## 13. Project integrity
 
