@@ -73,6 +73,26 @@ func _ready() -> void:
 	_add_controls()
 	queue_redraw()
 
+func _apply_regional_patrol_intelligence() -> void:
+	if GameState.current_location == "Null Meridian" or not GameState.regional_investigation_intel_active(GameState.current_location):
+		return
+	investigation_intel_active = true
+	var region_id := GameState.current_location.to_lower().replace(" ", "_")
+	var funded_recon := (GameState.get("generated_npc_recon_regions") as Array).has(region_id)
+	var originating_case := mission_mode and GameState.investigation_case_resolved(GameState.active_mission)
+	if originating_case:
+		operation_reward += 35
+		operation_brief += " VERIFIED CASE INTEL: patrol routes and attack windows supplied by the regional contact. Hostile units are less prepared. Intel completion bonus +35 credits."
+	elif funded_recon:
+		operation_brief += " FUNDED REGIONAL RECON: patrol lanes and hostile firing patterns are mapped. Regional forces are less prepared."
+	else:
+		operation_brief += " REGIONAL CASE INTEL: evidence from a related local contract has exposed hostile patrol habits. Hostile units are less prepared across this regional operation."
+	for enemy_index in range(enemies.size()):
+		var intel_enemy: Dictionary = enemies[enemy_index]
+		intel_enemy["hp"] = maxf(1.0, float(intel_enemy.get("hp", 50.0)) * 0.88)
+		intel_enemy["damage"] = maxf(1.0, float(intel_enemy.get("damage", 10.0)) * 0.9)
+		enemies[enemy_index] = intel_enemy
+
 func _spawn_approved_boss(approved_boss: Dictionary, high_risk: bool) -> bool:
 	if not ["BOSS", "STAGE"].has(str(approved_boss.get("category", ""))):
 		return false
@@ -304,18 +324,7 @@ func _build_stage() -> void:
 			"ashfall_colossus_hunt":
 				mission_boss_required = true
 				enemies.append({"x":3070.0,"y":478.0,"hp":(365.0 if high_risk else 305.0),"max_hp":(365.0 if high_risk else 305.0),"dir":-1.0,"boss":true,"name":"FOUNDRY COLOSSUS OVERDRIVE","damage":(34 if high_risk else 30)})
-	if mission_mode and GameState.regional_investigation_intel_active(GameState.current_location):
-		investigation_intel_active = true
-		if GameState.investigation_case_resolved(GameState.active_mission):
-			operation_reward += 35
-			operation_brief += " VERIFIED CASE INTEL: patrol routes and attack windows supplied by the regional contact. Hostile units are less prepared. Intel completion bonus +35 credits."
-		else:
-			operation_brief += " REGIONAL CASE INTEL: evidence from a related local contract has exposed hostile patrol habits. Hostile units are less prepared across this regional operation."
-		for enemy_index in range(enemies.size()):
-			var intel_enemy: Dictionary = enemies[enemy_index]
-			intel_enemy["hp"] = maxf(1.0, float(intel_enemy.get("hp", 50.0)) * 0.88)
-			intel_enemy["damage"] = maxf(1.0, float(intel_enemy.get("damage", 10.0)) * 0.9)
-			enemies[enemy_index] = intel_enemy
+	_apply_regional_patrol_intelligence()
 	for i in range(enemies.size()):
 		var enemy: Dictionary = enemies[i]
 		enemy["origin_x"] = float(enemy["x"])
