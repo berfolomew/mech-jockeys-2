@@ -271,7 +271,7 @@ func _goliath_player_minimum_y(world_x: float, deck: int) -> float:
 	return maximum_ceiling_y + GOLIATH_PLAYER_BODY_HEIGHT
 
 func _clamp_player_to_hull_clearance(previous_x: float, desired_x: float, deck: int) -> float:
-	if deck != 0 or is_equal_approx(previous_x, desired_x):
+	if deck < 0 or deck > 1 or is_equal_approx(previous_x, desired_x):
 		return desired_x
 	var distance := absf(desired_x - previous_x)
 	var direction := signf(desired_x - previous_x)
