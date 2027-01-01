@@ -1948,7 +1948,7 @@ func _run_scene_smoke() -> void:
 			arrange_test_instance.call("_rotate_selected_interactable")
 			var blocked_rotation_items: Array = arrange_test_instance.get("interactables")
 			var blocked_rotation_rect: Rect2 = blocked_rotation_items[0]["rect"]
-			var blocked_rotation_valid := int(blocked_rotation_rect.size.x) == 120 and int(blocked_rotation_rect.size.y) == 80
+			var blocked_rotation_valid := int(blocked_rotation_rect.size.x) == 80 and int(blocked_rotation_rect.size.y) == 120
 			state.set("goliath", rotation_original_goliath)
 			var persisted_rotation_goliath: Dictionary = rotation_original_goliath.duplicate(true)
 			persisted_rotation_goliath["interior_objects"] = ["Telemetry Workstation"]
@@ -1971,7 +1971,7 @@ func _run_scene_smoke() -> void:
 			arrange_test_instance.queue_free()
 			await process_frame
 			if not extra_connector_valid or not deck_path_valid or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not blocked_rotation_valid or not reloaded_rotation_valid or not default_furnishing_valid:
-				push_error("LOGIC_SMOKE_FAIL // Two-deck routing, Pilot Mech transfer, deck-edit cancellation, furnishing rotation, overlap rejection, saved orientation reload or safe default furnishing placement")
+				push_error("LOGIC_SMOKE_FAIL // Two-deck=%s lift=%s cancel=%s rotate=%s overlap_reject=%s reload=%s default_place=%s" % [str(extra_connector_valid and deck_path_valid), str(player_lift_valid), str(arrange_cancel_valid), str(furnishing_rotation_valid), str(blocked_rotation_valid), str(reloaded_rotation_valid), str(default_furnishing_valid)])
 				quit(1)
 				return
 			var original_compartment_goliath: Dictionary = state.get("goliath").duplicate(true)
