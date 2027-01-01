@@ -177,7 +177,7 @@ The shared move catalog currently contains 40 original move concepts, including:
 - Skyhook, Falling Star, Phase Cutter, Resonance Wall, Ember Sweep.
 - Ion Lariat, Quake Driver, Null Parry, Starfall Barrage, Breaker Line.
 
-The current implementation exposes all 19 input slots through the Move Lab and gives each move its own damage, reach, knockback and cooldown profile. Ground, directional, crouching, aerial and grab/throw slots are connected to combat input.
+The current implementation exposes all 19 input slots through the Move Lab and gives all 40 moves individually authored startup, active and recovery frames plus hitbox dimensions and offsets. Bounty combat resolves attacks during each move's active window rather than using one generic timing window. Ground, directional, crouching, aerial and grab/throw slots are connected to combat input; touchscreen play uses a left virtual joystick and only the two A/B action buttons, with movement and stance contextualizing those actions.
 
 Elemental variants are cosmetic only. The current list includes 15 non-neutral visual variants: Arc, Ember, Frost, Storm, Void, Radiant, Umbral, Plasma, Tidal, Terra, Gale, Crystal, Solar, Lunar and Chrono.
 
@@ -187,7 +187,7 @@ Ten eligible moves can use the pogo-style gameplay variant:
 - Preserves the normal active hit window after the delay.
 - Uses a distinct anticipation effect.
 
-The full set of 19 directional/stance/air inputs and their detailed authored hitboxes, frame data, movement and projectile behaviors remain to be completed. Current four-slot combat is the first connected implementation, not the finished combat system.
+Further work remains on specialized move behaviors, precise animation/hitbox synchronization, and carrying the complete authored move system consistently into the regional campaign. The current Bounty implementation is a connected local combat system, not the finished competitive combat product.
 
 ## 8. Travel, campaigns and missions
 

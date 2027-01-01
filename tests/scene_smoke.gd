@@ -71,6 +71,18 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Per-move authored startup, hitbox and recovery profiles")
 		quit(1)
 		return
+	var move_profiles_valid := true
+	var move_names: Array = state.call("move_catalog_names")
+	for move_name in move_names:
+		var authored_move: Dictionary = state.call("move_data", str(move_name))
+		var authored_hitbox: Dictionary = authored_move["hitbox"]
+		if int(authored_move["startup_frames"]) < 1 or int(authored_move["active_frames"]) < 1 or int(authored_move["recovery_frames"]) < 0 or float(authored_hitbox["width"]) <= 0.0 or float(authored_hitbox["height"]) <= 0.0:
+			move_profiles_valid = false
+			break
+	if move_names.size() != 40 or not move_profiles_valid:
+		push_error("LOGIC_SMOKE_FAIL // Complete authored profile coverage for all 40 moves")
+		quit(1)
+		return
 	if absf(float(baseline_stats["speed"]) - 1.0) > 0.001 or absf(float(baseline_stats["weight"]) - 1.0) > 0.001:
 		push_error("LOGIC_SMOKE_FAIL // Baseline Pilot Mech stat calculation")
 		quit(1)
