@@ -112,6 +112,14 @@ func _run_scene_smoke() -> void:
 		quit(1)
 		return
 	var baseline_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1")
+	var final_stage_xp_0: Dictionary = state.call("final_campaign_stage_experience", 0)
+	var final_stage_xp_1: Dictionary = state.call("final_campaign_stage_experience", 1)
+	var final_stage_xp_2: Dictionary = state.call("final_campaign_stage_experience", 2)
+	var final_stage_progression_valid := final_stage_xp_0 == {"perception":45,"mind":20} and final_stage_xp_1 == {"body":45,"perception":20} and final_stage_xp_2 == {"body":35,"mind":35} and (state.call("final_campaign_stage_experience", 3) as Dictionary).is_empty()
+	if not final_stage_progression_valid:
+		push_error("LOGIC_SMOKE_FAIL // Stage-specific final campaign Jockey progression")
+		quit(1)
+		return
 	var expanded_furnishing_catalog: Dictionary = state.call("goliath_interior_object_catalog")
 	var new_furnishing_specs := ["Holo-Tactical Projection Table", "Signal Trace Antenna Rack", "Recovered Drone Service Cradle", "Reinforced Breach Kit Cabinet"]
 	var expanded_furnishing_catalog_valid := expanded_furnishing_catalog.size() == 26
