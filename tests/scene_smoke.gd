@@ -114,6 +114,26 @@ func _run_scene_smoke() -> void:
 			return
 		get_root().add_child(instance)
 		await process_frame
+		if scene_path == "res://campaign.tscn":
+			instance.call("_resolve_campaign_strike", "Charged Nova", false)
+			instance.call("_resolve_campaign_strike", "Starfall Barrage", false)
+			instance.call("_resolve_campaign_strike", "Static Snare", false)
+			var campaign_shots: Array = instance.get("projectiles")
+			var campaign_traps: Array = instance.get("player_traps")
+			if campaign_shots.size() != 4 or campaign_traps.size() != 1:
+				push_error("SCENE_SMOKE_FAIL // Campaign projectile, barrage and trap moves")
+				quit(1)
+				return
+		if scene_path == "res://lane_battler.tscn":
+			instance.call("_resolve_pilot_strike", "Charged Nova", false)
+			instance.call("_resolve_pilot_strike", "Starfall Barrage", false)
+			instance.call("_resolve_pilot_strike", "Static Snare", false)
+			var lane_shots: Array = instance.get("pilot_projectiles")
+			var lane_traps: Array = instance.get("pilot_traps")
+			if lane_shots.size() != 4 or lane_traps.size() != 1:
+				push_error("SCENE_SMOKE_FAIL // Goliath warfare projectile, barrage and trap moves")
+				quit(1)
+				return
 		if scene_path == "res://goliath.tscn":
 			var ship_report := str(instance.call("_morrow_response", "SHIP STATUS"))
 			var pilot_report := str(instance.call("_morrow_response", "PILOT STATUS"))
