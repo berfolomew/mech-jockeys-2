@@ -116,22 +116,22 @@ func _build_stage() -> void:
 				operation_name = "SIGNAL INTERCEPT"
 				operation_brief = "Recalibrate three relay nodes while hostile patrols contest the network."
 				operation_reward = 95
-				mission_objectives = [{"x":(520.0 if high_risk else 300.0),"name":("PATROL LOG" if high_risk else "NORTH RELAY"),"done":false},{"x":(1740.0 if high_risk else 1500.0),"name":("COMMAND RELAY" if high_risk else "CROSSROADS RELAY"),"done":false},{"x":(2620.0 if high_risk else 2800.0),"name":("BLACK BOX" if high_risk else "BEACON RELAY"),"done":false}]
+				mission_objectives = [{"x":(650.0 if high_risk else 300.0),"name":("PATROL LOG" if high_risk else "NORTH RELAY"),"done":false},{"x":(1900.0 if high_risk else 1500.0),"name":("COMMAND RELAY" if high_risk else "CROSSROADS RELAY"),"done":false},{"x":(2620.0 if high_risk else 2800.0),"name":("BLACK BOX" if high_risk else "BEACON RELAY"),"done":false}]
 			"vanta_wreck_recovery":
 				operation_name = "WRECK RECOVERY"
 				operation_brief = "Recover three navigation-core fragments from the salvage field."
 				operation_reward = 125
-				mission_objectives = [{"x":(450.0 if high_risk else 250.0),"name":("SALVAGE MANIFEST" if high_risk else "FRAGMENT ALPHA"),"done":false},{"x":(1820.0 if high_risk else 1680.0),"name":("CORE SHARD" if high_risk else "FRAGMENT BETA"),"done":false},{"x":(2600.0 if high_risk else 2780.0),"name":("DRIVE RECORD" if high_risk else "FRAGMENT GAMMA"),"done":false}]
+				mission_objectives = [{"x":(550.0 if high_risk else 250.0),"name":("SALVAGE MANIFEST" if high_risk else "FRAGMENT ALPHA"),"done":false},{"x":(1820.0 if high_risk else 1680.0),"name":("CORE SHARD" if high_risk else "FRAGMENT BETA"),"done":false},{"x":(2600.0 if high_risk else 2780.0),"name":("DRIVE RECORD" if high_risk else "FRAGMENT GAMMA"),"done":false}]
 			"ashfall_foundry_sabotage":
 				operation_name = "FOUNDRY SABOTAGE"
 				operation_brief = "Disable three production relays before the foundry can reinforce its perimeter."
 				operation_reward = 145
-				mission_objectives = [{"x":(420.0 if high_risk else 250.0),"name":("FORGE BLUEPRINT" if high_risk else "FEED LINE"),"done":false},{"x":(1850.0 if high_risk else 1740.0),"name":("CONTROL SCHEMA" if high_risk else "ASSEMBLY RELAY"),"done":false},{"x":(2600.0 if high_risk else 2750.0),"name":("PRODUCTION LEDGER" if high_risk else "CORE REGULATOR"),"done":false}]
+				mission_objectives = [{"x":(520.0 if high_risk else 250.0),"name":("FORGE BLUEPRINT" if high_risk else "FEED LINE"),"done":false},{"x":(1850.0 if high_risk else 1740.0),"name":("CONTROL SCHEMA" if high_risk else "ASSEMBLY RELAY"),"done":false},{"x":(2600.0 if high_risk else 2750.0),"name":("PRODUCTION LEDGER" if high_risk else "CORE REGULATOR"),"done":false}]
 			"kestrel_deadband_mapping":
 				operation_name = "DEADBAND CARTOGRAPHY"
 				operation_brief = "Map three unstable signal pockets before the next relay cycle shifts the interference."
 				operation_reward = 110
-				mission_objectives = [{"x":(450.0 if high_risk else 700.0),"name":("PATROL TRACE" if high_risk else "FRINGE BEACON"),"done":false},{"x":(1800.0 if high_risk else 1500.0),"name":("RELAY BLACK BOX" if high_risk else "PHASE MARKER"),"done":false},{"x":(2850.0 if high_risk else 2600.0),"name":("INTERFERENCE RECORD" if high_risk else "DEADBAND TRACE"),"done":false}]
+				mission_objectives = [{"x":(600.0 if high_risk else 700.0),"name":("PATROL TRACE" if high_risk else "FRINGE BEACON"),"done":false},{"x":(1900.0 if high_risk else 1500.0),"name":("RELAY BLACK BOX" if high_risk else "PHASE MARKER"),"done":false},{"x":(2850.0 if high_risk else 2750.0),"name":("INTERFERENCE RECORD" if high_risk else "DEADBAND TRACE"),"done":false}]
 			"kestrel_civic_relay_escort":
 				operation_name = "CIVIC RELAY RESTORATION"
 				operation_brief = "Restore three civic relay checkpoints so local infrastructure can reconnect to the Authority."
@@ -141,7 +141,7 @@ func _build_stage() -> void:
 				operation_name = "RECOVERY DRONE BLACKBOXES"
 				operation_brief = "Recover three drone blackboxes before their stored flight data degrades."
 				operation_reward = 135
-				mission_objectives = [{"x":(650.0 if high_risk else 400.0),"name":("SALVAGE MANIFEST" if high_risk else "DRONE CORE ALPHA"),"done":false},{"x":(1850.0 if high_risk else 1500.0),"name":("NAV DATA" if high_risk else "DRONE CORE BETA"),"done":false},{"x":(2850.0 if high_risk else 2700.0),"name":("FLIGHT RECORDER" if high_risk else "DRONE CORE GAMMA"),"done":false}]
+				mission_objectives = [{"x":(650.0 if high_risk else 400.0),"name":("SALVAGE MANIFEST" if high_risk else "DRONE CORE ALPHA"),"done":false},{"x":(1850.0 if high_risk else 1600.0),"name":("NAV DATA" if high_risk else "DRONE CORE BETA"),"done":false},{"x":(2850.0 if high_risk else 2700.0),"name":("FLIGHT RECORDER" if high_risk else "DRONE CORE GAMMA"),"done":false}]
 			"vanta_towline_breaker":
 				operation_name = "TOWLINE BREAKER"
 				operation_brief = "Disable three seized towline anchors and reopen the cooperative salvage corridor."
@@ -151,7 +151,7 @@ func _build_stage() -> void:
 				operation_name = "SHIFT EVACUATION"
 				operation_brief = "Recover three worker transponder records to coordinate a safe foundry evacuation."
 				operation_reward = 155
-				mission_objectives = [{"x":(600.0 if high_risk else 350.0),"name":("SHIFT ROSTER" if high_risk else "WORKER TRANSPONDER A"),"done":false},{"x":(1800.0 if high_risk else 1450.0),"name":("EVAC ROUTE" if high_risk else "WORKER TRANSPONDER B"),"done":false},{"x":(2850.0 if high_risk else 2650.0),"name":("FOREMAN RECORD" if high_risk else "WORKER TRANSPONDER C"),"done":false}]
+				mission_objectives = [{"x":(600.0 if high_risk else 350.0),"name":("SHIFT ROSTER" if high_risk else "WORKER TRANSPONDER A"),"done":false},{"x":(1800.0 if high_risk else 1550.0),"name":("EVAC ROUTE" if high_risk else "WORKER TRANSPONDER B"),"done":false},{"x":(2850.0 if high_risk else 2650.0),"name":("FOREMAN RECORD" if high_risk else "WORKER TRANSPONDER C"),"done":false}]
 			"ashfall_forge_audit":
 				operation_name = "FORGE MATERIAL AUDIT"
 				operation_brief = "Secure three production records to trace missing alloy stock and expose the source of the foundry shortage."
