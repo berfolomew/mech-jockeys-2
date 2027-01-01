@@ -100,6 +100,7 @@ Functional installations have strategic effects and can be damaged or disabled d
 The current prototype includes:
 - Persistent installation catalog and installation capacity.
 - Four purchasable hull sections: Auxiliary Deck, Industrial Wing, Command Annex and Hangar Extension.
+- Attached hull sections can be reordered in the Construction Bay; their physical sequence is saved and reflected in the continuous walkable ship layout.
 - Two walkable service decks connected by a physical elevator.
 - Each added hull section carries manufacturer, material, geometry, installation-slot and compatibility-tag metadata. It extends the walkable deck by 420 units and increases installation capacity by one. Industrial Wing supplies DEFENSE compatibility; Hangar Extension supplies SALVAGE; Command Annex supplies COMMAND and SENSOR; Auxiliary Deck supplies general expansion. Strategic installations enforce these compatibility requirements.
 - Grid-snapped 2D drag-and-drop placement with horizontal and vertical positioning, clearance checks and persistence.
