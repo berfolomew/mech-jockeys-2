@@ -16,6 +16,7 @@ var matchmaking_ticket := ""
 var matchmaking_active := false
 var matchmaking_request_active := false
 var matchmaking_request_kind := ""
+var matchmaking_cancel_requested := false
 var matchmaking_poll_timer := 0.0
 
 func _ready() -> void:
@@ -194,6 +195,7 @@ func _request_matchmaking_queue() -> void:
 	matchmaking_request_active = true
 	matchmaking_request_kind = "queue"
 	matchmaking_button.disabled = true
+	matchmaking_cancel_button.disabled = false
 	matchmaking_status.text = "PUBLIC MATCHMAKING // REQUESTING QUEUE ENTRY"
 	matchmaking_status.add_theme_color_override("font_color", Color("#ffc66d"))
 
@@ -215,9 +217,17 @@ func _poll_matchmaking_queue() -> void:
 func _cancel_matchmaking() -> void:
 	matchmaking_active = false
 	matchmaking_poll_timer = 0.0
+	matchmaking_cancel_requested = true
 	matchmaking_cancel_button.disabled = true
 	matchmaking_button.disabled = false
-	if matchmaking_ticket.is_empty() or matchmaking_base_url.is_empty() or matchmaking_request_active:
+	if matchmaking_request_active:
+		matchmaking_status.text = "MATCHMAKING // CANCELLING AFTER CURRENT SERVICE RESPONSE"
+		return
+	_send_matchmaking_cancel()
+
+func _send_matchmaking_cancel() -> void:
+	matchmaking_cancel_requested = false
+	if matchmaking_ticket.is_empty() or matchmaking_base_url.is_empty():
 		matchmaking_status.text = "MATCHMAKING SEARCH CANCELLED LOCALLY"
 		return
 	var error := matchmaking_request.request(matchmaking_base_url + "/cancel", _matchmaking_headers(), HTTPClient.METHOD_POST, JSON.stringify({"ticket":matchmaking_ticket}))
@@ -256,7 +266,18 @@ func _on_matchmaking_request_completed(result: int, response_code: int, _headers
 	matchmaking_request_active = false
 	if matchmaking_request_kind == "cancel":
 		matchmaking_request_kind = ""
+		matchmaking_cancel_requested = false
 		matchmaking_status.text = "MATCHMAKING SEARCH CANCELLED"
+		return
+	if matchmaking_cancel_requested:
+		var pending_cancel_payload := _parse_matchmaking_payload(body) if result == HTTPRequest.RESULT_SUCCESS and response_code >= 200 and response_code < 300 else {}
+		if matchmaking_ticket.is_empty() and not pending_cancel_payload.is_empty():
+			matchmaking_ticket = str(pending_cancel_payload.get("ticket", ""))
+		matchmaking_request_kind = ""
+		matchmaking_active = false
+		matchmaking_button.disabled = false
+		matchmaking_cancel_button.disabled = true
+		_send_matchmaking_cancel()
 		return
 	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
 		matchmaking_active = false
