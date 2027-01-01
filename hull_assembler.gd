@@ -6,6 +6,7 @@ const COLORS := {"Kestrel Dynamics":Color("#6edbd2"),"Vanta Salvage Cooperative"
 
 var body: VBoxContainer
 var status: Label
+var contour_vertex_count := 7
 
 func _ready() -> void:
 	_build_shell()
@@ -52,6 +53,7 @@ func _build_shell() -> void:
 	body.add_child(status)
 
 func _refresh() -> void:
+	contour_vertex_count = 7
 	for child in body.get_children():
 		if child != body.get_child(0) and child != body.get_child(1) and child != body.get_child(2) and child != status:
 			child.queue_free()
@@ -111,18 +113,15 @@ func _refresh() -> void:
 		connector_profile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		details.add_child(connector_profile)
 		var contour_values: Array = spec.get("geometry_contour", [])
-		if contour_values.size() in [3, 5, 7]:
+		if contour_values.size() >= 3 and contour_values.size() <= 15:
 			var contour_profile := Label.new()
-			var contour_text := ""
-			if contour_values.size() == 7:
-				contour_text = "HULL CONTOUR // F %.0f / 1-6 %.0f / 1-3 %.0f / MID %.0f / 2-3 %.0f / 5-6 %.0f / R %.0f" % [float(contour_values[0]), float(contour_values[1]), float(contour_values[2]), float(contour_values[3]), float(contour_values[4]), float(contour_values[5]), float(contour_values[6])]
-			elif contour_values.size() == 5:
-				contour_text = "HULL CONTOUR // F %.0f / F-Q %.0f / MID %.0f / R-Q %.0f / R %.0f" % [float(contour_values[0]), float(contour_values[1]), float(contour_values[2]), float(contour_values[3]), float(contour_values[4])]
-			else:
-				contour_text = "HULL CONTOUR // FRONT %.0f / MID %.0f / REAR %.0f" % [float(contour_values[0]), float(contour_values[1]), float(contour_values[2])]
-			contour_profile.text = contour_text
+			var contour_offsets: Array[String] = []
+			for contour_index in range(contour_values.size()):
+				contour_offsets.append("%d:%+.0f" % [contour_index + 1, float(contour_values[contour_index])])
+			contour_profile.text = "HULL CONTOUR // %d EVENLY-SPACED TOP VERTICES // " % contour_values.size() + "  ".join(contour_offsets)
 			contour_profile.add_theme_font_size_override("font_size", 9)
 			contour_profile.add_theme_color_override("font_color", Color("#d6b98a"))
+			contour_profile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			details.add_child(contour_profile)
 		var geometry_parts: Array = spec.get("geometry_parts", [])
 		if not geometry_parts.is_empty():
@@ -226,27 +225,30 @@ func _refresh() -> void:
 	var passage_width := _spin(1.6, 3.2, 2.4, 0.1)
 	passage_width.name = "CustomHullPassageWidth"
 	custom_grid.add_child(_field("CONNECTOR PASSAGE WIDTH", passage_width))
-	var contour_front := _spin(-120, 80, 0, 5)
-	contour_front.name = "CustomHullContourFront"
-	custom_grid.add_child(_field("FRONT TOP CONTOUR OFFSET", contour_front))
-	var contour_front_sixth := _spin(-120, 80, 0, 5)
-	contour_front_sixth.name = "CustomHullContourFrontSixth"
-	custom_grid.add_child(_field("FRONT SIXTH TOP CONTOUR OFFSET", contour_front_sixth))
-	var contour_front_quarter := _spin(-120, 80, 0, 5)
-	contour_front_quarter.name = "CustomHullContourFrontQuarter"
-	custom_grid.add_child(_field("FRONT QUARTER TOP CONTOUR OFFSET", contour_front_quarter))
-	var contour_center := _spin(-120, 80, 0, 5)
-	contour_center.name = "CustomHullContourCenter"
-	custom_grid.add_child(_field("CENTER TOP CONTOUR OFFSET", contour_center))
-	var contour_rear_quarter := _spin(-120, 80, 0, 5)
-	contour_rear_quarter.name = "CustomHullContourRearQuarter"
-	custom_grid.add_child(_field("REAR QUARTER TOP CONTOUR OFFSET", contour_rear_quarter))
-	var contour_rear_sixth := _spin(-120, 80, 0, 5)
-	contour_rear_sixth.name = "CustomHullContourRearSixth"
-	custom_grid.add_child(_field("REAR SIXTH TOP CONTOUR OFFSET", contour_rear_sixth))
-	var contour_rear := _spin(-120, 80, 0, 5)
-	contour_rear.name = "CustomHullContourRear"
-	custom_grid.add_child(_field("REAR TOP CONTOUR OFFSET", contour_rear))
+	var contour_controls: Array[SpinBox] = []
+	var contour_names := ["CustomHullContourFront", "CustomHullContourFrontSixth", "CustomHullContourFrontQuarter", "CustomHullContourCenter", "CustomHullContourRearQuarter", "CustomHullContourRearSixth", "CustomHullContourRear"]
+	for contour_index in range(15):
+		var contour_control := _spin(-120, 80, 0, 5)
+		contour_control.name = contour_names[contour_index] if contour_index < contour_names.size() else "CustomHullContourExtra%02d" % (contour_index + 1)
+		contour_control.visible = contour_index < contour_vertex_count
+		custom_grid.add_child(_field("TOP CONTOUR VERTEX %02d" % (contour_index + 1), contour_control))
+		contour_controls.append(contour_control)
+	var contour_count_label := Label.new()
+	contour_count_label.name = "CustomHullContourVertexCount"
+	contour_count_label.text = "7 / 15 TOP VERTICES"
+	var contour_controls_row := HBoxContainer.new()
+	var add_contour_vertex := Button.new()
+	add_contour_vertex.text = "ADD HULL VERTEX"
+	add_contour_vertex.custom_minimum_size = Vector2(0, 42)
+	add_contour_vertex.pressed.connect(_change_contour_vertices.bind(1, contour_controls, contour_count_label))
+	var remove_contour_vertex := Button.new()
+	remove_contour_vertex.text = "REMOVE LAST VERTEX"
+	remove_contour_vertex.custom_minimum_size = Vector2(0, 42)
+	remove_contour_vertex.pressed.connect(_change_contour_vertices.bind(-1, contour_controls, contour_count_label))
+	contour_controls_row.add_child(add_contour_vertex)
+	contour_controls_row.add_child(contour_count_label)
+	contour_controls_row.add_child(remove_contour_vertex)
+	body.add_child(contour_controls_row)
 	var geometry_part_a := _geometry_part_picker("CustomHullGeometryPartA")
 	geometry_part_a.select(2)
 	custom_grid.add_child(_field("GEOMETRY COMPONENT 1", geometry_part_a))
@@ -270,7 +272,7 @@ func _refresh() -> void:
 	fabricate.name = "CommissionCustomHullButton"
 	fabricate.text = "FABRICATE AND ATTACH CUSTOM SECTION"
 	fabricate.custom_minimum_size = Vector2(0, 54)
-	fabricate.pressed.connect(_commission_custom.bind(name_input, maker, material, profile, length_input, height_input, clearance_input, hardpoints_input, front_connector, rear_connector, geometry_part_a, geometry_part_b, geometry_part_c, front_offset, rear_offset, front_angle, rear_angle, passage_width, contour_front, contour_front_sixth, contour_front_quarter, contour_center, contour_rear_quarter, contour_rear_sixth, contour_rear))
+	fabricate.pressed.connect(_commission_custom.bind(name_input, maker, material, profile, length_input, height_input, clearance_input, hardpoints_input, front_connector, rear_connector, geometry_part_a, geometry_part_b, geometry_part_c, front_offset, rear_offset, front_angle, rear_angle, passage_width, contour_controls))
 	body.add_child(fabricate)
 	body.add_child(_heading("AVAILABLE EXPANSION SECTIONS"))
 	var catalog := GridContainer.new()
@@ -336,18 +338,27 @@ func _connector_picker(control_name: String) -> OptionButton:
 		picker.add_item(connector)
 	return picker
 
-func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton, geometry_part_a: OptionButton, geometry_part_b: OptionButton, geometry_part_c: OptionButton, front_offset: SpinBox, rear_offset: SpinBox, front_angle: SpinBox, rear_angle: SpinBox, passage_width: SpinBox, contour_front: SpinBox, contour_front_sixth: SpinBox, contour_front_quarter: SpinBox, contour_center: SpinBox, contour_rear_quarter: SpinBox, contour_rear_sixth: SpinBox, contour_rear: SpinBox) -> void:
+func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton, geometry_part_a: OptionButton, geometry_part_b: OptionButton, geometry_part_c: OptionButton, front_offset: SpinBox, rear_offset: SpinBox, front_angle: SpinBox, rear_angle: SpinBox, passage_width: SpinBox, contour_controls: Array[SpinBox]) -> void:
 	var geometry_parts: Array[String] = []
 	for picker in [geometry_part_a, geometry_part_b, geometry_part_c]:
 		var part_name: String = picker.get_item_text(picker.selected)
 		if part_name != "NONE":
 			geometry_parts.append(part_name)
-	var success := GameState.commission_custom_goliath_section(section_name.text, maker.get_item_text(maker.selected), material.get_item_text(material.selected), length_input.value, height_input.value, clearance_input.value, int(hardpoints_input.value), profile.get_item_text(profile.selected), front_connector.get_item_text(front_connector.selected), rear_connector.get_item_text(rear_connector.selected), geometry_parts, {"front_offset":front_offset.value,"rear_offset":rear_offset.value,"front_angle":front_angle.value,"rear_angle":rear_angle.value,"passage_width":passage_width.value}, [contour_front.value, contour_front_sixth.value, contour_front_quarter.value, contour_center.value, contour_rear_quarter.value, contour_rear_sixth.value, contour_rear.value])
+	var geometry_contour: Array[float] = []
+	for contour_index in range(mini(contour_vertex_count, contour_controls.size())):
+		geometry_contour.append(contour_controls[contour_index].value)
+	var success := GameState.commission_custom_goliath_section(section_name.text, maker.get_item_text(maker.selected), material.get_item_text(material.selected), length_input.value, height_input.value, clearance_input.value, int(hardpoints_input.value), profile.get_item_text(profile.selected), front_connector.get_item_text(front_connector.selected), rear_connector.get_item_text(rear_connector.selected), geometry_parts, {"front_offset":front_offset.value,"rear_offset":rear_offset.value,"front_angle":front_angle.value,"rear_angle":rear_angle.value,"passage_width":passage_width.value}, geometry_contour)
 	if success:
 		status.text = "CUSTOM SECTION COMMISSIONED // " + section_name.text.strip_edges().to_upper()
 		_refresh()
 	else:
 		status.text = "FABRICATION BLOCKED // CHECK NAME, DIMENSIONS, CREDITS AND HARDPOINT CAPACITY"
+
+func _change_contour_vertices(delta: int, controls: Array[SpinBox], count_label: Label) -> void:
+	contour_vertex_count = clampi(contour_vertex_count + delta, 3, 15)
+	for index in range(controls.size()):
+		controls[index].visible = index < contour_vertex_count
+	count_label.text = "%d / 15 TOP VERTICES" % contour_vertex_count
 
 func _heading(value: String) -> Label:
 	var label := Label.new()
