@@ -118,6 +118,11 @@ func _build_stage() -> void:
 				operation_brief = "Disable three production relays before the foundry can reinforce its perimeter."
 				operation_reward = 145
 				mission_objectives = [{"x":(420.0 if high_risk else 250.0),"name":("FORGE BLUEPRINT" if high_risk else "FEED LINE"),"done":false},{"x":(1850.0 if high_risk else 1740.0),"name":("CONTROL SCHEMA" if high_risk else "ASSEMBLY RELAY"),"done":false},{"x":(2600.0 if high_risk else 2750.0),"name":("PRODUCTION LEDGER" if high_risk else "CORE REGULATOR"),"done":false}]
+		var organization_id := "kestrel_relay_authority" if GameState.active_mission == "kestrel_signal_intercept" else ("vanta_salvage_cooperative" if GameState.active_mission == "vanta_wreck_recovery" else "ashfall_freehold")
+		var standing_bonus := GameState.organization_reputation(organization_id) * 5
+		operation_reward += standing_bonus
+		if standing_bonus > 0:
+			operation_brief += " Organization standing bonus: +%d credits." % standing_bonus
 		if high_risk:
 			operation_reward += 50
 			operation_brief += " High-risk route: additional hostile patrols guard the objectives."
