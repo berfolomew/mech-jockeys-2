@@ -79,7 +79,8 @@ function createService(options = {}) {
       return send(res, 400, { error: "unsupported_game_or_protocol" });
     }
     if (!host && !remoteAddress(req)) return send(res, 503, { error: "host_address_unavailable" });
-    if (!Number.isInteger(payload.port) || payload.port < 1 || payload.port > 65535) {
+    const requestedPort = payload.port === undefined ? port : payload.port;
+    if (!Number.isInteger(requestedPort) || requestedPort < 1 || requestedPort > 65535) {
       return send(res, 400, { error: "invalid_host_port" });
     }
     const id = crypto.randomUUID();
@@ -88,7 +89,7 @@ function createService(options = {}) {
       createdAt: now(),
       status: "waiting",
       address: host || remoteAddress(req),
-      port: payload.port,
+      port: requestedPort,
       role: "host",
     };
     const waitingId = queue.find((candidate) => tickets.get(candidate)?.status === "waiting");
