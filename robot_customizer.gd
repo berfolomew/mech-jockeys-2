@@ -3,7 +3,7 @@ extends Node2D
 class_name RobotCustomizer
 
 const PALETTES: Array[Color] = [Color("#23d8cf"), Color("#ff7968"), Color("#b58cff"), Color("#f3c956"), Color("#e7edf7"), Color("#75e68d")]
-const HELMET_NAMES: Array[String] = ["VISOR", "CREST", "ANTENNA", "DUAL FIN"]
+const HELMET_NAMES: Array[String] = ["VISOR", "CREST", "ANTENNA", "DUAL FIN", "LATTICE", "SURVEYOR"]
 const BODY_NAMES: Array[String] = ["SCOUT", "TANK", "NOVA"]
 
 var primary_color: Color = PALETTES[0]

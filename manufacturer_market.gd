@@ -1,0 +1,115 @@
+extends Control
+class_name ManufacturerMarket
+
+var content: VBoxContainer
+
+func _ready() -> void:
+	_build_shell()
+	_populate()
+
+func _build_shell() -> void:
+	var background := ColorRect.new()
+	background.color = Color("#091322")
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 34)
+	margin.add_theme_constant_override("margin_right", 34)
+	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_bottom", 22)
+	add_child(margin)
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 12)
+	margin.add_child(root)
+	var header := HBoxContainer.new()
+	root.add_child(header)
+	var back := Button.new()
+	back.text = "← COMMAND DECK"
+	back.custom_minimum_size = Vector2(190, 44)
+	back.pressed.connect(func(): get_tree().change_scene_to_file("res://hub.tscn"))
+	header.add_child(back)
+	var title := Label.new()
+	title.text = "MANUFACTURER NETWORK"
+	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_color_override("font_color", Color("#eaf4ff"))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	header.add_child(title)
+	var credits := Label.new()
+	credits.name = "CreditsLabel"
+	credits.text = "CREDITS %d" % GameState.credits
+	credits.add_theme_font_size_override("font_size", 20)
+	credits.add_theme_color_override("font_color", Color("#ffc66d"))
+	header.add_child(credits)
+	var explainer := Label.new()
+	explainer.text = "Manufacturers develop coordinated hardware around distinct engineering philosophies. Purchased parts are immediately equipped and remain in your Pilot Mech loadout."
+	explainer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	explainer.add_theme_color_override("font_color", Color("#9eb4cf"))
+	root.add_child(explainer)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(scroll)
+	content = VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 12)
+	scroll.add_child(content)
+
+func _populate() -> void:
+	for child in content.get_children():
+		child.queue_free()
+	var current_manufacturer := ""
+	for product in GameState.manufacturer_products():
+		var manufacturer := str(product["manufacturer"])
+		if manufacturer != current_manufacturer:
+			current_manufacturer = manufacturer
+			var heading := Label.new()
+			heading.text = manufacturer
+			heading.add_theme_font_size_override("font_size", 20)
+			heading.add_theme_color_override("font_color", Color("#55d9d0") if manufacturer == "KESTREL DYNAMICS" else (Color("#b58cff") if manufacturer == "VANTA SALVAGE COOPERATIVE" else Color("#ff9876")))
+			content.add_child(heading)
+			var philosophy := Label.new()
+			philosophy.text = str(product["philosophy"])
+			philosophy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			philosophy.add_theme_color_override("font_color", Color("#9eb4cf"))
+			content.add_child(philosophy)
+		var row := PanelContainer.new()
+		row.custom_minimum_size = Vector2(0, 86)
+		content.add_child(row)
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 14)
+		row.add_child(line)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(details)
+		var name := Label.new()
+		name.text = "%s  //  %s" % [str(product["name"]), str(product["category"])]
+		name.add_theme_font_size_override("font_size", 16)
+		name.add_theme_color_override("font_color", Color("#eaf4ff"))
+		details.add_child(name)
+		var description := Label.new()
+		description.text = str(product["description"])
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		description.add_theme_color_override("font_color", Color("#9eb4cf"))
+		details.add_child(description)
+		var buy := Button.new()
+		buy.custom_minimum_size = Vector2(210, 60)
+		var owned := GameState.has_manufacturer_product(str(product["id"]))
+		buy.text = "OWNED // EQUIPPED" if owned and _is_equipped(product) else ("OWNED // EQUIP" if owned else "PURCHASE // %d CR" % int(product["price"]))
+		buy.disabled = owned or GameState.credits < int(product["price"])
+		buy.pressed.connect(_purchase.bind(str(product["id"])))
+		line.add_child(buy)
+	var credits_label := get_node_or_null("CreditsLabel") as Label
+	if credits_label != null:
+		credits_label.text = "CREDITS %d" % GameState.credits
+
+func _is_equipped(product: Dictionary) -> bool:
+	var equipment: Dictionary = product["equip"]
+	for key in equipment:
+		if GameState.mech.get(key) != equipment[key]:
+			return false
+	return true
+
+func _purchase(product_id: String) -> void:
+	if GameState.purchase_manufacturer_product(product_id):
+		_populate()

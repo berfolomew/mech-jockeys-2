@@ -71,6 +71,16 @@ const MOVE_CATALOG := {
 	"Breaker Line":{"damage":21.0,"reach":130.0,"knockback":560.0,"cooldown":0.86}
 }
 
+const MANUFACTURER_PRODUCTS := [
+	{"id":"kestrel_wisp_frame","manufacturer":"KESTREL DYNAMICS","philosophy":"Precision mobility systems built for long-range reconnaissance and rapid repositioning.","name":"Wisp Scout Frame","category":"FRAME","price":180,"description":"Lightweight articulated frame. Speed 1.18, weight 0.82, jump 1.18.","equip":{"frame":"SCOUT","speed":1.18,"weight":0.82,"jump":1.18}},
+	{"id":"kestrel_lattice_optic","manufacturer":"KESTREL DYNAMICS","philosophy":"Precision mobility systems built for long-range reconnaissance and rapid repositioning.","name":"Lattice Survey Optic","category":"HEAD","price":120,"description":"Wide-band sensor visor with a split-lattice faceplate.","equip":{"head":"LATTICE"}},
+	{"id":"vanta_flux_arms","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Flux Conduit Arms","category":"ARMS","price":190,"description":"Salvage-fed actuator channels. Arm output multiplier 1.25.","equip":{"arms":"MK-2","arm_power":1.25}},
+	{"id":"vanta_surveyor_head","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Surveyor Sensor Crown","category":"HEAD","price":145,"description":"A raised multi-aperture sensor crown for broad environmental scanning.","equip":{"head":"SURVEYOR"}},
+	{"id":"ashfall_bastion_frame","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Bastion Heavy Frame","category":"FRAME","price":230,"description":"Reinforced frame. Speed 0.84, weight 1.28, jump 0.86.","equip":{"frame":"TANK","speed":0.84,"weight":1.28,"jump":0.86}},
+	{"id":"ashfall_hammer_arms","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Hammerfall Actuators","category":"ARMS","price":260,"description":"High-torque striking assembly. Arm output multiplier 1.35.","equip":{"arms":"MK-3","arm_power":1.35}}
+]
+
+var owned_products: Array[String] = []
 var mission_count: int = 0
 var active_mission: String = ""
 var completed_missions: Array[String] = []
@@ -92,6 +102,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "completed_stages", completed_stages)
 	cfg.set_value("profile", "mech", mech)
 	cfg.set_value("profile", "goliath", goliath)
+	cfg.set_value("profile", "owned_products", owned_products)
 	cfg.set_value("profile", "mission_count", mission_count)
 	cfg.set_value("profile", "active_mission", active_mission)
 	cfg.set_value("profile", "completed_missions", completed_missions)
@@ -113,6 +124,7 @@ func load_profile() -> void:
 	completed_stages = cfg.get_value("profile", "completed_stages", completed_stages)
 	mech = cfg.get_value("profile", "mech", mech)
 	goliath = cfg.get_value("profile", "goliath", goliath)
+	owned_products = cfg.get_value("profile", "owned_products", owned_products)
 	mission_count = int(cfg.get_value("profile", "mission_count", mission_count))
 	active_mission = str(cfg.get_value("profile", "active_mission", active_mission))
 	completed_missions = cfg.get_value("profile", "completed_missions", completed_missions)
@@ -156,6 +168,27 @@ func complete_stage(stage_id: String, reward: int) -> void:
 		credits += reward
 		campaign_stage = mini(campaign_stage + 1, 3)
 		save_profile()
+
+func manufacturer_products() -> Array:
+	return MANUFACTURER_PRODUCTS.duplicate(true)
+
+func has_manufacturer_product(product_id: String) -> bool:
+	return owned_products.has(product_id)
+
+func purchase_manufacturer_product(product_id: String) -> bool:
+	for product in MANUFACTURER_PRODUCTS:
+		if str(product["id"]) != product_id:
+			continue
+		if owned_products.has(product_id) or credits < int(product["price"]):
+			return false
+		credits -= int(product["price"])
+		owned_products.append(product_id)
+		var equipment: Dictionary = product["equip"]
+		for stat in equipment:
+			mech[stat] = equipment[stat]
+		save_profile()
+		return true
+	return false
 
 func regular_campaign_complete() -> bool:
 	return completed_stages.has("kestrel_reach_operation_01") and completed_stages.has("vanta_reach_operation_01") and completed_stages.has("ashfall_operation_01")
