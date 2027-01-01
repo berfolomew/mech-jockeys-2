@@ -34,6 +34,7 @@ var player_integrity := 100
 var enemies: Array[Dictionary] = []
 var boarding_projectiles: Array[Dictionary] = []
 var boarding_traps: Array[Dictionary] = []
+var bulkheads: Array[Dictionary] = []
 var player_counter_timer := 0.0
 var player_counter_damage := 24.0
 var wave := 1
@@ -49,6 +50,11 @@ func _ready() -> void:
 	wave = GameState.breach_wave
 	spawn_limit = 4 + wave
 	_add_controls()
+	if GameState.has_goliath_installation("Bulkhead Grid"):
+		bulkheads = [
+			{"x":760.0,"deck":0,"hp":120.0,"max_hp":120.0,"open":false},
+			{"x":760.0,"deck":1,"hp":120.0,"max_hp":120.0,"open":false}
+		]
 	queue_redraw()
 
 func _add_controls() -> void:
@@ -344,6 +350,25 @@ func _update_boarders(delta: float) -> void:
 			enemy["attack"] = timer
 		else:
 			var waypoint := _boarder_waypoint(enemy)
+			var barrier_index := _blocking_bulkhead(current_deck, x, waypoint.x) if current_deck == target_deck else -1
+			if barrier_index >= 0:
+				var barrier: Dictionary = bulkheads[barrier_index]
+				waypoint.x = float(barrier.get("x", waypoint.x))
+				if absf(x - waypoint.x) < 32.0:
+					var barrier_timer := maxf(0.0, float(enemy.get("attack", 0.0)) - delta)
+					if barrier_timer <= 0.0:
+						barrier["hp"] = maxf(0.0, float(barrier.get("hp", 0.0)) - float(enemy.get("damage", 7)) * squad_damage_multiplier * 2.0)
+						bulkheads[barrier_index] = barrier
+						barrier_timer = 1.0
+						if float(barrier["hp"]) <= 0.0:
+							barrier["open"] = true
+							bulkheads[barrier_index] = barrier
+							notice = "REINFORCED BULKHEAD BREACHED // DECK %d" % (current_deck + 1)
+						else:
+							notice = "BULKHEAD UNDER ATTACK // %d%% INTEGRITY" % roundi(float(barrier["hp"]) / float(barrier["max_hp"]) * 100.0)
+					enemy["attack"] = barrier_timer
+					enemies[i] = enemy
+					continue
 			if absf(x - waypoint.x) < 32.0:
 				if current_deck != target_deck:
 					enemy["deck"] = target_deck
@@ -373,6 +398,16 @@ func _update_boarders(delta: float) -> void:
 		enemies[i] = enemy
 	if player_integrity <= 0:
 		_fail_defense("PILOT MECH DISABLED // BOARDERS STILL ACTIVE")
+
+func _blocking_bulkhead(deck: int, from_x: float, target_x: float) -> int:
+	for index in range(bulkheads.size()):
+		var barrier: Dictionary = bulkheads[index]
+		if int(barrier.get("deck", -1)) != deck or bool(barrier.get("open", false)) or float(barrier.get("hp", 0.0)) <= 0.0:
+			continue
+		var barrier_x := float(barrier.get("x", 0.0))
+		if from_x > barrier_x and target_x < barrier_x:
+			return index
+	return -1
 
 func _floor_y(deck: int) -> float:
 	return UPPER_FLOOR_Y if deck == 1 else FLOOR_Y
@@ -584,6 +619,16 @@ func _draw() -> void:
 	for x in range(60, 1280, 180):
 		draw_rect(Rect2(x, FLOOR_Y - 40, 76, 40), Color("#254d60"))
 		draw_rect(Rect2(x + 10, FLOOR_Y - 30, 56, 8), Color("#4d9a9c"))
+	for barrier in bulkheads:
+		if bool(barrier.get("open", false)):
+			continue
+		var barrier_floor := _floor_y(int(barrier.get("deck", 0)))
+		var barrier_x := float(barrier.get("x", 760.0))
+		var barrier_ratio := clampf(float(barrier.get("hp", 0.0)) / maxf(1.0, float(barrier.get("max_hp", 120.0))), 0.0, 1.0)
+		draw_rect(Rect2(barrier_x - 13.0, barrier_floor - 108.0, 26.0, 108.0), Color("#344f66"))
+		draw_rect(Rect2(barrier_x - 8.0, barrier_floor - 103.0, 16.0, 98.0), Color("#6a8495").lerp(Color("#ff8069"), 1.0 - barrier_ratio))
+		draw_rect(Rect2(barrier_x - 22.0, barrier_floor - 120.0, 44.0 * barrier_ratio, 5.0), Color("#71e1d8"))
+		draw_string(ThemeDB.fallback_font, Vector2(barrier_x - 38.0, barrier_floor - 128.0), "BULKHEAD", HORIZONTAL_ALIGNMENT_LEFT, 80.0, 9, Color("#c5e8f2"))
 	for lift_x in _deck_connector_screen_positions():
 		draw_rect(Rect2(lift_x - 32, UPPER_FLOOR_Y + 12, 64, FLOOR_Y - UPPER_FLOOR_Y - 12), Color("#18364a"))
 		draw_rect(Rect2(lift_x - 24, UPPER_FLOOR_Y + 20, 48, FLOOR_Y - UPPER_FLOOR_Y - 30), Color("#2c6674"))
