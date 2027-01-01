@@ -559,6 +559,9 @@ func _run_scene_smoke() -> void:
 	avatar_preview_animates = avatar_preview_animates and float(avatar_preview.get("preview_time")) > 0.0
 	avatar_preview.queue_free()
 	await process_frame
+	var mastery_fixture: Dictionary = state.get("manufacturer_part_mastery")
+	mastery_fixture.erase("kestrel_skyweave_frame")
+	mastery_fixture.erase("kestrel_aero_legs")
 	var advanced_parts_stats: Dictionary = state.call("calculate_mech_stats", "SIEGE", "MAG-LOCK", "MK-6", "MK-6", "ECHO")
 	var new_frame_stats: Dictionary = state.call("calculate_mech_stats", "SKYWEAVE", "AERO", "MK-1", "MK-1", "VISOR")
 	var new_frame_stats_valid := absf(float(new_frame_stats.get("speed", 0.0)) - 1.318688) < 0.001 and absf(float(new_frame_stats.get("jump", 0.0)) - 1.48596) < 0.001
