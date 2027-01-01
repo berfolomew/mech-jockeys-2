@@ -1338,11 +1338,27 @@ func _draw_fighter(f: Dictionary) -> void:
 			var remote_element_slot := clampi(int(f.get("move_slot", 0)), 0, maxi(0, remote_elements.size() - 1))
 			if not remote_elements.is_empty():
 				element_color = GameState.move_element_color(str(remote_elements[remote_element_slot]))
+		var attack_basis := _fighter_attack_hitbox_basis(f, attack_move)
+		var attack_axis: Vector2 = attack_basis["axis"]
+		var attack_normal: Vector2 = attack_basis["normal"]
+		var attack_hitbox: Dictionary = attack_move.get("hitbox", {})
+		var attack_strike_part := str(attack_move.get("strike_part", "ARM"))
+		var attack_width_scale := clampf(float(f.get("arm_width", 1.0)), 0.9, 1.18) if attack_strike_part == "ARM" else clampf(float(f.get("leg_stride", 1.0)), 0.85, 1.2)
+		var attack_height_scale := clampf(float(f.get("arm_width", 1.0)), 0.9, 1.18) if attack_strike_part == "ARM" else clampf(float(f.get("leg_stance", 1.0)), 0.85, 1.3)
+		var half_hitbox_width := float(attack_hitbox.get("width", 44.0)) * attack_width_scale * 0.5
+		var half_hitbox_height := float(attack_hitbox.get("height", 36.0)) * attack_height_scale * 0.5
+		var hitbox_corners := PackedVector2Array([
+			attack_center - attack_axis * half_hitbox_width - attack_normal * half_hitbox_height,
+			attack_center + attack_axis * half_hitbox_width - attack_normal * half_hitbox_height,
+			attack_center + attack_axis * half_hitbox_width + attack_normal * half_hitbox_height,
+			attack_center - attack_axis * half_hitbox_width + attack_normal * half_hitbox_height
+		])
+		draw_colored_polygon(hitbox_corners, Color(element_color.r, element_color.g, element_color.b, 0.18))
+		var hitbox_outline := hitbox_corners.duplicate()
+		hitbox_outline.append(hitbox_corners[0])
+		draw_polyline(hitbox_outline, element_color, 3.0, true)
 		if bool(f.get("attack_pogo", false)) and float(f["attack"]) > 0.23:
 			draw_arc(attack_center, 34, -1.5, 1.5, 24, element_color, 5.0)
-		else:
-			draw_circle(attack_center, 22, Color(element_color.r, element_color.g, element_color.b, 0.42))
-			draw_arc(attack_center, 23, -1.2, 1.2, 20, element_color, 4.0)
 	draw_string(ThemeDB.fallback_font, p + Vector2(-28, -torso_height - 29.0), "%s  %.0f HP" % [f["label"], f["health"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 	var bar_x: float = p.x - 28.0
 	draw_rect(Rect2(bar_x, p.y - 39, 56, 5), Color(0.12, 0.15, 0.2))
