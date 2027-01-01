@@ -36,11 +36,11 @@ This is an agent-facing framework rather than an in-game AI service: it produces
 ## Direct-IP Bounty prototype
 
 1. From the Command Deck, open **ONLINE BOUNTY // DIRECT IP**.
-2. One player selects **HOST BOUNTY MATCH**. The host listens on UDP port `24590` and advertises itself on the local network.
-3. On the same local network, the other player selects **SCAN LOCAL NETWORK**, chooses the discovered host, and selects **JOIN BOUNTY MATCH**. Manual IP entry remains available when discovery is blocked or players are on different networks.
-4. For direct internet connections, the host shares a reachable IP address. Depending on the network, the host may need to allow/forward UDP port `24590` through its firewall/router.
+2. One player selects **HOST BOUNTY MATCH**. The UDP port is configurable (default `24590`); the lobby validates the port range before creating a session and advertises the selected port on the local network.
+3. On the same local network, the other player selects **SCAN LOCAL NETWORK**, chooses the discovered host (which fills both address and port), and selects **JOIN BOUNTY MATCH**. Manual IP/hostname and port entry remain available when discovery is blocked or players are on different networks.
+4. For direct internet connections, the host shares a reachable IP address and the selected UDP port. Depending on the network, the host may need to allow/forward that UDP port through its firewall/router.
 
-The host is authoritative for fighter simulation and round results. The client sends controls and its equipped loadout; the host returns state snapshots at approximately 30 Hz. Remote input packets are validated and bounded by the host before simulation, including move, pogo and elemental loadouts checked against the authoritative catalog and slot count; host ping replies are rate-limited per peer. The lobby supports opt-in local-network UDP host discovery plus manual IP entry. This is an early direct-connection prototype with limited automatic client reconnection attempts and a reliable authoritative match-state snapshot after reconnection; there is no public internet matchmaking, NAT traversal, relay service, latency compensation or anti-cheat layer.
+The host is authoritative for fighter simulation and round results. The client sends controls and its equipped loadout; the host returns state snapshots at approximately 30 Hz. Remote input packets are validated and bounded by the host before simulation, including move, pogo and elemental loadouts checked against the authoritative catalog and slot count; host ping replies are rate-limited per peer. The lobby supports opt-in local-network UDP host discovery plus validated manual IPv4/IPv6/hostname entry and configurable UDP ports (1–65535); discovered host selection carries its advertised port into the join form. This is an early direct-connection prototype with limited automatic client reconnection attempts and a reliable authoritative match-state snapshot after reconnection; there is no public internet matchmaking, NAT traversal, relay service, latency compensation or anti-cheat layer.
 
 ## Build and verification
 
