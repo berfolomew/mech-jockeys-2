@@ -317,7 +317,13 @@ func _run_scene_smoke() -> void:
 	var original_pending_content: Array = state.get("pending_generated_content").duplicate(true)
 	var original_approved_content: Array = state.get("approved_generated_content").duplicate(true)
 	var pending_payload: Dictionary = accepted_payload["candidate"].duplicate(true)
-	var pending_queue_ok := bool(state.call("queue_generated_content", pending_payload)) and int(state.get("pending_generated_content").size()) == original_pending_content.size() + 1
+	var unknown_direct_queue_payload: Dictionary = pending_payload.duplicate(true)
+	unknown_direct_queue_payload["new_player_ability"] = "Teleport"
+	var protected_direct_queue_payload: Dictionary = pending_payload.duplicate(true)
+	protected_direct_queue_payload["organization"] = "Ashfall Freehold"
+	var unknown_direct_queue_rejected := not bool(state.call("queue_generated_content", unknown_direct_queue_payload))
+	var protected_direct_queue_rejected := not bool(state.call("queue_generated_content", protected_direct_queue_payload))
+	var pending_queue_ok := unknown_direct_queue_rejected and protected_direct_queue_rejected and bool(state.call("queue_generated_content", pending_payload)) and int(state.get("pending_generated_content").size()) == original_pending_content.size() + 1
 	var duplicate_queue_rejected := not bool(state.call("queue_generated_content", pending_payload))
 	var approval_ok := bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
 	var approved_after_review: Array = state.get("approved_generated_content")
