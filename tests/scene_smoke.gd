@@ -862,7 +862,7 @@ func _run_scene_smoke() -> void:
 			var arena_shots: Array = instance.get("arena_projectiles")
 			var arena_traps: Array = instance.get("arena_traps")
 			var remote_trap: Dictionary = arena_traps[1]
-			var remote_trap_power_valid := int(remote_trap.get("owner", -1)) == 1 and absf(float(remote_trap.get("damage", 0.0)) - float(snare_data.get("damage", 0.0)) * 2.5) < 0.01
+			var remote_trap_power_valid := int(remote_trap.get("owner", -1)) == 1 and absf(float(remote_trap.get("damage", 0.0)) - float(snare_data.get("damage", 0.0)) * 2.5) < 0.01 and absf(float(instance.call("_fighter_arm_power", 1, remote_fighter)) - 2.5) < 0.001
 			var recovery_snapshot := {"sequence":17,"ack_input_sequence":12,"fighters":[{"id":0,"pos":Vector2(420.0, 380.0)},{"id":1,"pos":Vector2(760.0, 380.0)}],"projectiles":[],"traps":[],"round_over":false,"winner":-1,"player_round_wins":1,"rival_round_wins":1,"set_over":false,"bounty_round":2,"round_transition_timer":0.75}
 			var smoothed_snapshot_interval := float(instance.call("_smooth_network_snapshot_interval", 33.0, 80.0))
 			var bounded_snapshot_interval := float(instance.call("_smooth_network_snapshot_interval", 33.0, 500.0))

@@ -913,7 +913,7 @@ func _resolve_attacks() -> void:
 				var pull_delta: Vector2 = b["pos"] - a["pos"]
 				if pull_delta.length() < float(move["reach"]) * clampf(float(a.get("arm_reach", 1.0)), 0.9, 1.16) + 35.0 and absf(pull_delta.y) < 110.0:
 					var pull_pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
-					_apply_arena_hit(j, float(move["damage"]) * (float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0) * pull_pogo_bonus, float(move["knockback"]), float(a["facing"]), i)
+					_apply_arena_hit(j, float(move["damage"]) * _fighter_arm_power(i, a) * pull_pogo_bonus, float(move["knockback"]), float(a["facing"]), i)
 					b = fighters[j]
 					b["vel"] = Vector2(-signf(pull_delta.x) * 430.0, -170.0)
 					fighters[j] = b
