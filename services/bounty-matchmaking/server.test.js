@@ -226,7 +226,8 @@ test("restores a waiting ticket after restart and persists the completed match",
   const stateFile = path.join(directory, "state", "matchmaking.json");
   try {
     let waitingTicket = "";
-    await withService({ host: "203.0.113.8", stateFile }, async (base) => {
+    const serviceOptions = { host: "203.0.113.8", stateFile, relayHost: "relay.example.net", relayPort: 24591, relaySecret: "0123456789abcdef0123456789abcdef" };
+    await withService(serviceOptions, async (base) => {
       const created = await (await post(base, "/queue", queuePayload(24600))).json();
       waitingTicket = created.ticket;
       assert.ok(fs.existsSync(stateFile));
@@ -236,7 +237,8 @@ test("restores a waiting ticket after restart and persists the completed match",
       assert.equal(stored.tickets[0].status, "waiting");
     });
 
-    await withService({ host: "203.0.113.8", stateFile }, async (base, service) => {
+    let persistedTransportKey = "";
+    await withService(serviceOptions, async (base, service) => {
       assert.ok(service.tickets.has(waitingTicket));
       assert.deepEqual(service.queue, [waitingTicket]);
       const restored = await (await get(base, `/queue/${waitingTicket}`)).json();
@@ -250,12 +252,22 @@ test("restores a waiting ticket after restart and persists the completed match",
       assert.equal(host.port, 24600);
       assert.equal(client.status, "matched");
       assert.equal(client.role, "client");
+      assert.equal(host.transport_key, client.transport_key);
+      assert.match(host.transport_key, /^[a-f0-9]{64}$/i);
+      persistedTransportKey = host.transport_key;
       assert.equal(service.queue.length, 0);
 
       const stored = JSON.parse(fs.readFileSync(stateFile, "utf8"));
       assert.deepEqual(stored.queue, []);
       assert.equal(stored.tickets.length, 2);
       assert.ok(stored.tickets.every((ticket) => ticket.status === "matched"));
+    });
+
+    await withService(serviceOptions, async (base) => {
+      const restoredHost = await (await get(base, `/queue/${waitingTicket}`)).json();
+      assert.equal(restoredHost.status, "matched");
+      assert.equal(restoredHost.role, "host");
+      assert.equal(restoredHost.transport_key, persistedTransportKey);
     });
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
@@ -354,6 +366,30 @@ test("rolls back a match when durable state cannot be written", async () => {
       assert.equal(service.tickets.get(first.ticket).status, "waiting");
       assert.equal(service.tickets.has(""), false);
     });
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+
+test("migrates legacy waiting tickets and discards legacy matched relay tickets", () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "mj-match-state-v1-"));
+  const stateFile = path.join(directory, "legacy.json");
+  const waitingId = "12345678-1234-4234-8234-123456789abc";
+  const matchedId = "12345678-1234-4234-8234-123456789abd";
+  try {
+    fs.writeFileSync(stateFile, JSON.stringify({
+      version: 1,
+      tickets: [
+        { id: waitingId, createdAt: 1000, lastPollAt: 1000, status: "waiting", address: "203.0.113.8", port: 24600, role: "host" },
+        { id: matchedId, createdAt: 1000, lastPollAt: 1000, status: "matched", address: "203.0.113.8", port: 24600, role: "host", relay: { relay_host: "relay.example.net", relay_port: 24591, relay_session: matchedId, relay_token: "a".repeat(64) } },
+      ],
+      queue: [waitingId],
+    }), "utf8");
+    const { loadMatchState } = require("./state_store");
+    const restored = loadMatchState(stateFile, { now: () => 1000 });
+    assert.deepEqual(restored.queue, [waitingId]);
+    assert.deepEqual(restored.tickets.map((ticket) => ticket.id), [waitingId]);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
