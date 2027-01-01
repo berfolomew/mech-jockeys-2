@@ -23,6 +23,8 @@ var operation_name := "RELAY RESTORATION"
 var operation_brief := "Restore the relay network. Traverse the industrial approach and clear hostile patrols."
 var operation_reward := 150
 var stage_accent := Color("#54d9d1")
+var boss_defeated := false
+var boss_notice_shown := false
 
 func _ready() -> void:
 	_build_stage()
@@ -38,7 +40,7 @@ func _build_stage() -> void:
 			stage_accent = Color("#b58cff")
 			platforms = [Rect2(0, 500, 390, 45), Rect2(470, 420, 250, 32), Rect2(820, 500, 270, 45), Rect2(1190, 385, 260, 32), Rect2(1550, 470, 300, 42), Rect2(1950, 365, 260, 32), Rect2(2310, 500, 990, 45)]
 			hazards = [Rect2(390, 500, 80, 45), Rect2(720, 500, 100, 45), Rect2(1090, 500, 100, 45), Rect2(1450, 500, 100, 45), Rect2(1850, 500, 100, 45), Rect2(2210, 500, 100, 45)]
-			enemies = [{"x":330.0,"y":458.0,"hp":40.0,"dir":-1.0},{"x":620.0,"y":378.0,"hp":50.0,"dir":1.0},{"x":970.0,"y":458.0,"hp":45.0,"dir":-1.0},{"x":1370.0,"y":343.0,"hp":55.0,"dir":-1.0},{"x":1710.0,"y":428.0,"hp":55.0,"dir":1.0},{"x":2070.0,"y":323.0,"hp":65.0,"dir":-1.0},{"x":2750.0,"y":458.0,"hp":70.0,"dir":1.0}]
+			enemies = [{"x":330.0,"y":458.0,"hp":40.0,"dir":-1.0},{"x":620.0,"y":378.0,"hp":50.0,"dir":1.0},{"x":970.0,"y":458.0,"hp":45.0,"dir":-1.0},{"x":1370.0,"y":343.0,"hp":55.0,"dir":-1.0},{"x":1710.0,"y":428.0,"hp":55.0,"dir":1.0},{"x":2070.0,"y":323.0,"hp":65.0,"dir":-1.0},{"x":2750.0,"y":458.0,"hp":70.0,"dir":1.0},{"x":3040.0,"y":458.0,"hp":160.0,"dir":-1.0,"boss":true,"name":"SALVAGE HARVESTER","damage":20}]
 		"Ashfall":
 			operation_name = "FOUNDRY SABOTAGE"
 			operation_brief = "Cross the contested foundry and disable the hostile production line."
@@ -46,7 +48,7 @@ func _build_stage() -> void:
 			stage_accent = Color("#ff8069")
 			platforms = [Rect2(0, 520, 380, 50), Rect2(450, 455, 280, 35), Rect2(810, 370, 260, 35), Rect2(1150, 520, 370, 50), Rect2(1590, 440, 290, 35), Rect2(1960, 350, 280, 35), Rect2(2340, 520, 960, 50)]
 			hazards = [Rect2(380, 520, 70, 50), Rect2(730, 520, 80, 50), Rect2(1070, 520, 80, 50), Rect2(1520, 520, 70, 50), Rect2(1880, 520, 80, 50), Rect2(2240, 520, 100, 50)]
-			enemies = [{"x":300.0,"y":478.0,"hp":50.0,"dir":1.0},{"x":620.0,"y":413.0,"hp":55.0,"dir":-1.0},{"x":950.0,"y":328.0,"hp":65.0,"dir":1.0},{"x":1350.0,"y":478.0,"hp":65.0,"dir":-1.0},{"x":1740.0,"y":403.0,"hp":70.0,"dir":1.0},{"x":2100.0,"y":328.0,"hp":75.0,"dir":-1.0},{"x":2700.0,"y":478.0,"hp":85.0,"dir":-1.0}]
+			enemies = [{"x":300.0,"y":478.0,"hp":50.0,"dir":1.0},{"x":620.0,"y":413.0,"hp":55.0,"dir":-1.0},{"x":950.0,"y":328.0,"hp":65.0,"dir":1.0},{"x":1350.0,"y":478.0,"hp":65.0,"dir":-1.0},{"x":1740.0,"y":403.0,"hp":70.0,"dir":1.0},{"x":2100.0,"y":328.0,"hp":75.0,"dir":-1.0},{"x":2700.0,"y":478.0,"hp":85.0,"dir":-1.0},{"x":3040.0,"y":478.0,"hp":190.0,"dir":1.0,"boss":true,"name":"FOUNDRY COLOSSUS","damage":24}]
 		_:
 			operation_name = "RELAY RESTORATION"
 			operation_brief = "Restore the relay network. Traverse the industrial approach and clear hostile patrols."
@@ -54,7 +56,7 @@ func _build_stage() -> void:
 			stage_accent = Color("#54d9d1")
 			platforms = [Rect2(0, 520, 520, 50), Rect2(600, 465, 260, 35), Rect2(960, 390, 240, 35), Rect2(1300, 520, 420, 50), Rect2(1810, 455, 250, 35), Rect2(2180, 380, 240, 35), Rect2(2540, 520, 760, 50)]
 			hazards = [Rect2(520, 520, 80, 50), Rect2(860, 520, 100, 50), Rect2(1200, 520, 100, 50), Rect2(1720, 520, 90, 50), Rect2(2060, 520, 120, 50), Rect2(2420, 520, 120, 50)]
-			enemies = [{"x":420.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":1090.0,"y":348.0,"hp":45.0,"dir":1.0},{"x":1510.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":2290.0,"y":338.0,"hp":45.0,"dir":-1.0},{"x":2780.0,"y":478.0,"hp":60.0,"dir":1.0}]
+			enemies = [{"x":420.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":1090.0,"y":348.0,"hp":45.0,"dir":1.0},{"x":1510.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":2290.0,"y":338.0,"hp":45.0,"dir":-1.0},{"x":2780.0,"y":478.0,"hp":60.0,"dir":1.0},{"x":3040.0,"y":478.0,"hp":130.0,"dir":-1.0,"boss":true,"name":"RELAY WARDEN","damage":18}]
 
 func _add_controls() -> void:
 	var layer := CanvasLayer.new()
@@ -123,23 +125,42 @@ func _physics_process(delta: float) -> void:
 			velocity.y = -240.0
 	for enemy in enemies:
 		if absf(float(enemy["x"]) - player.x) < 35 and absf(float(enemy["y"]) - player.y) < 48 and damage_cooldown <= 0.0:
-			_take_damage(10)
+			_take_damage(int(enemy.get("damage", 10)))
 			damage_cooldown = 0.8
 	camera_x = clampf(player.x - 400.0, 0.0, STAGE_LENGTH - 1280.0)
 	if player.x >= STAGE_LENGTH - 110.0:
-		finished = true
-		GameState.complete_stage(GameState.current_location.to_lower().replace(" ", "_") + "_operation_01", operation_reward)
-		notice = "%s COMPLETE // +%d CREDITS" % [operation_name, operation_reward]
+		if _boss_is_alive():
+			player.x = STAGE_LENGTH - 180.0
+			velocity.x = 0.0
+			if not boss_notice_shown:
+				notice = "FINAL GATE SEALED // DEFEAT THE LOCATION BOSS"
+				boss_notice_shown = true
+		else:
+			finished = true
+			GameState.complete_stage(GameState.current_location.to_lower().replace(" ", "_") + "_operation_01", operation_reward)
+			notice = "%s COMPLETE // +%d CREDITS" % [operation_name, operation_reward]
 
 func _strike() -> void:
 	for i in range(enemies.size() - 1, -1, -1):
 		if absf(float(enemies[i]["x"]) - player.x) < 105.0 and absf(float(enemies[i]["y"]) - player.y) < 90.0:
 			enemies[i]["hp"] = float(enemies[i]["hp"]) - 25.0
 			if float(enemies[i]["hp"]) <= 0.0:
+				if bool(enemies[i].get("boss", false)):
+					boss_defeated = true
+					notice = "%s DEFEATED // FINAL GATE OPEN" % str(enemies[i].get("name", "BOSS"))
+				else:
+					notice = "HOSTILE PATROL DISABLED"
 				enemies.remove_at(i)
-			notice = "PILOT MECH STRIKE CONNECTED"
+			else:
+				notice = "PILOT MECH STRIKE CONNECTED"
 			return
 	notice = "Strike missed // close distance"
+
+func _boss_is_alive() -> bool:
+	for enemy in enemies:
+		if bool(enemy.get("boss", false)):
+			return true
+	return false
 
 func _take_damage(amount: int) -> void:
 	health -= amount
@@ -164,8 +185,15 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([r.position + Vector2(0, r.size.y), r.position + Vector2(r.size.x * 0.5, 0), r.position + Vector2(r.size.x, r.size.y)]), Color("#ff657a"))
 	for enemy in enemies:
 		var p := Vector2(float(enemy["x"]) - camera_x, float(enemy["y"]))
-		draw_rect(Rect2(p - Vector2(18, 30), Vector2(36, 48)), Color("#ff806b"))
-		draw_rect(Rect2(p - Vector2(12, -5), Vector2(24, 8)), Color("#251b2b"))
+		var is_boss := bool(enemy.get("boss", false))
+		var boss_size := Vector2(76, 82) if is_boss else Vector2(36, 48)
+		var boss_color := Color("#ffb45e") if is_boss else Color("#ff806b")
+		draw_rect(Rect2(p - Vector2(boss_size.x * 0.5, boss_size.y * 0.65), boss_size), boss_color.darkened(0.25))
+		draw_rect(Rect2(p - Vector2(boss_size.x * 0.5 - 6, boss_size.y * 0.65 - 6), boss_size - Vector2(12, 12)), boss_color)
+		if is_boss:
+			draw_string(ThemeDB.fallback_font, p + Vector2(-90, -62), str(enemy.get("name", "BOSS")), HORIZONTAL_ALIGNMENT_LEFT, 180, 14, Color("#ffe7a5"))
+			draw_rect(Rect2(p.x - 45, p.y - 72, 90, 6), Color("#39252b"))
+			draw_rect(Rect2(p.x - 45, p.y - 72, 90.0 * clampf(float(enemy["hp"]) / 190.0, 0.0, 1.0), 6), Color("#ff9c6e"))
 	var pp := Vector2(player.x - camera_x, player.y)
 	draw_rect(Rect2(pp - Vector2(15, 20), Vector2(30, 40)), Color("#36d9d1"))
 	draw_circle(pp + Vector2(0, -27), 13, Color("#e9f4ff"))
