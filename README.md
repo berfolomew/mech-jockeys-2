@@ -40,7 +40,7 @@ This is an agent-facing framework rather than an in-game AI service: it produces
 3. The host shares a reachable IP address with the other player. Depending on the network, the host may need to allow/forward UDP port `24590` through its firewall/router.
 4. The other player enters that IP and selects **JOIN BOUNTY MATCH**.
 
-The host is authoritative for fighter simulation and round results. The client sends controls and its equipped loadout; the host returns state snapshots at approximately 30 Hz. Remote input packets are validated and bounded by the host before simulation. This is an early direct-connection prototype with limited automatic client reconnection attempts and a reliable authoritative match-state snapshot after reconnection; there is no public matchmaking, relay service, latency compensation or anti-cheat layer.
+The host is authoritative for fighter simulation and round results. The client sends controls and its equipped loadout; the host returns state snapshots at approximately 30 Hz. Remote input packets are validated and bounded by the host before simulation. The lobby supports opt-in local-network UDP host discovery plus manual IP entry. This is an early direct-connection prototype with limited automatic client reconnection attempts and a reliable authoritative match-state snapshot after reconnection; there is no public internet matchmaking, NAT traversal, relay service, latency compensation or anti-cheat layer.
 
 ## Build and verification
 
