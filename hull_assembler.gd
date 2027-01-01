@@ -104,6 +104,12 @@ func _refresh() -> void:
 		profile.add_theme_color_override("font_color", Color("#b7c9d8"))
 		profile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		details.add_child(profile)
+		var connector_profile := Label.new()
+		connector_profile.text = "PORTS // F:%s %.1f / %.0f°  R:%s %.1f / %.0f°  WIDTH %.1f" % [str(spec.get("front_connector", "UNIVERSAL")), float(spec.get("front_port_offset", 0.0)), float(spec.get("front_port_angle", 0.0)), str(spec.get("rear_connector", "UNIVERSAL")), float(spec.get("rear_port_offset", 0.0)), float(spec.get("rear_port_angle", 0.0)), float(spec.get("front_port_width", 2.4))]
+		connector_profile.add_theme_font_size_override("font_size", 9)
+		connector_profile.add_theme_color_override("font_color", Color("#80dcd4"))
+		connector_profile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(connector_profile)
 		var geometry_parts: Array = spec.get("geometry_parts", [])
 		if not geometry_parts.is_empty():
 			var composition := Label.new()
