@@ -84,6 +84,12 @@ func _build() -> void:
 			effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			effect.add_theme_color_override("font_color", Color("#ffc66d"))
 			details.add_child(effect)
+			if bool(node.get("capstone", false)):
+				var capstone_label := Label.new()
+				capstone_label.text = "ATTRIBUTE CAPSTONE // MASTER TIER"
+				capstone_label.add_theme_font_size_override("font_size", 10)
+				capstone_label.add_theme_color_override("font_color", Color("#ffc66d"))
+				details.add_child(capstone_label)
 			var status := Label.new()
 			var unlock_basis := str(node.get("unlock_basis", "Complete the associated regional operation."))
 			status.text = "UNLOCKED // VERIFIED" if GameState.jockey_skill_node_unlocked(str(node["id"])) else "LOCKED // " + unlock_basis.to_upper()
