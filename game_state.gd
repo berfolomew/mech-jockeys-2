@@ -1314,7 +1314,7 @@ func install_goliath_module(module_name: String, cost: int) -> bool:
 	save_profile()
 	return true
 
-func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL", geometry_parts: Array = [], connector_geometry: Dictionary = {}) -> bool:
+func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL", geometry_parts: Array = [], connector_geometry: Dictionary = {}, geometry_contour: Array = []) -> bool:
 	var clean_name := section_name.strip_edges()
 	if clean_name.length() < 4 or clean_name.length() > 28 or not clean_name.replace(" ", "").replace("-", "").replace("_", "").is_valid_identifier():
 		return false
@@ -1339,6 +1339,14 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 	var allowed_geometry_parts := ["SIDE POD", "REINFORCED SPINE", "SENSOR MAST", "CARGO RAIL", "DOCKING GANTRY", "DEFENSE BULKHEAD"]
 	if geometry_parts.size() > 3:
 		return false
+	if not geometry_contour.is_empty() and geometry_contour.size() != 3:
+		return false
+	var clean_contour: Array[float] = []
+	for contour_value in geometry_contour:
+		var contour_height := float(contour_value)
+		if contour_height < -120.0 or contour_height > 80.0:
+			return false
+		clean_contour.append(contour_height)
 	var clean_geometry_parts: Array[String] = []
 	for geometry_part in geometry_parts:
 		var clean_part := str(geometry_part).strip_edges().to_upper()
@@ -1368,6 +1376,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		"model":model_prefix + "-CUSTOM/" + str(modules.size() + 1).pad_zeros(2),
 		"geometry":"Owner-authored modular section: " + profile + " structural profile with " + ", ".join(clean_geometry_parts) + ".",
 		"geometry_parts":clean_geometry_parts.duplicate(),
+		"geometry_contour":clean_contour.duplicate(),
 		"front_port_offset":front_offset, "rear_port_offset":rear_offset,
 		"front_port_angle":front_angle, "rear_port_angle":rear_angle,
 		"front_port_width":passage_width, "rear_port_width":passage_width,
