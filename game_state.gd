@@ -265,6 +265,7 @@ var jockey_skill_unlocks: Array[String] = []
 var pending_generated_content: Array[Dictionary] = []
 var approved_generated_content: Array[Dictionary] = []
 var generated_npc_outcomes: Dictionary = {}
+var manufacturer_part_mastery: Dictionary = {}
 var investigation_notes: Array[Dictionary] = []
 var resolved_investigation_cases: Array[String] = []
 
@@ -363,6 +364,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "pending_generated_content", pending_generated_content)
 	cfg.set_value("profile", "approved_generated_content", approved_generated_content)
 	cfg.set_value("profile", "generated_npc_outcomes", generated_npc_outcomes)
+	cfg.set_value("profile", "manufacturer_part_mastery", manufacturer_part_mastery)
 	cfg.set_value("profile", "investigation_notes", investigation_notes)
 	cfg.set_value("profile", "resolved_investigation_cases", resolved_investigation_cases)
 	cfg.save(SAVE_PATH)
@@ -418,6 +420,8 @@ func load_profile() -> void:
 			approved_generated_content.append((content as Dictionary).duplicate(true))
 	var stored_npc_outcomes: Variant = cfg.get_value("profile", "generated_npc_outcomes", {})
 	generated_npc_outcomes = stored_npc_outcomes.duplicate(true) if typeof(stored_npc_outcomes) == TYPE_DICTIONARY else {}
+	var stored_part_mastery: Variant = cfg.get_value("profile", "manufacturer_part_mastery", {})
+	manufacturer_part_mastery = stored_part_mastery.duplicate(true) if typeof(stored_part_mastery) == TYPE_DICTIONARY else {}
 	investigation_notes.clear()
 	resolved_investigation_cases.clear()
 	for case_id in cfg.get_value("profile", "resolved_investigation_cases", []):
@@ -949,6 +953,7 @@ func complete_stage(stage_id: String, reward: int) -> void:
 	if not completed_stages.has(stage_id):
 		completed_stages.append(stage_id)
 		credits += reward
+		award_equipped_manufacturer_mastery(40)
 		campaign_stage = mini(campaign_stage + 1, 3)
 		var support_id := ""
 		match stage_id:
@@ -990,12 +995,45 @@ func record_bounty_set(player_won: bool) -> void:
 		award_jockey_experience("body", 20)
 		award_jockey_experience("mind", 25)
 		bounty_best_streak = maxi(bounty_best_streak, bounty_streak)
+		award_equipped_manufacturer_mastery(25)
 		credits += 75
 	else:
 		record_morrow_event("Bounty set loss recorded", -1)
 		bounty_losses += 1
 		bounty_streak = 0
+		award_equipped_manufacturer_mastery(10)
 		award_jockey_experience("mind", 10)
+	save_profile()
+
+func manufacturer_part_mastery_xp(product_id: String) -> int:
+	return maxi(0, int(manufacturer_part_mastery.get(product_id, 0)))
+
+func manufacturer_part_mastery_level(product_id: String) -> int:
+	var xp := manufacturer_part_mastery_xp(product_id)
+	if xp >= 600:
+		return 4
+	if xp >= 300:
+		return 3
+	if xp >= 100:
+		return 2
+	return 1
+
+func award_equipped_manufacturer_mastery(amount: int) -> void:
+	if amount <= 0:
+		return
+	var equipped_parts := [
+		{"category":"FRAME","part":str(mech.get("frame", "NOVA"))},
+		{"category":"HEAD","part":str(mech.get("head", "VISOR"))},
+		{"category":"ARMS","part":str(mech.get("arms", "MK-1"))},
+		{"category":"LEGS","part":str(mech.get("legs", "STANDARD"))},
+		{"category":"CORE","part":str(mech.get("core", "MK-1"))}
+	]
+	for equipped in equipped_parts:
+		var product := manufacturer_product_for_part(str(equipped["category"]), str(equipped["part"]))
+		var product_id := str(product.get("id", ""))
+		if product_id.is_empty() or not owned_products.has(product_id):
+			continue
+		manufacturer_part_mastery[product_id] = mini(10000, manufacturer_part_mastery_xp(product_id) + amount)
 	save_profile()
 
 func manufacturer_products() -> Array:
@@ -1068,6 +1106,7 @@ func complete_final_campaign_stage(stage_index: int, reward: int) -> void:
 	if stage_index < 0 or stage_index > 2 or final_completed_stages.has("null_meridian_stage_%02d" % (stage_index + 1)):
 		return
 	final_completed_stages.append("null_meridian_stage_%02d" % (stage_index + 1))
+	award_equipped_manufacturer_mastery(50)
 	credits += reward
 	var stage_experience: Dictionary = final_campaign_stage_experience(stage_index)
 	for stat in stage_experience:
@@ -1237,6 +1276,7 @@ func complete_mission(mission_id: String, reward: int) -> void:
 	mission_count += 1
 	credits += reward
 	record_morrow_event("Mission completed: " + mission_id.replace("_", " "), 2)
+	award_equipped_manufacturer_mastery(30)
 	award_jockey_experience("perception", 35)
 	award_jockey_experience("mind", 20)
 	var reward_profile := mission_reward_profile(mission_id)
