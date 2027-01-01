@@ -214,9 +214,18 @@ func _set_morrow_topic(topic: String) -> void:
 func _morrow_response(topic: String) -> String:
 	match topic:
 		"SHIP STATUS":
-			return "MORROW: Hull integrity is %d percent. %d installations are online. %s I am maintaining deck telemetry and routing power around damaged systems." % [GameState.goliath_integrity, GameState.goliath.get("installed", []).size(), ("Boarders are inside the ship. I need you at the security console." if GameState.breach_active else "No hostile boarding signatures detected.")]
+			var online_count := 0
+			var damaged_systems: Array[String] = []
+			for system_name in GameState.goliath.get("installed", []):
+				var integrity := GameState.goliath_installation_integrity(str(system_name))
+				if integrity > 0:
+					online_count += 1
+				if integrity < 100:
+					damaged_systems.append("%s %d%%" % [str(system_name).to_upper(), integrity])
+			var repair_report := "All installed systems report nominal integrity." if damaged_systems.is_empty() else "Systems requiring repair: " + ", ".join(damaged_systems) + "."
+			return "MORROW: Hull integrity is %d percent. %d of %d installations are online. %s %s I am maintaining deck telemetry and routing power around damaged systems." % [GameState.goliath_integrity, online_count, GameState.goliath.get("installed", []).size(), repair_report, ("Boarders are inside the ship. I need you at the security console." if GameState.breach_active else "No hostile boarding signatures detected.")]
 		"PILOT STATUS":
-			return "MORROW: Your Pilot Mech is at %d percent integrity. Current frame: %s. Actuator output: %.2f. Jockey attributes: Body %d, Mind %d, Perception %d. Your configured moves are %s. I recommend the Repair Gantry before another deployment if condition is low." % [GameState.pilot_integrity, str(GameState.mech.get("frame", "SCOUT")), float(GameState.mech.get("arm_power", 1.0)), GameState.jockey_level("body"), GameState.jockey_level("mind"), GameState.jockey_level("perception"), ", ".join(GameState.get_mech_moves())]
+			return "MORROW: Your Pilot Mech is at %d percent integrity. Current frame: %s, legs: %s, core: %s. Actuator output: %.2f. Speed %.2f, weight %.2f, jump %.2f. Jockey attributes: Body %d, Mind %d, Perception %d. Your configured moves are %s. I recommend the Repair Gantry before another deployment if condition is low." % [GameState.pilot_integrity, str(GameState.mech.get("frame", "NOVA")), str(GameState.mech.get("legs", "STANDARD")), str(GameState.mech.get("core", "MK-1")), float(GameState.mech.get("arm_power", 1.0)), float(GameState.mech.get("speed", 1.0)), float(GameState.mech.get("weight", 1.0)), float(GameState.mech.get("jump", 1.0)), GameState.jockey_level("body"), GameState.jockey_level("mind"), GameState.jockey_level("perception"), ", ".join(GameState.get_mech_moves())]
 		"DEPLOYMENT ASSESSMENT":
 			var assignment := "No active field contract."
 			if GameState.active_mission != "":
