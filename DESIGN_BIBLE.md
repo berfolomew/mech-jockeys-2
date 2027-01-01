@@ -102,7 +102,8 @@ The current prototype includes:
 - Eight purchasable hull sections: Auxiliary Deck, Industrial Wing, Command Annex, Hangar Extension, Sensor Spine, Cargo Cradle, Armored Bastion and Relay Gallery. Their lengths, materials, manufacturers, installation-slot counts and compatibility tags differ.
 - Attached hull sections can be reordered in the Construction Bay; their physical sequence is saved and reflected in the continuous walkable ship layout.
 - Two walkable service decks connected by a physical elevator.
-- Each added hull section carries manufacturer, material, geometry, installation-slot and compatibility-tag metadata. It extends the walkable deck by 420 units and increases installation capacity by one. Industrial Wing supplies DEFENSE compatibility; Hangar Extension supplies SALVAGE; Command Annex supplies COMMAND and SENSOR; Auxiliary Deck supplies general expansion. Strategic installations enforce these compatibility requirements.
+- Four physical interior furnishings can be built: Modular Storage Locker, Telemetry Workstation, Salvage Cargo Rack and Armorer Tool Bench. Their manufacturer, material, footprint and purpose are catalogued; they appear on the upper service deck and can be repositioned with saved clearance-aware placement.
+- Each added hull section carries manufacturer, material, geometry, installation-slot and compatibility-tag metadata. Its own length and slot count extend the deck and hardpoint capacity. Industrial Wing and Armored Bastion supply DEFENSE/FABRICATION compatibility; Hangar Extension and Cargo Cradle supply SALVAGE/LAUNCH; Command Annex, Sensor Spine and Relay Gallery supply COMMAND/SENSOR; Auxiliary Deck supplies general expansion. Strategic installations enforce these compatibility requirements.
 - Grid-snapped 2D drag-and-drop placement with horizontal and vertical positioning, clearance checks and persistence.
 - Four physical interior furnishings can be built: Modular Storage Locker, Telemetry Workstation, Salvage Cargo Rack and Armorer Tool Bench. Their manufacturer, material, footprint and purpose are catalogued; they appear on the upper service deck and can be repositioned with the same saved clearance-aware placement system.
 - Fabrication Bay, Recon Array, Resource Reclaimer, Deployment Console, Cockpit, Construction Bay, Repair Gantry and Security Console.
@@ -138,10 +139,10 @@ The strategic layer is a real-time deployment battle across four roads. The play
 - AI-controlled Pilot Mechs do not collect orbs.
 - Goliath core destruction prevents further replacement units.
 - The opponent's final Pilot Mech must then be eliminated to win.
-- Enemy combat units can damage the player's directly controlled or autonomous Pilot Mech. If destroyed while the friendly Goliath core remains operational, a replacement is fabricated after a short delay; once the core is destroyed, no further replacement can be produced. Pilot integrity persists and is repaired at the Goliath Repair Gantry.
+- Both sides field a Pilot Mech. Enemy combat units can damage the player's directly controlled or autonomous Pilot Mech, while the opposing Pilot Mech can be intercepted and destroyed by the player. If either Pilot Mech is destroyed while its own Goliath core remains operational, a replacement is fabricated after a short delay; once that core is destroyed, no further replacement can be produced and any surviving opposing Pilot Mech becomes the final unit that must be eliminated. Player Pilot integrity persists and is repaired at the Goliath Repair Gantry.
 - Losing the player's Goliath core creates an internal boarding alert.
 
-The intended battlefield has four interconnected roads, with alleys/back roads that allow movement between roads. Environments contain structures and platforming challenges, not just enemies.
+The battlefield has four parallel roads with two connecting alley/back-road corridors. The Pilot Mech can change roads only while inside one of these connector corridors; lane switching is not unrestricted anywhere on the battlefield. Environments contain structures and platforming challenges, not just enemies.
 
 The current prototype has:
 - Four lane roads.
@@ -152,7 +153,7 @@ The current prototype has:
 - Direct Pilot Mech / Goliath command switching.
 - Final enemy Pilot Mech phase after enemy core destruction.
 
-The current battle is a playable local prototype, not an online authoritative PvP implementation. The four-road map still needs fuller traversal, inter-road connections and a wider authored environment library.
+The current battle is a playable local prototype, not an online authoritative PvP implementation. The four-road connector rules are now active; a wider authored environment library, more varied alley geometry and online synchronization remain future work.
 
 ## 6. Competitive Bounty combat
 
