@@ -105,7 +105,7 @@ func _add_ui() -> void:
 	core_picker.size = Vector2(455, 44)
 	for item in CORE_NAMES:
 		core_picker.add_item(item)
-		core_picker.select(core_style) if item == CORE_NAMES[core_style] else null
+	core_picker.select(core_style)
 	core_picker.item_selected.connect(_set_core)
 	layer.add_child(core_picker)
 	var arm_button: Button = Button.new()
