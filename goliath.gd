@@ -354,7 +354,7 @@ func _commit_installation_position(index: int) -> void:
 		if i == index:
 			continue
 		var other: Rect2 = interactables[i]["rect"]
-			if candidate.grow(18.0).intersects(other.grow(18.0)):
+		if candidate.grow(18.0).intersects(other.grow(18.0)):
 				valid = false
 				break
 	if absf(snapped_x - player.x) < 110.0:
