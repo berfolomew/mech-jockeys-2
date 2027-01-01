@@ -84,7 +84,13 @@ func _run_scene_smoke() -> void:
 	var invalid_host_whitespace := not bool(network_session.call("_valid_host_address", "host name"))
 	var valid_port_range := bool(network_session.call("_valid_port", 1)) and bool(network_session.call("_valid_port", 65535))
 	var invalid_port_range := not bool(network_session.call("_valid_port", 0)) and not bool(network_session.call("_valid_port", 65536))
-	var endpoint_validation_valid := valid_ipv4_host and valid_ipv6_host and valid_hostname and valid_localhost and invalid_host_empty and invalid_host_path and invalid_host_whitespace and valid_port_range and invalid_port_range
+	network_session.set("is_online", true)
+	network_session.set("is_host", true)
+	var invalid_join_preserves_session := not bool(network_session.call("join", "", 0)) and bool(network_session.get("is_online")) and bool(network_session.get("is_host"))
+	var invalid_host_preserves_session := not bool(network_session.call("host", 0)) and bool(network_session.get("is_online")) and bool(network_session.get("is_host"))
+	network_session.set("is_online", false)
+	network_session.set("is_host", false)
+	var endpoint_validation_valid := valid_ipv4_host and valid_ipv6_host and valid_hostname and valid_localhost and invalid_host_empty and invalid_host_path and invalid_host_whitespace and valid_port_range and invalid_port_range and invalid_join_preserves_session and invalid_host_preserves_session
 	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid:
 		push_error("LOGIC_SMOKE_FAIL // LAN discovery, ping rate limiting or network endpoint validation")
 		quit(1)
