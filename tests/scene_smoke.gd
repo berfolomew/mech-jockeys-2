@@ -1250,7 +1250,19 @@ func _run_scene_smoke() -> void:
 				return
 		if scene_path == "res://mission_board.tscn":
 			var contracts: Array = instance.call("contract_catalog")
-			var contract_catalog_valid := contracts.size() == 12
+			var saved_daily_mission_flag := bool(state.get("mission_used_today"))
+	var saved_mission_day := str(state.get("mission_day"))
+	var saved_active_mission := str(state.get("active_mission"))
+	var saved_active_variant := str(state.get("active_mission_variant"))
+	state.set("mission_day", Time.get_date_string_from_system())
+	state.set("mission_used_today", true)
+	state.set("active_mission", "")
+	var daily_contract_restriction_removed := bool(state.call("accept_mission", "kestrel_signal_intercept", "Kestrel Reach", "CONTROLLED"))
+	state.set("mission_used_today", saved_daily_mission_flag)
+	state.set("mission_day", saved_mission_day)
+	state.set("active_mission", saved_active_mission)
+	state.set("active_mission_variant", saved_active_variant)
+	var contract_catalog_valid := contracts.size() == 12 and daily_contract_restriction_removed
 			var contract_ids: Dictionary = {}
 			var mission_test_failures: Array[String] = []
 			if contracts.size() != 12:
