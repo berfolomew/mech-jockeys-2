@@ -29,7 +29,7 @@ func _build() -> void:
 	heading.add_theme_color_override("font_color", Color("#e8f4ff"))
 	root.add_child(heading)
 	var intro := Label.new()
-	intro.text = "Capabilities develop through operations and experience. Each regional operation is built around a progression node; completing that operation unlocks the corresponding field skill."
+	intro.text = "Body, Mind and Perception develop through field experience and consequential operations. Regional milestones unlock signature skills; reaching levels three, four and five unlocks progressively advanced specializations within each attribute."
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	intro.add_theme_color_override("font_color", Color("#9eb4cf"))
 	root.add_child(intro)
@@ -72,7 +72,7 @@ func _build() -> void:
 			node_title.add_theme_color_override("font_color", Color("#8ee8d9"))
 			details.add_child(node_title)
 			var origin := Label.new()
-			origin.text = "STAGE BASIS // " + str(node["location"]).to_upper()
+			origin.text = "PROGRESSION SOURCE // " + str(node["location"]).to_upper()
 			origin.add_theme_color_override("font_color", Color("#9eb4cf"))
 			details.add_child(origin)
 			var description := Label.new()
@@ -86,7 +86,7 @@ func _build() -> void:
 			details.add_child(effect)
 			var status := Label.new()
 			var unlock_basis := str(node.get("unlock_basis", "Complete the associated regional operation."))
-			status.text = "UNLOCKED // FIELD EXPERIENCE VERIFIED" if GameState.jockey_skill_node_unlocked(str(node["id"])) else "LOCKED // " + unlock_basis.to_upper()
+			status.text = "UNLOCKED // VERIFIED" if GameState.jockey_skill_node_unlocked(str(node["id"])) else "LOCKED // " + unlock_basis.to_upper()
 			status.add_theme_color_override("font_color", Color("#74e6a5") if GameState.jockey_skill_node_unlocked(str(node["id"])) else Color("#a8bad0"))
 			details.add_child(status)
 		var filler := Control.new()
