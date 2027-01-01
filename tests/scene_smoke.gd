@@ -130,6 +130,24 @@ func _run_scene_smoke() -> void:
 	var ping_after_interval_allowed := bool(network_session.call("_ping_request_allowed", 77, 1500))
 	var ping_invalid_peer_rejected := not bool(network_session.call("_ping_request_allowed", 0, 2500))
 	var network_rate_limit_valid := ping_first_allowed and ping_burst_rejected and ping_after_interval_allowed and ping_invalid_peer_rejected
+	var prediction_probe: Node2D = load("res://arena.gd").new() as Node2D
+	get_root().add_child(prediction_probe)
+	await process_frame
+	prediction_probe.set("network_client_mode", true)
+	prediction_probe.set("remote_loadout", {"moves":state.call("get_full_mech_moves"),"pogo":state.call("get_mech_pogo_moves"),"stats":state.get("mech").duplicate(true)})
+	var pending_prediction_inputs: Array = [
+		{"sequence":4,"packet":{"axis":1.0},"delta":1.0/60.0},
+		{"sequence":5,"packet":{"axis":1.0},"delta":1.0/60.0},
+		{"sequence":6,"packet":{"axis":-1.0},"delta":1.0/60.0}
+	]
+	var pending_after_ack: Array = prediction_probe.call("_prediction_buffer_pending_after_ack", pending_prediction_inputs, 4)
+	var prediction_buffer_ack_valid := pending_after_ack.size() == 2 and int(pending_after_ack[0].get("sequence", 0)) == 5 and int(pending_after_ack[1].get("sequence", 0)) == 6
+	var predicted_start: Vector2 = prediction_probe.get("fighters")[1].get("pos", Vector2.ZERO)
+	prediction_probe.call("_predict_network_client_step", {"axis":1.0,"vertical":0.0,"jump":false,"attack":false,"move_slot":0,"shield":false,"grab":false,"crouch":false,"throw_direction":0}, 1.0/60.0)
+	var predicted_end: Vector2 = prediction_probe.get("fighters")[1].get("pos", Vector2.ZERO)
+	var local_prediction_valid := predicted_end.x > predicted_start.x and (prediction_probe.get("network_prediction_inputs") as Array).size() == 1
+	prediction_probe.queue_free()
+	await process_frame
 	var valid_ipv4_host := bool(network_session.call("_valid_host_address", "192.168.1.25"))
 	var valid_ipv6_host := bool(network_session.call("_valid_host_address", "2001:db8::25"))
 	var invalid_ipv6_host := not bool(network_session.call("_valid_host_address", "2001:db8:::25")) and not bool(network_session.call("_valid_host_address", "2001:db8::zz"))
@@ -147,8 +165,8 @@ func _run_scene_smoke() -> void:
 	network_session.set("is_online", false)
 	network_session.set("is_host", false)
 	var endpoint_validation_valid := valid_ipv4_host and valid_ipv6_host and invalid_ipv6_host and valid_hostname and valid_localhost and invalid_host_empty and invalid_host_path and invalid_host_whitespace and valid_port_range and invalid_port_range and invalid_join_preserves_session and invalid_host_preserves_session
-	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid:
-		push_error("LOGIC_SMOKE_FAIL // LAN discovery, ping rate limiting or network endpoint validation")
+	if not lan_beacon_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid:
+		push_error("LOGIC_SMOKE_FAIL // LAN discovery, ping rate limiting, endpoint validation or client prediction/reconciliation")
 		quit(1)
 		return
 	for script_path in SCRIPTS:
