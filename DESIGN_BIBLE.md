@@ -147,7 +147,7 @@ The battlefield has four parallel roads with two connecting alley/back-road corr
 The current prototype has:
 - Four lane roads.
 - Four distinct randomly selected authored terrain columns per match from a twenty-eight-column environment library.
-- Cover, hazard, boost, gravity-distortion, ion-interference, radiation, overcharge and EMP terrain effects.
+- Cover reduces incoming damage; hazards and radiation damage units; boost and overcharge accelerate movement; gravity fields slow movement; ion interference halves command-energy regeneration; overcharge increases command-energy regeneration; EMP fields slow movement and suppress command-energy regeneration.
 - Resource orbs.
 - Support-unit deployment.
 - Direct Pilot Mech / Goliath command switching.
