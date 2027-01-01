@@ -27,6 +27,10 @@ const MAP_COLUMN_PRESETS := [
 	{"name":"MAGNETIC CROSSCURRENT","lanes":["ION","RADIATION","OPEN","HAZARD"]},
 	{"name":"BROKEN RING","lanes":["RADIATION","HAZARD","ION","COVER"]},
 	{"name":"SHATTERED ARRAY","lanes":["BOOST","RADIATION","GRAVITY","ION"]}
+	,{"name":"TIDAL GRAVITY WELL","lanes":["GRAVITY","ION","BOOST","HAZARD"]}
+	,{"name":"FALLEN REACTOR SPAN","lanes":["RADIATION","GRAVITY","COVER","ION"]}
+	,{"name":"MAG-LOCK FOUNDRY","lanes":["BOOST","ION","RADIATION","GRAVITY"]}
+	,{"name":"SHATTERED DOCK APPROACH","lanes":["HAZARD","RADIATION","COVER","GRAVITY"]}
 ]
 var energy: float = 5.0
 var match_time: float = 90.0
