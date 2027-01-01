@@ -112,6 +112,17 @@ func _run_scene_smoke() -> void:
 		quit(1)
 		return
 	var baseline_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1")
+	var interior_catalog: Dictionary = state.call("goliath_interior_object_catalog")
+	var new_interior_equipment := ["Holo-Tactical Projection Table", "Signal Trace Antenna Rack", "Recovered Drone Service Cradle", "Reinforced Breach Kit Cabinet"]
+	var interior_catalog_valid := interior_catalog.size() == 26
+	for object_name in new_interior_equipment:
+		var object_spec: Dictionary = interior_catalog.get(object_name, {})
+		if object_spec.is_empty() or str(object_spec.get("manufacturer", "")).is_empty() or str(object_spec.get("material", "")).is_empty() or not (object_spec.get("size", null) is Vector2) or not ["FLOOR", "WALL"].has(str(object_spec.get("mounting", ""))) or not ["BLOCKING", "PASSABLE"].has(str(object_spec.get("occupancy", ""))):
+			interior_catalog_valid = false
+	if not interior_catalog_valid:
+		push_error("LOGIC_SMOKE_FAIL // Manufacturer-grounded physical Goliath furnishing catalog")
+		quit(1)
+		return
 	var original_skill_unlocks: Array = state.get("jockey_skill_unlocks").duplicate()
 	var original_skill_rapport := int(state.get("morrow_rapport"))
 	var original_skill_history: Array = state.get("morrow_history").duplicate()
