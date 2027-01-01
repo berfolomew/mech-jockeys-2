@@ -97,6 +97,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, axis * WALK_SPEED, 1500.0 * delta)
 	velocity.y += GRAVITY * delta
 	player += velocity * delta
+	player.x = clampf(player.x, 100.0, _ship_length() - 100.0)
 	if player.y >= 500.0:
 		player.y = 500.0
 		velocity.y = 0.0
