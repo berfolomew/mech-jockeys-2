@@ -271,6 +271,7 @@ func _build_network_input() -> Dictionary:
 		"crouch":touch_crouch or Input.is_key_pressed(KEY_DOWN),
 		"throw_direction":network_throw_direction,
 		"server_time_ms":Time.get_ticks_msec() + NetworkSession.server_clock_offset_ms if NetworkSession.latency_ms >= 0 else -1,
+		"server_ping_ms":NetworkSession.last_server_ping_ms if NetworkSession.latency_ms >= 0 else -1,
 		"loadout":{"moves":GameState.get_full_mech_moves(),"pogo":GameState.get_mech_pogo_moves(),"elements":GameState.get_mech_move_elements(),"stats":GameState.mech.duplicate(true),"primary":str(GameState.mech.get("primary", "#ff705f"))}
 	}
 
@@ -305,8 +306,12 @@ func _validate_remote_input_packet(packet: Dictionary) -> Dictionary:
 	if typeof(server_time_value) != TYPE_INT:
 		return {}
 	var server_time_ms := int(server_time_value)
+	var server_ping_value: Variant = packet.get("server_ping_ms", -1)
+	if typeof(server_ping_value) != TYPE_INT:
+		return {}
+	var server_ping_ms := int(server_ping_value)
 	var server_now_ms := Time.get_ticks_msec()
-	if server_time_ms < -1 or (server_time_ms >= 0 and (server_time_ms > server_now_ms + 100 or server_now_ms - server_time_ms > 350)):
+	if server_time_ms < -1 or server_ping_ms < -1 or (server_time_ms >= 0 and (server_ping_ms <= 0 or server_time_ms > server_now_ms + 100 or server_now_ms - server_time_ms > 350)):
 		return {}
 	for boolean_field in ["jump", "attack", "shield", "grab", "crouch"]:
 		if packet.has(boolean_field) and typeof(packet[boolean_field]) != TYPE_BOOL:
@@ -374,6 +379,7 @@ func _validate_remote_input_packet(packet: Dictionary) -> Dictionary:
 		"crouch": bool(packet.get("crouch", false)),
 		"throw_direction": throw_direction,
 		"server_time_ms": server_time_ms,
+		"server_ping_ms": server_ping_ms,
 		"loadout": clean_loadout
 	}
 
@@ -386,6 +392,9 @@ func _submit_remote_input(packet: Dictionary) -> void:
 		return
 	var validated_packet := _validate_remote_input_packet(packet)
 	if validated_packet.is_empty():
+		return
+	var validated_server_time := int(validated_packet.get("server_time_ms", -1))
+	if validated_server_time >= 0 and not NetworkSession.remote_timestamp_is_valid(2, int(validated_packet.get("server_ping_ms", -1)), validated_server_time):
 		return
 	var incoming_sequence := int(validated_packet["sequence"])
 	if incoming_sequence <= last_remote_input_sequence:
