@@ -348,7 +348,7 @@ func _draw_cutaway_overlay() -> void:
 		var module_label := str(compartment["module"]).to_upper()
 		var bay_label := "%s // BAY %02d" % [module_label, int(compartment["bay"]) + 1]
 		draw_string(ThemeDB.fallback_font, Vector2(bay_x + 12.0, bay_top + 20.0), bay_label, HORIZONTAL_ALIGNMENT_LEFT, maxf(40.0, bay_width - 24.0), 10, Color("#9bdce2"))
-		var assigned_role := GameState.goliath_compartment_role(module_label, deck, int(compartment["bay"]))
+		var assigned_role := GameState.goliath_compartment_role(str(compartment["module"]), deck, int(compartment["bay"]))
 		draw_string(ThemeDB.fallback_font, Vector2(bay_x + 12.0, bay_top + 38.0), assigned_role, HORIZONTAL_ALIGNMENT_LEFT, maxf(40.0, bay_width - 24.0), 12, Color("#f4c66e") if assigned_role != "UNASSIGNED" else Color("#7895a8"))
 		draw_line(Vector2(bay_x + 12.0, bay_bottom - 24.0), Vector2(bay_x + bay_width - 12.0, bay_bottom - 24.0), Color(0.45, 0.86, 0.82, 0.5), 2.0)
 		draw_string(ThemeDB.fallback_font, Vector2(bay_x + 14.0, bay_bottom - 31.0), "WALKABLE SPINE", HORIZONTAL_ALIGNMENT_LEFT, maxf(40.0, bay_width - 28.0), 9, Color("#72c9c7"))
@@ -1430,8 +1430,10 @@ func _draw() -> void:
 			var integrity_color := Color("#63d8a2") if integrity > 65 else (Color("#f2c66d") if integrity > 30 else Color("#f07872"))
 			draw_rect(Rect2(bar_position, Vector2(bar_width * float(integrity) / 100.0, 5)), integrity_color)
 		draw_string(ThemeDB.fallback_font, screen.position + Vector2(-5, -12), str(item["name"]), HORIZONTAL_ALIGNMENT_LEFT, 230, 14, Color("#e5f6ff"))
+		if arrange_mode and i == selected_index:
+			draw_rect(screen.grow(7.0), Color("#6de4db"), false, 2.0)
 		if arrange_mode and i == dragging_index:
-			draw_rect(screen.grow(7.0), Color("#f3c66f"), false, 3.0)
+			draw_rect(screen.grow(10.0), Color("#f3c66f"), false, 3.0)
 	draw_rect(Rect2(player.x - camera_x - 18, player.y - 70, 36, 70), Color("#2dd7d0"))
 	draw_rect(Rect2(player.x - camera_x - 12, player.y - 58, 24, 17), Color("#102438"))
 	draw_circle(Vector2(player.x - camera_x, player.y - 77), 18, Color("#e7f3ff"))
