@@ -603,6 +603,16 @@ func _run_scene_smoke() -> void:
 				return
 			state.call("set_pilot_integrity", 100)
 		if scene_path == "res://goliath.tscn":
+			var morrow_ambient_label := instance.find_child("MorrowAmbientGuidance", true, false) as Label
+			var ambient_default_context := str(instance.call("_morrow_contextual_line"))
+			var original_ambient_hull_integrity := int(state.get("goliath_integrity"))
+			state.set("goliath_integrity", 20)
+			var ambient_critical_context := str(instance.call("_morrow_contextual_line"))
+			state.set("goliath_integrity", original_ambient_hull_integrity)
+			if morrow_ambient_label == null or not ambient_default_context.begins_with("MORROW //") or not ambient_critical_context.contains("HULL INTEGRITY CRITICAL"):
+				push_error("LOGIC_SMOKE_FAIL // Reactive shipwide Morrow ambient guidance")
+				quit(1)
+				return
 			var original_hull_state: Dictionary = state.get("goliath").duplicate(true)
 			var base_clearance := float(state.call("goliath_module_clearance"))
 			var signal_blocked_by_clearance := not bool(state.call("can_install_goliath_system", "Signal Scrambler"))
