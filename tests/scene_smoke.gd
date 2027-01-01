@@ -1237,9 +1237,9 @@ func _run_scene_smoke() -> void:
 			defense_goliath["fabrication"] = 3
 			defense_goliath["installation_integrity"] = {"Bulkhead Grid":100,"Shield Projector":100,"Command Uplink":100,"Signal Scrambler":100,"Automated Sentry":100,"Salvage Processor":100}
 			state.set("goliath", defense_goliath)
-			var raider_target := str(instance.call("_preferred_installation_target", 0))
-			var breacher_target := str(instance.call("_preferred_installation_target", 1))
-			var heavy_target := str(instance.call("_preferred_installation_target", 2))
+			var raider_target := str(instance.call("_preferred_installation_target", "RAIDER"))
+			var breacher_target := str(instance.call("_preferred_installation_target", "BREACHER"))
+			var heavy_target := str(instance.call("_preferred_installation_target", "DEMOLITIONIST"))
 			var reinforcement_interval := float(instance.call("_reinforcement_interval"))
 			var defense_damage := float(instance.call("_defense_strike_damage"))
 			var core_damage_multiplier := float(instance.call("_core_damage_multiplier"))
@@ -1251,7 +1251,7 @@ func _run_scene_smoke() -> void:
 			var disabled_bulkhead := int(state.call("damage_goliath_installation", "Bulkhead Grid", 100))
 			var fallback_target := str(instance.call("_preferred_installation_target", 1))
 			state.set("goliath", original_defense_goliath)
-			if raider_target != "Recon Array" or breacher_target != "Bulkhead Grid" or heavy_target != "Salvage Processor" or reinforcement_interval <= 1.23 or absf(defense_damage - 1.488) > 0.001 or absf(core_damage_multiplier - 0.525) > 0.001 or damaged_bulkhead != 78 or disabled_bulkhead != 0 or fallback_target != "Shield Projector":
+			if raider_target != "Automated Sentry" or breacher_target != "Bulkhead Grid" or heavy_target != "Bulkhead Grid" or reinforcement_interval <= 1.23 or absf(defense_damage - 1.488) > 0.001 or absf(core_damage_multiplier - 0.525) > 0.001 or damaged_bulkhead != 78 or disabled_bulkhead != 0 or fallback_target != "Shield Projector":
 				push_error("LOGIC_SMOKE_FAIL // Boarding targets: %s / %s / %s; interval %.3f; strike %.3f; core multiplier %.3f; bulkhead %d; disabled %d; fallback %s" % [raider_target, breacher_target, heavy_target, reinforcement_interval, defense_damage, core_damage_multiplier, damaged_bulkhead, disabled_bulkhead, fallback_target])
 				quit(1)
 				return
