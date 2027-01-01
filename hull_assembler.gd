@@ -236,7 +236,7 @@ func _refresh() -> void:
 		contour_controls.append(contour_control)
 	var contour_x_controls: Array[SpinBox] = []
 	for contour_index in range(15):
-		var contour_x_control := _spin(0, 100, 100.0 * float(contour_index) / 6.0, 1)
+		var contour_x_control := _spin(0, 100, 100.0 * float(contour_index) / 6.0 if contour_index < 7 else 100.0, 1)
 		contour_x_control.name = "CustomHullContourX%02d" % (contour_index + 1)
 		var contour_x_field := _field("VERTEX %02d HORIZONTAL POSITION (%%)" % (contour_index + 1), contour_x_control)
 		contour_x_field.visible = contour_index < contour_vertex_count
@@ -370,7 +370,17 @@ func _commission_custom(section_name: LineEdit, maker: OptionButton, material: O
 		status.text = "FABRICATION BLOCKED // CHECK NAME, DIMENSIONS, CREDITS AND HARDPOINT CAPACITY"
 
 func _change_contour_vertices(delta: int, controls: Array[SpinBox], x_controls: Array[SpinBox], count_label: Label) -> void:
-	contour_vertex_count = clampi(contour_vertex_count + delta, 3, 15)
+	var previous_count := contour_vertex_count
+	var next_count := clampi(contour_vertex_count + delta, 3, 15)
+	if next_count > previous_count:
+		var previous_endpoint_x := x_controls[previous_count - 1].value
+		var prior_x := x_controls[previous_count - 2].value
+		x_controls[previous_count - 1].value = (prior_x + previous_endpoint_x) * 0.5
+		x_controls[previous_count].value = previous_endpoint_x
+		controls[previous_count].value = controls[previous_count - 1].value
+	elif next_count < previous_count:
+		x_controls[next_count - 1].value = 100.0
+	contour_vertex_count = next_count
 	for index in range(controls.size()):
 		var contour_field := controls[index].get_parent() as Control
 		if contour_field != null:
