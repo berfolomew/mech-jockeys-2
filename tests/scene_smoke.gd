@@ -471,13 +471,23 @@ func _run_scene_smoke() -> void:
 	var server_clock_now := Time.get_ticks_msec()
 	var timed_network_packet := valid_network_packet.duplicate(true)
 	timed_network_packet["server_time_ms"] = server_clock_now
+	timed_network_packet["server_ping_ms"] = server_clock_now - 10
 	var stale_network_packet := valid_network_packet.duplicate(true)
 	stale_network_packet["server_time_ms"] = server_clock_now - 1000
+	stale_network_packet["server_ping_ms"] = server_clock_now - 1010
 	var future_network_packet := valid_network_packet.duplicate(true)
 	future_network_packet["server_time_ms"] = server_clock_now + 500
+	future_network_packet["server_ping_ms"] = server_clock_now - 10
 	var timestamp_packet_valid := int((arena_validator.call("_validate_remote_input_packet", timed_network_packet) as Dictionary).get("server_time_ms", -1)) == server_clock_now
 	var stale_timestamp_rejected := (arena_validator.call("_validate_remote_input_packet", stale_network_packet) as Dictionary).is_empty()
 	var future_timestamp_rejected := (arena_validator.call("_validate_remote_input_packet", future_network_packet) as Dictionary).is_empty()
+	var ping_challenge_probe: Node = load("res://network_session.gd").new()
+	ping_challenge_probe.set("is_host", true)
+	var ping_challenge_now := Time.get_ticks_msec()
+	ping_challenge_probe.set("peer_ping_timestamps", {2:ping_challenge_now})
+	var ping_challenge_valid := bool(ping_challenge_probe.call("remote_timestamp_is_valid", 2, ping_challenge_now, ping_challenge_now + 5))
+	var ping_challenge_forgery_rejected := not bool(ping_challenge_probe.call("remote_timestamp_is_valid", 2, ping_challenge_now - 1, ping_challenge_now + 5)) and not bool(ping_challenge_probe.call("remote_timestamp_is_valid", 2, ping_challenge_now, ping_challenge_now - 1))
+	ping_challenge_probe.free()
 	var history_probe_fighters: Array[Dictionary] = [{"pos":Vector2(440.0, 360.0),"crouching":true,"guarding":false},{"arm_power":1.0}]
 	arena_validator.set("fighters", history_probe_fighters)
 	arena_validator.call("_record_authoritative_target_state")
@@ -510,8 +520,8 @@ func _run_scene_smoke() -> void:
 	var locked_remote_fighter: Dictionary = locked_remote_fighters[1]
 	var remote_loadout_immutable := is_equal_approx(float(locked_remote_stats.get("speed", 0.0)), 1.2) and is_equal_approx(float(locked_remote_fighter.get("arm_power", 0.0)), 2.5) and is_equal_approx(float(locked_remote_fighter.get("arm_reach", 0.0)), 1.14) and is_equal_approx(float(locked_remote_fighter.get("arm_width", 0.0)), 1.15) and is_equal_approx(float(locked_remote_fighter.get("leg_stride", 0.0)), 1.1) and is_equal_approx(float(locked_remote_fighter.get("leg_stance", 0.0)), 0.95) and is_equal_approx(float(locked_remote_fighter.get("speed_mult", 0.0)), 1.2) and is_equal_approx(float(locked_remote_fighter.get("jump_mult", 0.0)), 0.9) and is_equal_approx(float(locked_remote_fighter.get("weight_mult", 0.0)), 1.0)
 	arena_validator.free()
-	if sanitized_network_packet.is_empty() or not timestamp_packet_valid or not stale_timestamp_rejected or not future_timestamp_rejected or not bounded_lag_compensation_valid or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not invalid_move_type_rejected or not invalid_boolean_type_rejected or not remote_rate_first or not remote_rate_burst_rejected or not remote_rate_recovered or not bounded_network_input or not hostile_loadout_rejected or not remote_loadout_locked or not remote_loadout_change_rejected or not remote_loadout_immutable:
-		push_error("LOGIC_SMOKE_FAIL // Network validation packet=%s timestamp=%s stale=%s future=%s history=%s hist_count=%s hist_time=%s hist_data=%s seq=%s axis=%s move=%s move_type=%s bool=%s rate=%s/%s/%s bounds=%s hostile=%s locked=%s change=%s immutable=%s" % [str(not sanitized_network_packet.is_empty()), str(timestamp_packet_valid), str(stale_timestamp_rejected), str(future_timestamp_rejected), str(bounded_lag_compensation_valid), str(recorded_target_history.size()), str(history_clock_now), str(rewound_target), str(invalid_sequence_rejected), str(invalid_axis_rejected), str(invalid_move_rejected), str(invalid_move_type_rejected), str(invalid_boolean_type_rejected), str(remote_rate_first), str(remote_rate_burst_rejected), str(remote_rate_recovered), str(bounded_network_input), str(hostile_loadout_rejected), str(remote_loadout_locked), str(remote_loadout_change_rejected), str(remote_loadout_immutable)])
+	if sanitized_network_packet.is_empty() or not timestamp_packet_valid or not stale_timestamp_rejected or not future_timestamp_rejected or not ping_challenge_valid or not ping_challenge_forgery_rejected or not bounded_lag_compensation_valid or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not invalid_move_type_rejected or not invalid_boolean_type_rejected or not remote_rate_first or not remote_rate_burst_rejected or not remote_rate_recovered or not bounded_network_input or not hostile_loadout_rejected or not remote_loadout_locked or not remote_loadout_change_rejected or not remote_loadout_immutable:
+		push_error("LOGIC_SMOKE_FAIL // Network validation packet=%s timestamp=%s stale=%s future=%s challenge=%s forged_challenge=%s history=%s hist_count=%s hist_time=%s hist_data=%s seq=%s axis=%s move=%s move_type=%s bool=%s rate=%s/%s/%s bounds=%s hostile=%s locked=%s change=%s immutable=%s" % [str(not sanitized_network_packet.is_empty()), str(timestamp_packet_valid), str(stale_timestamp_rejected), str(future_timestamp_rejected), str(ping_challenge_valid), str(ping_challenge_forgery_rejected), str(bounded_lag_compensation_valid), str(recorded_target_history.size()), str(history_clock_now), str(rewound_target), str(invalid_sequence_rejected), str(invalid_axis_rejected), str(invalid_move_rejected), str(invalid_move_type_rejected), str(invalid_boolean_type_rejected), str(remote_rate_first), str(remote_rate_burst_rejected), str(remote_rate_recovered), str(bounded_network_input), str(hostile_loadout_rejected), str(remote_loadout_locked), str(remote_loadout_change_rejected), str(remote_loadout_immutable)])
 		quit(1)
 		return
 	var morrow_arc_thresholds_valid := int(state.call("morrow_development_stage_for_rapport", 54)) == 0 and int(state.call("morrow_development_stage_for_rapport", 55)) == 1 and int(state.call("morrow_development_stage_for_rapport", 70)) == 2 and int(state.call("morrow_development_stage_for_rapport", 85)) == 3
