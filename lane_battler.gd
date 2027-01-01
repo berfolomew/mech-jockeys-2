@@ -815,7 +815,15 @@ func _draw() -> void:
 		var fx := float(feature["x"])
 		var fy := LANE_Y[int(feature["lane"])]
 		var feature_type := str(feature["type"])
-		var feature_color := Color("#ff6c78") if feature_type == "HAZARD" else (Color("#68d8ed") if feature_type == "BOOST" else (Color("#a98be8") if feature_type == "GRAVITY" else (Color("#7c9dff") if feature_type == "ION" else (Color("#a6e56c") if feature_type == "RADIATION" else (Color("#e5c65b") if feature_type == "OVERCHARGE" else (Color("#7e8b9c") if feature_type == "EMP" else Color("#d6b477"))))))))
+		var feature_color := Color("#d6b477")
+		match feature_type:
+			"HAZARD": feature_color = Color("#ff6c78")
+			"BOOST": feature_color = Color("#68d8ed")
+			"GRAVITY": feature_color = Color("#a98be8")
+			"ION": feature_color = Color("#7c9dff")
+			"RADIATION": feature_color = Color("#a6e56c")
+			"OVERCHARGE": feature_color = Color("#e5c65b")
+			"EMP": feature_color = Color("#7e8b9c")
 		draw_rect(Rect2(fx - 38, fy - 25, 76, 50), feature_color.darkened(0.42))
 		draw_rect(Rect2(fx - 31, fy - 18, 62, 36), feature_color)
 		draw_string(ThemeDB.fallback_font, Vector2(fx - 35, fy + 5), feature_type, HORIZONTAL_ALIGNMENT_LEFT, 70, 10, Color("#142238"))
