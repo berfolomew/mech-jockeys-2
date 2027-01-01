@@ -181,6 +181,7 @@ func _run_scene_smoke() -> void:
 	state.call("award_jockey_experience", "body", 1000)
 	state.call("award_jockey_experience", "mind", 1000)
 	state.call("award_jockey_experience", "perception", 1000)
+	var capstones_locked_before_regional := not bool(state.call("jockey_skill_node_unlocked", "titan_protocol")) and not bool(state.call("jockey_skill_node_unlocked", "command_overdrive")) and not bool(state.call("jockey_skill_node_unlocked", "predictive_combat_matrix")) and not bool(state.call("unlock_jockey_skill", "titan_protocol"))
 	state.call("unlock_jockey_skill", "breach_conditioning")
 	state.call("unlock_jockey_skill", "salvage_logistics")
 	state.call("unlock_jockey_skill", "signal_cartography")
@@ -202,7 +203,7 @@ func _run_scene_smoke() -> void:
 	restored_skill_history.clear()
 	for event in original_skill_history:
 		restored_skill_history.append(str(event))
-	if not skill_unlock_ok or not skill_sensor_bonus or not skill_node_count_ok or not experience_nodes_unlocked or not experience_effects_valid or not capstone_nodes_unlocked or not capstone_effects_valid:
+	if not skill_unlock_ok or not skill_sensor_bonus or not skill_node_count_ok or not experience_nodes_unlocked or not experience_effects_valid or not capstones_locked_before_regional or not capstone_nodes_unlocked or not capstone_effects_valid:
 		push_error("LOGIC_SMOKE_FAIL // Stage-linked Jockey skill tree unlock and effect")
 		quit(1)
 		return
