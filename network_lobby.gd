@@ -127,7 +127,7 @@ func _build_interface() -> void:
 	matchmaking_heading.add_theme_color_override("font_color", Color("#6de4db"))
 	content.add_child(matchmaking_heading)
 	var matchmaking_note := Label.new()
-	matchmaking_note.text = "Connect to a self-hosted Bounty matchmaking service. When its UDP relay is configured, both players use an authenticated relay tunnel and neither player needs inbound port forwarding. Without relay configuration, matchmaking falls back to direct host connectivity. Service URL and token are runtime-only."
+	matchmaking_note.text = "Connect to a self-hosted Bounty matchmaking service. When its UDP relay is configured, both players use an authenticated relay tunnel and neither player needs inbound port forwarding. Relayed packets use a per-match encryption key, AES-256-CBC, HMAC-SHA256 authentication and replay rejection. Use HTTPS for public matchmaking so session credentials and keys are not exposed in transit. Without relay configuration, matchmaking falls back to direct host connectivity. Service URL, token and session key are runtime-only."
 	matchmaking_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	matchmaking_note.add_theme_color_override("font_color", Color("#a8bad0"))
 	content.add_child(matchmaking_note)
