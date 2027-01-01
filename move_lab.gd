@@ -81,7 +81,7 @@ func _build() -> void:
 		pogo_toggle.text = "POGO"
 		pogo_toggle.custom_minimum_size = Vector2(90, 38)
 		pogo_toggle.button_pressed = pogo[slot]
-		pogo_toggle.disabled = not GameState.move_is_pogo_eligible(full_moves[slot])
+		pogo_toggle.disabled = slot >= 15 or not GameState.move_is_pogo_eligible(full_moves[slot])
 		pogo_toggle.toggled.connect(_toggle_pogo.bind(slot))
 		row.add_child(pogo_toggle)
 		pogo_buttons.append(pogo_toggle)
@@ -95,7 +95,7 @@ func _select_move(index: int, slot: int) -> void:
 	GameState.set_mech_move(slot, move_name)
 	if not GameState.move_is_pogo_eligible(move_name):
 		GameState.set_mech_pogo_move(slot, false)
-	pogo_buttons[slot].disabled = not GameState.move_is_pogo_eligible(move_name)
+	pogo_buttons[slot].disabled = slot >= 15 or not GameState.move_is_pogo_eligible(move_name)
 	pogo_buttons[slot].button_pressed = GameState.get_mech_pogo_moves()[slot]
 
 func _select_element(index: int, slot: int) -> void:

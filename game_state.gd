@@ -212,7 +212,7 @@ func set_mech_pogo_move(slot: int, enabled: bool) -> void:
 	if slot < 0 or slot >= MOVE_SLOT_NAMES.size():
 		return
 	var moves := get_full_mech_moves()
-	if not move_is_pogo_eligible(moves[slot]):
+	if slot >= 15 or not move_is_pogo_eligible(moves[slot]):
 		enabled = false
 	var pogo := get_mech_pogo_moves()
 	pogo[slot] = enabled
