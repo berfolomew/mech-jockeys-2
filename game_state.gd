@@ -489,17 +489,23 @@ func jockey_skill_node_data() -> Array[Dictionary]:
 	return [
 		{"id":"signal_cartography","branch":"PERCEPTION","name":"Signal Cartography","location":"Kestrel Reach","description":"Completing the relay-restoration operation teaches the Jockey to read hostile signal gaps.","effect":"Pilot Mech threat-detection range +12%.","unlock_basis":"Complete the Kestrel Reach regional operation."},
 		{"id":"threat_signature_analysis","branch":"PERCEPTION","name":"Threat Signature Analysis","location":"FIELD EXPERIENCE","description":"Repeated reconnaissance work teaches the Jockey to distinguish active threats from background signal noise.","effect":"Pilot Mech threat-detection range +15%.","unlock_basis":"Reach Perception level 3 through field experience."},
+		{"id":"multi_spectrum_tracking","branch":"PERCEPTION","name":"Multi-Spectrum Tracking","location":"FIELD EXPERIENCE","description":"Advanced sensor interpretation combines weak signatures across multiple channels to reveal threats beyond ordinary visual confirmation.","effect":"Pilot Mech threat-detection range +10%.","unlock_basis":"Reach Perception level 4 through field experience."},
+		{"id":"predictive_target_reading","branch":"PERCEPTION","name":"Predictive Target Reading","location":"FIELD EXPERIENCE","description":"Veteran reconnaissance turns movement patterns into early threat predictions and more reliable target acquisition.","effect":"Pilot Mech threat-detection range +10%.","unlock_basis":"Reach Perception level 5 through field experience."},
 		{"id":"salvage_logistics","branch":"MIND","name":"Salvage Logistics","location":"Vanta Reach","description":"The wreck-recovery operation develops rapid resource assessment and deployment planning.","effect":"Collected material-orb energy +10%.","unlock_basis":"Complete the Vanta Reach regional operation."},
 		{"id":"command_cycle_optimization","branch":"MIND","name":"Command Cycle Optimization","location":"FIELD EXPERIENCE","description":"Repeated deployment planning improves command-cycle timing and reduces wasted decision latency.","effect":"Goliath command energy regeneration +12%.","unlock_basis":"Reach Mind level 3 through field experience."},
+		{"id":"rapid_command_cycling","branch":"MIND","name":"Rapid Command Cycling","location":"FIELD EXPERIENCE","description":"Experienced command operators reduce idle transitions between deployment decisions without bypassing resource limits.","effect":"Goliath command energy regeneration +10%.","unlock_basis":"Reach Mind level 4 through field experience."},
+		{"id":"operational_reserve","branch":"MIND","name":"Operational Reserve","location":"FIELD EXPERIENCE","description":"Expert command planning maintains a steadier reserve flow during prolonged engagements.","effect":"Goliath command energy regeneration +10%.","unlock_basis":"Reach Mind level 5 through field experience."},
 		{"id":"breach_conditioning","branch":"BODY","name":"Breach Conditioning","location":"Ashfall","description":"The foundry-sabotage operation builds the physical discipline required to survive close-quarters pressure.","effect":"Incoming Pilot Mech damage reduced by a further 8%.","unlock_basis":"Complete the Ashfall regional operation."},
-		{"id":"field_repair_protocol","branch":"BODY","name":"Field Repair Protocol","location":"FIELD EXPERIENCE","description":"Repeated maintenance and recovery work teaches the Jockey to prioritize critical repairs and use available materials efficiently.","effect":"Repair Gantry credit efficiency +15%.","unlock_basis":"Reach Body level 3 through field experience."}
+		{"id":"field_repair_protocol","branch":"BODY","name":"Field Repair Protocol","location":"FIELD EXPERIENCE","description":"Repeated maintenance and recovery work teaches the Jockey to prioritize critical repairs and use available materials efficiently.","effect":"Repair Gantry credit efficiency +15%.","unlock_basis":"Reach Body level 3 through field experience."},
+		{"id":"adaptive_repair_technique","branch":"BODY","name":"Adaptive Repair Technique","location":"FIELD EXPERIENCE","description":"Advanced maintenance practice improves material selection and reduces wasted repair effort under pressure.","effect":"Repair Gantry credit efficiency +10%.","unlock_basis":"Reach Body level 4 through field experience."},
+		{"id":"breach_endurance","branch":"BODY","name":"Breach Endurance","location":"FIELD EXPERIENCE","description":"Elite Jockey conditioning improves resilience during sustained close-quarters engagements.","effect":"Incoming Pilot Mech damage reduced by a further 5%.","unlock_basis":"Reach Body level 5 through field experience."}
 	]
 
 func jockey_skill_node_unlocked(skill_id: String) -> bool:
 	return jockey_skill_unlocks.has(skill_id)
 
 func unlock_jockey_skill(skill_id: String) -> bool:
-	var valid_ids := ["signal_cartography", "salvage_logistics", "breach_conditioning", "threat_signature_analysis", "command_cycle_optimization", "field_repair_protocol"]
+	var valid_ids := ["signal_cartography", "salvage_logistics", "breach_conditioning", "threat_signature_analysis", "command_cycle_optimization", "field_repair_protocol", "multi_spectrum_tracking", "predictive_target_reading", "rapid_command_cycling", "operational_reserve", "adaptive_repair_technique", "breach_endurance"]
 	if not valid_ids.has(skill_id) or jockey_skill_unlocks.has(skill_id):
 		return false
 	jockey_skill_unlocks.append(skill_id)
@@ -509,23 +515,33 @@ func unlock_jockey_skill(skill_id: String) -> bool:
 
 func jockey_sensor_multiplier() -> float:
 	var multiplier := 1.12 if jockey_skill_node_unlocked("signal_cartography") else 1.0
-	if jockey_skill_node_unlocked("threat_signature_analysis"):
-		multiplier *= 1.15
+	for skill_id in ["threat_signature_analysis", "multi_spectrum_tracking", "predictive_target_reading"]:
+		if jockey_skill_node_unlocked(skill_id):
+			multiplier *= 1.15 if skill_id == "threat_signature_analysis" else 1.10
 	return multiplier
 
 func jockey_resource_multiplier() -> float:
 	return 1.10 if jockey_skill_node_unlocked("salvage_logistics") else 1.0
 
 func jockey_command_regen_multiplier() -> float:
-	return 1.12 if jockey_skill_node_unlocked("command_cycle_optimization") else 1.0
+	var multiplier := 1.12 if jockey_skill_node_unlocked("command_cycle_optimization") else 1.0
+	for skill_id in ["rapid_command_cycling", "operational_reserve"]:
+		if jockey_skill_node_unlocked(skill_id):
+			multiplier *= 1.10
+	return multiplier
 
 func jockey_repair_multiplier() -> float:
-	return 1.15 if jockey_skill_node_unlocked("field_repair_protocol") else 1.0
+	var multiplier := 1.15 if jockey_skill_node_unlocked("field_repair_protocol") else 1.0
+	if jockey_skill_node_unlocked("adaptive_repair_technique"):
+		multiplier *= 1.10
+	return multiplier
 
 func jockey_damage_multiplier() -> float:
 	var multiplier := 1.0 - float(jockey_level("body") - 1) * 0.02
 	if jockey_skill_node_unlocked("breach_conditioning"):
 		multiplier *= 0.92
+	if jockey_skill_node_unlocked("breach_endurance"):
+		multiplier *= 0.95
 	return multiplier
 
 func jockey_experience(stat: String) -> int:
@@ -539,10 +555,15 @@ func award_jockey_experience(stat: String, amount: int) -> void:
 	while jockey_level(stat) < 5 and int(jockey[xp_key]) >= jockey_level(stat) * 100:
 		jockey[xp_key] = int(jockey[xp_key]) - jockey_level(stat) * 100
 		jockey[stat] = jockey_level(stat) + 1
-	if jockey_level(stat) >= 3:
-		var experience_node: String = str({"body":"field_repair_protocol","mind":"command_cycle_optimization","perception":"threat_signature_analysis"}.get(stat, ""))
-		if experience_node != "":
-			unlock_jockey_skill(str(experience_node))
+	var level_nodes := {
+		"body": {3:"field_repair_protocol",4:"adaptive_repair_technique",5:"breach_endurance"},
+		"mind": {3:"command_cycle_optimization",4:"rapid_command_cycling",5:"operational_reserve"},
+		"perception": {3:"threat_signature_analysis",4:"multi_spectrum_tracking",5:"predictive_target_reading"}
+	}
+	var unlocked_for_stat: Dictionary = level_nodes.get(stat, {})
+	for required_level in [3, 4, 5]:
+		if jockey_level(stat) >= required_level:
+			unlock_jockey_skill(str(unlocked_for_stat.get(required_level, "")))
 	save_profile()
 
 func move_catalog_names() -> Array:
