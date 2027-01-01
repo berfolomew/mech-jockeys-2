@@ -44,7 +44,9 @@ func _ready() -> void:
 	_build()
 
 func _all_contracts() -> Array[Dictionary]:
-	var output: Array[Dictionary] = CONTRACTS.duplicate(true)
+	var output: Array[Dictionary] = []
+	for contract in CONTRACTS:
+		output.append((contract as Dictionary).duplicate(true))
 	for content in GameState.approved_generated_missions():
 		var content_id := str(content.get("id", ""))
 		if content_id.is_empty():
