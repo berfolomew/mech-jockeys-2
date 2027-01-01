@@ -30,6 +30,8 @@ var mech := {
 	"frame": "SCOUT",
 	"head": "VISOR",
 	"arms": "MK-1",
+	"legs": "VECTOR",
+	"core": "MK-1",
 	"primary": "#23d8cf",
 	"accent": "#f3c956",
 	"speed": 1.0,
@@ -95,12 +97,17 @@ const MOVE_CATALOG := {
 }
 
 const MANUFACTURER_PRODUCTS := [
-	{"id":"kestrel_wisp_frame","manufacturer":"KESTREL DYNAMICS","philosophy":"Precision mobility systems built for long-range reconnaissance and rapid repositioning.","name":"Wisp Scout Frame","category":"FRAME","price":180,"description":"Lightweight articulated frame. Speed 1.18, weight 0.82, jump 1.18.","equip":{"frame":"SCOUT","speed":1.18,"weight":0.82,"jump":1.18}},
+	{"id":"kestrel_wisp_frame","manufacturer":"KESTREL DYNAMICS","philosophy":"Precision mobility systems built for long-range reconnaissance and rapid repositioning.","name":"Wisp Scout Frame","category":"FRAME","price":180,"description":"Lightweight articulated frame with a mobility-focused geometry.","equip":{"frame":"SCOUT"}},
 	{"id":"kestrel_lattice_optic","manufacturer":"KESTREL DYNAMICS","philosophy":"Precision mobility systems built for long-range reconnaissance and rapid repositioning.","name":"Lattice Survey Optic","category":"HEAD","price":120,"description":"Wide-band sensor visor with a split-lattice faceplate.","equip":{"head":"LATTICE"}},
-	{"id":"vanta_flux_arms","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Flux Conduit Arms","category":"ARMS","price":190,"description":"Salvage-fed actuator channels. Arm output multiplier 1.25.","equip":{"arms":"MK-2","arm_power":1.25}},
+	{"id":"vanta_flux_arms","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Flux Conduit Arms","category":"ARMS","price":190,"description":"Salvage-fed actuator channels with improved striking output.","equip":{"arms":"MK-2"}},
 	{"id":"vanta_surveyor_head","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Surveyor Sensor Crown","category":"HEAD","price":145,"description":"A raised multi-aperture sensor crown for broad environmental scanning.","equip":{"head":"SURVEYOR"}},
-	{"id":"ashfall_bastion_frame","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Bastion Heavy Frame","category":"FRAME","price":230,"description":"Reinforced frame. Speed 0.84, weight 1.28, jump 0.86.","equip":{"frame":"TANK","speed":0.84,"weight":1.28,"jump":0.86}},
-	{"id":"ashfall_hammer_arms","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Hammerfall Actuators","category":"ARMS","price":260,"description":"High-torque striking assembly. Arm output multiplier 1.35.","equip":{"arms":"MK-3","arm_power":1.35}}
+	{"id":"ashfall_bastion_frame","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Bastion Heavy Frame","category":"FRAME","price":230,"description":"Reinforced heavy frame built for stability and close-range force.","equip":{"frame":"TANK"}},
+	{"id":"ashfall_hammer_arms","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Hammerfall Actuators","category":"ARMS","price":260,"description":"High-torque striking assembly with the highest standard arm output.","equip":{"arms":"MK-3"}},
+	{"id":"kestrel_vector_legs","manufacturer":"KESTREL DYNAMICS","philosophy":"Precision mobility systems built for long-range reconnaissance and rapid repositioning.","name":"Vector Leg Assemblies","category":"LEGS","price":160,"description":"Responsive lightweight leg assemblies tuned for rapid repositioning.","equip":{"legs":"VECTOR"}},
+	{"id":"vanta_drift_legs","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Drift Hover Assemblies","category":"LEGS","price":195,"description":"Recovered lift modules provide a higher jump profile and low mass.","equip":{"legs":"HOVER"}},
+	{"id":"ashfall_anchor_legs","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Anchor Greaves","category":"LEGS","price":210,"description":"Reinforced lower assemblies trade speed and jump for stability.","equip":{"legs":"ANCHOR"}},
+	{"id":"vanta_surveyor_core","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Surveyor Reactor Core","category":"CORE","price":175,"description":"Balanced recovered reactor with improved actuator output.","equip":{"core":"MK-2"}},
+	{"id":"ashfall_forge_core","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Forgeheart Core","category":"CORE","price":240,"description":"Dense reactor assembly boosts striking output and structural mass.","equip":{"core":"MK-3"}}
 ]
 
 var owned_products: Array[String] = []
@@ -297,8 +304,23 @@ func set_mech_move(slot: int, move_name: String) -> void:
 	mech["moves"] = moves
 	save_profile()
 
+func recalculate_mech_stats() -> void:
+	var frame_data := {"SCOUT":{"speed":1.0,"weight":1.0,"jump":1.0},"TANK":{"speed":0.86,"weight":1.2,"jump":0.86},"NOVA":{"speed":1.0,"weight":1.0,"jump":1.05}}
+	var leg_data := {"VECTOR":{"speed":1.08,"weight":0.98,"jump":1.05},"ANCHOR":{"speed":0.9,"weight":1.15,"jump":0.9},"HOVER":{"speed":1.0,"weight":0.92,"jump":1.18}}
+	var core_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.05,"power":1.08},"MK-3":{"weight":1.12,"power":1.18}}
+	var arm_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.04,"power":1.15},"MK-3":{"weight":1.1,"power":1.3}}
+	var frame: Dictionary = frame_data.get(str(mech.get("frame", "SCOUT")), frame_data["SCOUT"])
+	var legs: Dictionary = leg_data.get(str(mech.get("legs", "VECTOR")), leg_data["VECTOR"])
+	var core: Dictionary = core_data.get(str(mech.get("core", "MK-1")), core_data["MK-1"])
+	var arms: Dictionary = arm_data.get(str(mech.get("arms", "MK-1")), arm_data["MK-1"])
+	mech["speed"] = float(frame["speed"]) * float(legs["speed"])
+	mech["jump"] = float(frame["jump"]) * float(legs["jump"])
+	mech["weight"] = float(frame["weight"]) * float(legs["weight"]) * float(core["weight"]) * float(arms["weight"])
+	mech["arm_power"] = float(core["power"]) * float(arms["power"])
+
 func set_mech_loadout(loadout: Dictionary) -> void:
 	mech = loadout.duplicate(true)
+	recalculate_mech_stats()
 	save_profile()
 
 func complete_stage(stage_id: String, reward: int) -> void:
@@ -354,6 +376,7 @@ func purchase_manufacturer_product(product_id: String) -> bool:
 		var equipment: Dictionary = product["equip"]
 		for stat in equipment:
 			mech[stat] = equipment[stat]
+		recalculate_mech_stats()
 		save_profile()
 		return true
 	return false
@@ -366,6 +389,7 @@ func equip_manufacturer_product(product_id: String) -> bool:
 			var equipment: Dictionary = product["equip"]
 			for stat in equipment:
 				mech[stat] = equipment[stat]
+			recalculate_mech_stats()
 			save_profile()
 			return true
 	return false

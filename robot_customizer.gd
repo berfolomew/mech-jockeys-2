@@ -5,12 +5,16 @@ class_name RobotCustomizer
 const PALETTES: Array[Color] = [Color("#23d8cf"), Color("#ff7968"), Color("#b58cff"), Color("#f3c956"), Color("#e7edf7"), Color("#75e68d")]
 const HELMET_NAMES: Array[String] = ["VISOR", "CREST", "ANTENNA", "DUAL FIN", "LATTICE", "SURVEYOR"]
 const BODY_NAMES: Array[String] = ["SCOUT", "TANK", "NOVA"]
+const LEG_NAMES: Array[String] = ["VECTOR", "ANCHOR", "HOVER"]
+const CORE_NAMES: Array[String] = ["MK-1", "MK-2", "MK-3"]
 
 var primary_color: Color = PALETTES[0]
 var accent_color: Color = Color("#f3c956")
 var helmet_style: int = 0
 var body_style: int = 0
 var arm_level: int = 0
+var leg_style: int = 0
+var core_style: int = 0
 var saved_text: String = ""
 var selected_moves: Array[String] = ["Driving Palm", "Reverse Heel", "Ground Pulse", "Charged Nova"]
 var selected_elements: Array[String] = ["Neutral", "Neutral", "Neutral", "Neutral"]
@@ -25,6 +29,8 @@ func _ready() -> void:
 	if body_style < 0: body_style = 0
 	if helmet_style < 0: helmet_style = 0
 	arm_level = clampi(int(str(GameState.mech.get("arms", "MK-1")).trim_prefix("MK-")) - 1, 0, 2)
+	leg_style = maxi(0, LEG_NAMES.find(str(GameState.mech.get("legs", "VECTOR"))))
+	core_style = clampi(int(str(GameState.mech.get("core", "MK-1")).trim_prefix("MK-")) - 1, 0, 2)
 	selected_moves = GameState.get_mech_moves()
 	selected_elements = GameState.get_mech_move_elements()
 	selected_pogo = GameState.get_mech_pogo_moves()
@@ -158,6 +164,14 @@ func _set_body(index: int) -> void:
 	body_style = index
 	queue_redraw()
 
+func _set_legs(index: int) -> void:
+	leg_style = index
+	queue_redraw()
+
+func _set_core(index: int) -> void:
+	core_style = index
+	queue_redraw()
+
 func _cycle_arms() -> void:
 	arm_level = (arm_level + 1) % 3
 	queue_redraw()
@@ -167,7 +181,8 @@ func _save_loadout() -> void:
 	loadout["frame"] = BODY_NAMES[body_style]
 	loadout["head"] = HELMET_NAMES[helmet_style]
 	loadout["arms"] = "MK-%d" % (arm_level + 1)
-	loadout["arm_power"] = [1.0, 1.08, 1.16][arm_level]
+	loadout["legs"] = LEG_NAMES[leg_style]
+	loadout["core"] = CORE_NAMES[core_style]
 	loadout["primary"] = primary_color.to_html(false)
 	loadout["accent"] = accent_color.to_html(false)
 	var full_moves := GameState.get_full_mech_moves()
@@ -188,9 +203,6 @@ func _save_loadout() -> void:
 	full_pogo[2] = selected_pogo[2]
 	full_pogo[3] = selected_pogo[3]
 	loadout["pogo_moves"] = full_pogo
-	loadout["speed"] = 1.12 if body_style == 0 else 0.88 if body_style == 1 else 1.0
-	loadout["weight"] = 0.88 if body_style == 0 else 1.18 if body_style == 1 else 1.0
-	loadout["jump"] = 1.12 if body_style == 0 else 0.9 if body_style == 1 else 1.0
 	GameState.set_mech_loadout(loadout)
 	saved_text = "LOADOUT SAVED — %s / %s" % [BODY_NAMES[body_style], HELMET_NAMES[helmet_style]]
 	queue_redraw()
@@ -208,7 +220,7 @@ func _draw() -> void:
 	draw_rect(Rect2(38, 94, 715, 560), Color("#52748e"), false, 2.0)
 	draw_string(ThemeDB.fallback_font, Vector2(450, 57), "FORGE YOUR MECH AVATAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Color("#f1f4fa"))
 	_draw_robot(Vector2(395, 405))
-	draw_string(ThemeDB.fallback_font, Vector2(800, 700), "FRAME %s  /  HEAD %s  /  ARMS MK-%d" % [BODY_NAMES[body_style], HELMET_NAMES[helmet_style], arm_level + 1], HORIZONTAL_ALIGNMENT_LEFT, 450, 14, Color("#e3edfb"))
+	draw_string(ThemeDB.fallback_font, Vector2(800, 700), "FRAME %s  /  HEAD %s  /  ARMS MK-%d  /  LEGS %s  /  CORE %s" % [BODY_NAMES[body_style], HELMET_NAMES[helmet_style], arm_level + 1, LEG_NAMES[leg_style], CORE_NAMES[core_style]], HORIZONTAL_ALIGNMENT_LEFT, 450, 14, Color("#e3edfb"))
 	if saved_text != "":
 		draw_string(ThemeDB.fallback_font, Vector2(790, 680), saved_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#a6f2af"))
 
@@ -227,8 +239,15 @@ func _draw_robot(center: Vector2) -> void:
 	var arm_width: float = 34.0 + arm_level * 10.0
 	draw_rect(Rect2(center + Vector2(-body_size.x * 0.5 - arm_width - 12, 8), Vector2(arm_width, 88)), primary_color.darkened(0.18))
 	draw_rect(Rect2(center + Vector2(body_size.x * 0.5 + 12, 8), Vector2(arm_width, 88)), primary_color.darkened(0.18))
-	draw_rect(Rect2(center + Vector2(-55, 148), Vector2(42, 100)), primary_color.darkened(0.25))
-	draw_rect(Rect2(center + Vector2(13, 148), Vector2(42, 100)), primary_color.darkened(0.25))
+	var leg_width := 34.0 if leg_style == 0 else (50.0 if leg_style == 1 else 38.0)
+	var leg_height := 100.0 if leg_style != 2 else 82.0
+	draw_rect(Rect2(center + Vector2(-leg_width - 14.0, 148), Vector2(leg_width, leg_height)), primary_color.darkened(0.25))
+	draw_rect(Rect2(center + Vector2(14.0, 148), Vector2(leg_width, leg_height)), primary_color.darkened(0.25))
+	if leg_style == 2:
+		draw_circle(center + Vector2(-leg_width * 0.5 - 14.0, 240), 12.0, accent_color)
+		draw_circle(center + Vector2(leg_width * 0.5 + 14.0, 240), 12.0, accent_color)
+	draw_rect(Rect2(center + Vector2(-38, 18), Vector2(76, 40)), Color("#203247"))
+	draw_rect(Rect2(center + Vector2(-26, 25), Vector2(52, 26)), [Color("#9fb9ca"), Color("#8bc9e8"), Color("#ff9876")][core_style])
 	draw_rect(Rect2(center + Vector2(-75, 240), Vector2(82, 26)), accent_color)
 	draw_rect(Rect2(center + Vector2(-7, 240), Vector2(82, 26)), accent_color)
 	if helmet_style == 1:
