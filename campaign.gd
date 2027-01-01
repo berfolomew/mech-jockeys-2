@@ -216,6 +216,8 @@ func _update_enemies(delta: float) -> void:
 		var dx := player.x - float(enemy["x"])
 		var distance := absf(dx)
 		enemy["attack_timer"] = float(enemy.get("attack_timer", 1.5)) - delta
+		var telegraph_window := 0.65 if bool(enemy.get("boss", false)) else 0.42
+		enemy["attack_telegraph"] = float(enemy["attack_timer"]) > 0.0 and float(enemy["attack_timer"]) <= telegraph_window
 		if bool(enemy.get("boss", false)):
 			if distance < 720.0 and float(enemy["attack_timer"]) <= 0.0:
 				var direction := signf(dx)
@@ -238,6 +240,7 @@ func _update_enemies(delta: float) -> void:
 				else:
 					_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * 300.0, 0.0, 14, 11.0, stage_accent, "PULSE")
 				enemy["attack_timer"] = 2.2 if boss_name.contains("CORE AVATAR") else 2.6
+				enemy["attack_telegraph"] = false
 		else:
 			var origin := float(enemy.get("origin_x", enemy["x"]))
 			var patrol_speed := 38.0 if str(enemy["type"]) == "SENTINEL" else (78.0 if str(enemy["type"]) == "SKIRMISHER" else 55.0)
@@ -251,6 +254,7 @@ func _update_enemies(delta: float) -> void:
 				var aim_y := clampf((player.y - float(enemy["y"])) / maxf(1.0, distance), -0.5, 0.5)
 				_spawn_enemy_projectile(float(enemy["x"]), float(enemy["y"]) - 8.0, direction * speed, aim_y * speed, 8 if str(enemy["type"]) == "SCOUT" else 11, 7.0 if str(enemy["type"]) == "SCOUT" else 9.0, enemy_color)
 				enemy["attack_timer"] = 2.0 if str(enemy["type"]) == "SCOUT" else 2.7
+				enemy["attack_telegraph"] = false
 		enemies[i] = enemy
 
 func _update_projectiles(delta: float) -> void:
@@ -790,10 +794,6 @@ func _draw() -> void:
 		var shot_pos := Vector2(float(shot["x"]) - camera_x, float(shot["y"]))
 		draw_circle(shot_pos, float(shot["radius"]), shot["color"])
 		draw_arc(shot_pos, float(shot["radius"]) + 4.0, 0.0, TAU, 16, Color(shot["color"]), 2.0)
-	for shot in projectiles:
-		var shot_pos := Vector2(float(shot["x"]) - camera_x, float(shot["y"]))
-		draw_circle(shot_pos, float(shot["radius"]), shot["color"])
-		draw_arc(shot_pos, float(shot["radius"]) + 4.0, 0.0, TAU, 16, Color(shot["color"]), 2.0)
 	for trap in player_traps:
 		var trap_pos := Vector2(float(trap["x"]) - camera_x, float(trap["y"]))
 		draw_arc(trap_pos, float(trap["radius"]), 0.0, TAU, 28, Color("#75e6df"), 3.0)
@@ -811,14 +811,18 @@ func _draw() -> void:
 			draw_string(ThemeDB.fallback_font, p + Vector2(-90, -62), str(enemy.get("name", "BOSS")), HORIZONTAL_ALIGNMENT_LEFT, 180, 14, Color("#ffe7a5"))
 			draw_rect(Rect2(p.x - 45, p.y - 72, 90, 6), Color("#39252b"))
 			draw_rect(Rect2(p.x - 45, p.y - 72, 90.0 * clampf(float(enemy["hp"]) / float(enemy.get("max_hp", 190.0)), 0.0, 1.0), 6), Color("#ff9c6e"))
+		if bool(enemy.get("attack_telegraph", false)):
+			var warning_color := Color("#ffcf72") if is_boss else Color("#f17b7b")
+			draw_arc(p + Vector2(0, -34), 48.0 if is_boss else 28.0, -PI * 0.9, PI * 0.9, 22, warning_color, 4.0)
+			draw_string(ThemeDB.fallback_font, p + Vector2(-58, -88), "ATTACK INCOMING", HORIZONTAL_ALIGNMENT_LEFT, 120, 10, warning_color)
 	var pp := Vector2(player.x - camera_x, player.y)
 	draw_rect(Rect2(pp - Vector2(15, 20), Vector2(30, 40)), Color("#36d9d1"))
 	draw_circle(pp + Vector2(0, -27), 13, Color("#e9f4ff"))
 	if pending_strike:
-		draw_arc(pp + Vector2(facing * 75.0, -8), 42.0, -1.5, 1.5, 24, GameState.move_element_color(GameState.get_mech_move_elements()[0]), 5.0)
-	elif pending_strike:
 		var startup_progress := 1.0 - clampf(pending_strike_timer / maxf(0.01, pending_strike_duration), 0.0, 1.0)
-		draw_arc(pp + Vector2(facing * strike_flash_reach * 0.45, -8), 18.0 + startup_progress * 12.0, -1.2, 1.2, 20, Color(strike_flash_color, 0.35 + startup_progress * 0.45), 3.0)
+		var startup_center := pp + Vector2(facing * strike_flash_reach * 0.45, -8)
+		draw_arc(startup_center, 18.0 + startup_progress * 12.0, -1.2, 1.2, 20, Color(strike_flash_color, 0.35 + startup_progress * 0.45), 3.0)
+		draw_arc(startup_center, 34.0 + startup_progress * 18.0, -1.1, 1.1, 20, Color(strike_flash_color, 0.18 + startup_progress * 0.28), 2.0)
 	elif strike_flash_timer > 0.0:
 		var active_center := pp + Vector2(facing * strike_flash_offset.x, strike_flash_offset.y)
 		draw_rect(Rect2(active_center - Vector2(strike_flash_width * 0.5, strike_flash_height * 0.5), Vector2(strike_flash_width, strike_flash_height)), Color(strike_flash_color, 0.12), true)
