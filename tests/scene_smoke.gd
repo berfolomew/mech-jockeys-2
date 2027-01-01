@@ -817,6 +817,36 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://boarding_defense.tscn":
+			var boarding_touch := InputEventScreenTouch.new()
+			boarding_touch.index = 3
+			boarding_touch.position = Vector2(120, 520)
+			boarding_touch.pressed = true
+			instance.call("_input", boarding_touch)
+			var boarding_drag := InputEventScreenDrag.new()
+			boarding_drag.index = 3
+			boarding_drag.position = Vector2(205, 520)
+			instance.call("_input", boarding_drag)
+			var boarding_joystick_valid := float(instance.get("move_axis")) > 0.9
+			var boarding_release := InputEventScreenTouch.new()
+			boarding_release.index = 3
+			boarding_release.position = Vector2(205, 520)
+			boarding_release.pressed = false
+			instance.call("_input", boarding_release)
+			var boarding_buttons := 0
+			for child in instance.get_children():
+				if child is CanvasLayer:
+					for control in child.get_children():
+						if control is Button and ["A", "B"].has(str(control.text)):
+							boarding_buttons += 1
+			instance.call("_begin_action", 1)
+			instance.set("move_axis", 1.0)
+			instance.call("_update_action_context", 0.3)
+			var boarding_guard_valid := bool(instance.get("guard_active"))
+			instance.call("_release_action", 1)
+			if not boarding_joystick_valid or boarding_buttons != 2 or not boarding_guard_valid:
+				push_error("LOGIC_SMOKE_FAIL // Boarding joystick=%s A/B=%d guard=%s" % [str(boarding_joystick_valid), boarding_buttons, str(boarding_guard_valid)])
+				quit(1)
+				return
 			var original_connector_goliath: Dictionary = state.get("goliath").duplicate(true)
 			var connector_goliath: Dictionary = original_connector_goliath.duplicate(true)
 			var connector_objects: Array = connector_goliath.get("interior_objects", []).duplicate()
