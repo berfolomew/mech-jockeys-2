@@ -41,9 +41,14 @@ func _build() -> void:
 		var branch := PanelContainer.new()
 		branch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		branches.add_child(branch)
+		var scroll := ScrollContainer.new()
+		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		branch.add_child(scroll)
 		var column := VBoxContainer.new()
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		column.add_theme_constant_override("separation", 10)
-		branch.add_child(column)
+		scroll.add_child(column)
 		var title := Label.new()
 		title.text = stat.to_upper() + " // LEVEL %d" % GameState.jockey_level(stat)
 		title.add_theme_font_size_override("font_size", 19)
