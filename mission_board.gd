@@ -43,6 +43,36 @@ const CONTRACTS := [
 func _ready() -> void:
 	_build()
 
+func _all_contracts() -> Array[Dictionary]:
+	var output: Array[Dictionary] = CONTRACTS.duplicate(true)
+	for content in GameState.approved_generated_missions():
+		var content_id := str(content.get("id", ""))
+		if content_id.is_empty():
+			continue
+		var location_name := str(content.get("location_name", ""))
+		var organization := str(content.get("organization", "LOCAL ORGANIZATION"))
+		var location_color := "#6fcfc8"
+		if location_name == "Vanta Reach":
+			location_color = "#b58cff"
+		elif location_name == "Ashfall":
+			location_color = "#ff8069"
+		var reward_profile: Dictionary = GameState.mission_reward_profile(content_id)
+		output.append({
+			"id":content_id,
+			"location":location_name,
+			"name":str(content.get("title", "APPROVED FIELD OPERATION")),
+			"contact":organization,
+			"contact_name":"WORLD FOUNDRY // APPROVED",
+			"contact_role":"OWNER-APPROVED FIELD CONTACT",
+			"org_id":str(reward_profile.get("organization_id", "")),
+			"reward":100,
+			"brief":str(content.get("summary", "")),
+			"color":location_color,
+			"contact_text":str(content.get("summary", "")) + " The Jockey approved this deployment through World Foundry.",
+			"standing_text":"Your approved field operation has strengthened the local relationship."
+		})
+	return output
+
 func _build() -> void:
 	var background := ColorRect.new()
 	background.color = Color("#091322")
@@ -80,7 +110,7 @@ func _build() -> void:
 	var contract_list := VBoxContainer.new()
 	contract_list.add_theme_constant_override("separation", 8)
 	contract_scroll.add_child(contract_list)
-	for contract in CONTRACTS:
+	for contract in _all_contracts():
 		var panel := PanelContainer.new()
 		panel.custom_minimum_size = Vector2(0, 132)
 		contract_list.add_child(panel)
@@ -161,7 +191,7 @@ func contract_catalog() -> Array:
 	return CONTRACTS.duplicate(true)
 
 func _contract_by_id(mission_id: String) -> Dictionary:
-	for contract in CONTRACTS:
+	for contract in _all_contracts():
 		if str(contract["id"]) == mission_id:
 			return contract
 	return {}
