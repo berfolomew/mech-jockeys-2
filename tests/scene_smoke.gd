@@ -289,6 +289,11 @@ func _run_scene_smoke() -> void:
 				return
 		if scene_path == "res://lane_battler.tscn":
 			var original_pilot_integrity := int(state.get("pilot_integrity"))
+			var pilot_test_towers: Array = instance.get("towers").duplicate(true)
+			var pilot_test_core: Dictionary = pilot_test_towers[0]
+			pilot_test_core["hp"] = 100.0
+			pilot_test_towers[0] = pilot_test_core
+			instance.set("towers", pilot_test_towers)
 			instance.call("_damage_player_pilot", 125)
 			var pilot_destroyed_on_hit := bool(instance.get("pilot_destroyed")) and int(state.get("pilot_integrity")) == 0
 			instance.call("_update_pilot_respawn", 3.1)
