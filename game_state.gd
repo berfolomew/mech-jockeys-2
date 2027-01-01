@@ -636,6 +636,20 @@ func goliath_installation_capacity() -> int:
 		capacity += int(goliath_module_spec(str(modules[i])).get("slots", 1))
 	return mini(10, capacity)
 
+func reorder_goliath_module(module_name: String, direction: int) -> bool:
+	var modules: Array = goliath.get("modules", []).duplicate()
+	var index := modules.find(module_name)
+	if index < 3 or direction == 0:
+		return false
+	var destination := clampi(index + signi(direction), 3, modules.size() - 1)
+	if destination == index:
+		return false
+	var moved = modules.pop_at(index)
+	modules.insert(destination, moved)
+	goliath["modules"] = modules
+	save_profile()
+	return true
+
 func goliath_module_spec(module_name: String) -> Dictionary:
 	return GOLIATH_MODULE_CATALOG.get(module_name, {})
 

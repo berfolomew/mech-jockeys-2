@@ -289,6 +289,30 @@ func _open_build_menu() -> void:
 		module_button.disabled = GameState.goliath.get("modules", []).has(module_name) or GameState.credits < module_cost or GameState.goliath_installation_capacity() >= 10
 		module_button.pressed.connect(_build_module.bind(module_name, module_cost))
 		box.add_child(module_button)
+	var hull_heading := Label.new()
+	hull_heading.text = "HULL ASSEMBLY // REORDER ATTACHED SECTIONS"
+	hull_heading.add_theme_font_size_override("font_size", 16)
+	box.add_child(hull_heading)
+	var attached_modules: Array = GameState.goliath.get("modules", [])
+	for module_index in range(3, attached_modules.size()):
+		var attached_name := str(attached_modules[module_index])
+		var module_row := HBoxContainer.new()
+		box.add_child(module_row)
+		var module_label := Label.new()
+		module_label.text = "%02d  //  %s" % [module_index - 2, attached_name.to_upper()]
+		module_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		module_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		module_row.add_child(module_label)
+		var earlier := Button.new()
+		earlier.text = "MOVE LEFT"
+		earlier.disabled = module_index <= 3
+		earlier.pressed.connect(_reorder_module.bind(attached_name, -1))
+		module_row.add_child(earlier)
+		var later := Button.new()
+		later.text = "MOVE RIGHT"
+		later.disabled = module_index >= attached_modules.size() - 1
+		later.pressed.connect(_reorder_module.bind(attached_name, 1))
+		module_row.add_child(later)
 	var installed_label := Label.new()
 	var system_status: Array[String] = []
 	for installed_name in GameState.goliath.get("installed", []):
@@ -418,6 +442,15 @@ func _repair_goliath_hull() -> void:
 	if menu != null:
 		menu.queue_free()
 	queue_redraw()
+
+func _reorder_module(module_name: String, direction: int) -> void:
+	if GameState.reorder_goliath_module(module_name, direction):
+		notice = "HULL ASSEMBLY // %s SECTION REPOSITIONED" % module_name.to_upper()
+		var menu := get_node_or_null("BuildMenuLayer")
+		if menu != null:
+			menu.queue_free()
+			call_deferred("_open_build_menu")
+		queue_redraw()
 
 func _build_module(module_name: String, cost: int) -> void:
 	if GameState.install_goliath_module(module_name, cost):

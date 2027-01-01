@@ -76,6 +76,21 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Hull module compatibility metadata")
 		quit(1)
 		return
+	var original_module_order: Dictionary = state.get("goliath").duplicate(true)
+	var reorder_goliath: Dictionary = original_module_order.duplicate(true)
+	var reorder_modules: Array = reorder_goliath.get("modules", []).duplicate()
+	reorder_modules.append("Industrial Wing")
+	reorder_modules.append("Command Annex")
+	reorder_goliath["modules"] = reorder_modules
+	state.set("goliath", reorder_goliath)
+	var reordered := bool(state.call("reorder_goliath_module", "Command Annex", -1))
+	var reordered_modules: Array = state.get("goliath").get("modules", [])
+	var reorder_ok := reordered and str(reordered_modules[3]) == "Command Annex" and str(reordered_modules[4]) == "Industrial Wing" and not bool(state.call("reorder_goliath_module", "Command Annex", -1))
+	state.set("goliath", original_module_order)
+	if not reorder_ok:
+		push_error("LOGIC_SMOKE_FAIL // Modular Goliath hull section ordering")
+		quit(1)
+		return
 	var damaged_integrity := int(state.call("damage_goliath_installation", "Recon Array", 100))
 	if damaged_integrity != 0 or bool(state.call("has_goliath_installation", "Recon Array")):
 		push_error("LOGIC_SMOKE_FAIL // Installation disable state")
