@@ -92,6 +92,17 @@ test("rate limits repeated queue requests from one address", async () => {
   });
 });
 
+test("expires waiting tickets when their owner stops polling", async () => {
+  let clock = 1000;
+  await withService({ host: "203.0.113.8", ttlMs: 90_000, now: () => clock }, async (base) => {
+    const created = await (await post(base, "/queue", queuePayload())).json();
+    clock += 15_001;
+    assert.equal((await get(base, `/queue/${created.ticket}`)).status, 404);
+    const health = await (await get(base, "/health")).json();
+    assert.equal(health.queued, 0);
+  });
+});
+
 test("expires stale queue tickets", async () => {
   let clock = 1000;
   await withService({ host: "203.0.113.8", ttlMs: 100, now: () => clock }, async (base) => {
