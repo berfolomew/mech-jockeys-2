@@ -88,24 +88,28 @@ func _sync_installation_positions() -> void:
 		interactables.append({"rect":Rect2(object_position, object_size),"name":object_name,"detail":str(object_spec.get("function", "")),"interior_object":true,"mounting":object_mounting,"occupancy":str(object_spec.get("occupancy", "BLOCKING")),"blocks_floor":GameState.goliath_interior_object_blocks_floor(object_name),"deck_connector":object_spec.has("connector_type"),"connector_type":str(object_spec.get("connector_type", ""))})
 
 func _find_default_object_position(object_size: Vector2, mounting: String = "FLOOR") -> Vector2:
-	var max_x := maxf(180.0, GameState.goliath_ship_length() - object_size.x - 100.0)
+	var min_x := 220.0
+	var max_x := GameState.goliath_ship_length() - object_size.x - 220.0
 	for floor_y in [320.0, 505.0]:
-		var x := 180.0
+		var x := min_x
 		while x <= max_x:
 			var wall_offset := 10.0 if mounting == "WALL" else 0.0
 			var candidate := Rect2(Vector2(x, float(floor_y) - object_size.y - wall_offset), object_size)
-			var blocked := false
+			var blocked := absf(candidate.get_center().x - player.x) < 110.0
 			for item in interactables:
+				if blocked:
+					break
 				if str(item.get("mounting", "FLOOR")) != mounting:
 					continue
 				var existing_rect: Rect2 = item["rect"]
-				if candidate.intersects(existing_rect.grow(18.0)):
+				if candidate.grow(18.0).intersects(existing_rect.grow(18.0)):
 					blocked = true
 					break
 			if not blocked:
 				return candidate.position
 			x += 40.0
-	return Vector2(180.0, 320.0 - object_size.y - (10.0 if mounting == "WALL" else 0.0))
+	var fallback_x := clampf(min_x, 220.0, maxf(220.0, max_x))
+	return Vector2(fallback_x, 320.0 - object_size.y - (10.0 if mounting == "WALL" else 0.0))
 
 func _has_interactable(item_name: String) -> bool:
 	for item in interactables:
