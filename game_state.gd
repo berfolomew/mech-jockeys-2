@@ -409,6 +409,7 @@ func load_profile() -> void:
 	for stat in ["vision", "fabrication", "resource_intake"]:
 		if not goliath.has(stat):
 			goliath[stat] = 1
+	_unlock_available_jockey_capstones()
 
 func queue_generated_content(content: Dictionary) -> bool:
 	var content_id := str(content.get("id", "")).strip_edges()
