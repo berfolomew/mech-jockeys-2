@@ -33,6 +33,9 @@ var goliath := {
 const ELEMENTAL_VARIANTS: Array[String] = ["Neutral", "Arc", "Ember", "Frost", "Storm", "Void", "Radiant", "Umbral", "Plasma", "Tidal", "Terra", "Gale", "Crystal", "Solar", "Lunar", "Chrono"]
 const POGO_ELIGIBLE: Array[String] = ["Charged Nova", "Meteor Drop", "Groundbreaker", "Rail Lance", "Iron Verdict", "Overload Crash", "Falling Star", "Quake Driver", "Starfall Barrage", "Breaker Line"]
 
+const MOVE_SLOT_NAMES: Array[String] = ["A","FORWARD A","UP A","DOWN A","B","FORWARD B","UP B","DOWN B","CROUCH A","CROUCH B","AIR A","AIR A FORWARD","AIR A BACKWARD","AIR A UP","AIR A DOWN","R GRAB","R UP","R DOWN","R FORWARD"]
+const DEFAULT_MOVE_LOADOUT: Array[String] = ["Driving Palm","Reverse Heel","Rising Talon","Ground Pulse","Charged Nova","Sliding Rush","Spiral Ascent","Groundbreaker","Arc Jab","Cyclone Hook","Comet Drive","Cloud Splitter","Backdraft Elbow","Skyhook","Meteor Drop","Driving Palm","Rising Talon","Meteor Drop","Iron Verdict"]
+
 const MOVE_CATALOG := {
 	"Driving Palm":{"damage":12.0,"reach":82.0,"knockback":390.0,"cooldown":0.34},
 	"Reverse Heel":{"damage":14.0,"reach":94.0,"knockback":430.0,"cooldown":0.42},
@@ -208,18 +211,22 @@ func move_catalog_names() -> Array:
 func move_data(move_name: String) -> Dictionary:
 	return (MOVE_CATALOG.get(move_name, MOVE_CATALOG["Driving Palm"]) as Dictionary).duplicate(true)
 
-func get_mech_moves() -> Array[String]:
+func get_full_mech_moves() -> Array[String]:
 	var result: Array[String] = []
-	var stored: Array = mech.get("moves", ["Driving Palm", "Reverse Heel", "Ground Pulse", "Charged Nova"])
-	for i in range(4):
-		var move_name := str(stored[i]) if i < stored.size() else ["Driving Palm", "Reverse Heel", "Ground Pulse", "Charged Nova"][i]
-		result.append(move_name if MOVE_CATALOG.has(move_name) else "Driving Palm")
+	var stored: Array = mech.get("moves", DEFAULT_MOVE_LOADOUT)
+	for i in range(MOVE_SLOT_NAMES.size()):
+		var move_name: String = str(stored[i]) if i < stored.size() else DEFAULT_MOVE_LOADOUT[i]
+		result.append(move_name if MOVE_CATALOG.has(move_name) else DEFAULT_MOVE_LOADOUT[i])
 	return result
 
+func get_mech_moves() -> Array[String]:
+	var full := get_full_mech_moves()
+	return [full[0], full[4], full[2], full[3]]
+
 func set_mech_move(slot: int, move_name: String) -> void:
-	if slot < 0 or slot > 3 or not MOVE_CATALOG.has(move_name):
+	if slot < 0 or slot >= MOVE_SLOT_NAMES.size() or not MOVE_CATALOG.has(move_name):
 		return
-	var moves := get_mech_moves()
+	var moves := get_full_mech_moves()
 	moves[slot] = move_name
 	mech["moves"] = moves
 	save_profile()

@@ -205,10 +205,29 @@ func _update_fighter(i: int, delta: float) -> void:
 	var attack: bool = (Input.is_key_pressed(KEY_F) or Input.is_key_pressed(KEY_H) or Input.is_key_pressed(KEY_T) or Input.is_key_pressed(KEY_V) or touch_move_slot >= 0 or touch_attack) if i == 0 else Input.is_key_pressed(KEY_SLASH)
 	var move_slot := 0
 	if i == 0:
-		if Input.is_key_pressed(KEY_H): move_slot = 1
+		var full_moves := GameState.get_full_mech_moves()
+		if touch_move_slot >= 0:
+			move_slot = [0, 4, 2, 3][touch_move_slot]
+		elif f["grounded"] and Input.is_key_pressed(KEY_S):
+			move_slot = 8 if Input.is_key_pressed(KEY_F) else (9 if Input.is_key_pressed(KEY_H) else 0)
+		elif not f["grounded"] and Input.is_key_pressed(KEY_F):
+			move_slot = 10
+			if Input.is_key_pressed(KEY_D): move_slot = 11
+			elif Input.is_key_pressed(KEY_A): move_slot = 12
+			elif Input.is_key_pressed(KEY_W): move_slot = 13
+			elif Input.is_key_pressed(KEY_S): move_slot = 14
+		elif Input.is_key_pressed(KEY_F):
+			move_slot = 0
+			if Input.is_key_pressed(KEY_D): move_slot = 1
+			elif Input.is_key_pressed(KEY_W): move_slot = 2
+			elif Input.is_key_pressed(KEY_S): move_slot = 3
+		elif Input.is_key_pressed(KEY_H):
+			move_slot = 4
+			if Input.is_key_pressed(KEY_D): move_slot = 5
+			elif Input.is_key_pressed(KEY_W): move_slot = 6
+			elif Input.is_key_pressed(KEY_S): move_slot = 7
 		elif Input.is_key_pressed(KEY_T): move_slot = 2
 		elif Input.is_key_pressed(KEY_V): move_slot = 3
-		elif touch_move_slot >= 0: move_slot = touch_move_slot
 	var shield: bool = (Input.is_key_pressed(KEY_G) or touch_shield) if i == 0 else Input.is_key_pressed(KEY_PERIOD)
 	var grab: bool = (Input.is_key_pressed(KEY_R) or touch_grab) if i == 0 else Input.is_key_pressed(KEY_ENTER)
 	var throw_direction := touch_throw_direction if i == 0 else (1 if Input.is_key_pressed(KEY_UP) and grab else (-1 if Input.is_key_pressed(KEY_DOWN) and grab else 0))
@@ -255,7 +274,7 @@ func _update_fighter(i: int, delta: float) -> void:
 		if attack and float(f["attack_cooldown"]) <= 0.0:
 			f["attack"] = 0.23
 			f["move_slot"] = move_slot
-			var selected_name := GameState.get_mech_moves()[move_slot] if i == 0 else "Driving Palm"
+			var selected_name := GameState.get_full_mech_moves()[move_slot] if i == 0 else "Driving Palm"
 			var pogo_enabled := GameState.get_mech_pogo_moves()[move_slot] if i == 0 else false
 			f["attack_pogo"] = pogo_enabled
 			f["attack"] = 0.23 + (10.0 / 60.0 if pogo_enabled else 0.0)
@@ -321,7 +340,7 @@ func _resolve_attacks() -> void:
 				fighters[j] = b
 		if float(a["attack"]) > 0.10 and float(a["attack"]) < 0.22 and float(b["invuln"]) <= 0.0 and float(b["hitstun"]) <= 0.0:
 			var delta_pos: Vector2 = b["pos"] - a["pos"]
-			var move_name := GameState.get_mech_moves()[int(a.get("move_slot", 0))] if i == 0 else "Driving Palm"
+			var move_name := GameState.get_full_mech_moves()[int(a.get("move_slot", 0))] if i == 0 else "Driving Palm"
 			var move := GameState.move_data(move_name)
 			var reach := float(move["reach"])
 			if absf(delta_pos.x - float(a["facing"]) * reach * 0.58) < reach * 0.68 and absf(delta_pos.y) < 78.0:
@@ -409,7 +428,7 @@ func _draw_fighter(f: Dictionary) -> void:
 	if bool(f.get("guarding", false)):
 		draw_arc(p + Vector2(0, -6), 42.0, -1.7, 1.7, 24, Color("#8bd8ff"), 4.0)
 	if float(f["attack"]) > 0.0:
-		var move_name := GameState.get_mech_moves()[int(f.get("move_slot", 0))] if int(f["id"]) == 0 else "Driving Palm"
+		var move_name := GameState.get_full_mech_moves()[int(f.get("move_slot", 0))] if int(f["id"]) == 0 else "Driving Palm"
 		var reach := float(GameState.move_data(move_name)["reach"]) * 0.55
 		var element_color := GameState.move_element_color(GameState.get_mech_move_elements()[int(f.get("move_slot", 0))]) if int(f["id"]) == 0 else Color("#fff1a6")
 		if bool(f.get("attack_pogo", false)) and float(f["attack"]) > 0.23:

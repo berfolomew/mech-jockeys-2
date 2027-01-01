@@ -170,7 +170,10 @@ func _save_loadout() -> void:
 	loadout["arm_power"] = [1.0, 1.08, 1.16][arm_level]
 	loadout["primary"] = primary_color.to_html(false)
 	loadout["accent"] = accent_color.to_html(false)
-	loadout["moves"] = selected_moves.duplicate()
+	var full_moves := GameState.get_full_mech_moves()
+	for slot in range(4):
+		full_moves[slot] = selected_moves[slot]
+	loadout["moves"] = full_moves
 	loadout["move_elements"] = selected_elements.duplicate()
 	loadout["pogo_moves"] = selected_pogo.duplicate()
 	loadout["speed"] = 1.12 if body_style == 0 else 0.88 if body_style == 1 else 1.0
