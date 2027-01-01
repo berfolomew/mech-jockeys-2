@@ -239,7 +239,7 @@ Current prototype manufacturers:
 - **Vanta Salvage Cooperative** — recovered industrial technology rebuilt for adaptable field use.
 - **Ashfall Forgeworks** — heavy fabrication, durable frames and decisive close-range force.
 
-The current Manufacturer Network offers 16 persistent purchasable Pilot Mech products across frame, head, arms, legs and reactor categories. New Ranger, Prism, Crawler and Mk-IV products add distinct Speed, Weight, Jump, arm-power and sensor-range profiles; the Prism head's sensor-range bonus extends Pilot Mech-controlled threat detection. Purchasing unlocks the part and equips it; owned parts can be re-equipped later. The catalog should expand further into specialized military equipment and broader cross-category product lines.
+The current Manufacturer Network offers 22 persistent purchasable Pilot Mech products across frame, head, arms, legs and reactor categories. New Strider and Aerofoil mobility assemblies, Mosaic and Reclaimer sensor/reactor systems, and Siegebreaker/Anvil heavy hardware expand the three manufacturers' distinct engineering profiles. New Ranger, Prism, Crawler and Mk-IV products add distinct Speed, Weight, Jump, arm-power and sensor-range profiles; the Prism head's sensor-range bonus extends Pilot Mech-controlled threat detection. Purchasing unlocks the part and equips it; owned parts can be re-equipped later. The catalog should expand further into specialized military equipment and broader cross-category product lines.
 
 The economy currently uses credits from campaign operations, mission contracts and Bounty set wins. Pricing and progression balance are provisional.
 
