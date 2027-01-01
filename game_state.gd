@@ -248,6 +248,7 @@ var morrow_arc_stage: int = 0
 var morrow_history: Array[String] = []
 var jockey_skill_unlocks: Array[String] = []
 var pending_generated_content: Array[Dictionary] = []
+var approved_generated_content: Array[Dictionary] = []
 var investigation_notes: Array[Dictionary] = []
 var resolved_investigation_cases: Array[String] = []
 
@@ -344,6 +345,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "morrow_history", morrow_history)
 	cfg.set_value("profile", "jockey_skill_unlocks", jockey_skill_unlocks)
 	cfg.set_value("profile", "pending_generated_content", pending_generated_content)
+	cfg.set_value("profile", "approved_generated_content", approved_generated_content)
 	cfg.set_value("profile", "investigation_notes", investigation_notes)
 	cfg.set_value("profile", "resolved_investigation_cases", resolved_investigation_cases)
 	cfg.save(SAVE_PATH)
@@ -393,6 +395,10 @@ func load_profile() -> void:
 	for content in cfg.get_value("profile", "pending_generated_content", []):
 		if typeof(content) == TYPE_DICTIONARY:
 			pending_generated_content.append((content as Dictionary).duplicate(true))
+	approved_generated_content.clear()
+	for content in cfg.get_value("profile", "approved_generated_content", []):
+		if typeof(content) == TYPE_DICTIONARY:
+			approved_generated_content.append((content as Dictionary).duplicate(true))
 	investigation_notes.clear()
 	resolved_investigation_cases.clear()
 	for case_id in cfg.get_value("profile", "resolved_investigation_cases", []):
@@ -418,6 +424,73 @@ func queue_generated_content(content: Dictionary) -> bool:
 		pending_generated_content.remove_at(0)
 	save_profile()
 	return true
+
+func _generated_candidate_valid(content: Dictionary) -> bool:
+	if str(content.get("id", "")).strip_edges().is_empty() or str(content.get("title", "")).strip_edges().is_empty() or str(content.get("summary", "")).strip_edges().is_empty():
+		return false
+	var framework := WorldContentFramework.new()
+	var validation := framework.validate_seed(content)
+	if not bool(validation.get("valid", false)):
+		return false
+	var required_fields: Array = []
+	match str(content.get("category", "")):
+		"MISSION":
+			required_fields = ["objective", "target", "reward_product"]
+		"NPC":
+			required_fields = ["role", "name", "motivation", "opportunity"]
+		"MANUFACTURER":
+			required_fields = ["product_family", "design_philosophy"]
+		"STAGE":
+			required_fields = ["stage_name", "boss", "progression_node", "authored_layout_reference"]
+		"BOSS":
+			required_fields = ["boss_name", "reward_product"]
+		_:
+			return false
+	for field_name in required_fields:
+		if str(content.get(str(field_name), "")).strip_edges().is_empty():
+			return false
+	return true
+
+func approve_generated_content(content_id: String) -> bool:
+	var clean_id := content_id.strip_edges()
+	if clean_id.is_empty():
+		return false
+	for approved in approved_generated_content:
+		if str(approved.get("id", "")) == clean_id:
+			return false
+	for index in range(pending_generated_content.size()):
+		var candidate: Dictionary = pending_generated_content[index].duplicate(true)
+		if str(candidate.get("id", "")) != clean_id:
+			continue
+		if not _generated_candidate_valid(candidate):
+			return false
+		candidate["review_status"] = "OWNER APPROVED"
+		approved_generated_content.append(candidate)
+		while approved_generated_content.size() > 100:
+			approved_generated_content.remove_at(0)
+		pending_generated_content.remove_at(index)
+		save_profile()
+		return true
+	return false
+
+func reject_generated_content(content_id: String) -> bool:
+	var clean_id := content_id.strip_edges()
+	if clean_id.is_empty():
+		return false
+	for index in range(pending_generated_content.size()):
+		if str(pending_generated_content[index].get("id", "")) == clean_id:
+			pending_generated_content.remove_at(index)
+			save_profile()
+			return true
+	return false
+
+func approved_generated_content_summary() -> String:
+	if approved_generated_content.is_empty():
+		return "No generated content has been approved."
+	var lines: Array[String] = []
+	for content in approved_generated_content:
+		lines.append("%s // %s // %s" % [str(content.get("category", "UNKNOWN")), str(content.get("location_name", "UNASSIGNED")), str(content.get("title", "UNTITLED"))])
+	return "\n".join(lines)
 
 func pending_generated_content_summary() -> String:
 	if pending_generated_content.is_empty():
