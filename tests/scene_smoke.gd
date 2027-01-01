@@ -75,7 +75,9 @@ func _run_scene_smoke() -> void:
 	var fenced_agent_response := {"choices":[{"message":{"content":"```json\n" + JSON.stringify(direct_agent_payload) + "\n```"}}]}
 	var fenced_agent_parse_valid: Dictionary = foundry_probe.call("_extract_agent_payload", JSON.stringify(fenced_agent_response).to_utf8_buffer())
 	var malformed_agent_response: Dictionary = foundry_probe.call("_extract_agent_payload", "{not-json".to_utf8_buffer())
-	var world_foundry_transport_valid := direct_agent_parse_valid == direct_agent_payload and wrapped_agent_parse_valid == direct_agent_payload and fenced_agent_parse_valid == direct_agent_payload and malformed_agent_response.is_empty() and foundry_probe.find_child("WorldFoundryRunAgent", true, false) != null and foundry_probe.find_child("WorldFoundryAgentEndpoint", true, false) != null
+	var agent_http_request := foundry_probe.get("agent_request") as HTTPRequest
+	var agent_transport_hardened := agent_http_request != null and agent_http_request.max_redirects == 0 and agent_http_request.body_size_limit == 262144
+	var world_foundry_transport_valid := direct_agent_parse_valid == direct_agent_payload and wrapped_agent_parse_valid == direct_agent_payload and fenced_agent_parse_valid == direct_agent_payload and malformed_agent_response.is_empty() and foundry_probe.find_child("WorldFoundryRunAgent", true, false) != null and foundry_probe.find_child("WorldFoundryAgentEndpoint", true, false) != null and agent_transport_hardened
 	foundry_probe.queue_free()
 	await process_frame
 	if not world_foundry_transport_valid:
