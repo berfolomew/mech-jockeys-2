@@ -737,7 +737,7 @@ func _run_scene_smoke() -> void:
 	state.set("goliath", original_goliath)
 	var custom_hull_original: Dictionary = state.get("goliath").duplicate(true)
 	var original_custom_hull_credits := int(state.get("credits"))
-	state.set("credits", 3000)
+	state.set("credits", 5000)
 	var custom_hull_credits := int(state.get("credits"))
 	var dense_sixty_four_contour: Array[float] = []
 	for contour_index in range(64):
