@@ -22,7 +22,11 @@ const MAP_COLUMN_PRESETS := [
 	{"name":"FREIGHT MAZE","lanes":["COVER","GRAVITY","HAZARD","ION"]},
 	{"name":"ION STORM SHELF","lanes":["HAZARD","BOOST","GRAVITY","ION"]},
 	{"name":"BLACK ICE TRANSIT","lanes":["OPEN","HAZARD","COVER","GRAVITY"]},
-	{"name":"RELAY DEBRIS FIELD","lanes":["BOOST","COVER","ION","GRAVITY"]}
+	{"name":"RELAY DEBRIS FIELD","lanes":["BOOST","COVER","ION","GRAVITY"]},
+	{"name":"REACTOR FALLOUT","lanes":["RADIATION","COVER","GRAVITY","BOOST"]},
+	{"name":"MAGNETIC CROSSCURRENT","lanes":["ION","RADIATION","OPEN","HAZARD"]},
+	{"name":"BROKEN RING","lanes":["RADIATION","HAZARD","ION","COVER"]},
+	{"name":"SHATTERED ARRAY","lanes":["BOOST","RADIATION","GRAVITY","ION"]}
 ]
 var energy: float = 5.0
 var match_time: float = 90.0
@@ -41,6 +45,7 @@ var pilot_destroyed := false
 var pilot_respawn_timer := 0.0
 var pilot_respawns := 0
 var pilot_attack_cooldown := 0.0
+var pilot_terrain_damage_timer := 0.0
 var pilot_counter_timer := 0.0
 var pilot_counter_damage := 0.0
 var pilot_pending_strike := false
@@ -136,6 +141,9 @@ func _terrain_speed_multiplier(terrain: String) -> float:
 
 func _terrain_energy_multiplier(terrain: String) -> float:
 	return 0.5 if terrain == "ION" else 1.0
+
+func _terrain_pilot_damage(terrain: String) -> int:
+	return 4 if terrain == "RADIATION" else 0
 
 func _add_ui() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
@@ -347,6 +355,14 @@ func _process(delta: float) -> void:
 		command_regen *= 0.8
 	energy = minf(10.0, energy + delta * command_regen)
 	_pilot_update(delta)
+	pilot_terrain_damage_timer = maxf(0.0, pilot_terrain_damage_timer - delta)
+	if not pilot_destroyed and pilot_terrain_damage_timer <= 0.0:
+		var pilot_terrain := _terrain_at(pilot_position.x, pilot_lane)
+		var radiation_damage := _terrain_pilot_damage(pilot_terrain)
+		if radiation_damage > 0:
+			_damage_player_pilot(radiation_damage)
+			pilot_terrain_damage_timer = 1.0
+			notice = "RADIATION FIELD // PILOT INTEGRITY %d/100" % pilot_integrity
 	orb_timer -= delta
 	if orb_timer <= 0.0:
 		resource_orbs.append(Vector2(randf_range(390.0, 890.0), LANE_Y[randi_range(0, 3)] - 48.0))
@@ -695,6 +711,8 @@ func _combat_update(delta: float) -> void:
 			var terrain := _terrain_at(float(unit["x"]), lane)
 			if terrain == "HAZARD":
 				unit["hp"] = float(unit["hp"]) - 10.0 * delta
+			elif terrain == "RADIATION":
+				unit["hp"] = float(unit["hp"]) - 6.0 * delta
 			var terrain_speed := _terrain_speed_multiplier(terrain)
 			unit["x"] = clampf(float(unit["x"]) + direction * float(unit["speed"]) * terrain_speed * delta, 195.0, 1085.0)
 		unit["cooldown"] = cooldown
@@ -784,7 +802,7 @@ func _draw() -> void:
 		var fx := float(feature["x"])
 		var fy := LANE_Y[int(feature["lane"])]
 		var feature_type := str(feature["type"])
-		var feature_color := Color("#ff6c78") if feature_type == "HAZARD" else (Color("#68d8ed") if feature_type == "BOOST" else (Color("#a98be8") if feature_type == "GRAVITY" else (Color("#7c9dff") if feature_type == "ION" else Color("#d6b477"))))
+		var feature_color := Color("#ff6c78") if feature_type == "HAZARD" else (Color("#68d8ed") if feature_type == "BOOST" else (Color("#a98be8") if feature_type == "GRAVITY" else (Color("#7c9dff") if feature_type == "ION" else (Color("#a6e56c") if feature_type == "RADIATION" else Color("#d6b477")))))
 		draw_rect(Rect2(fx - 38, fy - 25, 76, 50), feature_color.darkened(0.42))
 		draw_rect(Rect2(fx - 31, fy - 18, 62, 36), feature_color)
 		draw_string(ThemeDB.fallback_font, Vector2(fx - 35, fy + 5), feature_type, HORIZONTAL_ALIGNMENT_LEFT, 70, 10, Color("#142238"))
