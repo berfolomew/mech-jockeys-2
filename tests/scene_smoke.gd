@@ -703,10 +703,15 @@ func _run_scene_smoke() -> void:
 			var course_builder := instance as Node2D
 			course_builder.call("_clear_course")
 			course_builder.call("_choose_tool", 0)
-			course_builder.call("_edit_course_at", Vector2(100, 190 + 9 * 40 + 20))
+			var screen_tap := InputEventScreenTouch.new()
+			screen_tap.position = Vector2(100, 190 + 9 * 40 + 20)
+			screen_tap.pressed = true
+			course_builder.call("_unhandled_input", screen_tap)
 			var touch_edit_registered := int(course_builder.get("cells").get(Vector2i(0, 9), -1)) == 0
 			course_builder.call("_choose_tool", 2)
-			course_builder.call("_edit_course_at", Vector2(100 + 2 * 40 + 20, 190 + 8 * 40 + 20))
+			var screen_drag := InputEventScreenDrag.new()
+			screen_drag.position = Vector2(100 + 2 * 40 + 20, 190 + 8 * 40 + 20)
+			course_builder.call("_unhandled_input", screen_drag)
 			course_builder.set("runner_x", 100 + 2 * 40 + 20)
 			course_builder.set("runner_y", 190 + 8 * 40 + 20 - 14)
 			course_builder.set("runner_v", Vector2.ZERO)
