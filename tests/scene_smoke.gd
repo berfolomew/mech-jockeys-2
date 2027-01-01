@@ -179,6 +179,8 @@ func _run_scene_smoke() -> void:
 	var original_content_owned_products: Array[String] = []
 	for prior_product in state.get("owned_products"):
 		original_content_owned_products.append(str(prior_product))
+	var original_content_commissioned_products: Array[Dictionary] = state.get("commissioned_products").duplicate(true)
+	var original_content_mech: Dictionary = state.get("mech").duplicate(true)
 	var original_content_location_support: Array[String] = []
 	for prior_support in state.get("location_support"):
 		original_content_location_support.append(str(prior_support))
@@ -229,6 +231,14 @@ func _run_scene_smoke() -> void:
 	for approved_manufacturer in approved_manufacturers:
 		if str(approved_manufacturer.get("id", "")) == str(approved_manufacturer_payload.get("id", "")):
 			approved_manufacturer_found = true
+	var commissioned_manufacturer_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", ""))))
+	var commissioned_product_id := "commissioned_" + str(approved_manufacturer_payload.get("id", "")).to_lower().replace("-", "_").replace(" ", "_")
+	var commissioned_product: Dictionary = state.call("manufacturer_product_spec", commissioned_product_id)
+	var commissioned_part := str((commissioned_product.get("equip", {}) as Dictionary).get("head", ""))
+	var commissioned_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1", commissioned_part)
+	var commissioned_product_purchased := bool(state.call("purchase_manufacturer_product", commissioned_product_id))
+	var duplicate_commission_rejected := not bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", ""))))
+	var commissioned_manufacturer_valid := commissioned_manufacturer_ok and not commissioned_product.is_empty() and commissioned_part == "SURVEYOR" and float(commissioned_stats.get("sensor_range", 1.0)) > 1.0 and commissioned_product_purchased and duplicate_commission_rejected and bool(state.call("is_mech_part_unlocked", "head", commissioned_part))
 	var stage_seed_payload: Dictionary = world_framework.generate_seed("ashfall", "STAGE", 0)
 	var stage_payload_validation: Dictionary = world_framework.validate_generated_payload(stage_seed_payload, {"title":"Ashfall Foundry // Alternate Entry","summary":"A new approach through the existing foundry layout.","authored_layout_reference":str(stage_seed_payload.get("authored_layout_reference", ""))})
 	var approved_stage_payload: Dictionary = stage_payload_validation.get("candidate", {}).duplicate(true)
@@ -276,6 +286,9 @@ func _run_scene_smoke() -> void:
 	state.set("organization_standing", original_org_standing)
 	state.set("credits", original_content_credits)
 	state.set("owned_products", original_content_owned_products)
+	state.set("commissioned_products", original_content_commissioned_products)
+	state.set("mech", original_content_mech)
+	state.call("recalculate_mech_stats")
 	state.set("location_support", original_content_location_support)
 	state.set("morrow_rapport", original_content_morrow_rapport)
 	state.set("morrow_arc_stage", original_content_morrow_arc_stage)
@@ -380,8 +393,8 @@ func _run_scene_smoke() -> void:
 	for approved_item in original_approved_content:
 		restored_approved_content.append((approved_item as Dictionary).duplicate(true))
 	state.call("save_profile")
-	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found or not approved_boss_ok or not approved_boss_found or not approved_boss_reward_valid or not generated_boss_spawned or not approved_pattern_cycle_valid or not final_patterns_valid or not final_phase_nova_valid or not approved_npc_ok or not approved_npc_found or not approved_manufacturer_ok or not approved_manufacturer_found or not approved_stage_ok or not approved_stage_found or not approved_stage_reward_valid:
-		push_error("LOGIC_SMOKE_FAIL // Foundry pending=%s duplicate=%s archive=%s duplicate_approval=%s requeue=%s reject_queue=%s reject=%s removed=%s mission=%s reward=%s contract=%s boss_ok=%s boss_found=%s boss_reward=%s boss_spawn=%s" % [str(pending_queue_ok),str(duplicate_queue_rejected),str(approved_archive_valid),str(duplicate_approval_rejected),str(approved_content_requeue_rejected),str(rejection_queue_ok),str(rejection_ok),str(rejection_removed),str(approved_mission_found),str(generated_reward_grounded),str(approved_contract_found),str(approved_boss_ok),str(approved_boss_found),str(approved_boss_reward_valid),str(generated_boss_spawned)] + " boss_flag=" + str(generated_boss_flag) + " boss_found=" + str(generated_boss_found) + " stage_spawn_flag=" + str(generated_stage_boss_flag) + " boss_patterns=" + str(approved_pattern_cycle_valid) + " final_counts=" + str(final_pattern_counts) + " final_valid=" + str(final_patterns_valid) + " nova3=" + str(final_phase_nova_valid))
+	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found or not approved_boss_ok or not approved_boss_found or not approved_boss_reward_valid or not generated_boss_spawned or not approved_pattern_cycle_valid or not final_patterns_valid or not final_phase_nova_valid or not approved_npc_ok or not approved_npc_found or not approved_manufacturer_ok or not approved_manufacturer_found or not commissioned_manufacturer_valid or not approved_stage_ok or not approved_stage_found or not approved_stage_reward_valid:
+		push_error("LOGIC_SMOKE_FAIL // Foundry pending=%s duplicate=%s archive=%s duplicate_approval=%s requeue=%s reject_queue=%s reject=%s removed=%s mission=%s reward=%s contract=%s boss_ok=%s boss_found=%s boss_reward=%s boss_spawn=%s" % [str(pending_queue_ok),str(duplicate_queue_rejected),str(approved_archive_valid),str(duplicate_approval_rejected),str(approved_content_requeue_rejected),str(rejection_queue_ok),str(rejection_ok),str(rejection_removed),str(approved_mission_found),str(generated_reward_grounded),str(approved_contract_found),str(approved_boss_ok),str(approved_boss_found),str(approved_boss_reward_valid),str(generated_boss_spawned)] + " boss_flag=" + str(generated_boss_flag) + " boss_found=" + str(generated_boss_found) + " stage_spawn_flag=" + str(generated_stage_boss_flag) + " commissioned_manufacturer=" + str(commissioned_manufacturer_valid) + " boss_patterns=" + str(approved_pattern_cycle_valid) + " final_counts=" + str(final_pattern_counts) + " final_valid=" + str(final_patterns_valid) + " nova3=" + str(final_phase_nova_valid))
 		quit(1)
 		return
 	var baseline_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1")

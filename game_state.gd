@@ -244,6 +244,7 @@ const MANUFACTURER_PRODUCTS := [
 ]
 
 var owned_products: Array[String] = []
+var commissioned_products: Array[Dictionary] = []
 var bounty_wins: int = 0
 var bounty_losses: int = 0
 var bounty_streak: int = 0
@@ -531,6 +532,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "mech", mech)
 	cfg.set_value("profile", "goliath", goliath)
 	cfg.set_value("profile", "owned_products", owned_products)
+	cfg.set_value("profile", "commissioned_products", commissioned_products)
 	cfg.set_value("profile", "bounty_wins", bounty_wins)
 	cfg.set_value("profile", "bounty_losses", bounty_losses)
 	cfg.set_value("profile", "bounty_streak", bounty_streak)
@@ -576,6 +578,12 @@ func load_profile() -> void:
 	if not mech.has("core"): mech["core"] = "MK-1"
 	goliath = cfg.get_value("profile", "goliath", goliath)
 	owned_products = cfg.get_value("profile", "owned_products", owned_products)
+	commissioned_products.clear()
+	var stored_commissioned_products: Variant = cfg.get_value("profile", "commissioned_products", [])
+	if stored_commissioned_products is Array:
+		for stored_product in stored_commissioned_products:
+			if stored_product is Dictionary and _commissioned_product_valid(stored_product):
+				commissioned_products.append(stored_product.duplicate(true))
 	bounty_wins = int(cfg.get_value("profile", "bounty_wins", bounty_wins))
 	bounty_losses = int(cfg.get_value("profile", "bounty_losses", bounty_losses))
 	bounty_streak = int(cfg.get_value("profile", "bounty_streak", bounty_streak))
@@ -1028,6 +1036,10 @@ func set_mech_move(slot: int, move_name: String) -> void:
 	save_profile()
 
 func is_mech_part_unlocked(slot: String, part: String) -> bool:
+	for product in commissioned_products:
+		var dynamic_equip: Dictionary = product.get("equip", {})
+		if str(dynamic_equip.get(slot, "")) == part:
+			return owned_products.has(str(product.get("id", "")))
 	var product_id := ""
 	match slot:
 		"frame":
@@ -1084,7 +1096,7 @@ func manufacturer_product_for_part(category: String, part_name: String) -> Dicti
 		"CORE": equip_key = "core"
 	if equip_key.is_empty():
 		return {}
-	for product in MANUFACTURER_PRODUCTS:
+	for product in manufacturer_products():
 		var equip: Dictionary = product.get("equip", {})
 		if str(product.get("category", "")) == category and str(equip.get(equip_key, "")) == part_name:
 			return product.duplicate(true)
@@ -1206,8 +1218,67 @@ func award_equipped_manufacturer_mastery(amount: int) -> void:
 		manufacturer_part_mastery[product_id] = mini(10000, manufacturer_part_mastery_xp(product_id) + amount)
 	save_profile()
 
+func _commissioned_product_valid(product: Dictionary) -> bool:
+	var product_id := str(product.get("id", ""))
+	var equipment: Variant = product.get("equip", null)
+	return product_id.begins_with("commissioned_") and product_id.length() <= 100 and str(product.get("category", "")) == "HEAD" and equipment is Dictionary and str(equipment.get("head", "")).length() > 0 and str(product.get("name", "")).length() > 0 and int(product.get("price", 0)) >= 50 and int(product.get("price", 0)) <= 1000 and str(product.get("manufacturer", "")).length() > 0 and str(product.get("description", "")).length() > 0
+
+func has_commissioned_generated_product(concept_id: String) -> bool:
+	for product in commissioned_products:
+		if str(product.get("source_concept_id", "")) == concept_id:
+			return true
+	return false
+
+func commission_generated_manufacturer_product(concept_id: String) -> bool:
+	var clean_id := concept_id.strip_edges()
+	if clean_id.is_empty() or has_commissioned_generated_product(clean_id):
+		return false
+	var concept: Dictionary = {}
+	for candidate in approved_generated_manufacturers():
+		if str(candidate.get("id", "")) == clean_id:
+			concept = candidate
+			break
+	if concept.is_empty():
+		return false
+	var selected_part := ""
+	for part_name in ["SURVEYOR", "ANTENNA", "CREST", "DUAL FIN"]:
+		if manufacturer_product_for_part("HEAD", part_name).is_empty():
+			selected_part = part_name
+			break
+	if selected_part.is_empty():
+		return false
+	var safe_id := clean_id.to_lower().replace("-", "_").replace(" ", "_")
+	var product_id := "commissioned_" + safe_id
+	for existing in manufacturer_products():
+		if str(existing.get("id", "")) == product_id:
+			return false
+	var family := str(concept.get("product_family", "Regional Optic")).strip_edges()
+	var manufacturer := str(concept.get("manufacturer", "LOCAL MANUFACTURER")).strip_edges()
+	var philosophy := str(concept.get("design_philosophy", "Regional engineering concept.")).strip_edges()
+	var summary := str(concept.get("summary", "A commissioned regional sensor assembly.")).strip_edges()
+	var product := {
+		"id": product_id,
+		"source_concept_id": clean_id,
+		"manufacturer": manufacturer.to_upper(),
+		"philosophy": philosophy,
+		"name": (family + " " + selected_part + " Optic").substr(0, 72),
+		"category": "HEAD",
+		"price": 180,
+		"description": (summary + " Commissioned as a " + selected_part + " sensor optic.").substr(0, 280),
+		"equip": {"head": selected_part}
+	}
+	if not _commissioned_product_valid(product):
+		return false
+	commissioned_products.append(product)
+	record_morrow_event("Manufacturer concept commissioned into a " + selected_part + " optic: " + family, 1)
+	save_profile()
+	return true
+
 func manufacturer_products() -> Array:
 	var products: Array = MANUFACTURER_PRODUCTS.duplicate(true)
+	for commissioned in commissioned_products:
+		if _commissioned_product_valid(commissioned):
+			products.append(commissioned.duplicate(true))
 	products.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var manufacturer_a := MANUFACTURER_ORDER.find(str(a.get("manufacturer", "")))
 		var manufacturer_b := MANUFACTURER_ORDER.find(str(b.get("manufacturer", "")))
@@ -1222,8 +1293,8 @@ func manufacturer_products() -> Array:
 	return products
 
 func manufacturer_product_spec(product_id: String) -> Dictionary:
-	for product in MANUFACTURER_PRODUCTS:
-		if str(product["id"]) == product_id:
+	for product in manufacturer_products():
+		if str(product.get("id", "")) == product_id:
 			return product.duplicate(true)
 	return {}
 
@@ -1231,7 +1302,7 @@ func has_manufacturer_product(product_id: String) -> bool:
 	return owned_products.has(product_id)
 
 func purchase_manufacturer_product(product_id: String) -> bool:
-	for product in MANUFACTURER_PRODUCTS:
+	for product in manufacturer_products():
 		if str(product["id"]) != product_id:
 			continue
 		if owned_products.has(product_id) or credits < int(product["price"]):
@@ -1249,7 +1320,7 @@ func purchase_manufacturer_product(product_id: String) -> bool:
 func equip_manufacturer_product(product_id: String) -> bool:
 	if not owned_products.has(product_id):
 		return false
-	for product in MANUFACTURER_PRODUCTS:
+	for product in manufacturer_products():
 		if str(product["id"]) == product_id:
 			var equipment: Dictionary = product["equip"]
 			for stat in equipment:

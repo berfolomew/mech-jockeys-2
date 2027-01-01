@@ -127,6 +127,14 @@ func _populate() -> void:
 		concept_status.add_theme_font_size_override("font_size", 10)
 		concept_status.add_theme_color_override("font_color", Color("#ffc66d"))
 		concept_box.add_child(concept_status)
+		var commission_button := Button.new()
+		commission_button.custom_minimum_size = Vector2(250, 42)
+		var concept_id := str(concept.get("id", ""))
+		var commissioned := GameState.has_commissioned_generated_product(concept_id)
+		commission_button.text = "PRODUCT COMMISSIONED" if commissioned else "COMMISSION SENSOR OPTIC // 180 CR"
+		commission_button.disabled = commissioned
+		commission_button.pressed.connect(_commission_concept.bind(concept_id))
+		concept_box.add_child(commission_button)
 	var credits_label := get_node_or_null("CreditsLabel") as Label
 	if credits_label != null:
 		credits_label.text = "CREDITS %d" % GameState.credits
@@ -140,4 +148,8 @@ func _is_equipped(product: Dictionary) -> bool:
 
 func _purchase(product_id: String) -> void:
 	if GameState.purchase_manufacturer_product(product_id) or GameState.equip_manufacturer_product(product_id):
+		_populate()
+
+func _commission_concept(concept_id: String) -> void:
+	if GameState.commission_generated_manufacturer_product(concept_id):
 		_populate()
