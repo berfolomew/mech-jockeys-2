@@ -24,7 +24,9 @@ var touch_axis := 0.0
 var touch_jump := false
 var touch_attack := false
 var touch_shield := false
-var touch_move_slot := -1
+var touch_attack_button := -1
+var touch_attack_direction := 0
+var touch_crouch := false
 var touch_grab := false
 var touch_throw_direction := 0
 
@@ -66,13 +68,23 @@ func _add_game_switch_button() -> void:
 	jump_button.button_down.connect(func(): touch_jump = true)
 	jump_button.button_up.connect(func(): touch_jump = false)
 	layer.add_child(jump_button)
-	for slot in range(4):
+	for slot in range(5):
 		var move_button := Button.new()
-		move_button.text = ["A", "B", "UP", "DOWN"][slot]
-		move_button.position = Vector2(850 + slot * 100, 620)
-		move_button.size = Vector2(95, 65)
-		move_button.button_down.connect(_set_touch_move.bind(slot))
-		move_button.button_up.connect(_clear_touch_move)
+		move_button.text = ["A", "B", "UP", "DOWN", "CROUCH"][slot]
+		move_button.position = Vector2(850 + slot * 78, 620)
+		move_button.size = Vector2(73, 65)
+		if slot == 0 or slot == 1:
+			move_button.button_down.connect(_set_touch_attack_button.bind(slot))
+			move_button.button_up.connect(_clear_touch_attack_button)
+		elif slot == 2:
+			move_button.button_down.connect(_set_touch_attack_direction.bind(1))
+			move_button.button_up.connect(_clear_touch_attack_direction)
+		elif slot == 3:
+			move_button.button_down.connect(_set_touch_attack_direction.bind(-1))
+			move_button.button_up.connect(_clear_touch_attack_direction)
+		else:
+			move_button.button_down.connect(_set_touch_crouch.bind(true))
+			move_button.button_up.connect(_set_touch_crouch.bind(false))
 		layer.add_child(move_button)
 	var guard_button := Button.new()
 	guard_button.text = "GUARD"
@@ -138,11 +150,20 @@ func _clear_touch_throw_direction() -> void:
 	touch_throw_direction = 0
 	touch_grab = false
 
-func _set_touch_move(slot: int) -> void:
-	touch_move_slot = slot
+func _set_touch_attack_button(slot: int) -> void:
+	touch_attack_button = slot
 
-func _clear_touch_move() -> void:
-	touch_move_slot = -1
+func _clear_touch_attack_button() -> void:
+	touch_attack_button = -1
+
+func _set_touch_attack_direction(direction: int) -> void:
+	touch_attack_direction = direction
+
+func _clear_touch_attack_direction() -> void:
+	touch_attack_direction = 0
+
+func _set_touch_crouch(enabled: bool) -> void:
+	touch_crouch = enabled
 
 func _open_lane_battler() -> void:
 	get_tree().change_scene_to_file("res://lane_battler.tscn")
@@ -209,12 +230,24 @@ func _update_fighter(i: int, delta: float) -> void:
 	var left: bool = (Input.is_key_pressed(KEY_A) or touch_axis < 0.0) if i == 0 else Input.is_key_pressed(KEY_LEFT)
 	var right: bool = (Input.is_key_pressed(KEY_D) or touch_axis > 0.0) if i == 0 else Input.is_key_pressed(KEY_RIGHT)
 	var jump: bool = (Input.is_key_pressed(KEY_W) or touch_jump) if i == 0 else Input.is_key_pressed(KEY_UP)
-	var attack: bool = (Input.is_key_pressed(KEY_F) or Input.is_key_pressed(KEY_H) or Input.is_key_pressed(KEY_T) or Input.is_key_pressed(KEY_V) or touch_move_slot >= 0 or touch_attack) if i == 0 else Input.is_key_pressed(KEY_SLASH)
+	var attack: bool = (Input.is_key_pressed(KEY_F) or Input.is_key_pressed(KEY_H) or Input.is_key_pressed(KEY_T) or Input.is_key_pressed(KEY_V) or touch_attack_button >= 0 or touch_attack) if i == 0 else Input.is_key_pressed(KEY_SLASH)
 	var move_slot := 0
 	if i == 0:
-		var full_moves := GameState.get_full_mech_moves()
-		if touch_move_slot >= 0:
-			move_slot = [0, 4, 2, 3][touch_move_slot]
+		if touch_attack_button >= 0:
+			var base_slot := 0 if touch_attack_button == 0 else 4
+			if touch_crouch and f["grounded"]:
+				move_slot = 8 if touch_attack_button == 0 else 9
+			elif not f["grounded"]:
+				move_slot = 10
+				if touch_axis > 0.0: move_slot = 11
+				elif touch_axis < 0.0: move_slot = 12
+				elif touch_attack_direction > 0: move_slot = 13
+				elif touch_attack_direction < 0: move_slot = 14
+			else:
+				move_slot = base_slot
+				if touch_axis > 0.0: move_slot = 1 if touch_attack_button == 0 else 5
+				elif touch_attack_direction > 0: move_slot = 2 if touch_attack_button == 0 else 6
+				elif touch_attack_direction < 0: move_slot = 3 if touch_attack_button == 0 else 7
 		elif f["grounded"] and Input.is_key_pressed(KEY_S):
 			move_slot = 8 if Input.is_key_pressed(KEY_F) else (9 if Input.is_key_pressed(KEY_H) else 0)
 		elif not f["grounded"] and Input.is_key_pressed(KEY_F):
@@ -412,7 +445,7 @@ func _draw() -> void:
 		_draw_fighter(f)
 	draw_string(ThemeDB.fallback_font, Vector2(34, 38), "MECH JOCKEYS  /  BOUNTY SET  /  ROUND %d OF 3" % bounty_round, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#e5f1ff"))
 	draw_string(ThemeDB.fallback_font, Vector2(890, 90), "SET SCORE  %d - %d" % [player_round_wins, rival_round_wins], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#ffc66d"))
-	draw_string(ThemeDB.fallback_font, Vector2(34, 65), "P1  A/D move  W jump  F/H/T/V moves  G block/dodge  R grab/throw     P2  arrows + Enter grab", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#a9c4e5"))
+	draw_string(ThemeDB.fallback_font, Vector2(34, 65), "P1  WASD move  F/H attacks  K down attacks  G block/dodge  R grab/throw     P2  arrows + / attack + Enter grab", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#a9c4e5"))
 	var move_names := GameState.get_mech_moves()
 	draw_string(ThemeDB.fallback_font, Vector2(34, 88), "A: %s   B: %s   UP: %s   DOWN: %s" % [move_names[0], move_names[1], move_names[2], move_names[3]], HORIZONTAL_ALIGNMENT_LEFT, 900, 13, Color("#f3c66f"))
 	if round_over or set_over:
