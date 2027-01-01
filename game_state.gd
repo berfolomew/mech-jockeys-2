@@ -96,6 +96,49 @@ const MOVE_CATALOG := {
 	"Breaker Line":{"damage":21.0,"reach":130.0,"knockback":560.0,"cooldown":0.86}
 }
 
+const MOVE_FRAME_PROFILES := {
+	"Driving Palm":[5,4,88,68,0.52.0,-8,0],
+	"Reverse Heel":[7,5,100,62,0.58.0,-14,10],
+	"Double Impact":[6,6,84,74,0.52.0,-8,0],
+	"Ground Pulse":[10,5,120,52,0.58.0,12,0],
+	"Charged Nova":[16,3,28,28,1,-8,0],
+	"Cloud Splitter":[8,4,108,72,0.58.0,-14,0],
+	"Meteor Drop":[11,5,76,90,0.45.0,24,0],
+	"Spiral Ascent":[8,5,86,96,0.35.0,-25,0],
+	"Comet Drive":[9,5,110,72,0.58.0,-8,70],
+	"Nova Ring":[10,4,150,88,0.5.0,-8,0],
+	"Sliding Rush":[5,4,116,60,0.6.0,8,95],
+	"Groundbreaker":[14,5,98,86,0.52.0,18,0],
+	"Arc Jab":[4,3,68,54,0.55.0,-4,0],
+	"Backdraft Elbow":[6,4,82,72,0.5.0,-8,20],
+	"Cyclone Hook":[9,5,104,90,0.54.0,-14,0],
+	"Rail Lance":[13,3,20,20,1,-8,0],
+	"Echo Burst":[9,4,138,80,0.5.0,-8,0],
+	"Static Snare":[12,3,52,50,0.7.0,14,0],
+	"Rift Step":[6,4,90,70,0.52.0,-8,125],
+	"Counter Bloom":[10,3,100,82,0.5.0,-8,0],
+	"Iron Verdict":[16,4,94,100,0.52.0,-10,0],
+	"Rising Talon":[7,4,76,92,0.35.0,-25,0],
+	"Gravity Well":[12,4,138,100,0.5.0,-8,0],
+	"Pulse Mine":[12,3,46,48,0.75.0,14,0],
+	"Beacon Shot":[10,3,24,24,1,-8,0],
+	"Twin Comet":[5,4,90,68,0.55.0,-8,0],
+	"Aegis Break":[9,4,88,82,0.5.0,-8,0],
+	"Vortex Clamp":[8,5,82,76,0.5.0,-8,0],
+	"Shockwave Kick":[9,5,126,68,0.6.0,-4,18],
+	"Overload Crash":[17,4,106,108,0.5.0,10,0],
+	"Skyhook":[6,4,80,82,0.45.0,-28,0],
+	"Falling Star":[13,4,96,96,0.5.0,18,0],
+	"Phase Cutter":[9,4,138,66,0.58.0,-8,0],
+	"Resonance Wall":[12,4,148,92,0.5.0,-8,0],
+	"Ember Sweep":[8,5,118,58,0.6.0,12,22],
+	"Ion Lariat":[10,4,112,78,0.55.0,-8,40],
+	"Quake Driver":[15,5,98,96,0.5.0,14,0],
+	"Null Parry":[11,3,82,84,0.5.0,-8,0],
+	"Starfall Barrage":[12,3,26,26,1,-8,0],
+	"Breaker Line":[14,4,130,64,0.58.0,-6,35],
+}
+
 const MANUFACTURER_PRODUCTS := [
 	{"id":"kestrel_wisp_frame","manufacturer":"KESTREL DYNAMICS","philosophy":"Precision mobility systems built for long-range reconnaissance and rapid repositioning.","name":"Wisp Scout Frame","category":"FRAME","price":180,"description":"Lightweight articulated frame with a mobility-focused geometry.","equip":{"frame":"SCOUT"}},
 	{"id":"kestrel_lattice_optic","manufacturer":"KESTREL DYNAMICS","philosophy":"Precision mobility systems built for long-range reconnaissance and rapid repositioning.","name":"Lattice Survey Optic","category":"HEAD","price":120,"description":"Wide-band sensor visor with a split-lattice faceplate.","equip":{"head":"LATTICE"}},
@@ -282,17 +325,17 @@ func move_data(move_name: String) -> Dictionary:
 	var move: Dictionary = (MOVE_CATALOG.get(move_name, MOVE_CATALOG["Driving Palm"]) as Dictionary).duplicate(true)
 	var kind := str(move.get("kind", "MELEE"))
 	var total_frames := maxi(1, roundi(float(move["cooldown"]) * 60.0))
-	var startup_frames := clampi(roundi(total_frames * 0.22), 4, 18)
-	var active_frames := 3 if kind in ["PROJECTILE", "BARRAGE", "TRAP", "COUNTER"] else 4
-	var hitbox_width := float(move["reach"]) * 1.36
-	var hitbox_height := 78.0
+	var profile: Array = MOVE_FRAME_PROFILES.get(move_name, [6, 4, float(move["reach"]) * 1.2, 72.0, 0.55, -8.0, 0.0])
+	var startup_frames := clampi(int(profile[0]), 1, total_frames - 1)
+	var active_frames := clampi(int(profile[1]), 1, maxi(1, total_frames - startup_frames))
 	move["id"] = move_name.to_lower().replace(" ", "_")
 	move["kind"] = kind
 	move["cooldown_frames"] = total_frames
 	move["startup_frames"] = startup_frames
 	move["active_frames"] = active_frames
-	move["recovery_frames"] = maxi(1, total_frames - startup_frames - active_frames)
-	move["hitbox"] = {"width":hitbox_width,"height":hitbox_height,"offset":Vector2(float(move["reach"]) * 0.58, -10.0)}
+	move["recovery_frames"] = maxi(0, total_frames - startup_frames - active_frames)
+	move["hitbox"] = {"width":float(profile[2]),"height":float(profile[3]),"offset":Vector2(float(move["reach"]) * float(profile[4]), float(profile[5]))}
+	move["movement"] = Vector2(float(profile[6]), 0.0)
 	move["pogo_delay_frames"] = 10
 	move["pogo_damage_multiplier"] = 1.5
 	move["elemental_visual_only"] = true

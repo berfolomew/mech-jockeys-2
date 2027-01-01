@@ -65,6 +65,12 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Expected 19 configured combat inputs")
 		quit(1)
 		return
+	var quick_profile: Dictionary = state.call("move_data", "Arc Jab")
+	var heavy_profile: Dictionary = state.call("move_data", "Iron Verdict")
+	if int(quick_profile["startup_frames"]) >= int(heavy_profile["startup_frames"]) or float(quick_profile["hitbox"]["height"]) >= float(heavy_profile["hitbox"]["height"]) or float(quick_profile["hitbox"]["width"]) <= 0.0 or int(heavy_profile["recovery_frames"]) <= int(quick_profile["recovery_frames"]):
+		push_error("LOGIC_SMOKE_FAIL // Per-move authored startup, hitbox and recovery profiles")
+		quit(1)
+		return
 	if absf(float(baseline_stats["speed"]) - 1.0) > 0.001 or absf(float(baseline_stats["weight"]) - 1.0) > 0.001:
 		push_error("LOGIC_SMOKE_FAIL // Baseline Pilot Mech stat calculation")
 		quit(1)
