@@ -688,6 +688,16 @@ func _run_scene_smoke() -> void:
 				push_error("SCENE_SMOKE_FAIL // Configurable Bounty port and discovered endpoint selection")
 				quit(1)
 				return
+		if scene_path == "res://course_builder.tscn":
+			var course_name_control := instance.find_child("CourseNameInput", true, false) as LineEdit
+			var save_course_button := instance.find_child("SaveCourseButton", true, false) as Button
+			var saved_course_control := instance.find_child("SavedCourseList", true, false) as OptionButton
+			var load_course_button := instance.find_child("LoadCourseButton", true, false) as Button
+			var delete_course_button := instance.find_child("DeleteCourseButton", true, false) as Button
+			if course_name_control == null or save_course_button == null or saved_course_control == null or load_course_button == null or delete_course_button == null:
+				push_error("SCENE_SMOKE_FAIL // Course Forge persistent library controls")
+				quit(1)
+				return
 		if scene_path == "res://hub.tscn":
 			var morrow_relay := instance.find_child("MorrowShipwideRelay", true, false)
 			var morrow_report := instance.find_child("MorrowOperationalReport", true, false) as Label
