@@ -2143,7 +2143,7 @@ func _run_scene_smoke() -> void:
 			planner_test_instance.call("_refresh_compartment_connectivity_label")
 			var reopened_connectivity_ui_valid := connectivity_label != null and connectivity_label.text.contains("ALL COMPARTMENTS REACHABLE")
 			var morrow_compartment_report := str(planner_test_instance.call("_morrow_response", "COMPARTMENT PLAN"))
-			var morrow_compartment_valid := morrow_compartment_report.contains("authored bays") and morrow_compartment_report.contains("physical vertical links") and morrow_compartment_report.contains("connected")
+			var morrow_compartment_valid := morrow_compartment_report.contains("authored bays") and morrow_compartment_report.contains("installed vertical connectors") and morrow_compartment_report.contains("open or seal installed vertical links") and morrow_compartment_report.contains("connected")
 			var command_spine_layout: Array = state.call("goliath_compartment_layout")
 			var command_boundary_x := -1.0
 			for layout_entry in command_spine_layout:
