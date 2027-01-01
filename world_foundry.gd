@@ -261,6 +261,10 @@ func _request_agent_generation() -> void:
 		agent_request_status.text = "CONFIGURATION REQUIRED // ENTER A VALID HTTP(S) ENDPOINT AND MODEL, THEN GENERATE A VALID SEED"
 		agent_request_status.add_theme_color_override("font_color", Color("#ff8069"))
 		return
+	if not _is_secure_agent_endpoint(endpoint):
+		agent_request_status.text = "HTTPS REQUIRED // CLEAR-TEXT HTTP IS ALLOWED ONLY FOR LOOPBACK DEVELOPMENT"
+		agent_request_status.add_theme_color_override("font_color", Color("#ff8069"))
+		return
 	agent_request_seed = _selected_seed().duplicate(true)
 	if agent_request_seed.is_empty() or not bool(framework.validate_seed(agent_request_seed).get("valid", false)):
 		agent_request_status.text = "REQUEST BLOCKED // CURRENT SEED FAILED FRAMEWORK VALIDATION"
@@ -273,10 +277,6 @@ func _request_agent_generation() -> void:
 	var headers := PackedStringArray(["Content-Type: application/json"])
 	var token := agent_key_input.text.strip_edges()
 	if not token.is_empty():
-		if not endpoint.begins_with("https://"):
-			agent_request_status.text = "HTTPS REQUIRED WHEN AN API TOKEN IS CONFIGURED"
-			agent_request_status.add_theme_color_override("font_color", Color("#ff8069"))
-			return
 		headers.append("Authorization: Bearer " + token)
 	var request_error := agent_request.request(endpoint, headers, HTTPClient.METHOD_POST, JSON.stringify(request_body))
 	if request_error != OK:
@@ -435,3 +435,12 @@ func _copy_brief() -> void:
 	DisplayServer.clipboard_set(current_brief)
 	validation_label.text = "AGENT BRIEF COPIED TO CLIPBOARD"
 	validation_label.add_theme_color_override("font_color", Color("#74e6a5"))
+
+
+func _is_secure_agent_endpoint(endpoint: String) -> bool:
+	if endpoint.begins_with("https://"):
+		return true
+	if not endpoint.begins_with("http://"):
+		return false
+	var authority := endpoint.trim_prefix("http://").split("/", false, 1)[0].to_lower()
+	return authority == "localhost" or authority.begins_with("localhost:") or authority == "127.0.0.1" or authority.begins_with("127.0.0.1:") or authority == "[::1]" or authority.begins_with("[::1]:")
