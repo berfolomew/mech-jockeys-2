@@ -143,6 +143,22 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Modular Goliath hull section ordering")
 		quit(1)
 		return
+	var saved_credits: int = int(state.get("credits"))
+	var saved_goliath: Dictionary = state.get("goliath").duplicate(true)
+	var saved_jockey: Dictionary = state.get("jockey").duplicate(true)
+	state.set("credits", 1000)
+	if not bool(state.call("install_goliath_module", "Armored Bastion", 700)):
+		push_error("LOGIC_SMOKE_FAIL // Manufacturer hull module purchase")
+		quit(1)
+		return
+	var bastion_spec: Dictionary = state.call("goliath_module_spec", "Armored Bastion")
+	if int(state.call("goliath_installation_capacity")) != 8 or absf(float(state.call("goliath_ship_length")) - 3360.0) > 0.001 or str(bastion_spec.get("manufacturer", "")) != "Ashfall Forgeworks":
+		push_error("LOGIC_SMOKE_FAIL // Hull module slots, geometry or manufacturer metadata")
+		quit(1)
+		return
+	state.set("credits", saved_credits)
+	state.set("goliath", saved_goliath)
+	state.set("jockey", saved_jockey)
 	var damaged_integrity := int(state.call("damage_goliath_installation", "Recon Array", 100))
 	if damaged_integrity != 0 or bool(state.call("has_goliath_installation", "Recon Array")):
 		push_error("LOGIC_SMOKE_FAIL // Installation disable state")
