@@ -785,7 +785,8 @@ func _draw() -> void:
 		draw_rect(Rect2(active_center - Vector2(player_active_hitbox_width * 0.5, 34.0), Vector2(player_active_hitbox_width, 68.0)), Color("#6de4db", 0.12), true)
 		draw_rect(Rect2(active_center - Vector2(player_active_hitbox_width * 0.5, 34.0), Vector2(player_active_hitbox_width, 68.0)), Color("#6de4db"), false, 2.0)
 	for shot in boarding_projectiles:
-		draw_circle(Vector2(float(shot.get("x", 0.0)), float(shot.get("y", _floor_y(int(shot.get("deck", 0))) - 42.0))), float(shot.get("radius", 10.0)), Color("#70e7f0"))
+		var shot_color := Color("#f28fda") if bool(shot.get("hostile", false)) else Color("#70e7f0")
+		draw_circle(Vector2(float(shot.get("x", 0.0)), float(shot.get("y", _floor_y(int(shot.get("deck", 0))) - 42.0))), float(shot.get("radius", 10.0)), shot_color)
 	for trap in boarding_traps:
 		draw_arc(Vector2(float(trap.get("x", 0.0)), _floor_y(int(trap.get("deck", 0))) - 4.0), float(trap.get("radius", 40.0)), 0.0, TAU, 24, Color("#b98cff"), 3.0)
 	for enemy in enemies:
@@ -802,6 +803,9 @@ func _draw() -> void:
 		elif str(enemy.get("role", "")) == "JAMMER":
 			draw_arc(Vector2(ex, enemy_floor - 74.0), 22.0, -0.8, 0.8, 16, Color("#65b9f2"), 2.0)
 			draw_arc(Vector2(ex, enemy_floor - 74.0), 30.0, -0.8, 0.8, 16, Color("#65b9f2", 0.6), 2.0)
+		elif str(enemy.get("role", "")) == "MARKSMAN":
+			draw_line(Vector2(ex - 18.0, enemy_floor - 52.0), Vector2(ex + 24.0, enemy_floor - 62.0), Color("#ffe3f5"), 4.0)
+			draw_circle(Vector2(ex + 24.0, enemy_floor - 62.0), 5.0, Color("#f28fda"))
 		draw_rect(Rect2(ex - 18, enemy_floor - 62, 36, 62), tint.darkened(0.35))
 		draw_rect(Rect2(ex - 13, enemy_floor - 55, 26, 50), tint)
 		draw_rect(Rect2(ex - 20, enemy_floor - 72, 40.0 * hp_ratio, 5), Color("#f4f6ff"))
