@@ -783,9 +783,22 @@ func _draw() -> void:
 			var front_port := str(module_spec.get("front_connector", "UNIVERSAL"))
 			var joint_type := front_port if front_port != "UNIVERSAL" else rear_port
 			var joint_color := Color("#6de4db") if joint_type == "UNIVERSAL" else Color("#ffc66d")
-			draw_line(Vector2(section_x, 505), Vector2(section_x, 720), joint_color, 6.0)
-			draw_circle(Vector2(section_x, 505), 9.0, joint_color)
-			draw_string(ThemeDB.fallback_font, Vector2(section_x + 8.0, 615), "JOINT // " + joint_type, HORIZONTAL_ALIGNMENT_LEFT, 180.0, 11, joint_color)
+			var rear_offset := float(previous_spec.get("rear_port_offset", 0.0))
+			var front_offset := float(module_spec.get("front_port_offset", 0.0))
+			var rear_angle := float(previous_spec.get("rear_port_angle", 0.0))
+			var front_angle := float(module_spec.get("front_port_angle", 0.0))
+			var rear_width := float(previous_spec.get("rear_port_width", 2.4))
+			var front_width := float(module_spec.get("front_port_width", 2.4))
+			var joint_y := 505.0 + (rear_offset + front_offset) * 14.0
+			var joint_half_height := (rear_width + front_width) * 5.0
+			draw_line(Vector2(section_x, 505), Vector2(section_x, 720), joint_color.darkened(0.45), 6.0)
+			draw_rect(Rect2(section_x - 18.0, joint_y - joint_half_height, 36.0, joint_half_height * 2.0), Color("#0d1d2b"))
+			draw_rect(Rect2(section_x - 18.0, joint_y - joint_half_height, 36.0, joint_half_height * 2.0), joint_color, false, 3.0)
+			var joint_angle := deg_to_rad((rear_angle + front_angle) * 0.5)
+			var joint_axis := Vector2(0.0, joint_half_height).rotated(joint_angle)
+			draw_line(Vector2(section_x, joint_y) - joint_axis, Vector2(section_x, joint_y) + joint_axis, joint_color, 4.0)
+			draw_circle(Vector2(section_x, joint_y), 8.0, joint_color)
+			draw_string(ThemeDB.fallback_font, Vector2(section_x + 24.0, 615), "JOINT // %s // %.1f / %.0f°" % [joint_type, (rear_width + front_width) * 0.5, (rear_angle + front_angle) * 0.5], HORIZONTAL_ALIGNMENT_LEFT, 220.0, 10, joint_color)
 		deck_x += module_length
 	draw_line(Vector2(0, 505), Vector2(1280, 505), Color("#4fd6d0"), 4)
 	var upper_deck_width: float = _ship_length()
