@@ -114,12 +114,12 @@ func _run_scene_smoke() -> void:
 	var baseline_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1")
 	var expanded_furnishing_catalog: Dictionary = state.call("goliath_interior_object_catalog")
 	var new_furnishing_specs := ["Holo-Tactical Projection Table", "Signal Trace Antenna Rack", "Recovered Drone Service Cradle", "Reinforced Breach Kit Cabinet"]
-	var interior_catalog_valid := interior_catalog.size() == 26
-	for object_name in new_interior_equipment:
-		var object_spec: Dictionary = interior_catalog.get(object_name, {})
-		if new_furnishing_spec.is_empty() or str(new_furnishing_spec.get("manufacturer", "")).is_empty() or str(new_furnishing_spec.get("material", "")).is_empty() or not (new_furnishing_spec.get("size", null) is Vector2) or not ["FLOOR", "WALL"].has(str(new_furnishing_spec.get("mounting", ""))) or not ["BLOCKING", "PASSABLE"].has(str(new_furnishing_spec.get("occupancy", ""))):
-			interior_catalog_valid = false
-	if not interior_catalog_valid:
+	var expanded_furnishing_catalog_valid := expanded_furnishing_catalog.size() == 26
+	for furnishing_name in new_furnishing_specs:
+		var furnishing_spec: Dictionary = expanded_furnishing_catalog.get(furnishing_name, {})
+		if furnishing_spec.is_empty() or str(furnishing_spec.get("manufacturer", "")).is_empty() or str(furnishing_spec.get("material", "")).is_empty() or not (furnishing_spec.get("size", null) is Vector2) or not ["FLOOR", "WALL"].has(str(furnishing_spec.get("mounting", ""))) or not ["BLOCKING", "PASSABLE"].has(str(furnishing_spec.get("occupancy", ""))):
+			expanded_furnishing_catalog_valid = false
+	if not expanded_furnishing_catalog_valid:
 		push_error("LOGIC_SMOKE_FAIL // Manufacturer-grounded physical Goliath furnishing catalog")
 		quit(1)
 		return
