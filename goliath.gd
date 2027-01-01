@@ -345,13 +345,14 @@ func _open_build_menu() -> void:
 	object_heading.text = "INTERIOR CONSTRUCTION OBJECTS // PHYSICAL DECK FURNISHINGS"
 	object_heading.add_theme_font_size_override("font_size", 16)
 	box.add_child(object_heading)
-	for object_name in ["Modular Storage Locker", "Telemetry Workstation", "Salvage Cargo Rack", "Armorer Tool Bench"]:
+	for object_name_value in GameState.goliath_interior_object_catalog().keys():
+		var object_name := str(object_name_value)
 		var object_spec := GameState.goliath_interior_object_spec(object_name)
 		var object_cost := int(object_spec.get("cost", 0))
 		var object_button := Button.new()
 		var owned_objects: Array = GameState.goliath.get("interior_objects", [])
 		object_button.text = "%s // %s // %d CREDITS\n%s // %s // %s\n%s // FOOTPRINT %d × %d // CLEARANCE %.1fm" % [object_name.to_upper(), str(object_spec.get("manufacturer", "")), object_cost, str(object_spec.get("category", "LOGISTICS")), str(object_spec.get("material", "")), str(object_spec.get("model", "UNSPECIFIED")), str(object_spec.get("function", "")), int(object_spec.get("size", Vector2(100, 90)).x), int(object_spec.get("size", Vector2(100, 90)).y), float(object_spec.get("clearance", 2.4))]
-		object_button.custom_minimum_size = Vector2(0, 62)
+		object_button.custom_minimum_size = Vector2(0, 82)
 		object_button.disabled = owned_objects.has(object_name) or GameState.credits < object_cost
 		object_button.pressed.connect(_build_interior_object.bind(object_name, object_cost))
 		box.add_child(object_button)
