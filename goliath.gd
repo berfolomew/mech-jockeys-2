@@ -277,7 +277,7 @@ func _open_build_menu() -> void:
 		var compatible := GameState.can_install_goliath_system(name)
 		button.text = "%s  //  %d CREDITS\n%s\nCOMPATIBILITY: %s" % [name, int(item["cost"]), str(item["desc"]), ("READY" if compatible else "REQUIRES " + requirement + " HULL MODULE")]
 		button.custom_minimum_size = Vector2(0, 68)
-		button.disabled = GameState.has_goliath_installation(name) or GameState.goliath.get("installed", []).size() >= GameState.goliath_installation_capacity() or GameState.credits < int(item["cost"]) or not compatible
+		button.disabled = GameState.is_goliath_installation_built(name) or GameState.goliath.get("installed", []).size() >= GameState.goliath_installation_capacity() or GameState.credits < int(item["cost"]) or not compatible
 		button.pressed.connect(_build_installation.bind(name, int(item["cost"])))
 		box.add_child(button)
 	for module_name in ["Auxiliary Deck", "Industrial Wing", "Command Annex", "Hangar Extension"]:
