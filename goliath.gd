@@ -461,6 +461,18 @@ func _morrow_event_assessment(event_text: String) -> String:
 		return "Assessment: installation state changes the ship's defensive options. Confirm the system is operational before relying on its support."
 	if event_lower.contains("contract") or event_lower.contains("mission"):
 		return "Assessment: recorded contract progress should be separated from regional control and organization standing; verify the briefing before committing."
+	if event_lower.contains("bounty") or event_lower.contains("set win") or event_lower.contains("set loss"):
+		return "Assessment: competitive results are useful evidence of matchup performance, not a universal measure of readiness. Review the opponent's range, your move choices and the next set's conditions."
+	if event_lower.contains("regional operation") or event_lower.contains("location support"):
+		return "Assessment: regional completion can secure local support, but that advantage is location-bound. Confirm the current theatre before assuming the relationship applies."
+	if event_lower.contains("standing") or event_lower.contains("organization"):
+		return "Assessment: organizational standing changes access and contract terms. Treat it as a relationship with a specific organization, not a global reputation score."
+	if event_lower.contains("capstone") or event_lower.contains("skill unlock") or event_lower.contains("jockey development"):
+		return "Assessment: operator development improves the Jockey's own capabilities; it does not change the Pilot Mech's installed hardware. Keep those progression layers distinct."
+	if event_lower.contains("world foundry") or event_lower.contains("approved content") or event_lower.contains("content archive"):
+		return "Assessment: generated material remains subject to owner review. Only explicitly approved entries belong in the active content archive."
+	if event_lower.contains("hull joint") or event_lower.contains("connector"):
+		return "Assessment: a valid hull connection is a measured structural relationship. Check connector family, offset, angle and passage width before changing the section order."
 	return "Assessment: event retained in the operational record. I will use verified outcomes to refine future recommendations, not infer facts that telemetry has not established."
 
 func _morrow_response(topic: String) -> String:
