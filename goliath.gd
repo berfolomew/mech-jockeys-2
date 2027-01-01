@@ -1373,18 +1373,27 @@ func _clamp_wall_object_y(desired_y: float, object_height: float) -> float:
 	return clampf(desired_y, maxf(280.0, lower_max - 45.0), lower_max)
 
 func _goliath_footprint_fits_hull(candidate: Rect2, deck: int, minimum_clearance: float = GOLIATH_MIN_WALKABLE_CLEARANCE) -> bool:
-	if deck < 0 or deck > 1:
+	if deck < 0 or deck > 1 or not is_finite(candidate.position.x) or not is_finite(candidate.size.x) or candidate.size.x <= 0.0 or not is_finite(minimum_clearance):
 		return false
-	for sample_index in range(5):
-		var sample_x := candidate.position.x + candidate.size.x * float(sample_index) / 4.0
-		var section := GameState.goliath_module_section_at_x(sample_x)
-		if section.is_empty():
-			return false
-		var local_x := sample_x - float(section.get("start", 0.0))
-		var clearance := GameState.goliath_module_clearance_at_local_x(str(section.get("name", "")), local_x)
+	var candidate_start := candidate.position.x
+	var candidate_end := candidate.end.x
+	if candidate_start < 0.0 or candidate_end > GameState.goliath_ship_length() + 0.001:
+		return false
+	var covered_width := 0.0
+	for section in GameState.goliath_module_sections():
+		var section_start := float(section.get("start", 0.0))
+		var section_end := float(section.get("end", section_start))
+		var overlap_start := maxf(candidate_start, section_start)
+		var overlap_end := minf(candidate_end, section_end)
+		if overlap_end <= overlap_start:
+			continue
+		var overlap_width := overlap_end - overlap_start
+		var local_x := overlap_start - section_start
+		var clearance := GameState.goliath_module_clearance_for_footprint(str(section.get("name", "")), local_x, overlap_width)
 		if clearance < minimum_clearance:
 			return false
-	return true
+		covered_width += overlap_width
+	return is_equal_approx(covered_width, candidate.size.x)
 
 func _is_interactable_placement_valid(index: int, candidate: Rect2) -> bool:
 	if index < 0 or index >= interactables.size():
