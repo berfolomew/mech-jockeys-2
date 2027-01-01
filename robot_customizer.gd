@@ -147,6 +147,10 @@ func _add_ui() -> void:
 	move_lab_button.pressed.connect(_open_move_lab)
 	layer.add_child(move_lab_button)
 
+func _open_move_lab() -> void:
+	_save_loadout()
+	get_tree().change_scene_to_file("res://move_lab.tscn")
+
 func _set_primary_color(color: Color) -> void:
 	primary_color = color
 	queue_redraw()
