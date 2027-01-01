@@ -90,7 +90,7 @@ func goliath_placement(installation: String, fallback_x: float) -> float:
 	return float(placements.get(installation, fallback_x))
 
 func set_goliath_placement(installation: String, x_position: float) -> void:
-	var allowed := ["FABRICATION BAY", "RECON ARRAY", "RESOURCE RECLAIMER", "DEPLOYMENT CONSOLE", "COCKPIT", "CONSTRUCTION BAY"]
+	var allowed := ["FABRICATION BAY", "RECON ARRAY", "RESOURCE RECLAIMER", "DEPLOYMENT CONSOLE", "COCKPIT", "CONSTRUCTION BAY", "SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR"]
 	if not allowed.has(installation):
 		return
 	var placements: Dictionary = goliath.get("placements", {})
