@@ -73,7 +73,7 @@ func _build() -> void:
 		name.add_theme_color_override("font_color", Color(str(contract["color"])))
 		details.add_child(name)
 		var contact := Label.new()
-		contact.text = "CONTACT: %s  //  STANDING %d" % [str(contract["contact"]), GameState.organization_reputation(str(contract["org_id"]))]
+		contact.text = "CONTACT: %s // %s // STANDING %d" % [str(contract["contact_name"]), str(contract["contact_role"]), GameState.organization_reputation(str(contract["org_id"]))]
 		contact.add_theme_font_size_override("font_size", 13)
 		contact.add_theme_color_override("font_color", Color("#9eb4cf"))
 		details.add_child(contact)
