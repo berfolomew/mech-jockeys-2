@@ -91,35 +91,35 @@ func _spawn_approved_boss_pattern(enemy: Dictionary, phase: int, direction: floa
 	var pattern := str(patterns[pattern_index])
 	enemy["pattern_cycle"] = pattern_index + 1
 	var empowered := phase >= 2
-	var spread_values: Array = [-1.0, 0.0, 1.0] if not empowered else [-2.0, -1.0, 0.0, 1.0, 2.0]
+	var spread_values: Array = [-1.0, 0.0, 1.0] if not empowered else ([-3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0] if phase >= 3 else [-2.0, -1.0, 0.0, 1.0, 2.0])
 	match pattern:
 		"SIGNAL SWEEP":
 			for spread in spread_values:
-				_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 20.0, direction * (300.0 if not empowered else 360.0), float(spread) * 42.0, 13 if not empowered else 17, 10.0, Color("#63d9f2"), "BEAM")
+				_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 20.0, direction * (300.0 if not empowered else (405.0 if phase >= 3 else 360.0)), float(spread) * 42.0, 13 if not empowered else (22 if phase >= 3 else 17), 10.0, Color("#63d9f2"), "BEAM")
 		"RELAY PULSE":
 			for spread in spread_values:
-				_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (270.0 if not empowered else 315.0), float(spread) * 72.0, 14 if not empowered else 18, 11.0, Color("#b58cff"), "PULSE")
+				_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (270.0 if not empowered else (350.0 if phase >= 3 else 315.0)), float(spread) * 72.0, 14 if not empowered else (23 if phase >= 3 else 18), 11.0, Color("#b58cff"), "PULSE")
 		"ARC DISCHARGE":
 			for spread in spread_values:
-				_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 12.0, direction * 245.0, float(spread) * (120.0 if empowered else 95.0), 12 if not empowered else 16, 9.0, Color("#8be7f2"), "ARC")
+				_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 12.0, direction * 245.0, float(spread) * (135.0 if phase >= 3 else (120.0 if empowered else 95.0)), 12 if not empowered else (21 if phase >= 3 else 16), 9.0, Color("#8be7f2"), "ARC")
 		"MAGNETIC PULL":
-			_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (190.0 if not empowered else 235.0), 0.0, 18 if not empowered else 22, 16.0, Color("#b58cff"), "MAGNETIC")
+			_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (190.0 if not empowered else (270.0 if phase >= 3 else 235.0)), 0.0, 18 if not empowered else (29 if phase >= 3 else 22), 16.0, Color("#b58cff"), "MAGNETIC")
 		"DEBRIS FAN":
 			for spread in spread_values:
-				_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (235.0 if not empowered else 275.0), float(spread) * (125.0 if not empowered else 150.0), 12 if not empowered else 16, 10.0, Color("#c59cff"), "SHARD")
+				_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (235.0 if not empowered else (315.0 if phase >= 3 else 275.0)), float(spread) * (135.0 if not empowered else (175.0 if phase >= 3 else 150.0)), 12 if not empowered else (22 if phase >= 3 else 16), 10.0, Color("#c59cff"), "SHARD")
 		"CARGO DROP":
-			var drop_offsets: Array = [-38.0, 0.0, 38.0] if not empowered else [-58.0, -29.0, 0.0, 29.0, 58.0]
+			var drop_offsets: Array = [-38.0, 0.0, 38.0] if not empowered else ([-72.0, -48.0, -24.0, 0.0, 24.0, 48.0, 72.0] if phase >= 3 else [-58.0, -29.0, 0.0, 29.0, 58.0])
 			for offset in drop_offsets:
-				_spawn_enemy_projectile(float(enemy["x"]) + float(offset), 145.0, direction * 35.0, 285.0 if not empowered else 335.0, 14 if not empowered else 18, 12.0, Color("#e2c18c"), "DROP")
+				_spawn_enemy_projectile(float(enemy["x"]) + float(offset), 145.0, direction * 35.0, 285.0 if not empowered else (390.0 if phase >= 3 else 335.0), 14 if not empowered else (24 if phase >= 3 else 18), 12.0, Color("#e2c18c"), "DROP")
 		"PISTON SLAM":
-			_spawn_enemy_projectile(float(enemy["x"]), 500.0, direction * (360.0 if not empowered else 430.0), 0.0, 20 if not empowered else 25, 16.0, Color("#ff805f"), "SHOCKWAVE")
+			_spawn_enemy_projectile(float(enemy["x"]), 500.0, direction * (360.0 if not empowered else (500.0 if phase >= 3 else 430.0)), 0.0, 20 if not empowered else (32 if phase >= 3 else 25), 16.0, Color("#ff805f"), "SHOCKWAVE")
 		"FURNACE VENT":
-			var vent_offsets: Array = [-28.0, 28.0] if not empowered else [-48.0, 0.0, 48.0]
+			var vent_offsets: Array = [-28.0, 28.0] if not empowered else ([-64.0, -32.0, 0.0, 32.0, 64.0] if phase >= 3 else [-48.0, 0.0, 48.0])
 			for offset in vent_offsets:
-				_spawn_enemy_projectile(float(enemy["x"]) + float(offset), 160.0, 0.0, 330.0 if not empowered else 390.0, 16 if not empowered else 21, 13.0, Color("#ff805f"), "VENT")
+				_spawn_enemy_projectile(float(enemy["x"]) + float(offset), 160.0, 0.0, 330.0 if not empowered else (455.0 if phase >= 3 else 390.0), 16 if not empowered else (28 if phase >= 3 else 21), 13.0, Color("#ff805f"), "VENT")
 		"ARMOR LOCK":
-			for spread in ([-1.0, 1.0] if not empowered else [-2.0, 0.0, 2.0]):
-				_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 16.0, direction * (185.0 if not empowered else 220.0), float(spread) * 36.0, 18 if not empowered else 23, 14.0, Color("#d6a85c"), "LOCK")
+			for spread in ([-1.0, 1.0] if not empowered else ([-3.0, -1.0, 1.0, 3.0] if phase >= 3 else [-2.0, 0.0, 2.0])):
+				_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 16.0, direction * (185.0 if not empowered else (260.0 if phase >= 3 else 220.0)), float(spread) * 36.0, 18 if not empowered else (30 if phase >= 3 else 23), 14.0, Color("#d6a85c"), "LOCK")
 
 func _build_stage() -> void:
 	mission_boss_required = false
@@ -404,29 +404,29 @@ func _update_enemies(delta: float) -> void:
 				if not (enemy.get("approved_patterns", []) as Array).is_empty():
 					_spawn_approved_boss_pattern(enemy, boss_phase, direction, boss_y)
 				elif boss_name.contains("HARVESTER"):
-					var shard_spreads: Array = [-1.0, 0.0, 1.0] if boss_phase == 1 else [-2.0, -1.0, 0.0, 1.0, 2.0]
+					var shard_spreads: Array = [-1.0, 0.0, 1.0] if boss_phase == 1 else ([-3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0] if boss_phase >= 3 else [-2.0, -1.0, 0.0, 1.0, 2.0])
 					for spread in shard_spreads:
-						_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (235.0 if boss_phase == 1 else 270.0), float(spread) * (135.0 if boss_phase == 1 else 115.0), 12 if boss_phase == 1 else 15, 10.0, Color("#c59cff"), "SHARD")
+						_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (235.0 if boss_phase == 1 else (305.0 if boss_phase >= 3 else 270.0)), float(spread) * (135.0 if boss_phase == 1 else (100.0 if boss_phase >= 3 else 115.0)), 12 if boss_phase == 1 else (20 if boss_phase >= 3 else 15), 10.0, Color("#c59cff"), "SHARD")
 				elif boss_name.contains("COLOSSUS"):
-					var shockwave_spreads: Array = [0.0] if boss_phase == 1 else [-1.0, 0.0, 1.0]
+					var shockwave_spreads: Array = [0.0] if boss_phase == 1 else ([-2.0, -1.0, 0.0, 1.0, 2.0] if boss_phase >= 3 else [-1.0, 0.0, 1.0])
 					for spread in shockwave_spreads:
-						_spawn_enemy_projectile(float(enemy["x"]), 500.0 + float(spread) * 18.0, direction * (360.0 if boss_phase == 1 else 420.0), float(spread) * 55.0, 19 if boss_phase == 1 else 22, 15.0, Color("#ff805f"), "SHOCKWAVE")
+						_spawn_enemy_projectile(float(enemy["x"]), 500.0 + float(spread) * 18.0, direction * (360.0 if boss_phase == 1 else (480.0 if boss_phase >= 3 else 420.0)), float(spread) * 60.0, 19 if boss_phase == 1 else (28 if boss_phase >= 3 else 22), 15.0, Color("#ff805f"), "SHOCKWAVE")
 				elif boss_name.contains("PRIME"):
 					var prime_spreads: Array = [-1.0, 1.0] if boss_phase == 1 else ([-3.0, -2.0, -1.0, 1.0, 2.0, 3.0] if boss_phase >= 3 else [-2.0, -1.0, 1.0, 2.0])
 					for spread in prime_spreads:
 						_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 20.0, direction * (285.0 if boss_phase == 1 else 320.0), float(spread) * 65.0, 15 if boss_phase == 1 else 18, 11.0, Color("#b58cff"), "HOMING")
 				elif boss_name.contains("CORE AVATAR"):
-					var core_spreads: Array = [-1.0, 0.0, 1.0] if boss_phase == 1 else [-2.0, -1.0, 0.0, 1.0, 2.0]
+					var core_spreads: Array = [-1.0, 0.0, 1.0] if boss_phase == 1 else ([-3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0] if boss_phase >= 3 else [-2.0, -1.0, 0.0, 1.0, 2.0])
 					for spread in core_spreads:
-						_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (270.0 if boss_phase == 1 else 310.0), float(spread) * 105.0, 16 if boss_phase == 1 else 20, 12.0, Color("#ff6fbd"), "PULSE")
+						_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (270.0 if boss_phase == 1 else (350.0 if boss_phase >= 3 else 310.0)), float(spread) * (115.0 if boss_phase >= 3 else 105.0), 16 if boss_phase == 1 else (25 if boss_phase >= 3 else 20), 12.0, Color("#ff6fbd"), "PULSE")
 				elif boss_name.contains("GATEKEEPER"):
-					var gate_spreads: Array = [-1.0, 0.0, 1.0] if boss_phase == 1 else [-2.0, -1.0, 0.0, 1.0, 2.0]
+					var gate_spreads: Array = [-1.0, 0.0, 1.0] if boss_phase == 1 else ([-3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0] if boss_phase >= 3 else [-2.0, -1.0, 0.0, 1.0, 2.0])
 					for spread in gate_spreads:
-						_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 28.0, direction * (330.0 if boss_phase == 1 else 380.0), float(spread) * 28.0, 14 if boss_phase == 1 else 18, 9.0, Color("#63d9f2"), "BEAM")
+						_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 28.0, direction * (330.0 if boss_phase == 1 else (430.0 if boss_phase >= 3 else 380.0)), float(spread) * 32.0, 14 if boss_phase == 1 else (24 if boss_phase >= 3 else 18), 9.0, Color("#63d9f2"), "BEAM")
 				else:
-					var default_spreads: Array = [0.0] if boss_phase == 1 else [-1.0, 0.0, 1.0]
+					var default_spreads: Array = [0.0] if boss_phase == 1 else ([-2.0, -1.0, 0.0, 1.0, 2.0] if boss_phase >= 3 else [-1.0, 0.0, 1.0])
 					for spread in default_spreads:
-						_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (300.0 if boss_phase == 1 else 340.0), float(spread) * 70.0, 14 if boss_phase == 1 else 17, 11.0, stage_accent, "PULSE")
+						_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (300.0 if boss_phase == 1 else (370.0 if boss_phase >= 3 else 340.0)), float(spread) * 80.0, 14 if boss_phase == 1 else (22 if boss_phase >= 3 else 17), 11.0, stage_accent, "PULSE")
 				if boss_phase >= 2:
 					for shot_index in range(first_projectile_index, projectiles.size()):
 						var boss_shot: Dictionary = projectiles[shot_index]
