@@ -225,7 +225,7 @@ func _physics_process(delta: float) -> void:
 	player.x = _clamp_player_to_compartment_doors(previous_player_x, player.x, player_deck)
 	player.x = _clamp_player_to_hull_clearance(previous_player_x, player.x, player_deck)
 	var active_floor_y := 320.0 if player_deck == 1 else 500.0
-	if player_deck == 0:
+	if player_deck == 0 or player_deck == 1:
 		var minimum_player_y := _goliath_player_minimum_y(player.x, player_deck)
 		if player.y < minimum_player_y:
 			player.y = minimum_player_y
