@@ -398,11 +398,23 @@ func _open_compartment_planner() -> void:
 
 func _toggle_deck_connector(connector_name: String, button: Button) -> void:
 	var next_open := not GameState.goliath_deck_connector_is_open(connector_name)
+	if not next_open and _player_blocks_vertical_connector_closure(connector_name):
+		notice = "VERTICAL LINK CLOSURE BLOCKED // MOVE CLEAR OF THE ACCESS PLATFORM BEFORE SEALING"
+		queue_redraw()
+		return
 	if GameState.set_goliath_deck_connector_open(connector_name, next_open):
 		button.text = "LINK // " + ("OPEN" if next_open else "SEALED")
 		notice = "%s // VERTICAL PASSAGE %s" % [connector_name.to_upper(), "OPEN" if next_open else "SEALED"]
 		_refresh_compartment_connectivity_label()
 		queue_redraw()
+
+func _player_blocks_vertical_connector_closure(connector_name: String) -> bool:
+	for connector_record in GameState.goliath_deck_connector_records():
+		if str(connector_record.get("name", "")) != connector_name:
+			continue
+		var connector_position: Vector2 = connector_record.get("position", Vector2.ZERO)
+		return absf(player.x - connector_position.x) < 48.0
+	return false
 
 func _toggle_compartment_door(left_module: String, deck: int, left_bay: int, right_module: String, right_bay: int, button: Button) -> void:
 	var next_open := not GameState.goliath_compartment_door_open(left_module, deck, left_bay, right_module, right_bay)
