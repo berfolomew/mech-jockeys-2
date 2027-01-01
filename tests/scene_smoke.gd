@@ -2007,8 +2007,65 @@ func _run_scene_smoke() -> void:
 			var original_compartment_goliath: Dictionary = state.get("goliath").duplicate(true)
 			var compartment_assignment_valid := bool(state.call("set_goliath_compartment_role", "Command Spine", 0, 0, "COMMAND")) and str(state.call("goliath_compartment_role", "Command Spine", 0, 0)) == "COMMAND"
 			var invalid_compartment_rejected := not bool(state.call("set_goliath_compartment_role", "Command Spine", 2, 0, "COMMAND")) and not bool(state.call("set_goliath_compartment_role", "Command Spine", 0, 0, "AIRLOCK")) and not bool(state.call("set_goliath_compartment_role", "UNKNOWN MODULE", 0, 0, "CREW"))
+			var role_bonus_original_goliath: Dictionary = state.get("goliath").duplicate(true)
+			var base_command_multiplier := float(state.call("jockey_command_regen_multiplier"))
+			var base_resource_multiplier := float(state.call("jockey_resource_multiplier"))
+			var base_sensor_multiplier := float(state.call("jockey_sensor_multiplier"))
+			var base_repair_multiplier := float(state.call("jockey_repair_multiplier"))
+			var role_layout_for_bonus: Array = state.call("goliath_compartment_layout")
+			var all_command_assignments: Dictionary = {}
+			for compartment in role_layout_for_bonus:
+				all_command_assignments[state.call("goliath_compartment_key", str(compartment["module"]), int(compartment["deck"]), int(compartment["bay"]))] = "COMMAND"
+			var command_bonus_fixture: Dictionary = role_bonus_original_goliath.duplicate(true)
+			command_bonus_fixture["compartment_roles"] = all_command_assignments
+			state.set("goliath", command_bonus_fixture)
+			var command_role_bonus_valid := int(state.call("goliath_compartment_role_count", "COMMAND")) == role_layout_for_bonus.size() and absf(float(state.call("goliath_compartment_role_bonus", "COMMAND")) - 0.10) < 0.001 and absf(float(state.call("jockey_command_regen_multiplier")) - base_command_multiplier * 1.10) < 0.001
+			var fabrication_bonus_fixture: Dictionary = role_bonus_original_goliath.duplicate(true)
+			fabrication_bonus_fixture["compartment_roles"] = {}
+			for compartment in role_layout_for_bonus:
+				fabrication_bonus_fixture["compartment_roles"][state.call("goliath_compartment_key", str(compartment["module"]), int(compartment["deck"]), int(compartment["bay"]))] = "FABRICATION"
+			state.set("goliath", fabrication_bonus_fixture)
+			var fabrication_discount_valid := int(state.call("goliath_fabrication_cost", 1000)) == 900
+			var cargo_bonus_fixture: Dictionary = role_bonus_original_goliath.duplicate(true)
+			cargo_bonus_fixture["compartment_roles"] = {}
+			for compartment in role_layout_for_bonus:
+				cargo_bonus_fixture["compartment_roles"][state.call("goliath_compartment_key", str(compartment["module"]), int(compartment["deck"]), int(compartment["bay"]))] = "CARGO"
+			state.set("goliath", cargo_bonus_fixture)
+			var cargo_resource_bonus_valid := absf(float(state.call("jockey_resource_multiplier")) - base_resource_multiplier * 1.10) < 0.001
+			var sensor_bonus_fixture: Dictionary = role_bonus_original_goliath.duplicate(true)
+			sensor_bonus_fixture["compartment_roles"] = {}
+			for compartment in role_layout_for_bonus:
+				sensor_bonus_fixture["compartment_roles"][state.call("goliath_compartment_key", str(compartment["module"]), int(compartment["deck"]), int(compartment["bay"]))] = "SENSOR"
+			state.set("goliath", sensor_bonus_fixture)
+			var sensor_bonus_valid := absf(float(state.call("jockey_sensor_multiplier")) - base_sensor_multiplier * 1.10) < 0.001
+			var repair_bonus_fixture: Dictionary = role_bonus_original_goliath.duplicate(true)
+			repair_bonus_fixture["compartment_roles"] = {}
+			for compartment in role_layout_for_bonus:
+				repair_bonus_fixture["compartment_roles"][state.call("goliath_compartment_key", str(compartment["module"]), int(compartment["deck"]), int(compartment["bay"]))] = "REPAIR"
+			state.set("goliath", repair_bonus_fixture)
+			var repair_bonus_valid := absf(float(state.call("jockey_repair_multiplier")) - base_repair_multiplier * 1.10) < 0.001
+			var crew_bonus_fixture: Dictionary = role_bonus_original_goliath.duplicate(true)
+			crew_bonus_fixture["compartment_roles"] = {}
+			for compartment in role_layout_for_bonus:
+				crew_bonus_fixture["compartment_roles"][state.call("goliath_compartment_key", str(compartment["module"]), int(compartment["deck"]), int(compartment["bay"]))] = "CREW"
+			state.set("goliath", crew_bonus_fixture)
+			var original_crew_jockey: Dictionary = state.get("jockey").duplicate(true)
+			var crew_test_jockey: Dictionary = original_crew_jockey.duplicate(true)
+			crew_test_jockey["body"] = 1
+			crew_test_jockey["body_xp"] = 0
+			state.set("jockey", crew_test_jockey)
+			state.call("award_jockey_experience", "body", 50)
+			var crew_xp_bonus_valid := int(state.call("jockey_experience", "body")) == 55
+			state.set("jockey", original_crew_jockey)
+			var security_bonus_fixture: Dictionary = role_bonus_original_goliath.duplicate(true)
+			security_bonus_fixture["compartment_roles"] = {}
+			for compartment in role_layout_for_bonus:
+				security_bonus_fixture["compartment_roles"][state.call("goliath_compartment_key", str(compartment["module"]), int(compartment["deck"]), int(compartment["bay"]))] = "SECURITY"
+			state.set("goliath", security_bonus_fixture)
+			var security_bonus_valid := absf(float(state.call("goliath_compartment_role_bonus", "SECURITY")) - 0.10) < 0.001
+			state.set("goliath", role_bonus_original_goliath)
 			state.set("goliath", original_compartment_goliath)
-			if not compartment_assignment_valid or not invalid_compartment_rejected:
+			if not compartment_assignment_valid or not invalid_compartment_rejected or not command_role_bonus_valid or not fabrication_discount_valid or not cargo_resource_bonus_valid or not sensor_bonus_valid or not repair_bonus_valid or not crew_xp_bonus_valid or not security_bonus_valid:
 				push_error("LOGIC_SMOKE_FAIL // Compartment role persistence or invalid bay/role rejection")
 				quit(1)
 				return
@@ -2018,7 +2075,8 @@ func _run_scene_smoke() -> void:
 			planner_test_instance.call("_open_compartment_planner")
 			var planner_layer := planner_test_instance.get_node_or_null("CompartmentPlannerLayer")
 			var planner_layout: Array = planner_test_instance.call("_cutaway_compartment_layout")
-			var planner_ui_valid := planner_layer != null and planner_layout.size() > 0
+			var role_guide_label := planner_layer.find_child("CompartmentRoleGuide", true, false) as Label if planner_layer != null else null
+			var planner_ui_valid := planner_layer != null and planner_layout.size() > 0 and role_guide_label != null and role_guide_label.text.contains("FABRICATION") and role_guide_label.text.contains("SECURITY")
 			var planner_door_ui_valid := planner_ui_valid
 			var connectivity_label := planner_test_instance.get("compartment_connectivity_label") as Label
 			var original_planner_goliath: Dictionary = state.get("goliath").duplicate(true)
