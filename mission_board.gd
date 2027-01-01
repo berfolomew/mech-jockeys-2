@@ -50,13 +50,17 @@ func _build() -> void:
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitle.add_theme_color_override("font_color", Color("#9eb4cf"))
 	root.add_child(subtitle)
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(spacer)
+	var contract_scroll := ScrollContainer.new()
+	contract_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	contract_scroll.custom_minimum_size = Vector2(0, 360)
+	root.add_child(contract_scroll)
+	var contract_list := VBoxContainer.new()
+	contract_list.add_theme_constant_override("separation", 8)
+	contract_scroll.add_child(contract_list)
 	for contract in CONTRACTS:
 		var panel := PanelContainer.new()
 		panel.custom_minimum_size = Vector2(0, 110)
-		root.add_child(panel)
+		contract_list.add_child(panel)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 18)
 		panel.add_child(row)
@@ -117,9 +121,6 @@ func _build() -> void:
 	bottom.text = "COMPLETED CONTRACTS: %d   //   DEPLOYMENT RECORD: %d   //   DAILY SLOT: %s" % [GameState.completed_missions.size(), GameState.mission_count, ("USED" if GameState.mission_used_today else "AVAILABLE")]
 	bottom.add_theme_color_override("font_color", Color("#ffc66d"))
 	root.add_child(bottom)
-	var filler := Control.new()
-	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(filler)
 
 func contract_catalog() -> Array:
 	return CONTRACTS.duplicate(true)
