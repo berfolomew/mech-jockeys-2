@@ -56,7 +56,7 @@ Pilot Mech attributes:
 - Weight
 - Jump
 
-The mech is customized through modular physical parts: frame, head, arm assemblies, leg assemblies and reactor core. Part appearance and manufacturer identity are visible in the avatar lab. Speed, Weight, Jump and arm output are derived from the equipped frame, legs, core and arms. Kestrel, Vanta and Ashfall each offer coordinated part families with distinct engineering tradeoffs. The baseline Nova frame, Standard legs, MK-1 core and MK-1 arms are available initially; advanced frames, legs, cores and arms are unlocked through manufacturer purchases or mission outcomes and appear in the avatar lab when owned.
+The mech is customized through modular physical parts: frame, head, arm assemblies, leg assemblies and reactor core. Part appearance and manufacturer identity are visible in the avatar lab. Its preview renders articulated upper/lower arm and leg assemblies, shoulder/elbow/hip/knee joint housings, actuator pistons, tier-specific reinforcement and distinct foot hardware rather than relying on single solid limb blocks. Speed, Weight, Jump and arm output are derived from the equipped frame, legs, core and arms. Kestrel, Vanta and Ashfall each offer coordinated part families with distinct engineering tradeoffs. The baseline Nova frame, Standard legs, MK-1 core and MK-1 arms are available initially; advanced frames, legs, cores and arms are unlocked through manufacturer purchases or mission outcomes and appear in the avatar lab when owned.
 
 Combat uses direct side-view platform-fighter controls. The design is inspired by the precision, spacing and knockback dynamics of classic platform fighters, but should use original moves and original presentation.
 
