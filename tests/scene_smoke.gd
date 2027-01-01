@@ -382,7 +382,7 @@ func _run_scene_smoke() -> void:
 			var remaining_enemy_units: Array = instance.get("units")
 			var replacement_blocked: bool = remaining_enemy_units.is_empty()
 			if not initial_enemy_pilot_found or replacement_pilot_count != 1 or not replacement_blocked:
-				push_error("LOGIC_SMOKE_FAIL // Opposing Pilot Mech replacement and core-loss lockout")
+				push_error("LOGIC_SMOKE_FAIL // initial=%s replacement_count=%d blocked=%s core_destroyed=%s pending=%s timer=%.2f enemy_core=%.1f" % [str(initial_enemy_pilot_found), replacement_pilot_count, str(replacement_blocked), str(instance.get("enemy_core_destroyed")), str(instance.get("enemy_pilot_respawn_pending")), float(instance.get("enemy_pilot_respawn_timer")), float(instance.get("towers")[1]["hp"])])
 				quit(1)
 				return
 		if scene_path == "res://mission_board.tscn":
