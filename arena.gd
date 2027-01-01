@@ -213,6 +213,8 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _start_next_bounty_round() -> void:
+	arena_projectiles.clear()
+	arena_traps.clear()
 	bounty_round += 1
 	round_over = false
 	round_scored = false
