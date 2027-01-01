@@ -335,7 +335,7 @@ func _update_boarders(delta: float) -> void:
 						continue
 				else:
 					var guard_multiplier := 0.35 if guard_active else 1.0
-					var adjusted_damage := maxi(1, roundi(float(enemy["damage"]) * GameState.jockey_damage_multiplier() * guard_multiplier))
+					var adjusted_damage := maxi(1, roundi(float(enemy["damage"]) * squad_damage_multiplier * GameState.jockey_damage_multiplier() * guard_multiplier))
 					player_integrity = maxi(0, player_integrity - adjusted_damage)
 					GameState.set_pilot_integrity(player_integrity)
 					player_hit_timer = 0.85
@@ -362,7 +362,7 @@ func _update_boarders(delta: float) -> void:
 						enemy["target_x"] = SHIP_CORE_X
 					enemy["attack"] = timer
 				else:
-					GameState.damage_goliath_core(maxi(1, roundi(float(int(enemy["damage"]) * 2) * _core_damage_multiplier())))
+					GameState.damage_goliath_core(maxi(1, roundi(float(int(roundi(float(enemy["damage"]) * squad_damage_multiplier * 2.0))) * _core_damage_multiplier())))
 					notice = "CORE IMPACT // GOLIATH HULL %d%%" % GameState.goliath_integrity
 					enemies.remove_at(i)
 					if GameState.goliath_integrity <= 0:
