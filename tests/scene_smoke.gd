@@ -370,11 +370,11 @@ func _run_scene_smoke() -> void:
 	for product_id in advanced_product_ids:
 		if not bool(state.call("purchase_manufacturer_product", product_id)):
 			all_advanced_parts_purchased = false
-	var advanced_parts_unlocked := bool(state.call("is_mech_part_unlocked", "frame", "STRIDER")) and bool(state.call("is_mech_part_unlocked", "legs", "AERO")) and bool(state.call("is_mech_part_unlocked", "head", "MOSAIC")) and bool(state.call("is_mech_part_unlocked", "core", "MK-5")) and bool(state.call("is_mech_part_unlocked", "frame", "SIEGE")) and bool(state.call("is_mech_part_unlocked", "arms", "MK-5")) and bool(state.call("is_mech_part_unlocked", "head", "ECHO")) and bool(state.call("is_mech_part_unlocked", "legs", "MAG-LOCK")) and bool(state.call("is_mech_part_unlocked", "core", "MK-6")) and bool(state.call("is_mech_part_unlocked", "arms", "MK-6"))
+	var advanced_parts_unlocked := bool(state.call("is_mech_part_unlocked", "frame", "SKYWEAVE")) and bool(state.call("is_mech_part_unlocked", "frame", "PATCHWORK")) and bool(state.call("is_mech_part_unlocked", "frame", "BREACHBREAKER")) and bool(state.call("is_mech_part_unlocked", "frame", "STRIDER")) and bool(state.call("is_mech_part_unlocked", "legs", "AERO")) and bool(state.call("is_mech_part_unlocked", "head", "MOSAIC")) and bool(state.call("is_mech_part_unlocked", "core", "MK-5")) and bool(state.call("is_mech_part_unlocked", "frame", "SIEGE")) and bool(state.call("is_mech_part_unlocked", "arms", "MK-5")) and bool(state.call("is_mech_part_unlocked", "head", "ECHO")) and bool(state.call("is_mech_part_unlocked", "legs", "MAG-LOCK")) and bool(state.call("is_mech_part_unlocked", "core", "MK-6")) and bool(state.call("is_mech_part_unlocked", "arms", "MK-6"))
 	var avatar_preview: Node2D = load("res://robot_customizer.gd").new()
 	get_root().add_child(avatar_preview)
 	await process_frame
-	var avatar_exposes_all_purchased_parts: bool = avatar_preview.available_body_names.has("STRIDER") and avatar_preview.available_body_names.has("SIEGE") and avatar_preview.available_leg_names.has("AERO") and avatar_preview.available_leg_names.has("MAG-LOCK") and avatar_preview.available_core_names.has("MK-6") and avatar_preview.available_head_names.has("MOSAIC") and avatar_preview.available_head_names.has("ECHO") and avatar_preview.available_arm_levels.has(4) and avatar_preview.available_arm_levels.has(5)
+	var avatar_exposes_all_purchased_parts: bool = avatar_preview.available_body_names.has("STRIDER") and avatar_preview.available_body_names.has("SIEGE") and avatar_preview.available_body_names.has("SKYWEAVE") and avatar_preview.available_body_names.has("PATCHWORK") and avatar_preview.available_body_names.has("BREACHBREAKER") and avatar_preview.available_leg_names.has("AERO") and avatar_preview.available_leg_names.has("MAG-LOCK") and avatar_preview.available_core_names.has("MK-6") and avatar_preview.available_head_names.has("MOSAIC") and avatar_preview.available_head_names.has("ECHO") and avatar_preview.available_arm_levels.has(4) and avatar_preview.available_arm_levels.has(5)
 	var avatar_preview_animates := avatar_preview.has_method("_process")
 	var avatar_has_articulated_assembly := avatar_preview.has_method("_draw_mech_limb") and avatar_preview.has_method("_draw_mech_leg") and avatar_preview.has_method("_draw_mech_joint")
 	avatar_preview.call("_process", 0.25)
@@ -382,12 +382,14 @@ func _run_scene_smoke() -> void:
 	avatar_preview.queue_free()
 	await process_frame
 	var advanced_parts_stats: Dictionary = state.call("calculate_mech_stats", "SIEGE", "MAG-LOCK", "MK-6", "MK-6", "ECHO")
+	var new_frame_stats: Dictionary = state.call("calculate_mech_stats", "SKYWEAVE", "AERO", "MK-1", "MK-1", "VISOR")
+	var new_frame_stats_valid := absf(float(new_frame_stats.get("speed", 0.0)) - 1.2992) < 0.001 and absf(float(new_frame_stats.get("jump", 0.0)) - 1.464) < 0.001
 	var advanced_stats_valid := float(advanced_parts_stats.get("speed", 0.0)) < 0.8 and float(advanced_parts_stats.get("weight", 0.0)) > 2.8 and float(advanced_parts_stats.get("sensor_range", 0.0)) > 1.5 and float(advanced_parts_stats.get("arm_power", 0.0)) > 2.6
 	state.set("credits", original_part_credits)
 	state.set("owned_products", original_owned_parts)
 	state.set("mech", original_mech_loadout)
 	state.call("recalculate_mech_stats")
-	if expanded_products.size() < 26 or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
+	if expanded_products.size() < 29 or not all_advanced_parts_purchased or not advanced_parts_unlocked or not advanced_stats_valid or not avatar_exposes_all_purchased_parts or not avatar_preview_animates or not avatar_has_articulated_assembly:
 		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer catalog products=%d purchased=%s unlocked=%s stats=%s" % [expanded_products.size(), str(all_advanced_parts_purchased), str(advanced_parts_unlocked), str(advanced_stats_valid)])
 		quit(1)
 		return
