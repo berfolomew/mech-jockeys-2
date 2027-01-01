@@ -659,11 +659,37 @@ func _elevator_x(from_x: float = PLAYER_START_X) -> float:
 			nearest = connector_x
 	return nearest
 
+
+func _elevator_x_for_squad(from_x: float, target_x: float, squad_id: int, supplied_connectors: Array = []) -> float:
+	var connectors: Array = supplied_connectors.duplicate()
+	if connectors.is_empty():
+		connectors = _deck_connector_screen_positions()
+	if connectors.is_empty():
+		return 255.0
+	var nearest_index := 0
+	var nearest_score := INF
+	for index in range(connectors.size()):
+		var connector_x := float(connectors[index])
+		var score := absf(connector_x - from_x) + absf(connector_x - target_x)
+		if score < nearest_score:
+			nearest_score = score
+			nearest_index = index
+	if connectors.size() == 1 or squad_id < 0:
+		return float(connectors[nearest_index])
+	var preferred_index := posmod(squad_id, connectors.size())
+	var preferred_x := float(connectors[preferred_index])
+	var preferred_score := absf(preferred_x - from_x) + absf(preferred_x - target_x)
+	# Squads spread across viable lifts when the detour is modest, rather than
+	# collapsing every cross-deck route onto the same nearest connector.
+	if preferred_score <= nearest_score + 140.0:
+		return preferred_x
+	return float(connectors[nearest_index])
+
 func _boarder_waypoint(enemy: Dictionary) -> Vector2:
 	var current_deck := int(enemy.get("deck", 0))
 	var target_deck := int(enemy.get("target_deck", 0))
 	if current_deck != target_deck:
-		return Vector2(_elevator_x(float(enemy.get("target_x", SHIP_CORE_X))), _floor_y(current_deck))
+		return Vector2(_elevator_x_for_squad(float(enemy.get("x", PLAYER_START_X)), float(enemy.get("target_x", SHIP_CORE_X)), int(enemy.get("squad_id", -1))), _floor_y(current_deck))
 	return Vector2(float(enemy.get("target_x", SHIP_CORE_X)), _floor_y(target_deck))
 
 func _switch_player_deck() -> void:
