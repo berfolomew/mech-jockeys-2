@@ -1,0 +1,4 @@
+{$MATCHMAKING_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy matchmaking:8080
+}
