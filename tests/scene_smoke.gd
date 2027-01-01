@@ -676,7 +676,7 @@ func _run_scene_smoke() -> void:
 	state.set("goliath", original_goliath)
 	var custom_hull_original: Dictionary = state.get("goliath").duplicate(true)
 	var original_custom_hull_credits := int(state.get("credits"))
-	state.set("credits", 2000)
+	state.set("credits", 3000)
 	var custom_hull_credits := int(state.get("credits"))
 	var custom_hull_created := bool(state.call("commission_custom_goliath_section", "Aster Survey Wing", "Kestrel Dynamics", "Sensor Composite", 560.0, 340.0, 3.1, 2, "SENSOR", "UNIVERSAL", "SENSOR"))
 	var custom_hull_mismatch_rejected := not bool(state.call("commission_custom_goliath_section", "Mismatch Adapter", "Vanta Salvage Cooperative", "Recovered Rail Alloy", 420.0, 300.0, 2.8, 1, "CARGO", "INDUSTRIAL", "UNIVERSAL"))
