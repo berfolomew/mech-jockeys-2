@@ -1206,6 +1206,50 @@ func install_goliath_module(module_name: String, cost: int) -> bool:
 	save_profile()
 	return true
 
+func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String) -> bool:
+	var clean_name := section_name.strip_edges()
+	if clean_name.length() < 4 or clean_name.length() > 28 or not clean_name.replace(" ", "").replace("-", "").replace("_", "").is_valid_identifier():
+		return false
+	if not ["Kestrel Dynamics", "Vanta Salvage Cooperative", "Ashfall Forgeworks"].has(manufacturer):
+		return false
+	if not ["Lattice Alloy", "Sensor Composite", "Recovered Rail Alloy", "Reinforced Foundry Steel", "Layered Foundry Plate"].has(material):
+		return false
+	if length < 240.0 or length > 900.0 or height < 220.0 or height > 480.0 or clearance < 2.0 or clearance > 4.0 or hardpoints < 1 or hardpoints > 3:
+		return false
+	if not ["LATTICE", "INDUSTRIAL", "COMMAND", "SENSOR", "HANGAR", "CARGO", "BASTION", "RELAY"].has(profile):
+		return false
+	var modules: Array = goliath.get("modules", []).duplicate()
+	var module_specs: Dictionary = goliath.get("module_specs", {}).duplicate(true)
+	if modules.size() >= 12 or module_specs.has(clean_name) or modules.has(clean_name):
+		return false
+	var tags_by_profile := {
+		"LATTICE":["GENERAL"], "INDUSTRIAL":["DEFENSE","FABRICATION"], "COMMAND":["COMMAND","SENSOR"],
+		"SENSOR":["SENSOR","COMMAND"], "HANGAR":["SALVAGE","LAUNCH"], "CARGO":["SALVAGE","LOGISTICS"],
+		"BASTION":["DEFENSE","FABRICATION"], "RELAY":["COMMAND","SENSOR"]
+	}
+	var cost := int(180 + length * 0.28 + height * 0.12 + hardpoints * 65)
+	var slots := 2 if hardpoints >= 3 else 1
+	if credits < cost or goliath_installation_capacity() + slots > 10:
+		return false
+	var model_prefix := "KD" if manufacturer == "Kestrel Dynamics" else ("VSC" if manufacturer == "Vanta Salvage Cooperative" else "AF")
+	var spec := {
+		"cost":cost, "manufacturer":manufacturer, "material":material, "length":length,
+		"width":length, "height":height, "deck_clearance":clearance, "slots":slots,
+		"hardpoints":hardpoints, "structural_class":"CUSTOM / " + profile,
+		"model":model_prefix + "-CUSTOM/" + str(modules.size() + 1).pad_zeros(2),
+		"geometry":"Owner-authored modular section: " + profile + " structural profile.",
+		"profile":profile, "function":"Custom-built hull section with owner-selected dimensions and compatible hardpoints.",
+		"install_tags":tags_by_profile[profile].duplicate()
+	}
+	modules.append(clean_name)
+	module_specs[clean_name] = spec
+	goliath["modules"] = modules
+	goliath["module_specs"] = module_specs
+	credits -= cost
+	record_morrow_event("Custom Goliath hull section commissioned: " + clean_name, 2)
+	save_profile()
+	return true
+
 func dismantle_goliath_installation(installation: String) -> bool:
 	var protected := ["Deployment Console", "Repair Gantry", "Recon Array"]
 	var installed: Array = goliath.get("installed", [])
