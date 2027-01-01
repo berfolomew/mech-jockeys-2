@@ -254,7 +254,7 @@ func _refresh() -> void:
 	body.add_child(contour_controls_row)
 	var geometry_part_pickers: Array[OptionButton] = []
 	for component_index in range(6):
-		var component_letter := ["A", "B", "C", "D", "E", "F"][component_index]
+		var component_letter: String = ["A", "B", "C", "D", "E", "F"][component_index]
 		var geometry_picker := _geometry_part_picker("CustomHullGeometryPart" + component_letter)
 		if component_index == 0:
 			geometry_picker.select(2)
