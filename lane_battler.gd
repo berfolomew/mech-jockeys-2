@@ -34,7 +34,11 @@ const MAP_COLUMN_PRESETS := [
 	{"name":"CAPACITOR GARDEN","lanes":["OVERCHARGE","COVER","BOOST","EMP"]},
 	{"name":"BLACKOUT CAUSEWAY","lanes":["EMP","HAZARD","ION","OVERCHARGE"]},
 	{"name":"ARC-FED TRANSIT","lanes":["BOOST","OVERCHARGE","RADIATION","EMP"]},
-	{"name":"DEAD CORE EXCHANGE","lanes":["GRAVITY","EMP","COVER","OVERCHARGE"]}
+	{"name":"DEAD CORE EXCHANGE","lanes":["GRAVITY","EMP","COVER","OVERCHARGE"]},
+	{"name":"FIELD MEDICAL CAUSEWAY","lanes":["REPAIR","COVER","HAZARD","BOOST"]},
+	{"name":"NANITE RECOVERY SPAN","lanes":["REPAIR","ION","GRAVITY","COVER"]},
+	{"name":"SALVAGE TRIAGE ROUTE","lanes":["REPAIR","OVERCHARGE","EMP","HAZARD"]},
+	{"name":"FORGEWARD SERVICE LINE","lanes":["REPAIR","RADIATION","BOOST","COVER"]}
 ]
 var energy: float = 5.0
 var match_time: float = 90.0
@@ -157,6 +161,9 @@ func _terrain_energy_multiplier(terrain: String) -> float:
 
 func _terrain_pilot_damage(terrain: String) -> int:
 	return 4 if terrain == "RADIATION" else 0
+
+func _terrain_pilot_repair(terrain: String) -> int:
+	return 5 if terrain == "REPAIR" else 0
 
 func _add_ui() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
@@ -376,6 +383,13 @@ func _process(delta: float) -> void:
 			_damage_player_pilot(radiation_damage)
 			pilot_terrain_damage_timer = 1.0
 			notice = "RADIATION FIELD // PILOT INTEGRITY %d/100" % pilot_integrity
+		else:
+			var repair_amount := _terrain_pilot_repair(pilot_terrain)
+			if repair_amount > 0 and pilot_integrity < 100:
+				pilot_integrity = mini(100, pilot_integrity + repair_amount)
+				GameState.set_pilot_integrity(pilot_integrity)
+				pilot_terrain_damage_timer = 1.0
+				notice = "FIELD REPAIR // PILOT INTEGRITY %d/100" % pilot_integrity
 	orb_timer -= delta
 	if orb_timer <= 0.0:
 		resource_orbs.append(Vector2(randf_range(390.0, 890.0), LANE_Y[randi_range(0, 3)] - 48.0))
@@ -824,6 +838,7 @@ func _draw() -> void:
 			"RADIATION": feature_color = Color("#a6e56c")
 			"OVERCHARGE": feature_color = Color("#e5c65b")
 			"EMP": feature_color = Color("#7e8b9c")
+			"REPAIR": feature_color = Color("#70e2a0")
 		draw_rect(Rect2(fx - 38, fy - 25, 76, 50), feature_color.darkened(0.42))
 		draw_rect(Rect2(fx - 31, fy - 18, 62, 36), feature_color)
 		draw_string(ThemeDB.fallback_font, Vector2(fx - 35, fy + 5), feature_type, HORIZONTAL_ALIGNMENT_LEFT, 70, 10, Color("#142238"))
