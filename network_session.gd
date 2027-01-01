@@ -52,21 +52,27 @@ func client_connected() -> bool:
 	return is_online and not is_host and peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 
 func close_session() -> void:
+	is_online = false
+	is_host = false
 	if peer != null:
 		peer.close()
 	peer = null
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-	is_online = false
-	is_host = false
 	_set_status("OFFLINE")
 
 func _on_peer_connected(peer_id: int) -> void:
+	if not is_online or not is_host:
+		return
 	_set_status("RIVAL CONNECTED // PEER %d // AUTHORITATIVE BOUNTY ACTIVE" % peer_id)
 
 func _on_peer_disconnected(peer_id: int) -> void:
+	if not is_online or not is_host:
+		return
 	_set_status("RIVAL DISCONNECTED // PEER %d // LOCAL RIVAL ACTIVE" % peer_id)
 
 func _on_connected_to_server() -> void:
+	if not is_online or is_host:
+		return
 	_set_status("CONNECTED // BOUNTY HOST")
 
 func _on_connection_failed() -> void:
