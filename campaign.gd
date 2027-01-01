@@ -40,7 +40,7 @@ func _build_stage() -> void:
 			stage_accent = Color("#b58cff")
 			platforms = [Rect2(0, 500, 390, 45), Rect2(470, 420, 250, 32), Rect2(820, 500, 270, 45), Rect2(1190, 385, 260, 32), Rect2(1550, 470, 300, 42), Rect2(1950, 365, 260, 32), Rect2(2310, 500, 990, 45)]
 			hazards = [Rect2(390, 500, 80, 45), Rect2(720, 500, 100, 45), Rect2(1090, 500, 100, 45), Rect2(1450, 500, 100, 45), Rect2(1850, 500, 100, 45), Rect2(2210, 500, 100, 45)]
-			enemies = [{"x":330.0,"y":458.0,"hp":40.0,"dir":-1.0},{"x":620.0,"y":378.0,"hp":50.0,"dir":1.0},{"x":970.0,"y":458.0,"hp":45.0,"dir":-1.0},{"x":1370.0,"y":343.0,"hp":55.0,"dir":-1.0},{"x":1710.0,"y":428.0,"hp":55.0,"dir":1.0},{"x":2070.0,"y":323.0,"hp":65.0,"dir":-1.0},{"x":2750.0,"y":458.0,"hp":70.0,"dir":1.0},{"x":3040.0,"y":458.0,"hp":160.0,"dir":-1.0,"boss":true,"name":"SALVAGE HARVESTER","damage":20}]
+			enemies = [{"x":330.0,"y":458.0,"hp":40.0,"dir":-1.0},{"x":620.0,"y":378.0,"hp":50.0,"dir":1.0},{"x":970.0,"y":458.0,"hp":45.0,"dir":-1.0},{"x":1370.0,"y":343.0,"hp":55.0,"dir":-1.0},{"x":1710.0,"y":428.0,"hp":55.0,"dir":1.0},{"x":2070.0,"y":323.0,"hp":65.0,"dir":-1.0},{"x":2750.0,"y":458.0,"hp":70.0,"dir":1.0},{"x":3040.0,"y":458.0,"hp":160.0,"dir":-1.0,"boss":true,"name":"SALVAGE HARVESTER","damage":20,"max_hp":160}]
 		"Ashfall":
 			operation_name = "FOUNDRY SABOTAGE"
 			operation_brief = "Cross the contested foundry and disable the hostile production line."
@@ -48,7 +48,7 @@ func _build_stage() -> void:
 			stage_accent = Color("#ff8069")
 			platforms = [Rect2(0, 520, 380, 50), Rect2(450, 455, 280, 35), Rect2(810, 370, 260, 35), Rect2(1150, 520, 370, 50), Rect2(1590, 440, 290, 35), Rect2(1960, 350, 280, 35), Rect2(2340, 520, 960, 50)]
 			hazards = [Rect2(380, 520, 70, 50), Rect2(730, 520, 80, 50), Rect2(1070, 520, 80, 50), Rect2(1520, 520, 70, 50), Rect2(1880, 520, 80, 50), Rect2(2240, 520, 100, 50)]
-			enemies = [{"x":300.0,"y":478.0,"hp":50.0,"dir":1.0},{"x":620.0,"y":413.0,"hp":55.0,"dir":-1.0},{"x":950.0,"y":328.0,"hp":65.0,"dir":1.0},{"x":1350.0,"y":478.0,"hp":65.0,"dir":-1.0},{"x":1740.0,"y":403.0,"hp":70.0,"dir":1.0},{"x":2100.0,"y":328.0,"hp":75.0,"dir":-1.0},{"x":2700.0,"y":478.0,"hp":85.0,"dir":-1.0},{"x":3040.0,"y":478.0,"hp":190.0,"dir":1.0,"boss":true,"name":"FOUNDRY COLOSSUS","damage":24}]
+			enemies = [{"x":300.0,"y":478.0,"hp":50.0,"dir":1.0},{"x":620.0,"y":413.0,"hp":55.0,"dir":-1.0},{"x":950.0,"y":328.0,"hp":65.0,"dir":1.0},{"x":1350.0,"y":478.0,"hp":65.0,"dir":-1.0},{"x":1740.0,"y":403.0,"hp":70.0,"dir":1.0},{"x":2100.0,"y":328.0,"hp":75.0,"dir":-1.0},{"x":2700.0,"y":478.0,"hp":85.0,"dir":-1.0},{"x":3040.0,"y":478.0,"hp":190.0,"dir":1.0,"boss":true,"name":"FOUNDRY COLOSSUS","damage":24,"max_hp":190}]
 		_:
 			operation_name = "RELAY RESTORATION"
 			operation_brief = "Restore the relay network. Traverse the industrial approach and clear hostile patrols."
@@ -56,7 +56,7 @@ func _build_stage() -> void:
 			stage_accent = Color("#54d9d1")
 			platforms = [Rect2(0, 520, 520, 50), Rect2(600, 465, 260, 35), Rect2(960, 390, 240, 35), Rect2(1300, 520, 420, 50), Rect2(1810, 455, 250, 35), Rect2(2180, 380, 240, 35), Rect2(2540, 520, 760, 50)]
 			hazards = [Rect2(520, 520, 80, 50), Rect2(860, 520, 100, 50), Rect2(1200, 520, 100, 50), Rect2(1720, 520, 90, 50), Rect2(2060, 520, 120, 50), Rect2(2420, 520, 120, 50)]
-			enemies = [{"x":420.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":1090.0,"y":348.0,"hp":45.0,"dir":1.0},{"x":1510.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":2290.0,"y":338.0,"hp":45.0,"dir":-1.0},{"x":2780.0,"y":478.0,"hp":60.0,"dir":1.0},{"x":3040.0,"y":478.0,"hp":130.0,"dir":-1.0,"boss":true,"name":"RELAY WARDEN","damage":18}]
+			enemies = [{"x":420.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":1090.0,"y":348.0,"hp":45.0,"dir":1.0},{"x":1510.0,"y":478.0,"hp":35.0,"dir":-1.0},{"x":2290.0,"y":338.0,"hp":45.0,"dir":-1.0},{"x":2780.0,"y":478.0,"hp":60.0,"dir":1.0},{"x":3040.0,"y":478.0,"hp":130.0,"dir":-1.0,"boss":true,"name":"RELAY WARDEN","damage":18,"max_hp":130}]
 
 func _add_controls() -> void:
 	var layer := CanvasLayer.new()
@@ -193,7 +193,7 @@ func _draw() -> void:
 		if is_boss:
 			draw_string(ThemeDB.fallback_font, p + Vector2(-90, -62), str(enemy.get("name", "BOSS")), HORIZONTAL_ALIGNMENT_LEFT, 180, 14, Color("#ffe7a5"))
 			draw_rect(Rect2(p.x - 45, p.y - 72, 90, 6), Color("#39252b"))
-			draw_rect(Rect2(p.x - 45, p.y - 72, 90.0 * clampf(float(enemy["hp"]) / 190.0, 0.0, 1.0), 6), Color("#ff9c6e"))
+			draw_rect(Rect2(p.x - 45, p.y - 72, 90.0 * clampf(float(enemy["hp"]) / float(enemy.get("max_hp", 190.0)), 0.0, 1.0), 6), Color("#ff9c6e"))
 	var pp := Vector2(player.x - camera_x, player.y)
 	draw_rect(Rect2(pp - Vector2(15, 20), Vector2(30, 40)), Color("#36d9d1"))
 	draw_circle(pp + Vector2(0, -27), 13, Color("#e9f4ff"))
