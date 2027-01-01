@@ -2,6 +2,12 @@ extends Node
 ## Shared progression and loadout state for every Mech Jockeys mode.
 
 const SAVE_PATH := "user://mech_jockeys_profile.cfg"
+const GOLIATH_MODULE_CATALOG := {
+	"Auxiliary Deck":{"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","length":420,"slots":1,"function":"Lightweight lattice-frame expansion for flexible installation placement."},
+	"Industrial Wing":{"manufacturer":"Ashfall Forgeworks","material":"Reinforced Foundry Steel","length":420,"slots":1,"function":"Heavy fabrication and logistics section with reinforced load-bearing frames."},
+	"Command Annex":{"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":420,"slots":1,"function":"Tactical planning and sensor coordination extension."},
+	"Hangar Extension":{"manufacturer":"Vanta Salvage Cooperative","material":"Recovered Carbon Frame","length":420,"slots":1,"function":"Adaptable launch cradle and maintenance section assembled from recovered hull stock."}
+}
 var credits: int = 250
 var current_location: String = "Kestrel Reach"
 var campaign_stage: int = 0
@@ -523,19 +529,26 @@ func set_goliath_placement(installation: String, x_position: float) -> void:
 	save_profile()
 
 func goliath_installation_capacity() -> int:
-	return mini(10, 3 + (goliath.get("modules", []) as Array).size())
+	var modules: Array = goliath.get("modules", [])
+	return mini(10, 6 + maxi(0, modules.size() - 3))
+
+func goliath_module_spec(module_name: String) -> Dictionary:
+	return GOLIATH_MODULE_CATALOG.get(module_name, {})
 
 func has_goliath_installation(installation: String) -> bool:
 	return goliath.get("installed", []).has(installation)
 
 func install_goliath_module(module_name: String, cost: int) -> bool:
-	if not ["Auxiliary Deck", "Industrial Wing", "Command Annex", "Hangar Extension"].has(module_name) or goliath.get("modules", []).has(module_name):
+	if not GOLIATH_MODULE_CATALOG.has(module_name) or goliath.get("modules", []).has(module_name):
 		return false
 	if credits < cost or goliath_installation_capacity() >= 10:
 		return false
 	var modules: Array = goliath.get("modules", [])
 	modules.append(module_name)
 	goliath["modules"] = modules
+	var module_specs: Dictionary = goliath.get("module_specs", {})
+	module_specs[module_name] = GOLIATH_MODULE_CATALOG[module_name].duplicate(true)
+	goliath["module_specs"] = module_specs
 	award_jockey_experience("mind", 30)
 	credits -= cost
 	save_profile()

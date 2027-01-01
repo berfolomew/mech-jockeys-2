@@ -457,10 +457,11 @@ func _draw() -> void:
 		var deck_x := 3000.0 + float(module_index - 3) * 420.0 - camera_x
 		var module_name := str(modules[module_index]).to_upper()
 		var module_color: Color = [Color("#f3c66f"), Color("#73d6a4"), Color("#9fafff"), Color("#ff9876")][module_index - 3]
+		var module_spec := GameState.goliath_module_spec(str(modules[module_index]))
 		draw_rect(Rect2(deck_x, 505, 420, 215), Color("#203b50"))
 		draw_line(Vector2(deck_x, 505), Vector2(deck_x + 420, 505), module_color, 4)
 		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 70, 565), module_name, HORIZONTAL_ALIGNMENT_LEFT, 300, 18, module_color)
-		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 70, 590), "EXPANDED WALKABLE SHIP SECTION", HORIZONTAL_ALIGNMENT_LEFT, 300, 12, Color("#a9c4d8"))
+		draw_string(ThemeDB.fallback_font, Vector2(deck_x + 70, 590), "%s  //  %s" % [str(module_spec.get("manufacturer", "GOLIATH WORKS")), str(module_spec.get("material", "HULL COMPOSITE"))], HORIZONTAL_ALIGNMENT_LEFT, 340, 12, Color("#a9c4d8"))
 	draw_line(Vector2(0, 505), Vector2(1280, 505), Color("#4fd6d0"), 4)
 	var upper_deck_width: float = _ship_length()
 	draw_rect(Rect2(-camera_x, 320, upper_deck_width, 12), Color("#36566d"))
