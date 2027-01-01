@@ -325,8 +325,10 @@ func _spawn_boarder() -> void:
 			target_name = str(coordinator_target.get("target_installation", ""))
 			target_x = float(coordinator_target.get("target_x", target_x))
 			target_deck = int(coordinator_target.get("target_deck", target_deck))
+	var squad_slot := posmod(spawned, 4)
+	target_x = clampf(target_x + _squad_formation_offset(squad_id, squad_slot), 250.0, 1030.0)
 	var spawn_deck := randi_range(0, 1)
-	enemies.append({"x":1190.0,"deck":spawn_deck,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"role":role,"attack":0.0,"target_installation":target_name,"target_x":target_x,"target_deck":target_deck,"coordinator":is_coordinator,"squad_id":squad_id,"medic_cooldown":0.0})
+	enemies.append({"x":1190.0,"deck":spawn_deck,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"role":role,"attack":0.0,"target_installation":target_name,"target_x":target_x,"target_deck":target_deck,"coordinator":is_coordinator,"squad_id":squad_id,"squad_slot":squad_slot,"medic_cooldown":0.0})
 	spawned += 1
 	notice = "HOSTILE %s DETECTED // INTERCEPT" % title
 
@@ -369,6 +371,14 @@ func _squad_coordinator_target(squad_id: int) -> Dictionary:
 	return {}
 
 
+func _squad_formation_offset(squad_id: int, squad_slot: int) -> float:
+	var flank_direction := 1.0 if posmod(squad_id, 2) == 0 else -1.0
+	match posmod(squad_slot, 4):
+		1: return -flank_direction * 64.0
+		2: return flank_direction * 64.0
+		3: return -flank_direction * 118.0
+	return 0.0
+
 func _retarget_boarding_squad(squad_id: int) -> void:
 	if squad_id < 0:
 		return
@@ -385,7 +395,7 @@ func _retarget_boarding_squad(squad_id: int) -> void:
 		if int(squadmate.get("squad_id", -1)) != squad_id:
 			continue
 		squadmate["target_installation"] = target_name
-		squadmate["target_x"] = target_x
+		squadmate["target_x"] = clampf(target_x + _squad_formation_offset(squad_id, int(squadmate.get("squad_slot", 0))), 250.0, 1030.0)
 		squadmate["target_deck"] = target_deck
 		enemies[index] = squadmate
 
