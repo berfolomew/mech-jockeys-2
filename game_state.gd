@@ -816,16 +816,20 @@ func remove_goliath_module(module_name: String) -> bool:
 	if installed.size() > next_capacity:
 		return false
 	var remaining_tags: Array[String] = ["COMMAND", "FABRICATION", "SENSOR"]
-	for i in range(3, modules.size()):
+	var remaining_clearance := 0.0
+	for i in range(modules.size()):
 		if i == module_index:
 			continue
 		var other_spec := goliath_module_spec(str(modules[i]))
+		remaining_clearance = maxf(remaining_clearance, float(other_spec.get("deck_clearance", 2.4)))
 		for tag in other_spec.get("install_tags", []):
 			if not remaining_tags.has(str(tag)):
 				remaining_tags.append(str(tag))
 	for installation in installed:
 		var requirement := goliath_installation_requirement(str(installation))
 		if requirement != "GENERAL" and not remaining_tags.has(requirement):
+			return false
+		if remaining_clearance < goliath_installation_min_clearance(str(installation)):
 			return false
 	var next_length := goliath_ship_length() - float(module_spec.get("length", 420))
 	var default_positions := {

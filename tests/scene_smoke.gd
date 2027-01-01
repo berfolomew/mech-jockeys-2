@@ -338,8 +338,18 @@ func _run_scene_smoke() -> void:
 			state.set("goliath", expanded_hull_state)
 			var expanded_clearance := float(state.call("goliath_module_clearance"))
 			var signal_enabled_by_clearance := bool(state.call("can_install_goliath_system", "Signal Scrambler"))
+			var protected_hull_state: Dictionary = expanded_hull_state.duplicate(true)
+			var protected_modules: Array = protected_hull_state.get("modules", []).duplicate()
+			protected_modules.append("Sensor Spine")
+			protected_hull_state["modules"] = protected_modules
+			var protected_installations: Array = protected_hull_state.get("installed", []).duplicate()
+			protected_installations.append("Signal Scrambler")
+			protected_hull_state["installed"] = protected_installations
+			protected_hull_state["placements"] = {"SIGNAL SCRAMBLER":2000.0}
+			state.set("goliath", protected_hull_state)
+			var clearance_removal_blocked := not bool(state.call("remove_goliath_module", "Sensor Spine"))
 			state.set("goliath", original_hull_state)
-			if not signal_blocked_by_clearance or not signal_enabled_by_clearance or base_clearance >= 3.25 or expanded_clearance < 3.25:
+			if not signal_blocked_by_clearance or not signal_enabled_by_clearance or not clearance_removal_blocked or base_clearance >= 3.25 or expanded_clearance < 3.25:
 				push_error("LOGIC_SMOKE_FAIL // Hull section deck clearance controls installation compatibility")
 				quit(1)
 				return
