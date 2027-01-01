@@ -673,7 +673,7 @@ func _run_scene_smoke() -> void:
 			if not legacy_contacts_valid:
 				mission_test_failures.append("legacy contacts %s / %s / %s" % [str(kestrel_contact.get("name", "")), str(vanta_contact.get("name", "")), str(ashfall_contact.get("name", ""))])
 			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid:
-				push_error("LOGIC_SMOKE_FAIL // Nine regional NPC contracts and campaign objective wiring // " + "; ".join(mission_test_failures))
+				push_error("LOGIC_SMOKE_FAIL // Nine regional NPC contracts and campaign objective wiring // " + str(mission_test_failures))
 				quit(1)
 				return
 		if scene_path == "res://boarding_defense.tscn":
