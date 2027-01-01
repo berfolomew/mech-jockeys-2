@@ -461,8 +461,8 @@ func _input(event: InputEvent) -> void:
 		var item: Dictionary = interactables[dragging_index]
 		var r: Rect2 = item["rect"]
 		r.position.x = clampf(world_pointer.x - drag_offset.x, 220.0, _ship_length() - r.size.x - 220.0)
-		var upper_deck_object := bool(item.get("interior_object", false))
-		r.position.y = clampf(world_pointer.y - drag_offset.y, 190.0 if upper_deck_object else 300.0, 220.0 if upper_deck_object else 420.0)
+		var interior_object := bool(item.get("interior_object", false))
+		r.position.y = _clamp_interior_object_y(world_pointer.y - drag_offset.y, interior_object)
 		item["rect"] = r
 		interactables[dragging_index] = item
 		queue_redraw()
@@ -472,14 +472,21 @@ func _input(event: InputEvent) -> void:
 		dragging_index = -1
 		get_viewport().set_input_as_handled()
 
+func _clamp_interior_object_y(desired_y: float, interior_object: bool) -> float:
+	if not interior_object:
+		return clampf(desired_y, 300.0, 420.0)
+	if desired_y < 260.0:
+		return clampf(desired_y, 190.0, 220.0)
+	return clampf(desired_y, 300.0, 420.0)
+
 func _commit_installation_position(index: int) -> void:
 	var item: Dictionary = interactables[index]
 	var r: Rect2 = item["rect"]
 	var snapped_x: float = round(r.position.x / 30.0) * 30.0
 	var snapped_y: float = round(r.position.y / 20.0) * 20.0
-	var upper_deck_object := bool(item.get("interior_object", false))
+	var interior_object := bool(item.get("interior_object", false))
 	snapped_x = clampf(snapped_x, 220.0, _ship_length() - r.size.x - 220.0)
-	snapped_y = clampf(snapped_y, 190.0 if upper_deck_object else 300.0, 220.0 if upper_deck_object else 420.0)
+	snapped_y = _clamp_interior_object_y(snapped_y, interior_object)
 	var candidate := Rect2(Vector2(snapped_x, snapped_y), r.size)
 	var valid := true
 	for i in range(interactables.size()):
