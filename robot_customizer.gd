@@ -15,6 +15,7 @@ var body_style: int = 0
 var arm_level: int = 0
 var leg_style: int = 0
 var core_style: int = 0
+var available_head_names: Array[String] = []
 var available_body_names: Array[String] = []
 var available_leg_names: Array[String] = []
 var available_core_names: Array[String] = []
@@ -28,6 +29,9 @@ var pogo_buttons: Array[CheckButton] = []
 func _ready() -> void:
 	primary_color = Color(str(GameState.mech.get("primary", "#23d8cf")))
 	accent_color = Color(str(GameState.mech.get("accent", "#f3c956")))
+	for part in HELMET_NAMES:
+		if GameState.is_mech_part_unlocked("head", part) or part == str(GameState.mech.get("head", "VISOR")):
+			available_head_names.append(part)
 	for part in BODY_NAMES:
 		if GameState.is_mech_part_unlocked("frame", part) or part == str(GameState.mech.get("frame", "NOVA")):
 			available_body_names.append(part)
@@ -85,8 +89,9 @@ func _add_ui() -> void:
 	helmet_picker.position = Vector2(790, 230)
 	helmet_picker.size = Vector2(455, 44)
 	helmet_picker.name = "HeadModulePicker"
-	for item in HELMET_NAMES:
+	for item in available_head_names:
 		helmet_picker.add_item(item)
+	helmet_picker.select(available_head_names.find(HELMET_NAMES[helmet_style]))
 	helmet_picker.item_selected.connect(_set_helmet)
 	layer.add_child(helmet_picker)
 	var body_label: Label = Label.new()
@@ -160,7 +165,7 @@ func _set_accent_color(color: Color) -> void:
 	queue_redraw()
 
 func _set_helmet(index: int) -> void:
-	helmet_style = index
+	helmet_style = HELMET_NAMES.find(available_head_names[index])
 	queue_redraw()
 
 func _set_body(index: int) -> void:

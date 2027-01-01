@@ -51,6 +51,12 @@ func _run_scene_smoke() -> void:
 	var advanced_stats: Dictionary = state.call("calculate_mech_stats", "RANGER", "CRAWLER", "MK-4", "MK-4", "PRISM")
 	var default_sensor_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1", "VISOR")
 	var expanded_products: Array = state.call("manufacturer_products")
+	var prism_unlocked_before := bool(state.call("is_mech_part_unlocked", "head", "PRISM"))
+	var ranger_unlocked_before := bool(state.call("is_mech_part_unlocked", "frame", "RANGER"))
+	if prism_unlocked_before or ranger_unlocked_before:
+		push_error("LOGIC_SMOKE_FAIL // Manufacturer part unlock gating")
+		quit(1)
+		return
 	if float(advanced_stats["sensor_range"]) <= float(default_sensor_stats["sensor_range"]) or float(advanced_stats["arm_power"]) <= float(baseline_stats["arm_power"]) or float(advanced_stats["weight"]) <= float(baseline_stats["weight"]) or expanded_products.size() < 16:
 		push_error("LOGIC_SMOKE_FAIL // Expanded manufacturer parts and sensor/weight/power stat mapping")
 		quit(1)

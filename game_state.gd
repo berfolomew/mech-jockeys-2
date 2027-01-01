@@ -397,19 +397,26 @@ func is_mech_part_unlocked(slot: String, part: String) -> bool:
 			if part == "NOVA": return true
 			if part == "SCOUT": product_id = "kestrel_wisp_frame"
 			elif part == "TANK": product_id = "ashfall_bastion_frame"
+			elif part == "RANGER": product_id = "kestrel_ranger_frame"
+		"head":
+			if part != "PRISM": return true
+			product_id = "kestrel_prism_optic"
 		"arms":
 			if part == "MK-1": return true
 			if part == "MK-2": product_id = "vanta_flux_arms"
 			elif part == "MK-3": product_id = "ashfall_hammer_arms"
+			elif part == "MK-4": product_id = "ashfall_mk4_arms"
 		"legs":
 			if part == "STANDARD": return true
 			if part == "VECTOR": product_id = "kestrel_vector_legs"
 			elif part == "HOVER": product_id = "vanta_drift_legs"
 			elif part == "ANCHOR": product_id = "ashfall_anchor_legs"
+			elif part == "CRAWLER": product_id = "vanta_crawler_legs"
 		"core":
 			if part == "MK-1": return true
 			if part == "MK-2": product_id = "vanta_surveyor_core"
 			elif part == "MK-3": product_id = "ashfall_forge_core"
+			elif part == "MK-4": product_id = "ashfall_mk4_core"
 		_:
 			return true
 	return product_id != "" and owned_products.has(product_id)
