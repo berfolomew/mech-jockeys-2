@@ -382,7 +382,7 @@ func _open_build_menu() -> void:
 		var object_cost := int(object_spec.get("cost", 0))
 		var object_button := Button.new()
 		var owned_objects: Array = GameState.goliath.get("interior_objects", [])
-		object_button.text = "%s // %s // %d CREDITS\n%s // %s // %s\n%s // FOOTPRINT %d × %d // CLEARANCE %.1fm" % [object_name.to_upper(), str(object_spec.get("manufacturer", "")), object_cost, str(object_spec.get("category", "LOGISTICS")), str(object_spec.get("material", "")), str(object_spec.get("model", "UNSPECIFIED")), str(object_spec.get("function", "")), int(object_spec.get("size", Vector2(100, 90)).x), int(object_spec.get("size", Vector2(100, 90)).y), float(object_spec.get("clearance", 2.4))]
+		object_button.text = "%s // %s // %d CREDITS\n%s / %s // %s // %s\n%s // FOOTPRINT %d × %d // CLEARANCE %.1fm" % [object_name.to_upper(), str(object_spec.get("manufacturer", "")), object_cost, str(object_spec.get("category", "LOGISTICS")), str(object_spec.get("mounting", "FLOOR")), str(object_spec.get("material", "")), str(object_spec.get("model", "UNSPECIFIED")), str(object_spec.get("function", "")), int(object_spec.get("size", Vector2(100, 90)).x), int(object_spec.get("size", Vector2(100, 90)).y), float(object_spec.get("clearance", 2.4))]
 		object_button.custom_minimum_size = Vector2(0, 82)
 		object_button.disabled = owned_objects.has(object_name) or GameState.credits < object_cost
 		object_button.pressed.connect(_build_interior_object.bind(object_name, object_cost))

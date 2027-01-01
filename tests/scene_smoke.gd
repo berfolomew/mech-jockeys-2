@@ -383,7 +383,7 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 			var interior_catalog: Dictionary = state.call("goliath_interior_object_catalog")
-			var interior_catalog_valid := interior_catalog.size() >= 18
+			var interior_catalog_valid := interior_catalog.size() >= 22
 			var default_object_footprint := 180.0
 			for object_name in interior_catalog.keys():
 				var object_spec: Dictionary = state.call("goliath_interior_object_spec", str(object_name))
@@ -395,6 +395,13 @@ func _run_scene_smoke() -> void:
 				interior_catalog_valid = false
 			if not interior_catalog_valid:
 				push_error("LOGIC_SMOKE_FAIL // Operational Goliath interior catalog requires complete physical and manufacturer metadata")
+				quit(1)
+				return
+			var wall_objects_passable := not bool(state.call("goliath_interior_object_blocks_floor", "Wall-Mounted Comms Panel")) and bool(state.call("goliath_interior_object_blocks_floor", "Mission Briefing Table"))
+			var upper_wall_y := float(instance.call("_clamp_wall_object_y", 230.0, 58.0))
+			var lower_wall_y := float(instance.call("_clamp_wall_object_y", 420.0, 58.0))
+			if not wall_objects_passable or absf(upper_wall_y - 230.0) > 0.001 or absf(lower_wall_y - 420.0) > 0.001:
+				push_error("LOGIC_SMOKE_FAIL // Wall-mounted Goliath equipment remains passable and supports both decks")
 				quit(1)
 				return
 			var upper_object_y := float(instance.call("_clamp_interior_object_y", 205.0, true, 110.0))
