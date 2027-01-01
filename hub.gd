@@ -40,7 +40,7 @@ func _build_interface() -> void:
 	credits.add_theme_color_override("font_color", AMBER)
 	header.add_child(credits)
 	var subtitle := Label.new()
-	subtitle.text = "GOLIATH COMMAND DECK  /  %s  /  BOUNTY RECORD %d-%d  /  BEST STREAK %d" % [GameState.current_location.to_upper(), GameState.bounty_wins, GameState.bounty_losses, GameState.bounty_best_streak]
+	subtitle.text = "GOLIATH COMMAND DECK  /  %s  /  BOUNTY RECORD %d-%d  /  BEST STREAK %d  /  REGIONAL SUPPORT %d" % [GameState.current_location.to_upper(), GameState.bounty_wins, GameState.bounty_losses, GameState.bounty_best_streak, GameState.location_support.size()]
 	subtitle.add_theme_font_size_override("font_size", 14)
 	subtitle.add_theme_color_override("font_color", MUTED)
 	root.add_child(subtitle)

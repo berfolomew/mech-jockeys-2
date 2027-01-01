@@ -7,6 +7,7 @@ var current_location: String = "Kestrel Reach"
 var campaign_stage: int = 0
 var final_campaign_stage: int = 0
 var final_completed_stages: Array[String] = []
+var location_support: Array[String] = []
 var completed_stages: Array[String] = []
 var mech := {
 	"name": "Warden",
@@ -106,6 +107,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "campaign_stage", campaign_stage)
 	cfg.set_value("profile", "final_campaign_stage", final_campaign_stage)
 	cfg.set_value("profile", "final_completed_stages", final_completed_stages)
+	cfg.set_value("profile", "location_support", location_support)
 	cfg.set_value("profile", "completed_stages", completed_stages)
 	cfg.set_value("profile", "mech", mech)
 	cfg.set_value("profile", "goliath", goliath)
@@ -132,6 +134,7 @@ func load_profile() -> void:
 	campaign_stage = int(cfg.get_value("profile", "campaign_stage", campaign_stage))
 	final_campaign_stage = clampi(int(cfg.get_value("profile", "final_campaign_stage", final_campaign_stage)), 0, 3)
 	final_completed_stages = cfg.get_value("profile", "final_completed_stages", final_completed_stages)
+	location_support = cfg.get_value("profile", "location_support", location_support)
 	completed_stages = cfg.get_value("profile", "completed_stages", completed_stages)
 	mech = cfg.get_value("profile", "mech", mech)
 	goliath = cfg.get_value("profile", "goliath", goliath)
@@ -204,7 +207,20 @@ func complete_stage(stage_id: String, reward: int) -> void:
 		completed_stages.append(stage_id)
 		credits += reward
 		campaign_stage = mini(campaign_stage + 1, 3)
+		var support_id := ""
+		match stage_id:
+			"kestrel_reach_operation_01": support_id = "kestrel_relay_authority"
+			"vanta_reach_operation_01": support_id = "vanta_salvage_cooperative"
+			"ashfall_operation_01": support_id = "ashfall_foundry_freehold"
+		if support_id != "" and not location_support.has(support_id):
+			location_support.append(support_id)
 		save_profile()
+
+func has_location_support(support_id: String) -> bool:
+	if not location_support.has(support_id):
+		return false
+	var required_location := {"kestrel_relay_authority":"Kestrel Reach","vanta_salvage_cooperative":"Vanta Reach","ashfall_foundry_freehold":"Ashfall"}
+	return current_location == str(required_location.get(support_id, ""))
 
 func record_bounty_set(player_won: bool) -> void:
 	if player_won:

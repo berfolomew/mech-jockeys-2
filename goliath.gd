@@ -205,7 +205,7 @@ func _morrow_response(topic: String) -> String:
 			var assignment := "No active field contract."
 			if GameState.active_mission != "":
 				assignment = "Active contract: " + GameState.active_mission.replace("_", " ").to_upper()
-			return "MORROW: We are currently operating near %s. %s Regional campaign progress: %d of 3 locations. Final theatre progress: %d of 3 operations. I will keep the ship ready while you decide our next deployment." % [GameState.current_location, assignment, GameState.completed_stages.size(), GameState.final_campaign_stage]
+			return "MORROW: We are currently operating near %s. %s Regional campaign progress: %d of 3 locations. Final theatre progress: %d of 3 operations. Regional support relationships secured: %d. I will keep the ship ready while you decide our next deployment." % [GameState.current_location, assignment, GameState.completed_stages.size(), GameState.final_campaign_stage, GameState.location_support.size()]
 		_:
 			if GameState.breach_active:
 				return "MORROW: I have sealed two bulkheads, but the boarders are advancing toward the core. You are the only Pilot Mech currently aboard. I need you to intercept them."

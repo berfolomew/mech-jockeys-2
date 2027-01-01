@@ -144,6 +144,8 @@ func _deploy(lane: int) -> void:
 func _spawn(team: int, lane: int, card: int) -> void:
 	var x: float = 225.0 if team == 0 else 1055.0
 	var fabrication_bonus := 1.0 + float(GameState.goliath_level("fabrication") - 1) * 0.12
+	if GameState.has_location_support("ashfall_foundry_freehold"):
+		fabrication_bonus *= 1.1
 	units.append({"team":team,"lane":lane,"x":x,"hp":(85.0 + card * 28.0) * fabrication_bonus,"speed":68.0 if card == 1 else 82.0,"range":155.0 if card == 2 else 36.0,"damage":(17.0 if card == 1 else 13.0) * fabrication_bonus,"cooldown":0.0,"card":card})
 
 func _process(delta: float) -> void:
@@ -221,6 +223,8 @@ func _update_orb_collection() -> void:
 		if pilot_position.distance_to(resource_orbs[i]) < 48.0:
 			resource_orbs.remove_at(i)
 			var intake_bonus := (1.2 if GameState.has_goliath_installation("Salvage Processor") else 1.0) * (1.0 + float(GameState.goliath_level("resource_intake") - 1) * 0.25)
+			if GameState.has_location_support("vanta_salvage_cooperative"):
+				intake_bonus *= 1.2
 			var orb_value := 1.5 * intake_bonus
 			energy = minf(10.0, energy + orb_value)
 			notice = "RESOURCE ORB COLLECTED // +%.1f ENERGY" % orb_value
@@ -293,6 +297,8 @@ func _combat_update(delta: float) -> void:
 
 func _hostile_is_revealed(hostile_position: Vector2) -> bool:
 	var vision_range := 300.0 + float(GameState.goliath_level("vision")) * 110.0
+	if GameState.has_location_support("kestrel_relay_authority"):
+		vision_range += 120.0
 	if pilot_position.distance_to(hostile_position) <= vision_range:
 		return true
 	for unit in units:
