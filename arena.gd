@@ -270,8 +270,7 @@ func _update_fighter(i: int, delta: float) -> void:
 			elif Input.is_key_pressed(KEY_K): move_slot = 7
 		elif Input.is_key_pressed(KEY_T): move_slot = 2
 		elif Input.is_key_pressed(KEY_V): move_slot = 3
-	var crouch_input: bool = (Input.is_key_pressed(KEY_S) or touch_crouch) if i == 0 else Input.is_key_pressed(KEY_DOWN)
-	f["crouching"] = crouch_input and bool(f["grounded"]) and not grab
+	var axis: float = float(right) - float(left)
 	var shield: bool = (Input.is_key_pressed(KEY_G) or touch_shield) if i == 0 else Input.is_key_pressed(KEY_PERIOD)
 	var grab: bool = (Input.is_key_pressed(KEY_R) or touch_grab) if i == 0 else Input.is_key_pressed(KEY_ENTER)
 	var throw_direction := touch_throw_direction if i == 0 else (1 if Input.is_key_pressed(KEY_UP) and grab else (-1 if Input.is_key_pressed(KEY_DOWN) and grab else (2 if (Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)) and grab else 0)))
@@ -282,7 +281,8 @@ func _update_fighter(i: int, delta: float) -> void:
 		jump = false
 	elif grab and i == 1:
 		jump = false
-	var axis: float = float(right) - float(left)
+	var crouch_input: bool = (Input.is_key_pressed(KEY_S) or touch_crouch) if i == 0 else Input.is_key_pressed(KEY_DOWN)
+	f["crouching"] = crouch_input and bool(f["grounded"]) and not grab
 	f["attack"] = maxf(0.0, float(f["attack"]) - delta)
 	f["attack_cooldown"] = maxf(0.0, float(f["attack_cooldown"]) - delta)
 	f["grab_timer"] = maxf(0.0, float(f["grab_timer"]) - delta)
