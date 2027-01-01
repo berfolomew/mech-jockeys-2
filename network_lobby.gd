@@ -3,6 +3,7 @@ extends Control
 var address_input: LineEdit
 var port_input: SpinBox
 var status_label: Label
+var local_address_label: Label
 var host_list: OptionButton
 var discover_button: Button
 var matchmaking_endpoint_input: LineEdit
@@ -57,7 +58,7 @@ func _build_interface() -> void:
 	title.add_theme_color_override("font_color", Color("#6de4db"))
 	content.add_child(title)
 	var detail := Label.new()
-	detail.text = "Host or join by IP, discover LAN hosts, or use public Bounty matchmaking. Public matches use an authenticated UDP relay when the matchmaking service supplies relay credentials; direct IP/LAN remains available."
+	detail.text = "LOCAL PLAY // Put both devices on the same home Wi-Fi. One device hosts; the other scans or enters the host device's LAN IPv4 address below. Both use UDP port %d. Public matchmaking is separate." % NetworkSession.DEFAULT_PORT
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_theme_color_override("font_color", Color("#a8bad0"))
 	content.add_child(detail)
@@ -66,13 +67,28 @@ func _build_interface() -> void:
 	host_button.custom_minimum_size.y = 58
 	host_button.pressed.connect(_host_match)
 	content.add_child(host_button)
+	var local_address_heading := Label.new()
+	local_address_heading.text = "THIS DEVICE // LOCAL NETWORK ADDRESS"
+	content.add_child(local_address_heading)
+	local_address_label = Label.new()
+	local_address_label.name = "LocalNetworkAddress"
+	local_address_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	local_address_label.add_theme_color_override("font_color", Color("#74e6a5"))
+	content.add_child(local_address_label)
+	var copy_address_button := Button.new()
+	copy_address_button.name = "CopyLocalNetworkAddress"
+	copy_address_button.text = "COPY FIRST LAN ADDRESS"
+	copy_address_button.custom_minimum_size.y = 40
+	copy_address_button.pressed.connect(_copy_local_address)
+	content.add_child(copy_address_button)
+	_refresh_local_addresses()
 	var address_label := Label.new()
-	address_label.text = "HOST IP ADDRESS"
+	address_label.text = "JOIN HOST IP ADDRESS"
 	content.add_child(address_label)
 	address_input = LineEdit.new()
 	address_input.name = "HostAddressInput"
 	address_input.placeholder_text = "Example: 192.168.1.25"
-	address_input.text = "127.0.0.1"
+	address_input.text = ""
 	address_input.custom_minimum_size.y = 46
 	content.add_child(address_input)
 	var port_label := Label.new()
@@ -341,6 +357,21 @@ func _on_matchmaking_request_completed(result: int, response_code: int, _headers
 		matchmaking_status.text = "MATCH CONNECTION FAILED // " + NetworkSession.status_text
 		matchmaking_status.add_theme_color_override("font_color", Color("#ff8069"))
 	matchmaking_request_kind = ""
+
+func _refresh_local_addresses() -> void:
+	if not is_instance_valid(local_address_label):
+		return
+	var addresses := NetworkSession.get_local_ipv4_addresses()
+	local_address_label.text = "\n".join(addresses) if not addresses.is_empty() else "NO LAN IPv4 ADDRESS DETECTED // CONNECT BOTH DEVICES TO THE SAME WI-FI"
+	local_address_label.add_theme_color_override("font_color", Color("#74e6a5") if not addresses.is_empty() else Color("#ffc66d"))
+
+func _copy_local_address() -> void:
+	var addresses := NetworkSession.get_local_ipv4_addresses()
+	if addresses.is_empty():
+		status_label.text = "NO LAN ADDRESS AVAILABLE // CHECK WI-FI CONNECTION"
+		return
+	DisplayServer.clipboard_set(str(addresses[0]))
+	status_label.text = "LAN ADDRESS COPIED // " + str(addresses[0])
 
 func _discover_lan_hosts() -> void:
 	if NetworkSession.start_lan_discovery():
