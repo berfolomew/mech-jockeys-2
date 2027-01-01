@@ -229,30 +229,55 @@ func _update_enemies(delta: float) -> void:
 		var dx := player.x - float(enemy["x"])
 		var distance := absf(dx)
 		enemy["attack_timer"] = float(enemy.get("attack_timer", 1.5)) - delta
-		var telegraph_window := 0.65 if bool(enemy.get("boss", false)) else 0.42
+		var boss_phase := 1
+		if bool(enemy.get("boss", false)):
+			var boss_max_hp := maxf(1.0, float(enemy.get("max_hp", enemy.get("hp", 1.0))))
+			var current_phase := int(enemy.get("boss_phase", 1))
+			if float(enemy.get("hp", boss_max_hp)) <= boss_max_hp * 0.5 and current_phase < 2:
+				boss_phase = 2
+				enemy["boss_phase"] = 2
+				enemy["attack_timer"] = minf(float(enemy.get("attack_timer", 0.9)), 0.9)
+				notice = "%s // PHASE TWO: ATTACK PATTERN ESCALATING" % str(enemy.get("name", "BOSS"))
+			else:
+				boss_phase = current_phase
+		var telegraph_window := (0.9 if boss_phase >= 2 else 0.65) if bool(enemy.get("boss", false)) else 0.42
 		enemy["attack_telegraph"] = float(enemy["attack_timer"]) > 0.0 and float(enemy["attack_timer"]) <= telegraph_window
 		if bool(enemy.get("boss", false)):
 			if distance < 720.0 and float(enemy["attack_timer"]) <= 0.0:
 				var direction := signf(dx)
 				var boss_name := str(enemy.get("name", "BOSS"))
 				var boss_y := float(enemy["y"]) - 12.0
+				var first_projectile_index := projectiles.size()
 				if boss_name.contains("HARVESTER"):
-					for spread in [-1.0, 0.0, 1.0]:
-						_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * 235.0, spread * 135.0, 12, 10.0, Color("#c59cff"), "SHARD")
+					var shard_spreads: Array = [-1.0, 0.0, 1.0] if boss_phase == 1 else [-2.0, -1.0, 0.0, 1.0, 2.0]
+					for spread in shard_spreads:
+						_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (235.0 if boss_phase == 1 else 270.0), float(spread) * (135.0 if boss_phase == 1 else 115.0), 12 if boss_phase == 1 else 15, 10.0, Color("#c59cff"), "SHARD")
 				elif boss_name.contains("COLOSSUS"):
-					_spawn_enemy_projectile(float(enemy["x"]), 500.0, direction * 360.0, 0.0, 19, 15.0, Color("#ff805f"), "SHOCKWAVE")
+					var shockwave_spreads: Array = [0.0] if boss_phase == 1 else [-1.0, 0.0, 1.0]
+					for spread in shockwave_spreads:
+						_spawn_enemy_projectile(float(enemy["x"]), 500.0 + float(spread) * 18.0, direction * (360.0 if boss_phase == 1 else 420.0), float(spread) * 55.0, 19 if boss_phase == 1 else 22, 15.0, Color("#ff805f"), "SHOCKWAVE")
 				elif boss_name.contains("PRIME"):
-					for spread in [-1.0, 1.0]:
-						_spawn_enemy_projectile(float(enemy["x"]), boss_y + spread * 20.0, direction * 285.0, spread * 65.0, 15, 11.0, Color("#b58cff"), "HOMING")
+					var prime_spreads: Array = [-1.0, 1.0] if boss_phase == 1 else [-2.0, -1.0, 1.0, 2.0]
+					for spread in prime_spreads:
+						_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 20.0, direction * (285.0 if boss_phase == 1 else 320.0), float(spread) * 65.0, 15 if boss_phase == 1 else 18, 11.0, Color("#b58cff"), "HOMING")
 				elif boss_name.contains("CORE AVATAR"):
-					for spread in [-1.0, 0.0, 1.0]:
-						_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * 270.0, spread * 105.0, 16, 12.0, Color("#ff6fbd"), "PULSE")
+					var core_spreads: Array = [-1.0, 0.0, 1.0] if boss_phase == 1 else [-2.0, -1.0, 0.0, 1.0, 2.0]
+					for spread in core_spreads:
+						_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (270.0 if boss_phase == 1 else 310.0), float(spread) * 105.0, 16 if boss_phase == 1 else 20, 12.0, Color("#ff6fbd"), "PULSE")
 				elif boss_name.contains("GATEKEEPER"):
-					for spread in [-1.0, 0.0, 1.0]:
-						_spawn_enemy_projectile(float(enemy["x"]), boss_y + spread * 28.0, direction * 330.0, spread * 28.0, 14, 9.0, Color("#63d9f2"), "BEAM")
+					var gate_spreads: Array = [-1.0, 0.0, 1.0] if boss_phase == 1 else [-2.0, -1.0, 0.0, 1.0, 2.0]
+					for spread in gate_spreads:
+						_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 28.0, direction * (330.0 if boss_phase == 1 else 380.0), float(spread) * 28.0, 14 if boss_phase == 1 else 18, 9.0, Color("#63d9f2"), "BEAM")
 				else:
-					_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * 300.0, 0.0, 14, 11.0, stage_accent, "PULSE")
-				enemy["attack_timer"] = 2.2 if boss_name.contains("CORE AVATAR") else 2.6
+					var default_spreads: Array = [0.0] if boss_phase == 1 else [-1.0, 0.0, 1.0]
+					for spread in default_spreads:
+						_spawn_enemy_projectile(float(enemy["x"]), boss_y, direction * (300.0 if boss_phase == 1 else 340.0), float(spread) * 70.0, 14 if boss_phase == 1 else 17, 11.0, stage_accent, "PULSE")
+				if boss_phase >= 2:
+					for shot_index in range(first_projectile_index, projectiles.size()):
+						var boss_shot: Dictionary = projectiles[shot_index]
+						boss_shot["damage"] = roundi(float(boss_shot.get("damage", 1)) * 1.1)
+						projectiles[shot_index] = boss_shot
+				enemy["attack_timer"] = (1.65 if boss_phase >= 2 else (2.2 if boss_name.contains("CORE AVATAR") else 2.6))
 				enemy["attack_telegraph"] = false
 		else:
 			var origin := float(enemy.get("origin_x", enemy["x"]))
