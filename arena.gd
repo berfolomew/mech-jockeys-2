@@ -175,7 +175,7 @@ func _open_robot_customizer() -> void:
 	get_tree().change_scene_to_file("res://robot_customizer.tscn")
 
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
-	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_cooldown": 0.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
+	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_cooldown": 0.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6}
 
 func _physics_process(delta: float) -> void:
 	if set_over:
@@ -270,6 +270,8 @@ func _update_fighter(i: int, delta: float) -> void:
 			elif Input.is_key_pressed(KEY_K): move_slot = 7
 		elif Input.is_key_pressed(KEY_T): move_slot = 2
 		elif Input.is_key_pressed(KEY_V): move_slot = 3
+	var crouch_input: bool = (Input.is_key_pressed(KEY_S) or touch_crouch) if i == 0 else Input.is_key_pressed(KEY_DOWN)
+	f["crouching"] = crouch_input and bool(f["grounded"]) and not grab
 	var shield: bool = (Input.is_key_pressed(KEY_G) or touch_shield) if i == 0 else Input.is_key_pressed(KEY_PERIOD)
 	var grab: bool = (Input.is_key_pressed(KEY_R) or touch_grab) if i == 0 else Input.is_key_pressed(KEY_ENTER)
 	var throw_direction := touch_throw_direction if i == 0 else (1 if Input.is_key_pressed(KEY_UP) and grab else (-1 if Input.is_key_pressed(KEY_DOWN) and grab else (2 if (Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT)) and grab else 0)))
@@ -393,7 +395,7 @@ func _resolve_attacks() -> void:
 			var move_name := GameState.get_full_mech_moves()[int(a.get("move_slot", 0))] if i == 0 else "Driving Palm"
 			var move := GameState.move_data(move_name)
 			var reach := float(move["reach"])
-			if absf(delta_pos.x - float(a["facing"]) * reach * 0.58) < reach * 0.68 and absf(delta_pos.y) < 78.0:
+			if absf(delta_pos.x - float(a["facing"]) * reach * 0.58) < reach * 0.68 and absf(delta_pos.y) < (48.0 if bool(b.get("crouching", false)) else 78.0):
 				var arm_power := float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0 + float(bounty_round - 1) * 0.12
 				var pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
 				var guard_factor := 0.22 if bool(b.get("guarding", false)) else 1.0
