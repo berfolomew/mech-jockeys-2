@@ -57,6 +57,18 @@ func _run_scene_smoke() -> void:
 			return
 		print("SCRIPT_SMOKE_PASS // " + script_path)
 	var baseline_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1")
+	var original_skill_unlocks: Array = state.get("jockey_skill_unlocks").duplicate()
+	var original_skill_rapport := int(state.get("morrow_rapport"))
+	var skill_nodes: Array = state.call("jockey_skill_node_data")
+	var skill_unlock_ok := bool(state.call("unlock_jockey_skill", "signal_cartography"))
+	var skill_sensor_bonus := absf(float(state.call("jockey_sensor_multiplier")) - 1.12) < 0.001
+	var skill_node_count_ok := skill_nodes.size() == 3
+	state.set("jockey_skill_unlocks", original_skill_unlocks)
+	state.set("morrow_rapport", original_skill_rapport)
+	if not skill_unlock_ok or not skill_sensor_bonus or not skill_node_count_ok:
+		push_error("LOGIC_SMOKE_FAIL // Stage-linked Jockey skill tree unlock and effect")
+		quit(1)
+		return
 	var advanced_stats: Dictionary = state.call("calculate_mech_stats", "RANGER", "CRAWLER", "MK-4", "MK-4", "PRISM")
 	var default_sensor_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1", "VISOR")
 	var expanded_products: Array = state.call("manufacturer_products")

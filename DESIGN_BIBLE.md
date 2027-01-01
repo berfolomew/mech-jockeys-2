@@ -285,7 +285,7 @@ The connected prototype is not the complete game. Current accounting of the majo
 7. **Partially implemented — four-road battlefield.** Road changes are restricted to two connector alleys, and both sides field Pilot Mechs with core-dependent replacement. More road columns, alley geometry and authored environmental challenges remain.
 8. **Partially implemented — regional progression.** Three nonlinear regular locations, a final linear campaign, three named mission contacts and controlled/high-risk mission branches are present. More stages, deeper branching outcomes, opportunities and mission contracts remain.
 9. **Partially implemented — manufacturer ecosystem.** Three manufacturers supply Pilot Mech products and Goliath hull/furnishing families. Specialized military equipment and a broader cross-category product economy remain.
-10. **Implemented at prototype level — Jockey Body, Mind and Perception.** All three stats gain experience and have gameplay effects; balancing and more unlock nodes remain.
+10. **Partially implemented — Jockey skill tree.** Body, Mind and Perception gain experience; three stage-linked skill nodes unlock from Kestrel, Vanta and Ashfall operations and provide sensor, resource and damage-resistance effects. More progression nodes and stage-specific experiences remain.
 11. **Partially implemented — Morrow.** A holographic presence, system-priority dialogue, persistent operational memory and rapport-sensitive status reports are present. A deeper character arc, voice and shipwide presence remain.
 12. **Not implemented — framework-driven AI content-generation tools.**
 

@@ -186,6 +186,7 @@ var breach_active: bool = false
 var breach_wave: int = 1
 var morrow_rapport: int = 50
 var morrow_history: Array[String] = []
+var jockey_skill_unlocks: Array[String] = []
 
 func _ready() -> void:
 	load_profile()
@@ -236,6 +237,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "breach_wave", breach_wave)
 	cfg.set_value("profile", "morrow_rapport", morrow_rapport)
 	cfg.set_value("profile", "morrow_history", morrow_history)
+	cfg.set_value("profile", "jockey_skill_unlocks", jockey_skill_unlocks)
 	cfg.save(SAVE_PATH)
 
 func load_profile() -> void:
@@ -274,6 +276,9 @@ func load_profile() -> void:
 	morrow_history.clear()
 	for event in cfg.get_value("profile", "morrow_history", []):
 		morrow_history.append(str(event))
+	jockey_skill_unlocks.clear()
+	for skill_id in cfg.get_value("profile", "jockey_skill_unlocks", []):
+		jockey_skill_unlocks.append(str(skill_id))
 	for stat in ["vision", "fabrication", "resource_intake"]:
 		if not goliath.has(stat):
 			goliath[stat] = 1
@@ -340,8 +345,36 @@ func move_is_pogo_eligible(move_name: String) -> bool:
 func jockey_level(stat: String) -> int:
 	return clampi(int(jockey.get(stat, 1)), 1, 5)
 
+func jockey_skill_node_data() -> Array[Dictionary]:
+	return [
+		{"id":"signal_cartography","branch":"PERCEPTION","name":"Signal Cartography","location":"Kestrel Reach","description":"Completing the relay-restoration operation teaches the Jockey to read hostile signal gaps.","effect":"Pilot Mech threat-detection range +12%."},
+		{"id":"salvage_logistics","branch":"MIND","name":"Salvage Logistics","location":"Vanta Reach","description":"The wreck-recovery operation develops rapid resource assessment and deployment planning.","effect":"Collected material-orb energy +10%."},
+		{"id":"breach_conditioning","branch":"BODY","name":"Breach Conditioning","location":"Ashfall","description":"The foundry-sabotage operation builds the physical discipline required to survive close-quarters pressure.","effect":"Incoming Pilot Mech damage reduced by a further 8%."}
+	]
+
+func jockey_skill_node_unlocked(skill_id: String) -> bool:
+	return jockey_skill_unlocks.has(skill_id)
+
+func unlock_jockey_skill(skill_id: String) -> bool:
+	var valid_ids := ["signal_cartography", "salvage_logistics", "breach_conditioning"]
+	if not valid_ids.has(skill_id) or jockey_skill_unlocks.has(skill_id):
+		return false
+	jockey_skill_unlocks.append(skill_id)
+	record_morrow_event("Jockey skill node unlocked: " + skill_id.replace("_", " "), 1)
+	save_profile()
+	return true
+
+func jockey_sensor_multiplier() -> float:
+	return 1.12 if jockey_skill_node_unlocked("signal_cartography") else 1.0
+
+func jockey_resource_multiplier() -> float:
+	return 1.10 if jockey_skill_node_unlocked("salvage_logistics") else 1.0
+
 func jockey_damage_multiplier() -> float:
-	return 1.0 - float(jockey_level("body") - 1) * 0.02
+	var multiplier := 1.0 - float(jockey_level("body") - 1) * 0.02
+	if jockey_skill_node_unlocked("breach_conditioning"):
+		multiplier *= 0.92
+	return multiplier
 
 func jockey_experience(stat: String) -> int:
 	return maxi(0, int(jockey.get(stat + "_xp", 0)))
@@ -477,9 +510,23 @@ func complete_stage(stage_id: String, reward: int) -> void:
 		completed_stages.append(stage_id)
 		credits += reward
 		campaign_stage = mini(campaign_stage + 1, 3)
-		award_jockey_experience("body", 35)
-		award_jockey_experience("perception", 25)
 		var support_id := ""
+		match stage_id:
+			"kestrel_reach_operation_01":
+				award_jockey_experience("perception", 45)
+				award_jockey_experience("mind", 15)
+				unlock_jockey_skill("signal_cartography")
+			"vanta_reach_operation_01":
+				award_jockey_experience("mind", 45)
+				award_jockey_experience("perception", 15)
+				unlock_jockey_skill("salvage_logistics")
+			"ashfall_operation_01":
+				award_jockey_experience("body", 45)
+				award_jockey_experience("mind", 15)
+				unlock_jockey_skill("breach_conditioning")
+			_:
+				award_jockey_experience("body", 35)
+				award_jockey_experience("perception", 25)
 		match stage_id:
 			"kestrel_reach_operation_01": support_id = "kestrel_relay_authority"
 			"vanta_reach_operation_01": support_id = "vanta_salvage_cooperative"
