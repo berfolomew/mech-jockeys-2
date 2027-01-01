@@ -4,6 +4,26 @@ class_name JockeyMissionBoard
 var contact_panel: PanelContainer
 var contact_heading: Label
 var contact_dialogue: Label
+var contact_choices: HBoxContainer
+var selected_contact_mission_id := ""
+
+const INVESTIGATION_PATHS := {
+	"Kestrel Reach":[
+		{"id":"trace_timing","label":"TRACE THE TIMING","note":"Relay telemetry shows the dropout begins before the external jammer burst; the interference is being staged from inside the network."},
+		{"id":"challenge_source","label":"CHALLENGE THE SOURCE","note":"The signal fingerprint matches maintenance relay four, not an outside transmission point."},
+		{"id":"request_archive","label":"REQUEST ARCHIVE ACCESS","note":"The archive confirms the signal key was rotated before the sabotage window, narrowing the suspect access list."}
+	],
+	"Vanta Reach":[
+		{"id":"reconcile_manifest","label":"RECONCILE THE MANIFEST","note":"The cargo manifest lists three navigation fragments, while the tug telemetry records a fourth transfer."},
+		{"id":"question_towline","label":"QUESTION THE TOWLINE","note":"The towline release used a cooperative transponder but carried a private contractor authorization signature."},
+		{"id":"negotiate_access","label":"NEGOTIATE RECOVERY ACCESS","note":"The recovery broker confirms the salvage claim is in escrow until the original flight record is recovered."}
+	],
+	"Ashfall":[
+		{"id":"crosscheck_shift","label":"CROSS-CHECK THE SHIFT LOG","note":"The shift register marks the line offline while its production relay continued reporting active throughput."},
+		{"id":"challenge_audit","label":"CHALLENGE THE AUDIT","note":"A stock-transfer ledger is missing the receiving batch signature for a high-grade alloy shipment."},
+		{"id":"request_testimony","label":"REQUEST WORKER TESTIMONY","note":"A shift coordinator confirms workers were rerouted before the perimeter lock was publicly declared."}
+	]
+}
 
 const CONTRACTS := [
 	{"id":"kestrel_signal_intercept","location":"Kestrel Reach","name":"SIGNAL INTERCEPT","contact":"Kestrel Relay Authority","contact_name":"Mara Venn","contact_role":"RELAY MARSHAL","org_id":"kestrel_relay_authority","reward":95,"brief":"Recalibrate three relay nodes while hostile patrols contest the network.","color":"#54d9d1","contact_text":"Three relay nodes are falling out of sequence. Patrols are probing the gaps between our signal windows. Recalibrate all three and keep moving. Kestrel Dynamics built the lattice optics that can read these interference patterns.","standing_text":"You've earned our confidence. The Authority will keep a reconnaissance channel open for your next operation here."},
@@ -111,7 +131,7 @@ func _build() -> void:
 			accept.pressed.connect(_accept.bind(str(contract["id"]), str(contract["location"]), variant))
 			choices.add_child(accept)
 	contact_panel = PanelContainer.new()
-	contact_panel.custom_minimum_size = Vector2(0, 90)
+	contact_panel.custom_minimum_size = Vector2(0, 160)
 	root.add_child(contact_panel)
 	var contact_box := VBoxContainer.new()
 	contact_box.add_theme_constant_override("separation", 5)
@@ -126,6 +146,9 @@ func _build() -> void:
 	contact_dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	contact_dialogue.add_theme_color_override("font_color", Color("#eaf4ff"))
 	contact_box.add_child(contact_dialogue)
+	contact_choices = HBoxContainer.new()
+	contact_choices.add_theme_constant_override("separation", 8)
+	contact_box.add_child(contact_choices)
 	var bottom := Label.new()
 	bottom.text = "COMPLETED CONTRACTS: %d   //   DEPLOYMENT RECORD: %d   //   DAILY SLOT: %s" % [GameState.completed_missions.size(), GameState.mission_count, ("USED" if GameState.mission_used_today else "AVAILABLE")]
 	bottom.add_theme_color_override("font_color", Color("#ffc66d"))
@@ -155,8 +178,41 @@ func _show_contact(mission_id: String) -> void:
 	var contract := _contract_by_id(mission_id)
 	if briefing.is_empty() or contract.is_empty():
 		return
+	selected_contact_mission_id = mission_id
 	contact_heading.text = "%s  //  %s  //  STANDING %d" % [str(briefing["name"]).to_upper(), str(briefing["role"]), GameState.organization_reputation(str(contract["org_id"]))]
 	contact_dialogue.text = str(briefing["text"])
+	_refresh_investigation_choices(contract)
+
+func _refresh_investigation_choices(contract: Dictionary) -> void:
+	for child in contact_choices.get_children():
+		child.queue_free()
+	var paths: Array = INVESTIGATION_PATHS.get(str(contract.get("location", "")), [])
+	for path in paths:
+		var choice: Dictionary = path
+		var choice_id := str(choice.get("id", ""))
+		var recorded := GameState.has_investigation_note(str(contract.get("id", "")), choice_id)
+		var button := Button.new()
+		button.text = "RECORDED" if recorded else str(choice.get("label", "INVESTIGATE"))
+		button.disabled = recorded
+		button.custom_minimum_size = Vector2(160, 48)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(_choose_investigation.bind(str(contract.get("id", "")), choice_id))
+		contact_choices.add_child(button)
+
+func _choose_investigation(mission_id: String, choice_id: String) -> void:
+	var contract := _contract_by_id(mission_id)
+	if contract.is_empty():
+		return
+	for path in INVESTIGATION_PATHS.get(str(contract.get("location", "")), []):
+		var choice: Dictionary = path
+		if str(choice.get("id", "")) != choice_id:
+			continue
+		var note_text := str(choice.get("note", ""))
+		var recorded := GameState.record_investigation_note(mission_id, choice_id, str(contract.get("org_id", "")), note_text)
+		if recorded:
+			contact_dialogue.text = str(contact_dialogue.text) + "\n\nEVIDENCE VERIFIED // " + note_text + "\nORGANIZATION STANDING +1 // CASE NOTE SAVED"
+			_refresh_investigation_choices(contract)
+		return
 
 func _accept(mission_id: String, location: String, variant: String) -> void:
 	if GameState.accept_mission(mission_id, location, variant):
