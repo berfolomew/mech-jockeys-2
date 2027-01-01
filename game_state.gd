@@ -488,6 +488,18 @@ func goliath_placement(installation: String, fallback_x: float) -> float:
 	var placements: Dictionary = goliath.get("placements", {})
 	return float(placements.get(installation, fallback_x))
 
+func goliath_placement_2d(installation: String, fallback: Vector2) -> Vector2:
+	var placements: Dictionary = goliath.get("placements_2d", {})
+	if placements.has(installation) and placements[installation] is Vector2:
+		return placements[installation]
+	return Vector2(goliath_placement(installation, fallback.x), fallback.y)
+
+func set_goliath_placement_2d(installation: String, position: Vector2) -> void:
+	var placements: Dictionary = goliath.get("placements_2d", {})
+	placements[installation] = position
+	goliath["placements_2d"] = placements
+	set_goliath_placement(installation, position.x)
+
 func set_goliath_placement(installation: String, x_position: float) -> void:
 	var allowed := ["FABRICATION BAY", "REPAIR GANTRY", "RECON ARRAY", "SECURITY CONSOLE", "RESOURCE RECLAIMER", "DEPLOYMENT CONSOLE", "COCKPIT", "CONSTRUCTION BAY", "SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR", "MORROW // SHIP INTELLIGENCE", "BULKHEAD GRID", "AUTOMATED SENTRY", "SIGNAL SCRAMBLER"]
 	if not allowed.has(installation):

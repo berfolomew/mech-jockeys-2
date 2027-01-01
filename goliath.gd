@@ -23,7 +23,7 @@ var touch_axis := 0.0
 var arrange_mode := false
 var dragging_index := -1
 var drag_offset := Vector2.ZERO
-var drag_start_x := 0.0
+var drag_start_position := Vector2.ZERO
 
 func _ready() -> void:
 	_sync_installation_positions()
@@ -34,7 +34,7 @@ func _sync_installation_positions() -> void:
 	for item in interactables:
 		var key := str(item["name"])
 		var r: Rect2 = item["rect"]
-		r.position.x = GameState.goliath_placement(key, r.position.x)
+		r.position = GameState.goliath_placement_2d(key, r.position)
 		item["rect"] = r
 	var physical_systems := [
 		{"name":"SHIELD PROJECTOR", "detail":"Projects a defensive field that increases the Goliath core's starting integrity."},
@@ -326,7 +326,7 @@ func _input(event: InputEvent) -> void:
 			if r.has_point(world_pointer):
 				dragging_index = i
 				drag_offset = world_pointer - r.position
-				drag_start_x = r.position.x
+				drag_start_position = r.position
 				notice = "MOVING " + str(interactables[i]["name"]) + " // RELEASE TO PLACE"
 				get_viewport().set_input_as_handled()
 				return
@@ -334,6 +334,7 @@ func _input(event: InputEvent) -> void:
 		var item: Dictionary = interactables[dragging_index]
 		var r: Rect2 = item["rect"]
 		r.position.x = clampf(world_pointer.x - drag_offset.x, 220.0, _ship_length() - r.size.x - 220.0)
+		r.position.y = clampf(world_pointer.y - drag_offset.y, 300.0, 420.0)
 		item["rect"] = r
 		interactables[dragging_index] = item
 		queue_redraw()
@@ -347,8 +348,10 @@ func _commit_installation_position(index: int) -> void:
 	var item: Dictionary = interactables[index]
 	var r: Rect2 = item["rect"]
 	var snapped_x: float = round(r.position.x / 30.0) * 30.0
+	var snapped_y: float = round(r.position.y / 20.0) * 20.0
 	snapped_x = clampf(snapped_x, 220.0, _ship_length() - r.size.x - 220.0)
-	var candidate := Rect2(Vector2(snapped_x, r.position.y), r.size)
+	snapped_y = clampf(snapped_y, 300.0, 420.0)
+	var candidate := Rect2(Vector2(snapped_x, snapped_y), r.size)
 	var valid := true
 	for i in range(interactables.size()):
 		if i == index:
@@ -360,13 +363,13 @@ func _commit_installation_position(index: int) -> void:
 	if absf(snapped_x - player.x) < 110.0:
 		valid = false
 	if valid:
-		r.position.x = snapped_x
+		r.position = Vector2(snapped_x, snapped_y)
 		item["rect"] = r
 		interactables[index] = item
-		GameState.set_goliath_placement(str(item["name"]), snapped_x)
-		notice = str(item["name"]) + " RELOCATED // DECK PLAN SAVED"
+		GameState.set_goliath_placement_2d(str(item["name"]), r.position)
+		notice = str(item["name"]) + " RELOCATED // POSITION AND WALL HEIGHT SAVED"
 	else:
-		r.position.x = drag_start_x
+		r.position = drag_start_position
 		item["rect"] = r
 		interactables[index] = item
 		notice = "PLACEMENT REJECTED // KEEP CLEARANCE FROM OTHER SYSTEMS AND THE PILOT"
