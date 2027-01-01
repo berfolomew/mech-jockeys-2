@@ -1257,7 +1257,9 @@ func _run_scene_smoke() -> void:
 			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and str(marksman_profile.get("role", "")) == "MARKSMAN" and marksman_fired and medic_healing_valid and jammer_pressure_active and jammer_pressure_deck_local
 			var saboteur_tint: Color = instance.call("_boarder_tint", "SABOTEUR")
 			var demolitionist_tint: Color = instance.call("_boarder_tint", "DEMOLITIONIST")
-			var specialist_visuals_valid := not saboteur_tint.is_equal_approx(demolitionist_tint) and not demolitionist_tint.is_equal_approx(instance.call("_boarder_tint", "HEAVY")) and not instance.call("_boarder_tint", "MARKSMAN").is_equal_approx(instance.call("_boarder_tint", "JAMMER"))
+			var marksman_tint: Color = instance.call("_boarder_tint", "MARKSMAN")
+			var jammer_tint: Color = instance.call("_boarder_tint", "JAMMER")
+			var specialist_visuals_valid: bool = not saboteur_tint.is_equal_approx(demolitionist_tint) and not demolitionist_tint.is_equal_approx(instance.call("_boarder_tint", "HEAVY")) and not marksman_tint.is_equal_approx(jammer_tint)
 			if not specialist_roles_valid or not new_specialist_roles_valid or not specialist_visuals_valid:
 				push_error("LOGIC_SMOKE_FAIL // Distinct saboteur, demolitionist and coordinator boarding roles")
 				quit(1)
