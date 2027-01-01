@@ -279,7 +279,8 @@ func _resolve_pilot_strike(move_name: String, pogo: bool) -> void:
 			notice = "PILOT MECH // %s PULL CONNECTED" % move_name.to_upper()
 			return
 	if kind == "DASH":
-		pilot_position.x = clampf(pilot_position.x + pilot_facing * 90.0, 270.0, 1010.0)
+		var movement: Vector2 = move.get("movement", Vector2(90.0, 0.0))
+		pilot_position.x = clampf(pilot_position.x + pilot_facing * movement.x, 270.0, 1010.0)
 	for i in range(units.size() - 1, -1, -1):
 		if int(units[i]["team"]) == 1 and absf(float(units[i]["x"]) - pilot_position.x) < float(move["reach"]) and absf(float(LANE_Y[int(units[i]["lane"])]) - pilot_position.y) < 115.0:
 			units[i]["hp"] = float(units[i]["hp"]) - damage

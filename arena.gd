@@ -460,7 +460,8 @@ func _resolve_attacks() -> void:
 				fighters[i] = a
 				continue
 			if kind == "DASH":
-				a["pos"] = Vector2(float(a["pos"].x) + float(a["facing"]) * 90.0, float(a["pos"].y))
+				var movement: Vector2 = move.get("movement", Vector2(90.0, 0.0))
+				a["pos"] = Vector2(float(a["pos"].x) + float(a["facing"]) * movement.x, float(a["pos"].y))
 				a["vel"] = Vector2(float(a["facing"]) * 620.0, float(a["vel"].y))
 				a["attack_fired"] = true
 				fighters[i] = a

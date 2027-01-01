@@ -443,7 +443,8 @@ func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 		notice = "%s // FIELD DEPLOYED" % move_name.to_upper()
 		return
 	if kind == "DASH":
-		player.x = clampf(player.x + player_facing * 90.0, 80.0, STAGE_LENGTH - 80.0)
+		var movement: Vector2 = move.get("movement", Vector2(90.0, 0.0))
+		player.x = clampf(player.x + player_facing * movement.x, 80.0, STAGE_LENGTH - 80.0)
 		velocity.x = player_facing * 620.0
 	if kind == "PULL":
 		var pulled := false
