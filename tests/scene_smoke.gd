@@ -65,8 +65,13 @@ func _run_scene_smoke() -> void:
 	invalid_lan_port["port"] = 70000
 	var invalid_lan_port_rejected := (network_session.call("_parse_lan_beacon", JSON.stringify(invalid_lan_port), "192.168.1.52") as Dictionary).is_empty()
 	var lan_beacon_valid := str(parsed_lan_beacon.get("address", "")) == "192.168.1.50" and int(parsed_lan_beacon.get("port", 0)) == 24590 and not parsed_lan_beacon.is_empty() and invalid_lan_beacon_rejected and invalid_lan_port_rejected
-	if not lan_beacon_valid:
-		push_error("LOGIC_SMOKE_FAIL // LAN discovery beacon validation")
+	var ping_first_allowed := bool(network_session.call("_ping_request_allowed", 77, 1000))
+	var ping_burst_rejected := not bool(network_session.call("_ping_request_allowed", 77, 1200))
+	var ping_after_interval_allowed := bool(network_session.call("_ping_request_allowed", 77, 1500))
+	var ping_invalid_peer_rejected := not bool(network_session.call("_ping_request_allowed", 0, 2500))
+	var network_rate_limit_valid := ping_first_allowed and ping_burst_rejected and ping_after_interval_allowed and ping_invalid_peer_rejected
+	if not lan_beacon_valid or not network_rate_limit_valid:
+		push_error("LOGIC_SMOKE_FAIL // LAN discovery beacon and network ping rate validation")
 		quit(1)
 		return
 	for script_path in SCRIPTS:
