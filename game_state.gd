@@ -693,6 +693,60 @@ func goliath_installation_capacity() -> int:
 		capacity += int(goliath_module_spec(str(modules[i])).get("slots", 1))
 	return mini(10, capacity)
 
+func remove_goliath_module(module_name: String) -> bool:
+	var modules: Array = goliath.get("modules", []).duplicate()
+	var module_index := modules.find(module_name)
+	if module_index < 3:
+		return false
+	var module_spec := goliath_module_spec(module_name)
+	var removed_slots := int(module_spec.get("slots", 1))
+	var next_capacity := goliath_installation_capacity() - removed_slots
+	var installed: Array = goliath.get("installed", [])
+	if installed.size() > next_capacity:
+		return false
+	var remaining_tags: Array[String] = ["COMMAND", "FABRICATION", "SENSOR"]
+	for i in range(3, modules.size()):
+		if i == module_index:
+			continue
+		var other_spec := goliath_module_spec(str(modules[i]))
+		for tag in other_spec.get("install_tags", []):
+			if not remaining_tags.has(str(tag)):
+				remaining_tags.append(str(tag))
+	for installation in installed:
+		var requirement := goliath_installation_requirement(str(installation))
+		if requirement != "GENERAL" and not remaining_tags.has(requirement):
+			return false
+	var next_length := goliath_ship_length() - float(module_spec.get("length", 420))
+	var default_positions := {
+		"DEPLOYMENT CONSOLE":1210.0,"REPAIR GANTRY":560.0,"RECON ARRAY":760.0,
+		"SHIELD PROJECTOR":1900.0,"COMMAND UPLINK":2120.0,"SALVAGE PROCESSOR":2340.0,
+		"BULKHEAD GRID":2560.0,"AUTOMATED SENTRY":2780.0,"SIGNAL SCRAMBLER":3000.0
+	}
+	var placements: Dictionary = goliath.get("placements", {})
+	for installation in installed:
+		var key := str(installation).to_upper()
+		var x_position := float(placements.get(key, default_positions.get(key, 0.0)))
+		if x_position > 0.0 and x_position + 145.0 > next_length:
+			return false
+	var interior_objects: Array = goliath.get("interior_objects", [])
+	var placements_2d: Dictionary = goliath.get("placements_2d", {})
+	for i in range(interior_objects.size()):
+		var object_name := str(interior_objects[i])
+		var object_spec := goliath_interior_object_spec(object_name)
+		var object_size: Vector2 = object_spec.get("size", Vector2(120.0, 100.0))
+		var fallback_position := Vector2(1600.0 + float(i) * 190.0, 500.0)
+		var object_position: Vector2 = placements_2d.get(object_name, Vector2(goliath_placement(object_name, fallback_position.x), fallback_position.y))
+		if object_position.x + object_size.x * 0.5 > next_length - 40.0:
+			return false
+	modules.remove_at(module_index)
+	goliath["modules"] = modules
+	var saved_specs: Dictionary = goliath.get("module_specs", {})
+	saved_specs.erase(module_name)
+	goliath["module_specs"] = saved_specs
+	credits += int(floor(float(module_spec.get("cost", 0)) * 0.5))
+	save_profile()
+	return true
+
 func reorder_goliath_module(module_name: String, direction: int) -> bool:
 	var modules: Array = goliath.get("modules", []).duplicate()
 	var index := modules.find(module_name)
