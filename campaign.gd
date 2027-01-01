@@ -197,10 +197,13 @@ func _build_stage() -> void:
 		for i in range(enemies.size() - 1, -1, -1):
 			if bool(enemies[i].get("boss", false)):
 				enemies.remove_at(i)
-	if mission_mode and GameState.investigation_case_resolved(GameState.active_mission):
+	if mission_mode and GameState.regional_investigation_intel_active(GameState.current_location):
 		investigation_intel_active = true
-		operation_reward += 35
-		operation_brief += " VERIFIED CASE INTEL: patrol routes and attack windows supplied by the regional contact. Hostile units are less prepared. Intel completion bonus +35 credits."
+		if GameState.investigation_case_resolved(GameState.active_mission):
+			operation_reward += 35
+			operation_brief += " VERIFIED CASE INTEL: patrol routes and attack windows supplied by the regional contact. Hostile units are less prepared. Intel completion bonus +35 credits."
+		else:
+			operation_brief += " REGIONAL CASE INTEL: evidence from a related local contract has exposed hostile patrol habits. Hostile units are less prepared across this regional operation."
 		for enemy_index in range(enemies.size()):
 			var intel_enemy: Dictionary = enemies[enemy_index]
 			intel_enemy["hp"] = maxf(1.0, float(intel_enemy.get("hp", 50.0)) * 0.88)
