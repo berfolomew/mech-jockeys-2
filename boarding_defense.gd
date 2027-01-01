@@ -247,6 +247,16 @@ func _process(delta: float) -> void:
 			notice = "DECK CLEARED // HOSTILE RESERVES DETECTED // WAVE %d INBOUND" % wave
 	queue_redraw()
 
+func _boarder_tint(role: String) -> Color:
+	match role:
+		"RAIDER": return Color("#ff8069")
+		"BREACHER": return Color("#e84e62")
+		"HEAVY": return Color("#b58cff")
+		"SABOTEUR": return Color("#f2c15f")
+		"DEMOLITIONIST": return Color("#ff9a45")
+		"COORDINATOR": return Color("#ffc66d")
+	return Color("#ff8069")
+
 func _boarder_profile(type_roll: int, is_coordinator: bool = false) -> Dictionary:
 	var profile: Dictionary
 	match type_roll:
@@ -689,7 +699,7 @@ func _draw() -> void:
 		var ex := float(enemy["x"])
 		var enemy_floor := _floor_y(int(enemy.get("deck", 0)))
 		var hp_ratio := clampf(float(enemy["hp"]) / float(enemy["max_hp"]), 0.0, 1.0)
-		var tint := Color("#ffc66d") if bool(enemy.get("coordinator", false)) else (Color("#ff8069") if str(enemy["name"]) != "HEAVY" else Color("#d6a0ff"))
+		var tint := _boarder_tint(str(enemy.get("role", "RAIDER")))
 		if bool(enemy.get("coordinator", false)):
 			draw_arc(Vector2(ex, enemy_floor - 34.0), 42.0, 0.0, TAU, 32, Color("#ffc66d", 0.8), 3.0)
 			draw_string(ThemeDB.fallback_font, Vector2(ex - 44.0, enemy_floor - 96.0), "SQUAD LINK", HORIZONTAL_ALIGNMENT_LEFT, 90.0, 9, Color("#ffc66d"))
