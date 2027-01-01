@@ -877,8 +877,10 @@ func _run_scene_smoke() -> void:
 			var investigation_standing_valid := int(state.call("organization_reputation", "kestrel_relay_authority")) == mini(20, int(original_organization_standing.get("kestrel_relay_authority", 0)) + 1)
 			var investigation_notes_found: Array = state.call("investigation_notes_for_mission", "kestrel_signal_intercept")
 			instance.call("_show_contact", "kestrel_signal_intercept")
-			var investigation_note_visible := str(instance.get("contact_dialogue").text).contains("internal timing discrepancy")
-			var recorded_choice_disabled := bool((instance.get("contact_choices") as HBoxContainer).get_child(0).disabled)
+			var investigation_dialogue_label := instance.get("contact_dialogue") as Label
+			var recorded_choice_button := (instance.get("contact_choices") as HBoxContainer).get_child(0) as Button
+			var investigation_note_visible := investigation_dialogue_label != null and investigation_dialogue_label.text.contains("internal timing discrepancy")
+			var recorded_choice_disabled := recorded_choice_button != null and recorded_choice_button.disabled
 			var investigation_notes_restore: Array = state.get("investigation_notes")
 			investigation_notes_restore.clear()
 			for saved_note in original_investigation_notes:
