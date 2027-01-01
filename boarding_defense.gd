@@ -24,6 +24,10 @@ var player_attack_timer := 0.0
 var player_hit_timer := 0.0
 var player_pending_strike := false
 var pending_strike_timer := 0.0
+var pending_strike_duration := 0.1
+var player_active_hitbox_timer := 0.0
+var player_active_hitbox_width := 84.0
+var player_active_hitbox_offset := 38.0
 var pending_move_name := "Driving Palm"
 var pending_pogo := false
 var player_integrity := 100
@@ -189,6 +193,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	player_attack_timer = maxf(0.0, player_attack_timer - delta)
+	player_active_hitbox_timer = maxf(0.0, player_active_hitbox_timer - delta)
 	if player_pending_strike:
 		pending_strike_timer -= delta
 		if pending_strike_timer <= 0.0:
@@ -416,13 +421,11 @@ func _strike(move_slot: int = 0) -> void:
 	pending_move_name = str(moves[selected_slot])
 	pending_pogo = selected_slot < pogo_slots.size() and bool(pogo_slots[selected_slot]) and GameState.move_is_pogo_eligible(pending_move_name)
 	var move := GameState.move_data(pending_move_name)
-	player_attack_timer = float(move["cooldown"]) + (10.0 / 60.0 if pending_pogo else 0.0)
-	if pending_pogo:
-		player_pending_strike = true
-		pending_strike_timer = 10.0 / 60.0
-		notice = "%s // POGO ANTICIPATION" % pending_move_name.to_upper()
-	else:
-		_resolve_boarding_strike(pending_move_name, false)
+	player_attack_timer = float(move["cooldown"])
+	pending_strike_duration = (float(move.get("startup_frames", 1)) + (10.0 if pending_pogo else 0.0)) / 60.0
+	pending_strike_timer = pending_strike_duration
+	player_pending_strike = true
+	notice = "%s // %s" % [pending_move_name.to_upper(), "POGO ANTICIPATION" if pending_pogo else "STARTUP"]
 
 func _update_boarding_projectiles(delta: float) -> void:
 	for i in range(boarding_projectiles.size() - 1, -1, -1):
@@ -474,6 +477,10 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 	var move := GameState.move_data(move_name)
 	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * _defense_strike_damage() * (1.5 if pogo else 1.0)
 	var kind := str(move.get("kind", "MELEE"))
+	var hitbox: Dictionary = move.get("hitbox", {})
+	player_active_hitbox_width = float(hitbox.get("width", float(move.get("reach", 80.0)) * 1.2))
+	player_active_hitbox_offset = float(hitbox.get("offset", Vector2(float(move.get("reach", 80.0)) * 0.55, -8.0)).x)
+	player_active_hitbox_timer = maxf(0.08, float(move.get("active_frames", 4)) / 60.0) if kind in ["MELEE", "DASH"] else 0.0
 	if kind == "PROJECTILE" or kind == "BARRAGE":
 		var spreads: Array = [-1.0, 0.0, 1.0] if kind == "BARRAGE" else [0.0]
 		for spread in spreads:
@@ -516,7 +523,8 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 		if int(enemies[i].get("deck", 0)) != player_deck:
 			continue
 		var distance := float(enemies[i]["x"]) - player_x
-		if distance * player_facing >= -12.0 and absf(distance) < float(move["reach"]) + 35.0 and absf(distance) < nearest:
+		var hitbox_distance := absf(float(enemies[i]["x"]) - (player_x + player_facing * player_active_hitbox_offset))
+		if distance * player_facing >= -12.0 and hitbox_distance <= player_active_hitbox_width * 0.5 and absf(distance) < nearest:
 			nearest = absf(distance)
 			target_index = i
 	if target_index < 0:
@@ -572,11 +580,12 @@ func _draw() -> void:
 	draw_rect(Rect2(player_x - 15, player_floor - 65, 30, 18), Color("#e8f4ff"))
 	draw_circle(Vector2(player_x, player_floor - 85), 18, Color("#dcecff"))
 	if player_pending_strike:
-		draw_arc(Vector2(player_x + player_facing * 70.0, player_floor - 40), 38.0, -1.5, 1.5, 24, GameState.move_element_color(GameState.get_mech_move_elements()[0]), 5.0)
-	elif player_attack_timer > 0.0:
-		var move_name := GameState.get_mech_moves()[0]
-		var reach := float(GameState.move_data(move_name)["reach"]) * 0.55
-		draw_arc(Vector2(player_x + player_facing * reach, player_floor - 40), 26.0, -1.3, 1.3, 24, GameState.move_element_color(GameState.get_mech_move_elements()[0]), 4.0)
+		var startup_progress := 1.0 - clampf(pending_strike_timer / maxf(0.01, pending_strike_duration), 0.0, 1.0)
+		draw_arc(Vector2(player_x + player_facing * 70.0, player_floor - 40), 24.0 + startup_progress * 14.0, -1.5, 1.5, 24, Color(GameState.move_element_color(GameState.get_mech_move_elements()[0]), 0.35 + startup_progress * 0.5), 4.0)
+	elif player_active_hitbox_timer > 0.0:
+		var active_center := Vector2(player_x + player_facing * player_active_hitbox_offset, player_floor - 40)
+		draw_rect(Rect2(active_center - Vector2(player_active_hitbox_width * 0.5, 34.0), Vector2(player_active_hitbox_width, 68.0)), Color("#6de4db", 0.12), true)
+		draw_rect(Rect2(active_center - Vector2(player_active_hitbox_width * 0.5, 34.0), Vector2(player_active_hitbox_width, 68.0)), Color("#6de4db"), false, 2.0)
 	for shot in boarding_projectiles:
 		draw_circle(Vector2(float(shot.get("x", 0.0)), float(shot.get("y", _floor_y(int(shot.get("deck", 0))) - 42.0))), float(shot.get("radius", 10.0)), Color("#70e7f0"))
 	for trap in boarding_traps:
