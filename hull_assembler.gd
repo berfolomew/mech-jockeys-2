@@ -104,6 +104,14 @@ func _refresh() -> void:
 		profile.add_theme_color_override("font_color", Color("#b7c9d8"))
 		profile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		details.add_child(profile)
+		var geometry_parts: Array = spec.get("geometry_parts", [])
+		if not geometry_parts.is_empty():
+			var composition := Label.new()
+			composition.text = "COMPOSED: " + " + ".join(geometry_parts)
+			composition.add_theme_font_size_override("font_size", 10)
+			composition.add_theme_color_override("font_color", Color("#d4e5f4"))
+			composition.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			details.add_child(composition)
 	var section_heading := _heading("ATTACHED SECTIONS // REORDER OR REMOVE")
 	body.add_child(section_heading)
 	for index in range(3, modules.size()):
@@ -114,7 +122,8 @@ func _refresh() -> void:
 		body.add_child(row)
 		var info := Label.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.text = "%02d  %s  //  %s  //  %s  //  TAGS: %s" % [index - 2, module_name.to_upper(), str(spec.get("manufacturer", "UNKNOWN")), str(spec.get("material", "UNSPECIFIED")), ", ".join(spec.get("install_tags", []))]
+		var composition_text := "  //  COMPOSED: " + " + ".join(spec.get("geometry_parts", [])) if not spec.get("geometry_parts", []).is_empty() else ""
+		info.text = "%02d  %s  //  %s  //  %s  //  TAGS: %s%s" % [index - 2, module_name.to_upper(), str(spec.get("manufacturer", "UNKNOWN")), str(spec.get("material", "UNSPECIFIED")), ", ".join(spec.get("install_tags", [])), composition_text]
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.add_theme_color_override("font_color", Color("#d7e5f2"))
 		row.add_child(info)
