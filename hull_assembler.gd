@@ -320,7 +320,7 @@ func _connector_picker(control_name: String) -> OptionButton:
 func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton, geometry_part_a: OptionButton, geometry_part_b: OptionButton, geometry_part_c: OptionButton, front_offset: SpinBox, rear_offset: SpinBox, front_angle: SpinBox, rear_angle: SpinBox, passage_width: SpinBox, contour_front: SpinBox, contour_center: SpinBox, contour_rear: SpinBox) -> void:
 	var geometry_parts: Array[String] = []
 	for picker in [geometry_part_a, geometry_part_b, geometry_part_c]:
-		var part_name := picker.get_item_text(picker.selected)
+		var part_name: String = picker.get_item_text(picker.selected)
 		if part_name != "NONE":
 			geometry_parts.append(part_name)
 	var success := GameState.commission_custom_goliath_section(section_name.text, maker.get_item_text(maker.selected), material.get_item_text(material.selected), length_input.value, height_input.value, clearance_input.value, int(hardpoints_input.value), profile.get_item_text(profile.selected), front_connector.get_item_text(front_connector.selected), rear_connector.get_item_text(rear_connector.selected), geometry_parts, {"front_offset":front_offset.value,"rear_offset":rear_offset.value,"front_angle":front_angle.value,"rear_angle":rear_angle.value,"passage_width":passage_width.value}, [contour_front.value, contour_center.value, contour_rear.value])
