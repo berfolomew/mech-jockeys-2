@@ -457,7 +457,10 @@ func begin_goliath_breach() -> void:
 		save_profile()
 
 func set_goliath_integrity(value: int) -> void:
-	goliath_integrity = clampi(value, 0, 100)
+	var next_integrity := clampi(value, 0, 100)
+	if next_integrity == goliath_integrity:
+		return
+	goliath_integrity = next_integrity
 	save_profile()
 
 func damage_goliath_core(amount: int) -> void:
