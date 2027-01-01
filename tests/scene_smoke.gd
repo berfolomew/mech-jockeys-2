@@ -1680,7 +1680,17 @@ func _run_scene_smoke() -> void:
 			var contour_center_control := instance.find_child("CustomHullContourCenter", true, false) as SpinBox
 			var contour_rear_quarter_control := instance.find_child("CustomHullContourRearQuarter", true, false) as SpinBox
 			var contour_rear_control := instance.find_child("CustomHullContourRear", true, false) as SpinBox
-			var connector_controls_valid := front_offset_control != null and rear_offset_control != null and front_angle_control != null and rear_angle_control != null and passage_width_control != null and contour_front_control != null and contour_front_quarter_control != null and contour_center_control != null and contour_rear_quarter_control != null and contour_front_sixth_control != null and contour_rear_sixth_control != null and contour_rear_control != null
+			var add_contour_vertex := instance.find_child("CustomHullAddContourVertex", true, false) as Button
+			var remove_contour_vertex := instance.find_child("CustomHullRemoveContourVertex", true, false) as Button
+			var contour_count_label := instance.find_child("CustomHullContourVertexCount", true, false) as Label
+			var extra_contour_control := instance.find_child("CustomHullContourExtra08", true, false) as SpinBox
+			var connector_controls_valid := front_offset_control != null and rear_offset_control != null and front_angle_control != null and rear_angle_control != null and passage_width_control != null and contour_front_control != null and contour_front_quarter_control != null and contour_center_control != null and contour_rear_quarter_control != null and contour_front_sixth_control != null and contour_rear_sixth_control != null and contour_rear_control != null and add_contour_vertex != null and remove_contour_vertex != null and contour_count_label != null and extra_contour_control != null
+			if connector_controls_valid:
+				add_contour_vertex.emit_signal("pressed")
+				var extra_field := extra_contour_control.get_parent() as Control
+				var expanded_contour_ui := extra_field != null and extra_field.visible and contour_count_label.text == "8 / 15 TOP VERTICES"
+				remove_contour_vertex.emit_signal("pressed")
+				connector_controls_valid = expanded_contour_ui and extra_field != null and not extra_field.visible and contour_count_label.text == "7 / 15 TOP VERTICES"
 			if not connector_controls_valid:
 				push_error("SCENE_SMOKE_FAIL // Hull Assembly Bay dimensional connector joint editor")
 				quit(1)

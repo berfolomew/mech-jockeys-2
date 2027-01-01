@@ -239,10 +239,12 @@ func _refresh() -> void:
 	contour_count_label.text = "7 / 15 TOP VERTICES"
 	var contour_controls_row := HBoxContainer.new()
 	var add_contour_vertex := Button.new()
+	add_contour_vertex.name = "CustomHullAddContourVertex"
 	add_contour_vertex.text = "ADD HULL VERTEX"
 	add_contour_vertex.custom_minimum_size = Vector2(0, 42)
 	add_contour_vertex.pressed.connect(_change_contour_vertices.bind(1, contour_controls, contour_count_label))
 	var remove_contour_vertex := Button.new()
+	remove_contour_vertex.name = "CustomHullRemoveContourVertex"
 	remove_contour_vertex.text = "REMOVE LAST VERTEX"
 	remove_contour_vertex.custom_minimum_size = Vector2(0, 42)
 	remove_contour_vertex.pressed.connect(_change_contour_vertices.bind(-1, contour_controls, contour_count_label))
