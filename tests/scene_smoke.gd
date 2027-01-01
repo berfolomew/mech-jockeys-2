@@ -614,6 +614,12 @@ func _run_scene_smoke() -> void:
 			restored_morrow_history.clear()
 			for event in original_morrow_history:
 				restored_morrow_history.append(str(event))
+			var morrow_speak_button := instance.find_child("MorrowSpeakButton", true, false) as Button
+			var morrow_stop_button := instance.find_child("MorrowStopVoiceButton", true, false) as Button
+			if morrow_speak_button == null or morrow_stop_button == null or not instance.has_method("_speak_morrow_response"):
+				push_error("SCENE_SMOKE_FAIL // Morrow native voice controls")
+				quit(1)
+				return
 			var ship_report := str(instance.call("_morrow_response", "SHIP STATUS"))
 			var pilot_report := str(instance.call("_morrow_response", "PILOT STATUS"))
 			var deployment_report := str(instance.call("_morrow_response", "DEPLOYMENT ASSESSMENT"))
