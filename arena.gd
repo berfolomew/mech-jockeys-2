@@ -59,6 +59,7 @@ var last_acknowledged_input_sequence := 0
 var network_prediction_input_sequence := 0
 var network_prediction_inputs: Array[Dictionary] = []
 var network_predicted_fighter: Dictionary = {}
+var network_was_connected := false
 const NETWORK_PREDICTION_BUFFER_LIMIT := 180
 
 func _ready() -> void:
@@ -592,7 +593,22 @@ func _physics_process(delta: float) -> void:
 	if reconnect_button != null:
 		reconnect_button.visible = network_client_mode and not NetworkSession.client_connected() and not NetworkSession.last_address.is_empty()
 	if network_client_mode:
-		if NetworkSession.client_connected():
+		var link_active := NetworkSession.client_connected()
+		if link_active and not network_was_connected:
+			network_prediction_input_sequence = 0
+			network_prediction_inputs.clear()
+			network_predicted_fighter.clear()
+			network_previous_fighters.clear()
+			network_current_fighters.clear()
+			network_previous_projectiles.clear()
+			network_current_projectiles.clear()
+			network_previous_traps.clear()
+			network_current_traps.clear()
+			network_snapshot_received_ms = 0
+			last_received_snapshot_sequence = -1
+			last_acknowledged_input_sequence = 0
+		network_was_connected = link_active
+		if link_active:
 			var input_packet := _build_network_input()
 			_predict_network_client_step(input_packet, delta)
 		_interpolate_network_snapshot()
