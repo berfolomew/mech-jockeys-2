@@ -437,6 +437,9 @@ func import_custom_course_code(course_code: String) -> Dictionary:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return {"valid":false,"reason":"COURSE CODE DOES NOT CONTAIN A VALID COURSE"}
 	var payload: Dictionary = parsed
+	for payload_key in payload.keys():
+		if not ["format", "version", "name", "cells"].has(str(payload_key)):
+			return {"valid":false,"reason":"COURSE CODE CONTAINS AN UNSUPPORTED FIELD"}
 	var version_value: Variant = payload.get("version", 0)
 	if str(payload.get("format", "")) != "MECH_JOCKEYS_COURSE" or typeof(version_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(version_value)) or not is_equal_approx(float(version_value), float(int(version_value))) or int(version_value) != 1:
 		return {"valid":false,"reason":"UNSUPPORTED COURSE CODE VERSION"}
@@ -451,6 +454,9 @@ func import_custom_course_code(course_code: String) -> Dictionary:
 		if typeof(raw_cell) != TYPE_DICTIONARY:
 			return {"valid":false,"reason":"COURSE CODE CONTAINS A MALFORMED TILE"}
 		var cell: Dictionary = raw_cell
+		for cell_key in cell.keys():
+			if not ["x", "y", "tile"].has(str(cell_key)):
+				return {"valid":false,"reason":"COURSE CODE TILE CONTAINS AN UNSUPPORTED FIELD"}
 		for field_name in ["x", "y", "tile"]:
 			var field_value: Variant = cell.get(field_name, null)
 			if typeof(field_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(field_value)) or not is_equal_approx(float(field_value), float(int(field_value))):
