@@ -21,10 +21,15 @@ var available_leg_names: Array[String] = []
 var available_core_names: Array[String] = []
 var available_arm_levels: Array[int] = []
 var saved_text: String = ""
+var preview_time := 0.0
 var selected_moves: Array[String] = ["Driving Palm", "Reverse Heel", "Ground Pulse", "Charged Nova"]
 var selected_elements: Array[String] = ["Neutral", "Neutral", "Neutral", "Neutral"]
 var selected_pogo: Array[bool] = [false, false, false, false]
 var pogo_buttons: Array[CheckButton] = []
+
+func _process(delta: float) -> void:
+	preview_time += delta
+	queue_redraw()
 
 func _ready() -> void:
 	primary_color = Color(str(GameState.mech.get("primary", "#23d8cf")))
@@ -274,7 +279,18 @@ func _draw_robot(center: Vector2) -> void:
 		draw_line(center + Vector2(-leg_width * 0.5 - 14.0, 165), center + Vector2(-leg_width * 0.5 - 14.0, 252), accent_color, 5.0)
 		draw_line(center + Vector2(leg_width * 0.5 + 14.0, 165), center + Vector2(leg_width * 0.5 + 14.0, 252), accent_color, 5.0)
 	draw_rect(Rect2(center + Vector2(-38, 18), Vector2(76, 40)), Color("#203247"))
-	draw_rect(Rect2(center + Vector2(-26, 25), Vector2(52, 26)), [Color("#9fb9ca"), Color("#8bc9e8"), Color("#ff9876"), Color("#73e7d1")][core_style])
+	var core_base_color: Color = [Color("#9fb9ca"), Color("#8bc9e8"), Color("#ff9876"), Color("#73e7d1"), Color("#c2a5ff")][core_style]
+	var core_pulse := 0.78 + 0.22 * (0.5 + 0.5 * sin(preview_time * 2.8))
+	var core_glow := core_base_color.lerp(Color("#ffffff"), core_pulse * 0.32)
+	draw_rect(Rect2(center + Vector2(-26, 25), Vector2(52, 26)), core_glow)
+	draw_arc(center + Vector2(0, 38), 34.0 + core_pulse * 4.0, 0.0, TAU, 36, Color(core_base_color.r, core_base_color.g, core_base_color.b, 0.32 + core_pulse * 0.3), 2.0)
+	var servo_phase := sin(preview_time * 1.7) * 2.5
+	draw_line(left_shoulder + Vector2(0, 75), left_shoulder + Vector2(0, 88 + servo_phase), accent_color, 3.0)
+	draw_line(right_shoulder + Vector2(0, 75), right_shoulder + Vector2(0, 88 - servo_phase), accent_color, 3.0)
+	if leg_style == 3 or leg_style == 5:
+		var thruster_alpha := 0.35 + 0.45 * (0.5 + 0.5 * sin(preview_time * 5.0))
+		draw_circle(center + Vector2(-leg_width * 0.5 - 14.0, 244), 8.0 + thruster_alpha * 5.0, Color(0.35, 0.88, 1.0, thruster_alpha))
+		draw_circle(center + Vector2(leg_width * 0.5 + 14.0, 244), 8.0 + thruster_alpha * 5.0, Color(0.35, 0.88, 1.0, thruster_alpha))
 	draw_rect(Rect2(center + Vector2(-75, 240), Vector2(82, 26)), accent_color)
 	draw_rect(Rect2(center + Vector2(-7, 240), Vector2(82, 26)), accent_color)
 	if helmet_style == 1:
