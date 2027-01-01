@@ -8,6 +8,7 @@ var campaign_stage: int = 0
 var final_campaign_stage: int = 0
 var final_completed_stages: Array[String] = []
 var location_support: Array[String] = []
+var organization_standing := {"kestrel_relay_authority":0,"vanta_salvage_cooperative":0,"ashfall_freehold":0}
 var completed_stages: Array[String] = []
 var jockey := {"body":1,"mind":1,"perception":1,"body_xp":0,"mind_xp":0,"perception_xp":0}
 var mech := {
@@ -116,6 +117,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "final_campaign_stage", final_campaign_stage)
 	cfg.set_value("profile", "final_completed_stages", final_completed_stages)
 	cfg.set_value("profile", "location_support", location_support)
+	cfg.set_value("profile", "organization_standing", organization_standing)
 	cfg.set_value("profile", "completed_stages", completed_stages)
 	cfg.set_value("profile", "jockey", jockey)
 	cfg.set_value("profile", "mech", mech)
@@ -147,6 +149,7 @@ func load_profile() -> void:
 	final_campaign_stage = clampi(int(cfg.get_value("profile", "final_campaign_stage", final_campaign_stage)), 0, 3)
 	final_completed_stages = cfg.get_value("profile", "final_completed_stages", final_completed_stages)
 	location_support = cfg.get_value("profile", "location_support", location_support)
+	organization_standing = cfg.get_value("profile", "organization_standing", organization_standing)
 	completed_stages = cfg.get_value("profile", "completed_stages", completed_stages)
 	jockey = cfg.get_value("profile", "jockey", jockey)
 	mech = cfg.get_value("profile", "mech", mech)
@@ -388,6 +391,9 @@ func accept_mission(mission_id: String, location: String, variant: String) -> bo
 	save_profile()
 	return true
 
+func organization_reputation(organization_id: String) -> int:
+	return maxi(0, int(organization_standing.get(organization_id, 0)))
+
 func complete_mission(mission_id: String, reward: int) -> void:
 	if mission_id == "":
 		return
@@ -397,6 +403,21 @@ func complete_mission(mission_id: String, reward: int) -> void:
 	credits += reward
 	award_jockey_experience("perception", 35)
 	award_jockey_experience("mind", 20)
+	var organization_id := ""
+	var high_risk_product := ""
+	match mission_id:
+		"kestrel_signal_intercept":
+			organization_id = "kestrel_relay_authority"
+			high_risk_product = "kestrel_lattice_optic"
+		"vanta_wreck_recovery":
+			organization_id = "vanta_salvage_cooperative"
+			high_risk_product = "vanta_flux_arms"
+		"ashfall_foundry_sabotage":
+			organization_id = "ashfall_freehold"
+			high_risk_product = "ashfall_hammer_arms"
+	organization_standing[organization_id] = organization_reputation(organization_id) + (2 if active_mission_variant == "CONTROLLED" else 1)
+	if active_mission_variant == "HIGH-RISK" and high_risk_product != "" and not owned_products.has(high_risk_product):
+		owned_products.append(high_risk_product)
 	active_mission = ""
 	active_mission_variant = ""
 	save_profile()

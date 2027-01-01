@@ -2,9 +2,9 @@ extends Control
 class_name JockeyMissionBoard
 
 const CONTRACTS := [
-	{"id":"kestrel_signal_intercept","location":"Kestrel Reach","name":"SIGNAL INTERCEPT","contact":"Kestrel Relay Authority","reward":95,"brief":"Recalibrate three relay nodes while hostile patrols contest the network.","color":"#54d9d1"},
-	{"id":"vanta_wreck_recovery","location":"Vanta Reach","name":"WRECK RECOVERY","contact":"Vanta Salvage Cooperative","reward":125,"brief":"Recover three navigation-core fragments from a drifting wreck field.","color":"#b58cff"},
-	{"id":"ashfall_foundry_sabotage","location":"Ashfall","name":"FOUNDRY SABOTAGE","contact":"Ashfall Freehold","reward":145,"brief":"Disable three production relays before the foundry reinforces its perimeter.","color":"#ff8069"}
+	{"id":"kestrel_signal_intercept","location":"Kestrel Reach","name":"SIGNAL INTERCEPT","contact":"Kestrel Relay Authority","org_id":"kestrel_relay_authority","reward":95,"brief":"Recalibrate three relay nodes while hostile patrols contest the network.","color":"#54d9d1"},
+	{"id":"vanta_wreck_recovery","location":"Vanta Reach","name":"WRECK RECOVERY","contact":"Vanta Salvage Cooperative","org_id":"vanta_salvage_cooperative","reward":125,"brief":"Recover three navigation-core fragments from a drifting wreck field.","color":"#b58cff"},
+	{"id":"ashfall_foundry_sabotage","location":"Ashfall","name":"FOUNDRY SABOTAGE","contact":"Ashfall Freehold","org_id":"ashfall_freehold","reward":145,"brief":"Disable three production relays before the foundry reinforces its perimeter.","color":"#ff8069"}
 ]
 
 func _ready() -> void:
@@ -36,7 +36,7 @@ func _build() -> void:
 	title.add_theme_color_override("font_color", Color("#eaf4ff"))
 	root.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "Local organizations offer one contract selection per day. An accepted contract remains available to resume until completed."
+	subtitle.text = "Choose a controlled approach to build stronger organizational standing, or a high-risk approach for extra credits and a manufacturer part. One contract selection per day."
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitle.add_theme_color_override("font_color", Color("#9eb4cf"))
 	root.add_child(subtitle)
@@ -59,7 +59,7 @@ func _build() -> void:
 		name.add_theme_color_override("font_color", Color(str(contract["color"])))
 		details.add_child(name)
 		var contact := Label.new()
-		contact.text = "CONTACT: " + str(contract["contact"])
+		contact.text = "CONTACT: %s  //  STANDING %d" % [str(contract["contact"]), GameState.organization_reputation(str(contract["org_id"]))]
 		contact.add_theme_font_size_override("font_size", 13)
 		contact.add_theme_color_override("font_color", Color("#9eb4cf"))
 		details.add_child(contact)
