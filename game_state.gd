@@ -1417,8 +1417,8 @@ func commission_generated_manufacturer_product(concept_id: String, category: Str
 	var manufacturer := str(concept.get("manufacturer", "LOCAL MANUFACTURER")).strip_edges()
 	var philosophy := str(concept.get("design_philosophy", "Regional engineering concept.")).strip_edges()
 	var summary := str(concept.get("summary", "A commissioned regional equipment assembly.")).strip_edges()
-	var category_label := {"FRAME":"FRAME","HEAD":"SENSOR OPTIC","LEGS":"LEG ASSEMBLY","CORE":"REACTOR CORE"}.get(clean_category, "EQUIPMENT")
-	var category_price := {"FRAME":240,"HEAD":180,"LEGS":200,"CORE":230}.get(clean_category, 200)
+	var category_label: String = str({"FRAME":"FRAME","HEAD":"SENSOR OPTIC","LEGS":"LEG ASSEMBLY","CORE":"REACTOR CORE"}.get(clean_category, "EQUIPMENT"))
+	var category_price: int = int({"FRAME":240,"HEAD":180,"LEGS":200,"CORE":230}.get(clean_category, 200))
 	var product := {
 		"id": product_id,
 		"source_concept_id": clean_id,
