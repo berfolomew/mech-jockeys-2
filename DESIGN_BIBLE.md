@@ -120,7 +120,7 @@ The current prototype has a playable three-wave boarding defense. Destroying the
 The defense includes:
 - Three escalating waves with raider, breacher and heavy boarder classes.
 - Boarders can prioritize installed systems, move to their saved physical deck positions, and damage persistent installation integrity until a system is disabled; surviving boarders then resume their advance toward the core.
-- The player directly controls the Pilot Mech to intercept boarders.
+- The player directly controls the Pilot Mech to intercept boarders using the shared left joystick and two configurable A/B action buttons; short presses select grounded/directional moves, holding A performs a contextual grab/throw, holding B guards, and B plus a direction performs an evasive dash. The elevator remains a traversal interaction.
 - Recon Array and Automated Sentry provide automated deck defense.
 - Fabrication and Command Uplink improve defensive strike output.
 - Bulkhead Grid slows boarders and reduces core damage; Shield Projector further reduces core damage.
@@ -128,7 +128,7 @@ The defense includes:
 - Pilot integrity, installation integrity and Goliath hull integrity persist.
 - The Repair Gantry and Construction Bay provide repair paths.
 
-The current boarder navigation is a focused single-corridor combat prototype. Full multi-deck pathfinding, coordinated breach tactics, destructible bulkheads and a broader set of hostile boarding behaviors remain future work; the two-deck walkable Goliath and elevator connection are already present.
+Boarders and the Pilot Mech traverse the two connected service decks through the built-in elevator or purchased stairwell/service-lift connectors. Boarders route to installation targets using the nearest available connector; coordinated breach tactics, destructible bulkheads and a broader set of hostile boarding behaviors remain future work.
 
 ## 5. Goliath strategic battle
 
@@ -254,7 +254,7 @@ Character direction:
 - Gives clear recommendations without taking control away from the Jockey.
 - Treats the Jockey as the decision-maker.
 
-Morrow currently has an interactive holographic presence in the Goliath interior and can discuss ship status, Pilot Mech status, deployment assessment and system priorities. Its working characterization is a measured, evidence-led supervisory intelligence: concise, protective of ship and Pilot integrity, willing to disagree, and occasionally dry rather than sentimental. It advises but does not override the Jockey's deployment authority. Morrow keeps persistent operational memory of repairs, installations, mission outcomes, Bounty results and boarding events; operational rapport changes dialogue tone, and recent events inform status reports. A full character arc and voice implementation remain open.
+Morrow currently has an interactive holographic presence in the Goliath interior and can discuss ship status, Pilot Mech status, deployment assessment and system priorities. Its working characterization is a measured, evidence-led supervisory intelligence: concise, protective of ship and Pilot integrity, willing to disagree, and occasionally dry rather than sentimental. It advises but does not override the Jockey's deployment authority. Morrow keeps persistent operational memory of repairs, installations, mission outcomes, Bounty results and boarding events; operational rapport changes dialogue tone, and recent events inform status reports. A four-stage persistent character-development arc is now active, and the Command Deck includes a shipwide Morrow operational relay that surfaces rapport, current doctrine and recent operational memory. Full spoken voice and reactive presence throughout every Goliath compartment remain open.
 
 ## 11. World/content generation philosophy
 
