@@ -407,7 +407,7 @@ func _resolve_attacks() -> void:
 		var a: Dictionary = fighters[i]
 		var j: int = 1 - i
 		var b: Dictionary = fighters[j]
-		if float(b.get("counter_timer", 0.0)) > 0.0 and float(a["attack"]) > 0.10 and not bool(a.get("attack_fired", false)):
+		if float(b.get("counter_timer", 0.0)) > 0.0 and float(a["attack"]) > 0.10 and float(a["attack"]) < 0.22 and not bool(a.get("attack_fired", false)):
 			_apply_arena_hit(i, 18.0, 470.0, -float(b["facing"]), j, false)
 			b["counter_timer"] = 0.0
 			a["attack_fired"] = true
@@ -470,14 +470,17 @@ func _resolve_attacks() -> void:
 			if kind == "PULL":
 				var pull_delta: Vector2 = b["pos"] - a["pos"]
 				if pull_delta.length() < float(move["reach"]) + 35.0 and absf(pull_delta.y) < 110.0:
-					b["vel"] = Vector2(-signf(pull_delta.x) * 430.0, -170.0)
 					_apply_arena_hit(j, float(move["damage"]) * (float(GameState.mech.get("arm_power", 1.0)) if i == 0 else 1.0), float(move["knockback"]), float(a["facing"]), i)
+					b = fighters[j]
+					b["vel"] = Vector2(-signf(pull_delta.x) * 430.0, -170.0)
+					fighters[j] = b
 				a["attack_fired"] = true
 				fighters[i] = a
 				continue
 			if kind == "DASH":
 				a["pos"] = Vector2(float(a["pos"].x) + float(a["facing"]) * 90.0, float(a["pos"].y))
 				a["vel"] = Vector2(float(a["facing"]) * 620.0, float(a["vel"].y))
+				a["attack_fired"] = true
 				fighters[i] = a
 			var delta_pos: Vector2 = b["pos"] - a["pos"]
 			var reach := float(move["reach"])
