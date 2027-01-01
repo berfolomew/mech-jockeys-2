@@ -266,8 +266,9 @@ func _request_agent_generation() -> void:
 		agent_request_status.text = "REQUEST BLOCKED // CURRENT SEED FAILED FRAMEWORK VALIDATION"
 		agent_request_status.add_theme_color_override("font_color", Color("#ff8069"))
 		return
+	var request_brief := framework.generate_agent_brief(agent_request_seed)
 	var system_prompt := "You are the Mech Jockeys World Foundry content agent. Follow the supplied framework exactly. Return one JSON object only, with no markdown fences or surrounding commentary. Include only fields permitted for the supplied category. Preserve all seeded identity, location, organization, manufacturer, resource, reward, gameplay and map constraints. Do not add stats, movement verbs, procedural maps, rooms or spawned furnishing objects."
-	var user_prompt := current_brief + "\n\nReturn a JSON object containing the completed payload fields only. Required fields include title and summary, plus the required fields for this category. Do not repeat immutable seed fields unless the framework explicitly requires them."
+	var user_prompt := request_brief + "\n\nReturn a JSON object containing the completed payload fields only. Required fields include title and summary, plus the required fields for this category. Do not repeat immutable seed fields unless the framework explicitly requires them."
 	var request_body := {"model":model,"temperature":0.35,"messages":[{"role":"system","content":system_prompt},{"role":"user","content":user_prompt}]}
 	var headers := PackedStringArray(["Content-Type: application/json"])
 	var token := agent_key_input.text.strip_edges()
