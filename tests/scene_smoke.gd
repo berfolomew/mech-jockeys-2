@@ -196,7 +196,7 @@ func _run_scene_smoke() -> void:
 	var safe_hostile_moves: Array = safe_hostile_loadout.get("moves", [])
 	var safe_hostile_pogo: Array = safe_hostile_loadout.get("pogo", [])
 	var safe_hostile_elements: Array = safe_hostile_loadout.get("elements", [])
-	var hostile_loadout_rejected := safe_hostile_moves.size() == GameState.MOVE_SLOT_NAMES.size() and safe_hostile_moves[0] != "UNAPPROVED MOVE" and not bool(safe_hostile_pogo[0]) and not safe_hostile_elements.has("UNAPPROVED ELEMENT") and float(safe_hostile_loadout.get("stats", {}).get("speed", 0.0)) == 3.0
+	var hostile_loadout_rejected: bool = safe_hostile_moves.size() == GameState.MOVE_SLOT_NAMES.size() and safe_hostile_moves[0] != "UNAPPROVED MOVE" and not bool(safe_hostile_pogo[0]) and not safe_hostile_elements.has("UNAPPROVED ELEMENT") and float((safe_hostile_loadout.get("stats", {}) as Dictionary).get("speed", 0.0)) == 3.0
 	arena_validator.free()
 	if sanitized_network_packet.is_empty() or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not bounded_network_input or not hostile_loadout_rejected:
 		push_error("LOGIC_SMOKE_FAIL // Network input packet validation and bounds")
