@@ -660,9 +660,13 @@ func _run_scene_smoke() -> void:
 		await process_frame
 		if scene_path == "res://network_lobby.tscn":
 			var network_port_input := instance.find_child("NetworkPortInput", true, false) as SpinBox
+			var network_address_input := instance.find_child("HostAddressInput", true, false) as LineEdit
+			var network_host_list := instance.find_child("LanHostList", true, false) as OptionButton
 			var network_port_control_valid := network_port_input != null and int(network_port_input.value) == 24590 and int(network_port_input.min_value) == 1 and int(network_port_input.max_value) == 65535
-			if not network_port_control_valid:
-				push_error("SCENE_SMOKE_FAIL // Configurable Bounty network port control")
+			instance.call("_refresh_discovered_hosts", [{"address":"192.168.1.77","port":24601,"host":"Smoke Host"}])
+			var discovered_endpoint_selected := network_address_input != null and network_port_input != null and network_host_list != null and network_address_input.text == "192.168.1.77" and int(network_port_input.value) == 24601 and network_host_list.item_count == 1
+			if not network_port_control_valid or not discovered_endpoint_selected:
+				push_error("SCENE_SMOKE_FAIL // Configurable Bounty port and discovered endpoint selection")
 				quit(1)
 				return
 		if scene_path == "res://hub.tscn":
