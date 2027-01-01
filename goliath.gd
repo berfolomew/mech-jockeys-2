@@ -735,6 +735,31 @@ func _draw() -> void:
 					var lattice_x := section_x + 50 + float(lattice) * (module_length - 100) / 2.0
 					draw_line(Vector2(lattice_x, 505), Vector2(lattice_x + 45, 430), module_color, 3)
 					draw_line(Vector2(lattice_x + 45, 430), Vector2(lattice_x + 90, 505), module_color, 3)
+		var geometry_parts: Array = module_spec.get("geometry_parts", [])
+		for geometry_index in range(geometry_parts.size()):
+			var component_x := section_x + module_length * (0.2 + float(geometry_index) * 0.3)
+			match str(geometry_parts[geometry_index]):
+				"SIDE POD":
+					draw_rect(Rect2(component_x - 34, 462, 68, 42), module_color.darkened(0.18))
+					draw_line(Vector2(component_x - 34, 462), Vector2(component_x - 22, 442), module_color, 3)
+					draw_line(Vector2(component_x + 34, 462), Vector2(component_x + 22, 442), module_color, 3)
+				"REINFORCED SPINE":
+					draw_line(Vector2(component_x - 48, 505), Vector2(component_x, 420), module_color.lightened(0.12), 7)
+					draw_line(Vector2(component_x, 420), Vector2(component_x + 48, 505), module_color.lightened(0.12), 7)
+				"SENSOR MAST":
+					draw_line(Vector2(component_x, 505), Vector2(component_x, 365), module_color, 5)
+					draw_circle(Vector2(component_x, 360), 12, module_color.lightened(0.15))
+					draw_arc(Vector2(component_x, 360), 24, PI * 1.1, PI * 1.9, 18, module_color, 2.0)
+				"CARGO RAIL":
+					for rail_index in range(3):
+						draw_line(Vector2(component_x - 42, 455 + rail_index * 14), Vector2(component_x + 42, 455 + rail_index * 14), module_color, 5)
+				"DOCKING GANTRY":
+					draw_line(Vector2(component_x - 42, 505), Vector2(component_x - 42, 400), module_color, 5)
+					draw_line(Vector2(component_x - 42, 400), Vector2(component_x + 42, 400), module_color, 5)
+					draw_line(Vector2(component_x + 42, 400), Vector2(component_x + 42, 505), module_color, 5)
+				"DEFENSE BULKHEAD":
+					draw_rect(Rect2(component_x - 12, 380, 24, 125), module_color.darkened(0.22))
+					draw_line(Vector2(component_x - 28, 380), Vector2(component_x + 28, 380), module_color, 5)
 		draw_string(ThemeDB.fallback_font, Vector2(section_x + 40, 565), module_name, HORIZONTAL_ALIGNMENT_LEFT, module_length - 60.0, 18, module_color)
 		draw_string(ThemeDB.fallback_font, Vector2(section_x + 40, 590), "%s  //  %s  //  %s" % [manufacturer, str(module_spec.get("material", "HULL COMPOSITE")), str(module_spec.get("model", "UNSPECIFIED"))], HORIZONTAL_ALIGNMENT_LEFT, module_length - 60.0, 12, Color("#a9c4d8"))
 		if module_index > 0:
