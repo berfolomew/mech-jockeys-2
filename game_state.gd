@@ -232,7 +232,10 @@ const MANUFACTURER_PRODUCTS := [
 	{"id":"kestrel_echo_optic","manufacturer":"KESTREL DYNAMICS","philosophy":"Precision mobility systems built for long-range reconnaissance and rapid repositioning.","name":"Echo Spectrum Optic","category":"HEAD","price":360,"description":"An active-spectrum sensor crown that combines long-range passive detection with a short-cycle threat echo.","equip":{"head":"ECHO"}},
 	{"id":"vanta_mag_anchor_legs","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Mag-Anchor Leg Assemblies","category":"LEGS","price":340,"description":"Recovered magnetic traction anchors designed to resist displacement and hold position under heavy impact.","equip":{"legs":"MAG-LOCK"}},
 	{"id":"ashfall_mk6_core","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Forgeheart Mk-VI Reactor","category":"CORE","price":450,"description":"A high-output industrial reactor built for sustained heavy actuator loads and reinforced armor systems.","equip":{"core":"MK-6"}},
-	{"id":"ashfall_mk6_arms","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Anvil Mk-VI Actuators","category":"ARMS","price":480,"description":"A reinforced high-torque actuator pair designed for extreme close-range force and heavy frame compatibility.","equip":{"arms":"MK-6"}}
+	{"id":"ashfall_mk6_arms","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Anvil Mk-VI Actuators","category":"ARMS","price":480,"description":"A reinforced high-torque actuator pair designed for extreme close-range force and heavy frame compatibility.","equip":{"arms":"MK-6"}},
+	{"id":"kestrel_skyweave_frame","manufacturer":"KESTREL DYNAMICS","philosophy":"Precision mobility systems built for long-range reconnaissance and rapid repositioning.","name":"Skyweave Interceptor Frame","category":"FRAME","price":425,"description":"A featherweight flight-control chassis with extended aerial authority and rapid lateral repositioning.","equip":{"frame":"SKYWEAVE"}},
+	{"id":"vanta_patchwork_frame","manufacturer":"VANTA SALVAGE COOPERATIVE","philosophy":"Recovered industrial technology rebuilt into adaptable field hardware.","name":"Patchwork Recovery Frame","category":"FRAME","price":395,"description":"A modular salvage chassis assembled from compatible wreck sections; balanced for field repair and mixed-terrain operations.","equip":{"frame":"PATCHWORK"}},
+	{"id":"ashfall_breachbreaker_frame","manufacturer":"ASHFALL FORGEWORKS","philosophy":"Heavy fabrication doctrine: durable frames and decisive close-range force.","name":"Breachbreaker Assault Frame","category":"FRAME","price":465,"description":"A compact reinforced assault chassis engineered to absorb impact and maintain close-range pressure.","equip":{"frame":"BREACHBREAKER"}}
 ]
 
 var owned_products: Array[String] = []
@@ -798,6 +801,9 @@ func is_mech_part_unlocked(slot: String, part: String) -> bool:
 			elif part == "RANGER": product_id = "kestrel_ranger_frame"
 			elif part == "STRIDER": product_id = "kestrel_strider_frame"
 			elif part == "SIEGE": product_id = "ashfall_siege_frame"
+			elif part == "SKYWEAVE": product_id = "kestrel_skyweave_frame"
+			elif part == "PATCHWORK": product_id = "vanta_patchwork_frame"
+			elif part == "BREACHBREAKER": product_id = "ashfall_breachbreaker_frame"
 		"head":
 			if part == "PRISM": product_id = "kestrel_prism_optic"
 			elif part == "MOSAIC": product_id = "vanta_mosaic_optic"
@@ -846,7 +852,7 @@ func manufacturer_product_for_part(category: String, part_name: String) -> Dicti
 	return {}
 
 func calculate_mech_stats(frame_name: String, legs_name: String, core_name: String, arms_name: String, head_name: String = "VISOR") -> Dictionary:
-	var frame_data := {"SCOUT":{"speed":1.0,"weight":1.0,"jump":1.0},"TANK":{"speed":0.86,"weight":1.2,"jump":0.86},"NOVA":{"speed":1.0,"weight":1.0,"jump":1.05},"RANGER":{"speed":1.08,"weight":0.94,"jump":1.08},"STRIDER":{"speed":1.12,"weight":0.92,"jump":1.15},"SIEGE":{"speed":0.78,"weight":1.34,"jump":0.82}}
+	var frame_data := {"SCOUT":{"speed":1.0,"weight":1.0,"jump":1.0},"TANK":{"speed":0.86,"weight":1.2,"jump":0.86},"NOVA":{"speed":1.0,"weight":1.0,"jump":1.05},"RANGER":{"speed":1.08,"weight":0.94,"jump":1.08},"STRIDER":{"speed":1.12,"weight":0.92,"jump":1.15},"SIEGE":{"speed":0.78,"weight":1.34,"jump":0.82},"SKYWEAVE":{"speed":1.16,"weight":0.88,"jump":1.2},"PATCHWORK":{"speed":0.96,"weight":1.08,"jump":1.03},"BREACHBREAKER":{"speed":0.82,"weight":1.42,"jump":0.78}}
 	var leg_data := {"STANDARD":{"speed":1.0,"weight":1.0,"jump":1.0},"VECTOR":{"speed":1.08,"weight":0.98,"jump":1.05},"ANCHOR":{"speed":0.9,"weight":1.15,"jump":0.9},"HOVER":{"speed":1.0,"weight":0.92,"jump":1.18},"CRAWLER":{"speed":0.94,"weight":1.12,"jump":0.9},"AERO":{"speed":1.12,"weight":0.9,"jump":1.22},"MAG-LOCK":{"speed":0.88,"weight":1.35,"jump":0.82}}
 	var core_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.05,"power":1.08},"MK-3":{"weight":1.12,"power":1.18},"MK-4":{"weight":1.16,"power":1.28},"MK-5":{"weight":1.02,"power":1.34},"MK-6":{"weight":1.2,"power":1.52}}
 	var arm_data := {"MK-1":{"weight":1.0,"power":1.0},"MK-2":{"weight":1.04,"power":1.15},"MK-3":{"weight":1.1,"power":1.3},"MK-4":{"weight":1.14,"power":1.42},"MK-5":{"weight":1.18,"power":1.55},"MK-6":{"weight":1.35,"power":1.78}}
