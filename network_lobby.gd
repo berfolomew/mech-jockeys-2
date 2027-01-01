@@ -200,6 +200,10 @@ func _request_matchmaking_queue() -> void:
 		matchmaking_status.text = "INVALID SERVICE URL // ENTER AN HTTP(S) MATCHMAKING BASE URL"
 		matchmaking_status.add_theme_color_override("font_color", Color("#ff8069"))
 		return
+	if not _is_secure_matchmaking_endpoint(endpoint):
+		matchmaking_status.text = "HTTPS REQUIRED // CLEAR-TEXT HTTP IS ALLOWED ONLY FOR LOOPBACK DEVELOPMENT"
+		matchmaking_status.add_theme_color_override("font_color", Color("#ff8069"))
+		return
 	matchmaking_base_url = endpoint
 	matchmaking_ticket = ""
 	var payload := {"game":NetworkSession.DISCOVERY_GAME,"protocol":NetworkSession.DISCOVERY_PROTOCOL,"mode":"BOUNTY","platform":OS.get_name(),"client":"MECH_JOCKEYS","port":int(port_input.value)}
@@ -428,3 +432,12 @@ func _is_hex_string(value: String, expected_length: int) -> bool:
 		if not ((code >= 48 and code <= 57) or (code >= 97 and code <= 102)):
 			return false
 	return true
+
+
+func _is_secure_matchmaking_endpoint(endpoint: String) -> bool:
+	if endpoint.begins_with("https://"):
+		return true
+	if not endpoint.begins_with("http://"):
+		return false
+	var authority := endpoint.trim_prefix("http://").split("/", false, 1)[0].to_lower()
+	return authority == "localhost" or authority.begins_with("localhost:") or authority == "127.0.0.1" or authority.begins_with("127.0.0.1:") or authority == "[::1]" or authority.begins_with("[::1]:")
