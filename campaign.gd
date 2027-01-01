@@ -122,8 +122,6 @@ func _spawn_approved_boss_pattern(enemy: Dictionary, phase: int, direction: floa
 				_spawn_enemy_projectile(float(enemy["x"]), boss_y + float(spread) * 16.0, direction * (185.0 if not empowered else 220.0), float(spread) * 36.0, 18 if not empowered else 23, 14.0, Color("#d6a85c"), "LOCK")
 
 func _build_stage() -> void:
-
-func _build_stage() -> void:
 	mission_boss_required = false
 	dynamic_hazards.clear()
 	match GameState.current_location:
