@@ -858,6 +858,30 @@ func _run_scene_smoke() -> void:
 		quit(1)
 		return
 	var original_goliath: Dictionary = state.get("goliath").duplicate(true)
+	var original_goliath_credits := int(state.get("credits"))
+	var persistence_probe: Dictionary = original_goliath.duplicate(true)
+	persistence_probe["modules"] = (persistence_probe.get("modules", []) as Array).duplicate()
+	persistence_probe["modules"].append("Persistence Probe")
+	persistence_probe["module_specs"] = {"Persistence Probe":{"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","length":420.0,"deck_clearance":2.8,"slots":1,"hardpoints":1,"profile":"SENSOR","install_tags":["SENSOR"]}}
+	persistence_probe["interior_objects"] = ["Modular Storage Locker"]
+	persistence_probe["placements_2d"] = {"Modular Storage Locker":Vector2(740.0, 410.0)}
+	persistence_probe["rotations_90"] = {"Modular Storage Locker":true}
+	persistence_probe["installation_integrity"] = {"Deployment Console":73}
+	persistence_probe["compartment_roles"] = {"Command Spine::DECK_1::BAY_1":"COMMAND"}
+	persistence_probe["compartment_partition_positions"] = {"Command Spine::D1":[480.0]}
+	persistence_probe["compartment_doors"] = {"Command Spine::D1::B1->B2":false}
+	state.set("goliath", persistence_probe)
+	state.call("save_profile")
+	state.call("load_profile")
+	var restored_goliath: Dictionary = state.get("goliath")
+	var goliath_persistence_valid := restored_goliath.get("modules", []).has("Persistence Probe") and restored_goliath.get("module_specs", {}).has("Persistence Probe") and restored_goliath.get("interior_objects", []).has("Modular Storage Locker") and restored_goliath.get("placements_2d", {}).get("Modular Storage Locker", Vector2.ZERO) == Vector2(740.0, 410.0) and bool(restored_goliath.get("rotations_90", {}).get("Modular Storage Locker", false)) and int(restored_goliath.get("installation_integrity", {}).get("Deployment Console", 0)) == 73 and str(restored_goliath.get("compartment_roles", {}).get("Command Spine::DECK_1::BAY_1", "")) == "COMMAND" and restored_goliath.get("compartment_partition_positions", {}).has("Command Spine::D1") and not bool(restored_goliath.get("compartment_doors", {}).get("Command Spine::D1::B1->B2", true))
+	state.set("goliath", original_goliath)
+	state.set("credits", original_goliath_credits)
+	state.call("save_profile")
+	if not goliath_persistence_valid:
+		push_error("LOGIC_SMOKE_FAIL // Goliath module specs, furnishing placements, rotations, integrity and compartment plans survive profile reload")
+		quit(1)
+		return
 	var test_goliath: Dictionary = original_goliath.duplicate(true)
 	var test_modules: Array = test_goliath.get("modules", []).duplicate()
 	test_modules.append("Industrial Wing")
