@@ -569,6 +569,9 @@ func _run_scene_smoke() -> void:
 			var arena_shots: Array = instance.get("arena_projectiles")
 			var arena_traps: Array = instance.get("arena_traps")
 			var recovery_snapshot := {"sequence":17,"ack_input_sequence":12,"fighters":[{"id":0,"pos":Vector2(420.0, 380.0)},{"id":1,"pos":Vector2(760.0, 380.0)}],"projectiles":[],"traps":[],"round_over":false,"winner":-1,"player_round_wins":1,"rival_round_wins":1,"set_over":false,"bounty_round":2,"round_transition_timer":0.75}
+			var smoothed_snapshot_interval := float(instance.call("_smooth_network_snapshot_interval", 33.0, 80.0))
+			var bounded_snapshot_interval := float(instance.call("_smooth_network_snapshot_interval", 33.0, 500.0))
+			var snapshot_jitter_smoothing_valid := absf(smoothed_snapshot_interval - 43.34) < 0.01 and absf(bounded_snapshot_interval - 43.34) < 0.01
 			instance.call("_receive_network_recovery_snapshot", recovery_snapshot)
 			var stale_recovery_snapshot := recovery_snapshot.duplicate(true)
 			stale_recovery_snapshot["sequence"] = 16
@@ -576,7 +579,7 @@ func _run_scene_smoke() -> void:
 			instance.call("_receive_network_recovery_snapshot", stale_recovery_snapshot)
 			var recovered_fighters: Array = instance.get("network_current_fighters")
 			var network_recovery_valid := int(instance.get("last_received_snapshot_sequence")) == 17 and recovered_fighters.size() == 2 and int(instance.get("player_round_wins")) == 1 and int(instance.get("rival_round_wins")) == 1 and int(instance.get("bounty_round")) == 2 and Vector2(recovered_fighters[0].get("pos", Vector2.ZERO)) == Vector2(420.0, 380.0)
-			if arena_shots.size() != 1 or arena_traps.size() != 1 or not network_recovery_valid:
+			if arena_shots.size() != 1 or arena_traps.size() != 1 or not network_recovery_valid or not snapshot_jitter_smoothing_valid:
 				push_error("SCENE_SMOKE_FAIL // Bounty projectile, trap and reliable reconnect state recovery")
 				quit(1)
 				return
