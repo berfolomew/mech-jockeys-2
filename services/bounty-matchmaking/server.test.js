@@ -52,7 +52,9 @@ test("pairs two tickets and returns host/client roles with the host UDP endpoint
 test("uses the configured default UDP port when a client omits it", async () => {
   await withService({ host: "203.0.113.8", port: 24650 }, async (base) => {
     const created = await (await post(base, "/queue", { ...queuePayload(), port: undefined })).json();
+    await post(base, "/queue", queuePayload());
     const matched = await (await get(base, `/queue/${created.ticket}`)).json();
+    assert.equal(matched.status, "matched");
     assert.equal(matched.port, 24650);
   });
 });
