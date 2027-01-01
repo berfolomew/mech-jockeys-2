@@ -48,6 +48,16 @@ func _run_scene_smoke() -> void:
 			return
 		print("SCRIPT_SMOKE_PASS // " + script_path)
 	var baseline_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1")
+	var original_jockey: Dictionary = state.get("jockey").duplicate(true)
+	var test_jockey: Dictionary = original_jockey.duplicate(true)
+	test_jockey["body"] = 5
+	state.set("jockey", test_jockey)
+	var body_multiplier := float(state.call("jockey_damage_multiplier"))
+	state.set("jockey", original_jockey)
+	if absf(body_multiplier - 0.92) > 0.001:
+		push_error("LOGIC_SMOKE_FAIL // Jockey Body damage resistance")
+		quit(1)
+		return
 	var full_moves: Array = state.call("get_full_mech_moves")
 	var elements: Array = state.call("get_mech_move_elements")
 	var pogo: Array = state.call("get_mech_pogo_moves")
