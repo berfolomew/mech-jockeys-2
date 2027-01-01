@@ -402,7 +402,7 @@ func _draw_robot(center: Vector2) -> void:
 	elif leg_style == 4:
 		draw_line(center + Vector2(-leg_width * 0.5 - 14.0, 165), center + Vector2(-leg_width * 0.5 - 14.0, 252), accent_color, 5.0)
 		draw_line(center + Vector2(leg_width * 0.5 + 14.0, 165), center + Vector2(leg_width * 0.5 + 14.0, 252), accent_color, 5.0)
-	elelif leg_style == 7:
+	elif leg_style == 7:
 		draw_rect(Rect2(center + Vector2(-leg_width - 12.0, 224.0), Vector2(leg_width + 24.0, 26.0)), accent_color.darkened(0.28))
 		draw_line(center + Vector2(-leg_width - 8.0, 226.0), center + Vector2(-leg_width + 8.0, 244.0), Color("#e8f5ff"), 4.0)
 		draw_line(center + Vector2(leg_width - 8.0, 244.0), center + Vector2(leg_width + 8.0, 226.0), Color("#e8f5ff"), 4.0)
