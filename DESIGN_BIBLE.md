@@ -138,6 +138,7 @@ The strategic layer is a real-time deployment battle across four roads. The play
 - AI-controlled Pilot Mechs do not collect orbs.
 - Goliath core destruction prevents further replacement units.
 - The opponent's final Pilot Mech must then be eliminated to win.
+- Enemy combat units can damage the player's directly controlled or autonomous Pilot Mech. If destroyed while the friendly Goliath core remains operational, a replacement is fabricated after a short delay; once the core is destroyed, no further replacement can be produced. Pilot integrity persists and is repaired at the Goliath Repair Gantry.
 - Losing the player's Goliath core creates an internal boarding alert.
 
 The intended battlefield has four interconnected roads, with alleys/back roads that allow movement between roads. Environments contain structures and platforming challenges, not just enemies.
