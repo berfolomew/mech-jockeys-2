@@ -1974,6 +1974,10 @@ func remove_goliath_module(module_name: String) -> bool:
 			return false
 		if remaining_clearance < goliath_installation_min_clearance(str(installation)):
 			return false
+	var next_modules: Array = modules.duplicate()
+	next_modules.remove_at(module_index)
+	if not goliath_module_connections_valid(next_modules):
+		return false
 	var next_length := goliath_ship_length() - removed_length
 	var default_positions := {
 		"DEPLOYMENT CONSOLE":1210.0,"REPAIR GANTRY":560.0,"RECON ARRAY":760.0,
@@ -1982,6 +1986,7 @@ func remove_goliath_module(module_name: String) -> bool:
 	}
 	var placements: Dictionary = goliath.get("placements", {}).duplicate(true)
 	var placements_2d: Dictionary = goliath.get("placements_2d", {}).duplicate(true)
+	var hardpoints_by_section: Dictionary = {}
 	for installation in installed:
 		var key := str(installation).to_upper()
 		var x_position := float(placements.get(key, default_positions.get(key, 0.0)))
@@ -1995,6 +2000,22 @@ func remove_goliath_module(module_name: String) -> bool:
 			if installation_position.x >= removed_end:
 				installation_position.x -= removed_length
 			placements_2d[key] = installation_position
+			x_position = installation_position.x
+		var section := _goliath_layout_section_at_x(next_modules, x_position)
+		if section.is_empty() or x_position + 145.0 > float(section.get("end", 0.0)):
+			return false
+		var section_spec: Dictionary = section.get("spec", {})
+		var requirement := goliath_installation_requirement(str(installation))
+		var section_tags: Array = section_spec.get("install_tags", [])
+		if requirement != "GENERAL" and not section_tags.has(requirement):
+			return false
+		if _goliath_layout_footprint_clearance(next_modules, x_position, 145.0) < goliath_installation_min_clearance(str(installation)):
+			return false
+		var section_name := str(section.get("name", ""))
+		var used_hardpoints := int(hardpoints_by_section.get(section_name, 0)) + goliath_installation_hardpoint_cost(str(installation))
+		if used_hardpoints > int(section_spec.get("hardpoints", section_spec.get("slots", 1))):
+			return false
+		hardpoints_by_section[section_name] = used_hardpoints
 	var interior_objects: Array = goliath.get("interior_objects", [])
 	for i in range(interior_objects.size()):
 		var object_name := str(interior_objects[i])
@@ -2008,11 +2029,11 @@ func remove_goliath_module(module_name: String) -> bool:
 			object_position.x -= removed_length
 		if object_position.x < 220.0 or object_position.x + object_size.x > next_length - 40.0:
 			return false
+		if _goliath_layout_footprint_clearance(next_modules, object_position.x, object_size.x) < float(object_spec.get("clearance", 2.1)):
+			return false
 		placements_2d[object_name] = object_position
 		placements[object_name] = object_position.x
-	modules.remove_at(module_index)
-	if not goliath_module_connections_valid(modules):
-		return false
+	modules = next_modules
 	goliath["modules"] = modules
 	goliath["placements"] = placements
 	goliath["placements_2d"] = placements_2d
