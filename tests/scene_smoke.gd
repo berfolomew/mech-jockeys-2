@@ -334,6 +334,14 @@ func _run_scene_smoke() -> void:
 			return
 		get_root().add_child(instance)
 		await process_frame
+		if scene_path == "res://hub.tscn":
+			var morrow_relay := instance.find_child("MorrowShipwideRelay", true, false)
+			var morrow_report := instance.find_child("MorrowOperationalReport", true, false) as Label
+			var morrow_relay_valid := morrow_relay != null and morrow_report != null and morrow_report.text.contains("RAPPORT") and morrow_report.text.contains("RECENT LOG")
+			if not morrow_relay_valid:
+				push_error("SCENE_SMOKE_FAIL // Command Deck Morrow shipwide operational relay")
+				quit(1)
+				return
 		if scene_path == "res://arena.tscn":
 			var arena_fighters: Array = instance.get("fighters")
 			var arena_source: Dictionary = arena_fighters[0]
