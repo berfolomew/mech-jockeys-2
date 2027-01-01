@@ -388,7 +388,15 @@ func _draw_robot(center: Vector2) -> void:
 	if arm_level >= 3:
 		draw_line(left_wrist + Vector2(-arm_width * 0.45, 0), left_wrist + Vector2(arm_width * 0.45, 0), Color("#e8f5ff"), 4.0)
 		draw_line(right_wrist + Vector2(-arm_width * 0.45, 0), right_wrist + Vector2(arm_width * 0.45, 0), Color("#e8f5ff"), 4.0)
-	var leg_width := (74.0 if leg_style == 7 else (62.0 if leg_style == 6 else (56.0 if leg_style == 4 else (30.0 if leg_style == 5 else (50.0 if leg_style == 2 else (38.0 if leg_style == 3 else 34.0)))))) * float(geometry["leg_stance"])
+	var leg_width_base := 34.0
+	match leg_style:
+		2: leg_width_base = 50.0
+		3: leg_width_base = 38.0
+		4: leg_width_base = 56.0
+		5: leg_width_base = 30.0
+		6: leg_width_base = 62.0
+		7: leg_width_base = 74.0
+	var leg_width := leg_width_base * float(geometry["leg_stance"])
 	var leg_height := 118.0 if leg_style == 7 else (82.0 if leg_style == 3 else (118.0 if leg_style == 6 else (112.0 if leg_style == 4 else (116.0 if leg_style == 5 else 100.0))))
 	var stance_offset := 14.0 * float(geometry["leg_stance"])
 	var stride_swing := sin(preview_time * 3.2) * 6.0 * float(geometry["leg_stride"])
