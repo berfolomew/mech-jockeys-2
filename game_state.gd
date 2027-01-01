@@ -249,7 +249,7 @@ func move_data(move_name: String) -> Dictionary:
 	return (MOVE_CATALOG.get(move_name, MOVE_CATALOG["Driving Palm"]) as Dictionary).duplicate(true)
 
 func get_full_mech_moves() -> Array[String]:
-	var result := DEFAULT_MOVE_LOADOUT.duplicate()
+	var result: Array[String] = DEFAULT_MOVE_LOADOUT.duplicate()
 	var stored: Array = mech.get("moves", DEFAULT_MOVE_LOADOUT)
 	if stored.size() <= 4:
 		if stored.size() > 0: result[0] = str(stored[0])
