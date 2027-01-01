@@ -2,6 +2,11 @@ extends Node
 ## Shared progression and loadout state for every Mech Jockeys mode.
 
 const SAVE_PATH := "user://mech_jockeys_profile.cfg"
+const INVESTIGATION_CHOICES := {
+	"kestrel":["trace_timing","challenge_source","request_archive"],
+	"vanta":["reconcile_manifest","question_towline","negotiate_access"],
+	"ashfall":["crosscheck_shift","challenge_audit","request_testimony"]
+}
 const GOLIATH_INSTALLATION_REQUIREMENTS := {
 	"Shield Projector":"DEFENSE",
 	"Command Uplink":"COMMAND",
@@ -796,7 +801,9 @@ func has_investigation_note(mission_id: String, choice_id: String) -> bool:
 
 func record_investigation_note(mission_id: String, choice_id: String, organization_id: String, note_text: String) -> bool:
 	var clean_note := note_text.strip_edges()
-	if mission_id.is_empty() or choice_id.is_empty() or clean_note.is_empty() or organization_id.is_empty() or has_investigation_note(mission_id, choice_id):
+	var mission_prefix := mission_id.get_slice("_", 0)
+	var reward_profile := mission_reward_profile(mission_id)
+	if mission_id.is_empty() or choice_id.is_empty() or clean_note.is_empty() or organization_id.is_empty() or not organization_standing.has(organization_id) or str(reward_profile.get("organization_id", "")) != organization_id or not INVESTIGATION_CHOICES.get(mission_prefix, []).has(choice_id) or has_investigation_note(mission_id, choice_id):
 		return false
 	investigation_notes.append({"id":mission_id + "::" + choice_id,"mission_id":mission_id,"choice_id":choice_id,"organization_id":organization_id,"note":clean_note})
 	while investigation_notes.size() > 120:
