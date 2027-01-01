@@ -407,7 +407,8 @@ func start_relayed_host(game_port: int, relay_address: String, relay_port: int, 
 		return false
 	close_session()
 	peer = ENetMultiplayerPeer.new()
-	var result := peer.create_server(game_port, 1, 0, 0, "127.0.0.1")
+	peer.set_bind_ip("127.0.0.1")
+	var result := peer.create_server(game_port, 1)
 	if result != OK:
 		_set_status("RELAY HOST FAILED // ENET ERROR %d" % result)
 		return false
