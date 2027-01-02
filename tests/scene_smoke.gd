@@ -2361,6 +2361,8 @@ func _run_scene_smoke() -> void:
 			state.set("mission_day", Time.get_date_string_from_system())
 			state.set("mission_used_today", true)
 			state.set("active_mission", "")
+			var wrong_contract_region_rejected := not bool(state.call("accept_mission", "kestrel_signal_intercept", "Vanta Reach", "CONTROLLED"))
+			var invalid_contract_approach_rejected := not bool(state.call("accept_mission", "kestrel_signal_intercept", "Kestrel Reach", "UNBOUNDED"))
 			var daily_contract_restriction_removed := bool(state.call("accept_mission", "kestrel_signal_intercept", "Kestrel Reach", "CONTROLLED"))
 			state.set("mission_used_today", saved_daily_mission_flag)
 			state.set("mission_day", saved_mission_day)
@@ -2371,7 +2373,7 @@ func _run_scene_smoke() -> void:
 			state.set("morrow_arc_stage", saved_morrow_arc_stage)
 			state.set("morrow_history", saved_morrow_history)
 			state.call("save_profile")
-			var contract_catalog_valid := contracts.size() == 12 and daily_contract_restriction_removed
+			var contract_catalog_valid := contracts.size() == 12 and daily_contract_restriction_removed and wrong_contract_region_rejected and invalid_contract_approach_rejected
 			var contract_ids: Dictionary = {}
 			var mission_test_failures: Array[String] = []
 			if contracts.size() != 12:
