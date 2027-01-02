@@ -1510,6 +1510,7 @@ func complete_stage(stage_id: String, reward: int) -> void:
 			award_jockey_experience("perception", 45, false)
 			award_jockey_experience("mind", 15, false)
 			unlock_jockey_skill("signal_cartography", false)
+			support_id = "kestrel_relay_authority"
 		"vanta_reach_operation_01":
 			award_jockey_experience("mind", 45, false)
 			award_jockey_experience("perception", 15, false)
