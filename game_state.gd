@@ -386,7 +386,7 @@ func _course_conditions_valid(value: Variant) -> bool:
 			if typeof(condition_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(condition_value)) or not is_equal_approx(float(condition_value), float(int(condition_value))):
 				return false
 			var limit := int(condition_value)
-			if limit != 0 and (limit < 15 or limit > 300):
+			if limit not in [0, 60]:
 				return false
 		else:
 			return false
@@ -402,7 +402,7 @@ func _sanitize_course_conditions(value: Variant) -> Dictionary:
 	var raw_limit: Variant = value.get("time_limit_seconds", 0)
 	if (typeof(raw_limit) == TYPE_INT or typeof(raw_limit) == TYPE_FLOAT) and is_finite(float(raw_limit)) and is_equal_approx(float(raw_limit), float(int(raw_limit))):
 		var limit := int(raw_limit)
-		if limit == 0 or (limit >= 15 and limit <= 300):
+		if limit in [0, 60]:
 			clean["time_limit_seconds"] = limit
 	return clean
 
@@ -546,7 +546,7 @@ func import_custom_course_code(course_code: String) -> Dictionary:
 				if typeof(condition_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(condition_value)) or not is_equal_approx(float(condition_value), float(int(condition_value))):
 					return {"valid":false,"reason":"COURSE TIME LIMIT MUST BE A VALID INTEGER"}
 				var imported_limit := int(condition_value)
-				if imported_limit != 0 and (imported_limit < 15 or imported_limit > 300):
+				if imported_limit not in [0, 60]:
 					return {"valid":false,"reason":"COURSE TIME LIMIT IS OUT OF RANGE"}
 			else:
 				return {"valid":false,"reason":"COURSE OBJECTIVE CONDITIONS CONTAIN UNSUPPORTED DATA"}
