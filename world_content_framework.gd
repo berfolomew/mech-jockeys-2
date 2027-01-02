@@ -405,4 +405,7 @@ func generate_agent_brief(seed: Dictionary) -> String:
 	var validation := validate_seed(seed)
 	if not bool(validation["valid"]):
 		return "CONTENT SEED REJECTED\n" + "\n".join(validation["violations"])
-	return "MECH JOCKEYS // WORLD CONTENT AGENT BRIEF\n" + JSON.stringify(seed) + "\n\nGenerate coherent content only inside this framework. Preserve established lore, organizations, manufacturers and resource relationships. Do not invent new player stats or movement verbs. Use fixed authored map layouts; never procedurally create rooms or spawn new furnishing objects. New rewards must originate from the local organization, manufacturer or resource ecosystem. Keep the creative direction and final approval with the project owner."
+	var brief := "MECH JOCKEYS // WORLD CONTENT AGENT BRIEF\n" + JSON.stringify(seed) + "\n\nGenerate coherent content only inside this framework. Preserve established lore, organizations, manufacturers and resource relationships. Do not invent new player stats or movement verbs. Use fixed authored map layouts; never procedurally create rooms or spawn new furnishing objects. New rewards must originate from the local organization, manufacturer or resource ecosystem. Keep the creative direction and final approval with the project owner."
+	if str(seed.get("category", "")) == "MISSION":
+		brief += "\n\nRUNTIME OBJECTIVE CONTRACT: objective must be exactly one of interact, collect, defeat or sabotage. Collect objectives use contextual recovery, sabotage objectives use a three-stage contextual sequence, and defeat objectives use a target hostile on the existing authored layout. Do not require unimplemented objective systems."
+	return brief
