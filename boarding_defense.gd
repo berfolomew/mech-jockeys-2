@@ -358,10 +358,29 @@ func _preferred_installation_target(role: String, squad_id: int = 0) -> String:
 			preferences = ["Resource Reclaimer", "Salvage Processor", "Fabrication Bay"]
 	if preferences.is_empty():
 		return ""
+	var claimed_targets: Dictionary = {}
+	if role == "COORDINATOR":
+		var current_wave := floori(float(squad_id) / 10.0)
+		for squadmate in enemies:
+			var other_squad_id := int(squadmate.get("squad_id", -1))
+			if other_squad_id == squad_id or floori(float(other_squad_id) / 10.0) != current_wave:
+				continue
+			if not bool(squadmate.get("coordinator", false)):
+				continue
+			var claimed := str(squadmate.get("target_installation", ""))
+			if claimed != "" and GameState.is_goliath_installation_built(claimed) and GameState.goliath_installation_integrity(claimed) > 0:
+				claimed_targets[claimed] = true
 	var start_index := posmod(squad_id, preferences.size())
-	for offset in range(preferences.size()):
-		var candidate: String = str(preferences[(start_index + offset) % preferences.size()])
-		if GameState.is_goliath_installation_built(candidate) and GameState.goliath_installation_integrity(candidate) > 0:
+	# First pass deconflicts viable objectives across squads in the same wave.
+	# A second pass preserves progress when the available installation count is
+	# smaller than the number of active squads.
+	for pass_index in range(2):
+		for offset in range(preferences.size()):
+			var candidate: String = str(preferences[(start_index + offset) % preferences.size()])
+			if not GameState.is_goliath_installation_built(candidate) or GameState.goliath_installation_integrity(candidate) <= 0:
+				continue
+			if pass_index == 0 and claimed_targets.has(candidate):
+				continue
 			return candidate
 	return ""
 
