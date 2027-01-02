@@ -382,11 +382,11 @@ func _process(delta: float) -> void:
 		physics_accumulator = 0.0
 		return
 	var frame_delta := minf(maxf(0.0, delta), RUNNER_MAX_FRAME_DELTA)
-	playtest_elapsed += frame_delta
+	playtest_elapsed += maxf(0.0, delta)
 	var time_limit := int(_current_course_conditions().get("time_limit_seconds", 0))
 	if time_limit > 0:
 		var remaining_seconds := maxi(0, int(ceil(float(time_limit) - playtest_elapsed)))
-		course_status_label.text = "SPEEDRUN // %02d:%02d REMAINING" % [remaining_seconds / 60, remaining_seconds % 60]
+		course_status_label.text = "SPEEDRUN // %02d:%02d REMAINING" % [int(remaining_seconds / 60), remaining_seconds % 60]
 		if playtest_elapsed >= float(time_limit):
 			playing = false
 			physics_accumulator = 0.0
