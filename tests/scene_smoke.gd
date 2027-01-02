@@ -101,7 +101,7 @@ func _run_scene_smoke() -> void:
 	var world_foundry_transport_valid := direct_agent_parse_valid == direct_agent_payload and wrapped_agent_parse_valid == direct_agent_payload and fenced_agent_parse_valid == direct_agent_payload and malformed_agent_response.is_empty() and foundry_probe.find_child("WorldFoundryRunAgent", true, false) != null and foundry_probe.find_child("WorldFoundryAgentEndpoint", true, false) != null and agent_transport_hardened and agent_https_endpoint_accepted and agent_loopback_http_accepted and agent_remote_http_rejected and foundry_seed_snapshot_valid
 	foundry_probe.queue_free()
 	await process_frame
-	if not world_foundry_transport_valid:	var market_saved_approved: Array = state.get("approved_generated_content").duplicate(true)
+	var market_saved_approved: Array = state.get("approved_generated_content").duplicate(true)
 	var market_saved_commissioned: Array = state.get("commissioned_products").duplicate(true)
 	var market_saved_morrow_history: Array = state.get("morrow_history").duplicate(true)
 	var market_test_concept: Dictionary = captured_foundry_seed.duplicate(true)
