@@ -1212,7 +1212,7 @@ func _morrow_response(topic: String) -> String:
 					if not GameState.goliath_compartment_door_open(str(left["module"]), deck, int(left["bay"]), str(right["module"]), int(right["bay"])):
 						sealed_door_count += 1
 			var security_bays := GameState.goliath_compartment_role_count("SECURITY")
-				var security_summary := "No compartment has a dedicated security role." if security_bays == 0 else "%d security-assigned compartments provide %.0f%% defensive mitigation." % [security_bays, GameState.goliath_compartment_role_bonus("SECURITY") * 100.0]
+			var security_summary := "No compartment has a dedicated security role." if security_bays == 0 else "%d security-assigned compartments provide %.0f%% defensive mitigation." % [security_bays, GameState.goliath_compartment_role_bonus("SECURITY") * 100.0]
 			var route_summary := "The compartment plan is connected." if GameState.goliath_compartment_plan_connected() else "At least one compartment is isolated; check sealed doors and vertical links."
 			return "MORROW: Your two service decks have %d physical transfer points, including the built-in elevator. %s %s I count %d sealed internal doors and %s %s Keep the Pilot Mech mobile between the core and vulnerable installations. Bulkheads buy time, sentries pressure attackers, shields protect the core, and signal disruption delays reinforcement. A defense is only useful while its installation remains operational. %s" % [connector_count, defense_summary, damage_summary, sealed_door_count, security_summary, route_summary, rapport_line]
 		"DEPLOYMENT ASSESSMENT":
