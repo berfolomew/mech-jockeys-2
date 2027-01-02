@@ -2676,7 +2676,10 @@ func _run_scene_smoke() -> void:
 			var planner_layer := planner_test_instance.get_node_or_null("CompartmentPlannerLayer")
 			var planner_layout: Array = planner_test_instance.call("_cutaway_compartment_layout")
 			var role_guide_label := planner_layer.find_child("CompartmentRoleGuide", true, false) as Label if planner_layer != null else null
-			var planner_ui_valid := planner_layer != null and planner_layout.size() > 0 and role_guide_label != null and role_guide_label.text.contains("FABRICATION") and role_guide_label.text.contains("SECURITY")
+			var add_room_control := planner_layer.find_child("CompartmentAddRoom_D1_CommandSpine", true, false) as Button if planner_layer != null else null
+			var merge_room_control := planner_layer.find_child("CompartmentMerge_D1_CommandSpine_01", true, false) as Button if planner_layer != null else null
+			var room_editor_controls_valid := add_room_control != null and merge_room_control != null and add_room_control.text == "ADD ROOM" and merge_room_control.text == "MERGE NEXT ROOM"
+			var planner_ui_valid := planner_layer != null and planner_layout.size() > 0 and role_guide_label != null and role_guide_label.text.contains("FABRICATION") and role_guide_label.text.contains("SECURITY") and room_editor_controls_valid
 			var planner_door_ui_valid := planner_ui_valid
 			var elevator_link_button := planner_layer.find_child("VerticalLink_DECKELEVATOR", true, false) as Button if planner_layer != null else null
 			var vertical_link_ui_valid := elevator_link_button != null and elevator_link_button.text == "LINK // OPEN"
@@ -2720,11 +2723,30 @@ func _run_scene_smoke() -> void:
 			planner_test_instance.set("player_deck", 1)
 			planner_test_instance.set("player", Vector2(command_boundary_x, 320.0))
 			var other_deck_does_not_block_closure := not bool(planner_test_instance.call("_player_blocks_door_closure", 0, "Command Spine", 1))
+			var room_probe_goliath: Dictionary = original_planner_goliath.duplicate(true)
+			var room_probe_modules: Array = room_probe_goliath.get("modules", []).duplicate()
+			room_probe_modules.append("Room Split Probe")
+			room_probe_goliath["modules"] = room_probe_modules
+			var room_probe_specs: Dictionary = room_probe_goliath.get("module_specs", {}).duplicate(true)
+			room_probe_specs["Room Split Probe"] = {"length":1000.0,"width":1000.0,"height":300.0,"deck_clearance":2.8,"hardpoints":2,"install_tags":["GENERAL"]}
+			room_probe_goliath["module_specs"] = room_probe_specs
+			state.set("goliath", room_probe_goliath)
+			var room_probe_save_path := str(state.get("profile_save_path"))
+			state.set("profile_save_path", "user://mj_room_split_probe_%d.cfg" % Time.get_ticks_usec())
+			var room_probe_role_set := bool(state.call("set_goliath_compartment_role", "Room Split Probe", 0, 1, "CARGO"))
+			var room_probe_initial_count := int(state.call("goliath_module_bay_count", "Room Split Probe", 0))
+			var room_probe_added := bool(state.call("add_goliath_compartment_partition", "Room Split Probe", 0, 250.0))
+			var room_probe_after_add := int(state.call("goliath_module_bay_count", "Room Split Probe", 0))
+			var room_probe_role_shifted := str(state.call("goliath_compartment_role", "Room Split Probe", 0, 2)) == "CARGO" and str(state.call("goliath_compartment_role", "Room Split Probe", 0, 1)) == "UNASSIGNED"
+			var room_probe_removed := bool(state.call("remove_goliath_compartment_partition", "Room Split Probe", 0, 0))
+			var room_probe_after_remove := int(state.call("goliath_module_bay_count", "Room Split Probe", 0))
+			var room_editor_lifecycle_valid := room_probe_role_set and room_probe_initial_count == 2 and room_probe_added and room_probe_after_add == 3 and room_probe_role_shifted and room_probe_removed and room_probe_after_remove == 2
+			state.set("profile_save_path", room_probe_save_path)
 			state.set("goliath", original_planner_goliath)
 			planner_test_instance.queue_free()
 			await process_frame
-			if not planner_ui_valid or not planner_door_ui_valid or not vertical_link_ui_valid or not editable_partition_ui_valid or not partition_restored or not initial_connectivity_ui_valid or not planner_door_close_valid or not closed_connectivity_ui_valid or not planner_door_reopen_valid or not reopened_connectivity_ui_valid or not morrow_compartment_valid or not planner_door_close_for_walk or not closed_door_blocks_pilot or not planner_door_reopen_for_walk or not open_door_allows_pilot or not reverse_closed_door_valid or not upper_deck_door_independent or not occupied_threshold_blocks_closure or not clear_threshold_allows_closure or not other_deck_does_not_block_closure:
-				push_error("LOGIC_SMOKE_FAIL // planner=%s doorui=%s initial=%s close=%s closed=%s reopen=%s reopened=%s morrow=%s walk_block=%s walk_open=%s reverse=%s upper=%s label=%s report=%s" % [str(planner_ui_valid), str(planner_door_ui_valid), str(initial_connectivity_ui_valid), str(planner_door_close_valid), str(closed_connectivity_ui_valid), str(planner_door_reopen_valid), str(reopened_connectivity_ui_valid), str(morrow_compartment_valid), str(planner_door_close_for_walk and closed_door_blocks_pilot), str(open_door_allows_pilot), str(reverse_closed_door_valid), str(upper_deck_door_independent), str(connectivity_label.text if connectivity_label != null else "MISSING"), morrow_compartment_report])
+			if not planner_ui_valid or not room_editor_lifecycle_valid or not planner_door_ui_valid or not vertical_link_ui_valid or not editable_partition_ui_valid or not partition_restored or not initial_connectivity_ui_valid or not planner_door_close_valid or not closed_connectivity_ui_valid or not planner_door_reopen_valid or not reopened_connectivity_ui_valid or not morrow_compartment_valid or not planner_door_close_for_walk or not closed_door_blocks_pilot or not planner_door_reopen_for_walk or not open_door_allows_pilot or not reverse_closed_door_valid or not upper_deck_door_independent or not occupied_threshold_blocks_closure or not clear_threshold_allows_closure or not other_deck_does_not_block_closure:
+				push_error("LOGIC_SMOKE_FAIL // planner=%s room_editor=%s doorui=%s initial=%s close=%s closed=%s reopen=%s reopened=%s morrow=%s walk_block=%s walk_open=%s reverse=%s upper=%s label=%s report=%s" % [str(planner_ui_valid), str(room_editor_lifecycle_valid), str(planner_door_ui_valid), str(initial_connectivity_ui_valid), str(planner_door_close_valid), str(closed_connectivity_ui_valid), str(planner_door_reopen_valid), str(reopened_connectivity_ui_valid), str(morrow_compartment_valid), str(planner_door_close_for_walk and closed_door_blocks_pilot), str(open_door_allows_pilot), str(reverse_closed_door_valid), str(upper_deck_door_independent), str(connectivity_label.text if connectivity_label != null else "MISSING"), morrow_compartment_report])
 				quit(1)
 				return
 			var original_door_goliath: Dictionary = state.get("goliath").duplicate(true)
