@@ -278,7 +278,7 @@ func _run_scene_smoke() -> void:
 	course_physics_a.set("touch_right", true)
 	course_physics_a.set("touch_jump", true)
 	course_physics_a.set("physics_accumulator", 0.04)
-	course_physics_a.call("_notification", 1002)
+	course_physics_a.call("_notification", Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
 	var course_touch_focus_release := not bool(course_physics_a.get("touch_left")) and not bool(course_physics_a.get("touch_right")) and not bool(course_physics_a.get("touch_jump")) and is_zero_approx(float(course_physics_a.get("physics_accumulator")))
 	for physics_probe in [course_physics_a, course_physics_b]:
 		physics_probe.set("cells", {})
