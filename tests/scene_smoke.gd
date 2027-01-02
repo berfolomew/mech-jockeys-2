@@ -1344,7 +1344,7 @@ func _run_scene_smoke() -> void:
 			var matchmaking_protocol_valid := str(waiting_match.get("status", "")) == "waiting" and str(waiting_match.get("ticket", "")) == "queue_abc-123" and str(matched_host.get("role", "")) == "host" and str(matched_client.get("role", "")) == "client" and str(matched_client.get("address", "")) == "127.0.0.1" and int(matched_client.get("port", 0)) == 24590 and invalid_ticket_match.is_empty() and invalid_port_match.is_empty() and invalid_port_type_match.is_empty() and invalid_role_match.is_empty() and str(valid_relay_match.get("relay_session", "")) == "12345678-1234-4234-8234-123456789abc" and invalid_relay_session.is_empty() and invalid_relay_token.is_empty() and invalid_relay_port.is_empty()
 			var matchmaking_invalid_endpoint_rejected := str((instance.find_child("MatchmakingStatus", true, false) as Label).text).contains("INVALID SERVICE URL")
 			if not matchmaking_controls_valid or not matchmaking_protocol_valid or not matchmaking_invalid_endpoint_rejected:
-				push_error("SCENE_SMOKE_FAIL // Public matchmaking controls, queue response validation or invalid endpoint rejection")
+				push_error("SCENE_SMOKE_FAIL // Public matchmaking controls=%s protocol=%s invalid_endpoint=%s" % [str(matchmaking_controls_valid), str(matchmaking_protocol_valid), str(matchmaking_invalid_endpoint_rejected)])
 				quit(1)
 				return
 		if scene_path == "res://robot_customizer.tscn":
