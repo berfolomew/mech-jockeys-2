@@ -993,6 +993,21 @@ func _run_scene_smoke() -> void:
 	var approval_ok := bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
 	var approved_after_review: Array = state.get("approved_generated_content")
 	var approved_archive_valid := approval_ok and approved_after_review.size() == original_approved_content.size() + 1 and str(approved_after_review[approved_after_review.size() - 1].get("review_status", "")) == "OWNER APPROVED"
+	var approved_missions: Array = state.call("approved_generated_missions")
+	var approved_mission_found := false
+	for approved_mission in approved_missions:
+		if str(approved_mission.get("id", "")) == str(pending_payload.get("id", "")):
+			approved_mission_found = true
+	var generated_reward_profile: Dictionary = state.call("mission_reward_profile", str(pending_payload.get("id", "")))
+	var generated_reward_product: Dictionary = state.call("manufacturer_product_spec", str(generated_reward_profile.get("high_risk_product", "")))
+	var generated_reward_grounded: bool = str(generated_reward_profile.get("organization_id", "")) == "kestrel_relay_authority" and str(generated_reward_profile.get("high_risk_product", "")) == str(pending_payload.get("reward_product", "")) and not generated_reward_product.is_empty()
+	var mission_board_probe: Node = load("res://mission_board.gd").new()
+	var dynamic_contracts: Array = mission_board_probe.call("_all_contracts")
+	var approved_contract_found := false
+	for dynamic_contract in dynamic_contracts:
+		if str(dynamic_contract.get("id", "")) == str(pending_payload.get("id", "")):
+			approved_contract_found = true
+	mission_board_probe.free()
 	var review_original_save_path := str(state.get("profile_save_path"))
 	var review_failure_path := "user://mj_missing_review_directory_%d/profile.cfg" % Time.get_ticks_usec()
 	state.set("profile_save_path", review_failure_path)
@@ -1011,21 +1026,6 @@ func _run_scene_smoke() -> void:
 	state.set("pending_generated_content", original_pending_content.duplicate(true))
 	state.set("approved_generated_content", original_approved_content.duplicate(true))
 	var review_transition_rollback_valid := failed_review_queue_rejected and failed_review_queue_rolled_back and failed_review_approval_rejected and failed_review_approval_rolled_back and failed_review_rejection_rejected and failed_review_rejection_rolled_back
-	var approved_missions: Array = state.call("approved_generated_missions")
-	var approved_mission_found := false
-	for approved_mission in approved_missions:
-		if str(approved_mission.get("id", "")) == str(pending_payload.get("id", "")):
-			approved_mission_found = true
-	var generated_reward_profile: Dictionary = state.call("mission_reward_profile", str(pending_payload.get("id", "")))
-	var generated_reward_product: Dictionary = state.call("manufacturer_product_spec", str(generated_reward_profile.get("high_risk_product", "")))
-	var generated_reward_grounded: bool = str(generated_reward_profile.get("organization_id", "")) == "kestrel_relay_authority" and str(generated_reward_profile.get("high_risk_product", "")) == str(pending_payload.get("reward_product", "")) and not generated_reward_product.is_empty()
-	var mission_board_probe: Node = load("res://mission_board.gd").new()
-	var dynamic_contracts: Array = mission_board_probe.call("_all_contracts")
-	var approved_contract_found := false
-	for dynamic_contract in dynamic_contracts:
-		if str(dynamic_contract.get("id", "")) == str(pending_payload.get("id", "")):
-			approved_contract_found = true
-	mission_board_probe.free()
 	var duplicate_approval_rejected := not bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
 	var approved_content_requeue_rejected := not bool(state.call("queue_generated_content", pending_payload))
 	var rejection_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "MISSION", 2)
