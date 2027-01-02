@@ -1565,7 +1565,7 @@ func manufacturer_product_mastery_bonus_percent(product_id: String) -> int:
 		return roundi((manufacturer_mastery_multiplier(category, str(equipment[slot]), step) - 1.0) * 100.0)
 	return 0
 
-func award_equipped_manufacturer_mastery(amount: int) -> void:
+func award_equipped_manufacturer_mastery(amount: int, persist: bool = true) -> void:
 	if amount <= 0:
 		return
 	var equipped_parts := [
@@ -1581,7 +1581,8 @@ func award_equipped_manufacturer_mastery(amount: int) -> void:
 		if product_id.is_empty() or not owned_products.has(product_id):
 			continue
 		manufacturer_part_mastery[product_id] = mini(10000, manufacturer_part_mastery_xp(product_id) + amount)
-	save_profile()
+	if persist:
+		save_profile()
 
 const COMMISSIONABLE_PRODUCT_PARTS := {
 	"FRAME":["AEROLANCE", "BULWARK"],
@@ -1948,27 +1949,37 @@ func mission_reward_profile(mission_id: String) -> Dictionary:
 	return {}
 
 func complete_mission(mission_id: String, reward: int) -> void:
-	if mission_id == "":
+	if mission_id.is_empty() or active_mission != mission_id or completed_missions.has(mission_id) or reward < 0 or reward > 500:
 		return
-	if not completed_missions.has(mission_id):
-		completed_missions.append(mission_id)
-	mission_count += 1
-	credits += reward
-	record_morrow_event("Mission completed: " + mission_id.replace("_", " "), 2)
-	award_equipped_manufacturer_mastery(30)
-	award_jockey_experience("perception", 35)
-	award_jockey_experience("mind", 20)
 	var reward_profile := mission_reward_profile(mission_id)
 	var organization_id := str(reward_profile.get("organization_id", ""))
+	if organization_id.is_empty() or not organization_standing.has(organization_id):
+		push_error("MISSION_REWARD_FAIL // No valid organization mapping for " + mission_id)
+		return
+	var previous_credits := credits
+	var previous_mission_count := mission_count
+	var previous_completed_missions := completed_missions.duplicate(true)
+	var previous_active_mission := active_mission
+	var previous_active_mission_variant := active_mission_variant
+	var previous_organization_standing := organization_standing.duplicate(true)
+	var previous_owned_products := owned_products.duplicate(true)
+	var previous_location_support := location_support.duplicate(true)
+	var previous_mastery := manufacturer_part_mastery.duplicate(true)
+	var previous_jockey := jockey.duplicate(true)
+	var previous_skill_unlocks := jockey_skill_unlocks.duplicate(true)
+	var previous_morrow_history := morrow_history.duplicate(true)
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
 	var high_risk_product := str(reward_profile.get("high_risk_product", ""))
 	var standing_product := str(reward_profile.get("standing_product", ""))
 	var support_id := str(reward_profile.get("support_id", ""))
-	if organization_id == "":
-		push_error("MISSION_REWARD_FAIL // No organization mapping for " + mission_id)
-		active_mission = ""
-		active_mission_variant = ""
-		save_profile()
-		return
+	completed_missions.append(mission_id)
+	mission_count += 1
+	credits += reward
+	record_morrow_event("Mission completed: " + mission_id.replace("_", " "), 2, false)
+	award_equipped_manufacturer_mastery(30, false)
+	award_jockey_experience("perception", 35, false)
+	award_jockey_experience("mind", 20, false)
 	organization_standing[organization_id] = mini(20, organization_reputation(organization_id) + (2 if active_mission_variant == "CONTROLLED" else 1))
 	if active_mission_variant == "HIGH-RISK" and high_risk_product != "" and not owned_products.has(high_risk_product):
 		owned_products.append(high_risk_product)
@@ -1979,7 +1990,21 @@ func complete_mission(mission_id: String, reward: int) -> void:
 			owned_products.append(standing_product)
 	active_mission = ""
 	active_mission_variant = ""
-	save_profile()
+	if not save_profile():
+		credits = previous_credits
+		mission_count = previous_mission_count
+		completed_missions = previous_completed_missions
+		active_mission = previous_active_mission
+		active_mission_variant = previous_active_mission_variant
+		organization_standing = previous_organization_standing
+		owned_products = previous_owned_products
+		location_support = previous_location_support
+		manufacturer_part_mastery = previous_mastery
+		jockey = previous_jockey
+		jockey_skill_unlocks = previous_skill_unlocks
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
 
 func begin_goliath_breach() -> void:
 	if not breach_active:
