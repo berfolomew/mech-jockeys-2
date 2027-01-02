@@ -110,6 +110,7 @@ func generate_seed(location_id: String, category: String, ordinal: int = 0) -> D
 			var missions: Array = framework["missions"]
 			var mission: Dictionary = missions[posmod(ordinal, missions.size())].duplicate(true)
 			seed.merge(mission, true)
+			seed["objective"] = "interact"
 			seed["approaches"] = ["CONTROLLED", "HIGH-RISK"]
 			seed["reward_source"] = framework["manufacturer"]
 			seed["stage_basis"] = framework["campaign_stage"]
@@ -172,7 +173,7 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 			violations.append("Reward product does not belong to the local manufacturer ecosystem.")
 		match str(seed.get("category", "")):
 			"MISSION":
-				if not ["collect", "interact", "defeat", "sabotage"].has(str(seed.get("objective", ""))):
+				if str(seed.get("objective", "")) != "interact":
 					violations.append("Mission objective is not supported by the current gameplay framework.")
 				var approaches_value: Variant = seed.get("approaches", ["CONTROLLED", "HIGH-RISK"])
 				if typeof(approaches_value) != TYPE_ARRAY or approaches_value.is_empty() or approaches_value.size() > 2:
