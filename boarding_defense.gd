@@ -768,6 +768,14 @@ func _elevator_x_for_squad(from_x: float, target_x: float, squad_id: int, suppli
 	if connectors.size() == 1 or squad_id < 0:
 		return float(connectors[nearest_index])
 	var flank_direction := 1.0 if posmod(squad_id, 2) == 0 else -1.0
+	var preferred_index := posmod(squad_id, connectors.size())
+	var preferred_x := float(connectors[preferred_index])
+	var preferred_route_score := absf(preferred_x - from_x) + absf(preferred_x - target_x)
+	var preferred_flank_penalty := maxf(0.0, -(preferred_x - target_x) * flank_direction) * 0.35
+	# Squad-specific connector preferences distribute cross-deck traffic while
+	# retaining a parity-based flank preference when the detour is reasonable.
+	if preferred_route_score + preferred_flank_penalty <= nearest_score + 140.0:
+		return preferred_x
 	var flank_index := -1
 	var flank_route_score := INF
 	for index in range(connectors.size()):
@@ -778,9 +786,6 @@ func _elevator_x_for_squad(from_x: float, target_x: float, squad_id: int, suppli
 		if route_score < flank_route_score:
 			flank_route_score = route_score
 			flank_index = index
-	# Squad parity assigns opposite horizontal approach flanks. Prefer a connector
-	# on that side only when the extra travel remains bounded, preserving the
-	# nearest route when the ship layout cannot support a practical flank approach.
 	if flank_index >= 0 and flank_route_score <= nearest_score + 140.0:
 		return float(connectors[flank_index])
 	return float(connectors[nearest_index])
