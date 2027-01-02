@@ -292,12 +292,13 @@ func _refresh() -> void:
 	quote.add_theme_color_override("font_color", Color("#ffc66d"))
 	quote.add_theme_font_size_override("font_size", 13)
 	body.add_child(quote)
-	length_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_pickers))
-	height_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_pickers))
-	hardpoints_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_pickers))
+	length_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_pickers, geometry_layers_input))
+	height_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_pickers, geometry_layers_input))
+	hardpoints_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_pickers, geometry_layers_input))
+	geometry_layers_input.value_changed.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_pickers, geometry_layers_input))
 	for geometry_picker in geometry_part_pickers:
-		geometry_picker.item_selected.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_pickers))
-	_update_custom_quote(0.0, quote, length_input, height_input, hardpoints_input, geometry_part_pickers)
+		geometry_picker.item_selected.connect(_update_custom_quote.bind(quote, length_input, height_input, hardpoints_input, geometry_part_pickers, geometry_layers_input))
+	_update_custom_quote(0.0, quote, length_input, height_input, hardpoints_input, geometry_part_pickers, geometry_layers_input)
 	var fabricate := Button.new()
 	fabricate.name = "CommissionCustomHullButton"
 	fabricate.text = "FABRICATE AND ATTACH CUSTOM SECTION"
@@ -345,16 +346,17 @@ func _spin(minimum: float, maximum: float, initial: float, step: float) -> SpinB
 	control.rounded = step >= 1.0
 	return control
 
-func _update_custom_quote(_value: float, quote: Label, length_input: SpinBox, height_input: SpinBox, hardpoints_input: SpinBox, geometry_part_pickers: Array[OptionButton]) -> void:
+func _update_custom_quote(_value: float, quote: Label, length_input: SpinBox, height_input: SpinBox, hardpoints_input: SpinBox, geometry_part_pickers: Array[OptionButton], geometry_layers_input: SpinBox) -> void:
 	var component_count := 0
 	for picker in geometry_part_pickers:
 		if picker.get_item_text(picker.selected) != "NONE":
 			component_count += 1
-	var base_cost := int(180 + length_input.value * 0.28 + height_input.value * 0.12 + hardpoints_input.value * 65 + component_count * 45)
+	var reinforcement_layers := int(geometry_layers_input.value)
+	var base_cost := int(180 + length_input.value * 0.28 + height_input.value * 0.12 + hardpoints_input.value * 65 + component_count * 45 + reinforcement_layers * 25)
 	var cost := GameState.goliath_fabrication_cost(base_cost)
 	var fabrication_discount := roundi(GameState.goliath_compartment_role_bonus("FABRICATION") * 100.0)
 	var slots := 2 if int(hardpoints_input.value) >= 3 else 1
-	quote.text = "FABRICATION QUOTE // %d CR  •  %d%% BAY DISCOUNT  •  %d HARDPOINTS  •  %d GEOMETRY COMPONENTS  •  %d CAPACITY SLOT(S)" % [cost, fabrication_discount, int(hardpoints_input.value), component_count, slots]
+	quote.text = "FABRICATION QUOTE // %d CR  •  %d%% BAY DISCOUNT  •  %d HARDPOINTS  •  %d GEOMETRY COMPONENTS  •  %d REINFORCEMENT LAYERS  •  %d CAPACITY SLOT(S)" % [cost, fabrication_discount, int(hardpoints_input.value), component_count, reinforcement_layers, slots]
 
 func _geometry_part_picker(control_name: String) -> OptionButton:
 	var picker := OptionButton.new()
