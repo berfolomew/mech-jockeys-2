@@ -333,7 +333,7 @@ func validate_complete_candidate(candidate: Dictionary) -> Dictionary:
 func validate_generated_payload(seed: Dictionary, generated_payload: Dictionary) -> Dictionary:
 	var candidate: Dictionary = seed.duplicate(true)
 	var category := str(seed.get("category", ""))
-	var allowed_payload_fields := ["title", "summary", "new_stats", "new_movement_verbs"]
+	var allowed_payload_fields := ["title", "summary"]
 	match category:
 		"MISSION":
 			allowed_payload_fields.append_array(["objective", "target", "reward_product", "reward_source", "approaches"])
