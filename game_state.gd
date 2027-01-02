@@ -951,6 +951,17 @@ func resolve_generated_npc_opportunity(npc_id: String, choice: String) -> bool:
 			_: return false
 		if not organization_standing.has(organization_id):
 			return false
+		var previous_credits := credits
+		var previous_organization_standing := organization_standing.duplicate(true)
+		var previous_location_support := location_support.duplicate(true)
+		var previous_owned_products := owned_products.duplicate(true)
+		var previous_generated_npc_outcomes := generated_npc_outcomes.duplicate(true)
+		var previous_generated_npc_recon_regions := generated_npc_recon_regions.duplicate(true)
+		var previous_jockey := jockey.duplicate(true)
+		var previous_jockey_skill_unlocks := jockey_skill_unlocks.duplicate(true)
+		var previous_morrow_history := morrow_history.duplicate()
+		var previous_morrow_rapport := morrow_rapport
+		var previous_morrow_arc_stage := morrow_arc_stage
 		var summary := ""
 		var support_id := ""
 		var standing_product := ""
@@ -1034,7 +1045,19 @@ func resolve_generated_npc_opportunity(npc_id: String, choice: String) -> bool:
 			summary = "You traded the immediate salvage windfall for field instruction from %s. Jockey training awarded: %s +35 XP, %s +20 XP, and 15 credits." % [role, primary_stat.to_upper(), secondary_stat.to_upper()]
 		generated_npc_outcomes[clean_id] = {"choice":choice,"summary":summary,"organization_id":organization_id}
 		record_morrow_event("Local contact opportunity resolved: " + str(npc.get("name", clean_id)) + " // " + choice, 1)
-		save_profile()
+		if not save_profile():
+			credits = previous_credits
+			organization_standing = previous_organization_standing
+			location_support = previous_location_support
+			owned_products = previous_owned_products
+			generated_npc_outcomes = previous_generated_npc_outcomes
+			generated_npc_recon_regions = previous_generated_npc_recon_regions
+			jockey = previous_jockey
+			jockey_skill_unlocks = previous_jockey_skill_unlocks
+			morrow_history = previous_morrow_history
+			morrow_rapport = previous_morrow_rapport
+			morrow_arc_stage = previous_morrow_arc_stage
+			return false
 		return true
 	return false
 
