@@ -2505,6 +2505,37 @@ func _run_scene_smoke() -> void:
 			regional_intel_scene.queue_free()
 			await process_frame
 			var regional_intel_scope_valid := bool(state.call("regional_investigation_intel_active", "Kestrel Reach")) and not bool(state.call("regional_investigation_intel_active", "Vanta Reach"))
+			var mission_completion_path := str(state.get("profile_save_path"))
+			var mission_completion_credits := int(state.get("credits"))
+			var mission_completion_count := int(state.get("mission_count"))
+			var mission_completion_list: Array = (state.get("completed_missions") as Array).duplicate(true)
+			var mission_completion_standing: Dictionary = (state.get("organization_standing") as Dictionary).duplicate(true)
+			var mission_completion_owned: Array = (state.get("owned_products") as Array).duplicate(true)
+			var mission_completion_support: Array = (state.get("location_support") as Array).duplicate(true)
+			var mission_completion_mastery: Dictionary = (state.get("manufacturer_part_mastery") as Dictionary).duplicate(true)
+			var mission_completion_jockey: Dictionary = (state.get("jockey") as Dictionary).duplicate(true)
+			var mission_completion_unlocks: Array = (state.get("jockey_skill_unlocks") as Array).duplicate(true)
+			var mission_completion_history: Array = (state.get("morrow_history") as Array).duplicate(true)
+			var mission_completion_rapport := int(state.get("morrow_rapport"))
+			var mission_completion_arc := int(state.get("morrow_arc_stage"))
+			state.set("active_mission", "kestrel_signal_intercept")
+			state.set("active_mission_variant", "CONTROLLED")
+			state.set("profile_save_path", "user://mj_missing_mission_completion_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			state.call("complete_mission", "kestrel_signal_intercept", 145)
+			var mission_completion_rollback_valid := int(state.get("credits")) == mission_completion_credits and int(state.get("mission_count")) == mission_completion_count and (state.get("completed_missions") as Array) == mission_completion_list and str(state.get("active_mission")) == "kestrel_signal_intercept" and str(state.get("active_mission_variant")) == "CONTROLLED" and (state.get("organization_standing") as Dictionary) == mission_completion_standing and (state.get("owned_products") as Array) == mission_completion_owned and (state.get("location_support") as Array) == mission_completion_support and (state.get("manufacturer_part_mastery") as Dictionary) == mission_completion_mastery and (state.get("jockey") as Dictionary) == mission_completion_jockey and (state.get("jockey_skill_unlocks") as Array) == mission_completion_unlocks and (state.get("morrow_history") as Array) == mission_completion_history and int(state.get("morrow_rapport")) == mission_completion_rapport and int(state.get("morrow_arc_stage")) == mission_completion_arc
+			state.set("profile_save_path", mission_completion_path)
+			state.set("credits", mission_completion_credits)
+			state.set("mission_count", mission_completion_count)
+			state.set("completed_missions", mission_completion_list)
+			state.set("organization_standing", mission_completion_standing)
+			state.set("owned_products", mission_completion_owned)
+			state.set("location_support", mission_completion_support)
+			state.set("manufacturer_part_mastery", mission_completion_mastery)
+			state.set("jockey", mission_completion_jockey)
+			state.set("jockey_skill_unlocks", mission_completion_unlocks)
+			state.set("morrow_history", mission_completion_history)
+			state.set("morrow_rapport", mission_completion_rapport)
+			state.set("morrow_arc_stage", mission_completion_arc)
 			intel_cases.clear()
 			for old_case in intel_case_backup:
 				intel_cases.append(str(old_case))
@@ -2514,7 +2545,7 @@ func _run_scene_smoke() -> void:
 			var legacy_contacts_valid := str(kestrel_contact.get("name", "")) == "Mara Venn" and str(vanta_contact.get("name", "")) == "Juno Rake" and str(ashfall_contact.get("name", "")) == "Dax Orin"
 			if not legacy_contacts_valid:
 				mission_test_failures.append("legacy contacts %s / %s / %s" % [str(kestrel_contact.get("name", "")), str(vanta_contact.get("name", "")), str(ashfall_contact.get("name", ""))])
-			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid or investigation_choice_count != 4 or not investigation_saved or not investigation_duplicate_rejected or not investigation_foreign_choice_rejected or not investigation_standing_valid or investigation_notes_found.size() != 1 or not investigation_note_visible or not recorded_choice_disabled or not case_locked_before_all_evidence or not second_evidence_saved or not third_evidence_saved or not case_ready_after_three or not synthesis_button_ready or not case_resolved_once or not case_reward_valid or not duplicate_case_rejected or not case_standing_valid or not case_intel_active or not case_intel_briefing or not case_intel_reward or not regional_case_intel_active or not regional_case_intel_briefing or not regional_case_no_duplicate_reward or not regional_intel_scope_valid:
+			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid or investigation_choice_count != 4 or not investigation_saved or not investigation_duplicate_rejected or not investigation_foreign_choice_rejected or not investigation_standing_valid or investigation_notes_found.size() != 1 or not investigation_note_visible or not recorded_choice_disabled or not case_locked_before_all_evidence or not second_evidence_saved or not third_evidence_saved or not case_ready_after_three or not synthesis_button_ready or not case_resolved_once or not case_reward_valid or not duplicate_case_rejected or not case_standing_valid or not case_intel_active or not case_intel_briefing or not case_intel_reward or not regional_case_intel_active or not regional_case_intel_briefing or not regional_case_no_duplicate_reward or not regional_intel_scope_valid or not mission_completion_rollback_valid:
 				push_error("LOGIC_SMOKE_FAIL // Twelve regional contracts, boss hunts, evidence synthesis and campaign objective wiring // " + str(mission_test_failures))
 				quit(1)
 				return
