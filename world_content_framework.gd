@@ -336,7 +336,9 @@ func validate_generated_payload(seed: Dictionary, generated_payload: Dictionary)
 	var allowed_payload_fields := ["title", "summary"]
 	match category:
 		"MISSION":
-			allowed_payload_fields.append_array(["objective", "target", "reward_product", "reward_source", "approaches"])
+			# Objective type is fixed by the deterministic seed so generated content
+			# cannot silently switch to a behavior the selected seed did not request.
+			allowed_payload_fields.append_array(["target", "reward_product", "reward_source", "approaches"])
 		"NPC":
 			allowed_payload_fields.append_array(["name", "role", "motivation", "opportunity", "relationship_anchor", "reward_source"])
 		"MANUFACTURER":
