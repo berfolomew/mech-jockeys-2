@@ -278,6 +278,7 @@ func _toggle_play() -> void:
 			course_status_label.text = play_message
 			return
 	playing = not playing
+	objective_mode_select.disabled = playing
 	if playing:
 		activated_boosts.clear()
 		runner_x = GRID_ORIGIN.x + CELL * 1.5
@@ -396,6 +397,7 @@ func _resolve_runner() -> void:
 				return
 		play_message = "COURSE CLEARED! Tap Test Course to run again"
 		playing = false
+		objective_mode_select.disabled = false
 		touch_left = false
 		touch_right = false
 		touch_jump = false
