@@ -398,6 +398,7 @@ func _retarget_boarding_squad(squad_id: int) -> void:
 		squadmate["target_installation"] = target_name
 		squadmate["target_x"] = clampf(target_x + _squad_formation_offset(squad_id, int(squadmate.get("squad_slot", 0))), 250.0, 1030.0)
 		squadmate["target_deck"] = target_deck
+		squadmate["attack"] = 0.0
 		enemies[index] = squadmate
 
 func _reinforcement_interval() -> float:
