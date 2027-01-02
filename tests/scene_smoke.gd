@@ -265,6 +265,39 @@ func _run_scene_smoke() -> void:
 	var extra_course_field_rejected := not bool((state.call("import_custom_course_code", extra_course_field_code) as Dictionary).get("valid", false))
 
 	var custom_course_deleted := bool(state.call("delete_custom_course", "smoke_test_course"))
+	var course_physics_a := load("res://course_builder.tscn").instantiate() as Node2D
+	var course_physics_b := load("res://course_builder.tscn").instantiate() as Node2D
+	get_root().add_child(course_physics_a)
+	get_root().add_child(course_physics_b)
+	await process_frame
+	for physics_probe in [course_physics_a, course_physics_b]:
+		physics_probe.set("cells", {})
+		physics_probe.set("playing", true)
+		physics_probe.set("runner_x", 200.0)
+		physics_probe.set("runner_y", 300.0)
+		physics_probe.set("runner_v", Vector2(100.0, 20.0))
+	course_physics_a.call("_process", 0.1)
+	course_physics_b.call("_process", 0.05)
+	course_physics_b.call("_process", 0.05)
+	var course_frame_independent := absf(float(course_physics_a.get("runner_x")) - float(course_physics_b.get("runner_x"))) < 0.001 and absf(float(course_physics_a.get("runner_y")) - float(course_physics_b.get("runner_y"))) < 0.001 and (course_physics_a.get("runner_v") as Vector2).distance_to(course_physics_b.get("runner_v")) < 0.001
+	course_physics_a.set("playing", false)
+	course_physics_a.set("cells", {Vector2i(2, 8):2,Vector2i(25, 8):3})
+	course_physics_a.set("runner_x", GRID_ORIGIN.x + CELL * 2.5)
+	course_physics_a.set("runner_y", GRID_ORIGIN.y + CELL * 8.5)
+	course_physics_a.set("runner_v", Vector2.ZERO)
+	course_physics_a.call("_resolve_runner")
+	var boost_first_contact := float((course_physics_a.get("runner_v") as Vector2).y) < -700.0
+	course_physics_a.set("runner_v", Vector2.ZERO)
+	course_physics_a.call("_resolve_runner")
+	var boost_does_not_repeat_while_contacting := is_zero_approx((course_physics_a.get("runner_v") as Vector2).y)
+	course_physics_a.set("runner_x", GRID_ORIGIN.x + CELL * 5.5)
+	course_physics_a.call("_resolve_runner")
+	course_physics_a.set("runner_x", GRID_ORIGIN.x + CELL * 2.5)
+	course_physics_a.call("_resolve_runner")
+	var boost_retriggers_on_reentry := float((course_physics_a.get("runner_v") as Vector2).y) < -700.0 and (course_physics_a.get("activated_boosts") as Dictionary).size() == 1
+	course_physics_a.queue_free()
+	course_physics_b.queue_free()
+	var course_physics_valid := course_frame_independent and boost_first_contact and boost_does_not_repeat_while_contacting and boost_retriggers_on_reentry
 	var original_courses_for_failure: Dictionary = state.get("custom_courses").duplicate(true)
 	var original_profile_save_path := str(state.get("profile_save_path"))
 	state.set("profile_save_path", "user://mj_missing_save_directory_%d/profile.cfg" % Time.get_ticks_usec())
@@ -277,9 +310,9 @@ func _run_scene_smoke() -> void:
 	var failed_course_delete_rolled_back := (state.get("custom_courses") as Dictionary) == delete_failure_fixture
 	state.set("custom_courses", original_courses_for_failure)
 	state.set("profile_save_path", original_profile_save_path)
-	var course_forge_valid := bool(course_validation.get("valid", false)) and int(course_validation.get("platforms", 0)) == 2 and int(course_validation.get("hazards", 0)) == 1 and int(course_validation.get("boosts", 0)) == 1 and missing_goal_rejected and missing_start_platform_rejected and out_of_bounds_rejected and invalid_tile_rejected and corrupt_course_data_rejected and course_roundtrip_valid and course_share_roundtrip and bool(all_boost_validation.get("valid", false)) and no_boost_objective_rejected and legacy_course_compatibility_valid and unsupported_objective_rejected and malformed_course_code_rejected and unsupported_course_version_rejected and duplicate_course_cells_rejected and extra_course_field_rejected and custom_course_deleted and failed_course_save_rejected and failed_course_save_rolled_back and failed_course_delete_rejected and failed_course_delete_rolled_back
+	var course_forge_valid := course_physics_valid and bool(course_validation.get("valid", false)) and int(course_validation.get("platforms", 0)) == 2 and int(course_validation.get("hazards", 0)) == 1 and int(course_validation.get("boosts", 0)) == 1 and missing_goal_rejected and missing_start_platform_rejected and out_of_bounds_rejected and invalid_tile_rejected and corrupt_course_data_rejected and course_roundtrip_valid and course_share_roundtrip and bool(all_boost_validation.get("valid", false)) and no_boost_objective_rejected and legacy_course_compatibility_valid and unsupported_objective_rejected and malformed_course_code_rejected and unsupported_course_version_rejected and duplicate_course_cells_rejected and extra_course_field_rejected and custom_course_deleted and failed_course_save_rejected and failed_course_save_rolled_back and failed_course_delete_rejected and failed_course_delete_rolled_back
 	if not course_forge_valid:
-		push_error("LOGIC_SMOKE_FAIL // Course Forge validation and persistent save/load // valid=%s all_boost=%s no_boost_rejected=%s missing_goal=%s missing_spawn=%s bounds=%s tile=%s corrupt=%s saved=%s roundtrip=%s share=%s legacy=%s unknown_objective=%s malformed=%s version=%s duplicate=%s extra=%s deleted=%s failed_save=%s save_rollback=%s failed_delete=%s delete_rollback=%s" % [str(course_validation), str(all_boost_validation), str(no_boost_objective_rejected), str(missing_goal_rejected), str(missing_start_platform_rejected), str(out_of_bounds_rejected), str(invalid_tile_rejected), str(corrupt_course_data_rejected), str(custom_course_saved), str(course_roundtrip_valid), str(course_share_roundtrip), str(legacy_course_compatibility_valid), str(unsupported_objective_rejected), str(malformed_course_code_rejected), str(unsupported_course_version_rejected), str(duplicate_course_cells_rejected), str(extra_course_field_rejected), str(custom_course_deleted), str(failed_course_save_rejected), str(failed_course_save_rolled_back), str(failed_course_delete_rejected), str(failed_course_delete_rolled_back)])
+		push_error("LOGIC_SMOKE_FAIL // Course Forge validation, persistence and physics // physics=%s valid=%s all_boost=%s no_boost_rejected=%s missing_goal=%s missing_spawn=%s bounds=%s tile=%s corrupt=%s saved=%s roundtrip=%s share=%s legacy=%s unknown_objective=%s malformed=%s version=%s duplicate=%s extra=%s deleted=%s failed_save=%s save_rollback=%s failed_delete=%s delete_rollback=%s" % [str(course_physics_valid), str(course_validation), str(all_boost_validation), str(no_boost_objective_rejected), str(missing_goal_rejected), str(missing_start_platform_rejected), str(out_of_bounds_rejected), str(invalid_tile_rejected), str(corrupt_course_data_rejected), str(custom_course_saved), str(course_roundtrip_valid), str(course_share_roundtrip), str(legacy_course_compatibility_valid), str(unsupported_objective_rejected), str(malformed_course_code_rejected), str(unsupported_course_version_rejected), str(duplicate_course_cells_rejected), str(extra_course_field_rejected), str(custom_course_deleted), str(failed_course_save_rejected), str(failed_course_save_rolled_back), str(failed_course_delete_rejected), str(failed_course_delete_rolled_back)])
 		quit(1)
 		return
 	var valid_lan_beacon := {"game":"MECH_JOCKEYS_BOUNTY","protocol":1,"port":24590,"host":"Test Host"}
