@@ -1569,6 +1569,7 @@ func _run_scene_smoke() -> void:
 		quit(1)
 		return
 	print("LOGIC_SMOKE_PASS // move slots, derived stats, hull compatibility and move metadata")
+	var goliath_touch_focus_release := false
 	for scene_path in SCENES:
 		var packed := load(scene_path) as PackedScene
 		if packed == null:
@@ -1879,7 +1880,7 @@ func _run_scene_smoke() -> void:
 			instance.set("touch_axis", 1.0)
 			instance.set("velocity", Vector2(120.0, 0.0))
 			instance.call("_notification", Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
-			var goliath_touch_focus_release := is_zero_approx(float(instance.get("touch_axis"))) and is_zero_approx((instance.get("velocity") as Vector2).x)
+			goliath_touch_focus_release = is_zero_approx(float(instance.get("touch_axis"))) and is_zero_approx((instance.get("velocity") as Vector2).x)
 			instance.set("touch_axis", original_touch_axis)
 			instance.set("velocity", original_touch_velocity)
 			var morrow_ambient_label := instance.find_child("MorrowAmbientGuidance", true, false) as Label
