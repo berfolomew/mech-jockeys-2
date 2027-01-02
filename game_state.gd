@@ -2506,8 +2506,9 @@ func goliath_module_connections_valid(module_names: Array, override_specs: Dicti
 
 func goliath_module_spec(module_name: String) -> Dictionary:
 	var saved_specs: Dictionary = goliath.get("module_specs", {})
-	if saved_specs.has(module_name):
-		return saved_specs[module_name].duplicate(true)
+	var saved_spec: Variant = saved_specs.get(module_name, null)
+	if saved_spec is Dictionary:
+		return saved_spec.duplicate(true)
 	if GOLIATH_MODULE_CATALOG.has(module_name):
 		return GOLIATH_MODULE_CATALOG[module_name].duplicate(true)
 	return GOLIATH_BASE_MODULE_SPECS.get(module_name, {}).duplicate(true)
