@@ -365,8 +365,6 @@ func _preferred_installation_target(role: String, squad_id: int = 0) -> String:
 			var other_squad_id := int(squadmate.get("squad_id", -1))
 			if other_squad_id == squad_id or floori(float(other_squad_id) / 10.0) != current_wave:
 				continue
-			if not bool(squadmate.get("coordinator", false)):
-				continue
 			var claimed := str(squadmate.get("target_installation", ""))
 			if claimed != "" and GameState.is_goliath_installation_built(claimed) and GameState.goliath_installation_integrity(claimed) > 0:
 				claimed_targets[claimed] = true
