@@ -242,11 +242,13 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, axis * WALK_SPEED, 1500.0 * delta)
 	velocity.y += GRAVITY * delta
 	var previous_player_x := player.x
+	var previous_player_y := player.y
 	player += velocity * delta
 	player.x = clampf(player.x, 100.0, _ship_length() - 100.0)
 	player.x = _clamp_player_to_compartment_doors(previous_player_x, player.x, player_deck)
 	player.x = _clamp_player_to_hull_clearance(previous_player_x, player.x, player_deck)
 	player.x = _clamp_player_to_furnishing_clearance(previous_player_x, player.x, player_deck)
+	_resolve_furnishing_vertical_collision(previous_player_y)
 	var active_floor_y := 320.0 if player_deck == 1 else 500.0
 	if player_deck == 0 or player_deck == 1:
 		var minimum_player_y := _goliath_player_minimum_y(player.x, player_deck)
@@ -267,6 +269,24 @@ func _physics_process(delta: float) -> void:
 			morrow_ambient_label.text = _morrow_contextual_line()
 	_monitor_morrow_events(delta)
 	queue_redraw()
+
+func _resolve_furnishing_vertical_collision(previous_y: float) -> void:
+	if velocity.y < 0.0:
+		return
+	var landing_y := INF
+	const PLAYER_HALF_WIDTH := 18.0
+	for item in interactables:
+		if not bool(item.get("interior_object", false)) or not bool(item.get("blocks_floor", false)):
+			continue
+		var obstacle: Rect2 = item.get("rect", Rect2())
+		var obstacle_deck := 1 if obstacle.get_center().y < 330.0 else 0
+		if obstacle_deck != player_deck:
+			continue
+		if previous_y <= obstacle.position.y and player.y >= obstacle.position.y and player.x + PLAYER_HALF_WIDTH > obstacle.position.x and player.x - PLAYER_HALF_WIDTH < obstacle.end.x:
+			landing_y = minf(landing_y, obstacle.position.y)
+	if is_finite(landing_y):
+		player.y = landing_y
+		velocity.y = 0.0
 
 func _clamp_player_to_furnishing_clearance(previous_x: float, desired_x: float, deck: int) -> float:
 	if deck < 0 or deck > 1 or is_equal_approx(previous_x, desired_x):
