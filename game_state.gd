@@ -605,7 +605,7 @@ func get_custom_courses() -> Array[Dictionary]:
 	for course_id in custom_courses.keys():
 		var entry: Dictionary = custom_courses[course_id]
 		var conditions := _sanitize_course_conditions(entry.get("conditions", {}))
-		result.append({"id":str(course_id),"name":str(entry.get("name", course_id)),"platforms":int(entry.get("platforms", 0)),"hazards":int(entry.get("hazards", 0)),"boosts":int(entry.get("boosts", 0)),"require_all_boosts":bool(conditions.get("require_all_boosts", false)),"require_no_hazard_resets":bool(conditions.get("require_no_hazard_resets", false))})
+		result.append({"id":str(course_id),"name":str(entry.get("name", course_id)),"platforms":int(entry.get("platforms", 0)),"hazards":int(entry.get("hazards", 0)),"boosts":int(entry.get("boosts", 0)),"require_all_boosts":bool(conditions.get("require_all_boosts", false)),"require_no_hazard_resets":bool(conditions.get("require_no_hazard_resets", false)),"time_limit_seconds":int(conditions.get("time_limit_seconds", 0))})
 	result.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return str(a.name).nocasecmp_to(str(b.name)) < 0)
 	return result
 
