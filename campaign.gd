@@ -287,11 +287,15 @@ func _build_stage() -> void:
 				operation_name = str(approved_mission.get("title", "APPROVED FIELD OPERATION")).to_upper()
 				operation_brief = str(approved_mission.get("summary", "Complete the approved local deployment.")) + " OWNER-APPROVED WORLD FOUNDRY CONTRACT."
 				operation_reward = 100
-				var action_name := str(approved_mission.get("objective", "interact")).to_upper()
+				var objective_kind := str(approved_mission.get("objective", "interact")).to_lower()
 				var target_name := str(approved_mission.get("target", approved_mission.get("boss_name", "LOCAL OBJECTIVE"))).to_upper()
 				var objective_positions = [650.0, 1850.0, 2750.0] if high_risk else [350.0, 1500.0, 2700.0]
 				for objective_index in range(objective_positions.size()):
-					mission_objectives.append({"x":objective_positions[objective_index],"name":"%s // %s %02d" % [action_name, target_name, objective_index + 1],"done":false})
+					var objective := {"x":objective_positions[objective_index],"name":"%s // %s %02d" % [objective_kind.to_upper(), target_name, objective_index + 1],"done":false,"kind":objective_kind,"target":target_name,"progress":0}
+					mission_objectives.append(objective)
+					if objective_kind == "defeat":
+						var target_hp := 155.0 if high_risk else 125.0
+						enemies.append({"x":objective_positions[objective_index],"y":478.0,"hp":target_hp,"max_hp":target_hp,"dir":(-1.0 if posmod(objective_index, 2) == 0 else 1.0),"objective_target":true,"objective_index":objective_index,"name":target_name + " // OBJECTIVE %02d" % (objective_index + 1),"damage":(17 if high_risk else 14)})
 				if ["BOSS", "STAGE"].has(str(approved_mission.get("category", ""))):
 					_spawn_approved_boss(approved_mission, high_risk)
 		_apply_mission_stage_layout(GameState.active_mission, high_risk)
@@ -500,9 +504,10 @@ func _update_projectiles(delta: float) -> void:
 				if absf(float(shot["x"]) - float(enemy["x"])) < float(shot["radius"]) + 25.0 and absf(float(shot["y"]) - float(enemy["y"])) < float(shot["radius"]) + 35.0:
 					enemy["hp"] = float(enemy["hp"]) - float(shot["damage"])
 					if float(enemy["hp"]) <= 0.0:
+						_complete_mission_objective_for_enemy(enemy)
 						if bool(enemy.get("boss", false)):
 							_record_boss_defeat(str(enemy.get("name", "BOSS")))
-						else:
+						elif not bool(enemy.get("objective_target", false)):
 							notice = "HOSTILE PATROL DISABLED"
 						enemies.remove_at(enemy_index)
 					else:
@@ -910,18 +915,57 @@ func _mission_objectives_remaining() -> int:
 			remaining += 1
 	return remaining
 
+func _complete_mission_objective_for_enemy(enemy: Dictionary) -> void:
+	if not bool(enemy.get("objective_target", false)):
+		return
+	var objective_index := int(enemy.get("objective_index", -1))
+	if objective_index < 0 or objective_index >= mission_objectives.size():
+		return
+	var objective: Dictionary = mission_objectives[objective_index]
+	if bool(objective.get("done", false)):
+		return
+	objective["done"] = true
+	mission_objectives[objective_index] = objective
+	notice = "%s DEFEATED // %d OBJECTIVES REMAIN" % [str(enemy.get("name", "TARGET")), _mission_objectives_remaining()]
+	queue_redraw()
+
+
 func _interact_objective() -> void:
 	if not mission_mode:
 		notice = "NO ACTIVE MISSION OBJECTIVE"
 		return
 	for i in range(mission_objectives.size()):
 		var objective: Dictionary = mission_objectives[i]
-		if not bool(objective["done"]) and absf(float(objective["x"]) - player.x) < 105.0 and absf(470.0 - player.y) < 110.0:
+		if bool(objective.get("done", false)) or absf(float(objective.get("x", -10000.0)) - player.x) >= 105.0 or absf(470.0 - player.y) >= 110.0:
+			continue
+		var objective_kind := str(objective.get("kind", "interact"))
+		if objective_kind == "defeat":
+			notice = "OBJECTIVE TARGET ACTIVE // DEFEAT %s" % str(objective.get("target", "HOSTILE"))
+			return
+		if objective_kind == "sabotage":
+			var progress := int(objective.get("progress", 0)) + 1
+			objective["progress"] = progress
+			if progress < 3:
+				mission_objectives[i] = objective
+				notice = "SABOTAGE IN PROGRESS // %d/3" % progress
+				queue_redraw()
+				return
 			objective["done"] = true
 			mission_objectives[i] = objective
-			notice = "%s SECURED // %d OBJECTIVES REMAIN" % [str(objective["name"]), _mission_objectives_remaining()]
+			notice = "%s DISABLED // %d OBJECTIVES REMAIN" % [str(objective.get("name", "SYSTEM")), _mission_objectives_remaining()]
 			queue_redraw()
 			return
+		if objective_kind == "collect":
+			objective["done"] = true
+			mission_objectives[i] = objective
+			notice = "%s RECOVERED // %d OBJECTIVES REMAIN" % [str(objective.get("name", "DATA")), _mission_objectives_remaining()]
+			queue_redraw()
+			return
+		objective["done"] = true
+		mission_objectives[i] = objective
+		notice = "%s SECURED // %d OBJECTIVES REMAIN" % [str(objective.get("name", "OBJECTIVE")), _mission_objectives_remaining()]
+		queue_redraw()
+		return
 	notice = "MOVE CLOSER TO AN ACTIVE OBJECTIVE"
 
 func _strike(move_slot: int = 0) -> void:
@@ -987,10 +1031,11 @@ func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 				enemy["hp"] = float(enemy["hp"]) - damage
 				enemy["x"] = move_toward(float(enemy["x"]), player.x + player_facing * 45.0, 100.0)
 				if float(enemy["hp"]) <= 0.0:
+					_complete_mission_objective_for_enemy(enemy)
 					if bool(enemy.get("boss", false)):
 						boss_defeated = true
 						notice = "%s DEFEATED // FINAL GATE OPEN" % str(enemy.get("name", "BOSS"))
-					else:
+					elif not bool(enemy.get("objective_target", false)):
 						notice = "HOSTILE PATROL DISABLED"
 					enemies.remove_at(i)
 				else:
@@ -1004,9 +1049,10 @@ func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 		if absf(float(enemies[i]["x"]) - hitbox_center.x) <= strike_flash_width * 0.5 and absf(float(enemies[i]["y"]) - hitbox_center.y) <= strike_flash_height * 0.5:
 			enemies[i]["hp"] = float(enemies[i]["hp"]) - damage
 			if float(enemies[i]["hp"]) <= 0.0:
+				_complete_mission_objective_for_enemy(enemies[i])
 				if bool(enemies[i].get("boss", false)):
 					_record_boss_defeat(str(enemies[i].get("name", "BOSS")))
-				else:
+				elif not bool(enemies[i].get("objective_target", false)):
 					notice = "HOSTILE PATROL DISABLED"
 				enemies.remove_at(i)
 			else:
