@@ -896,10 +896,10 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 	var move := GameState.move_data(move_name)
 	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * _defense_strike_damage() * (1.5 if pogo else 1.0)
 	var kind := str(move.get("kind", "MELEE"))
-	var hitbox: Dictionary = move.get("hitbox", {})
-	var move_offset: Vector2 = hitbox.get("offset", Vector2(float(move.get("reach", 80.0)) * 0.55, -8.0))
-	player_active_hitbox_width = maxf(1.0, float(hitbox.get("width", float(move.get("reach", 80.0)) * 1.2)))
-	player_active_hitbox_height = maxf(1.0, float(hitbox.get("height", 68.0)))
+	var hitbox_profile := _boarding_move_hitbox(move)
+	var move_offset: Vector2 = hitbox_profile.get("offset", Vector2(float(move.get("reach", 80.0)) * 0.55, -8.0))
+	player_active_hitbox_width = float(hitbox_profile.get("width", float(move.get("reach", 80.0)) * 1.2))
+	player_active_hitbox_height = float(hitbox_profile.get("height", 68.0))
 	player_active_hitbox_offset = move_offset.x
 	player_active_hitbox_vertical_offset = move_offset.y
 	player_active_hitbox_timer = maxf(1.0 / 60.0, float(move.get("active_frames", 4)) / 60.0) if kind in ["MELEE", "DASH"] else 0.0
@@ -910,7 +910,7 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 		notice = "%s // PROJECTILE RELEASED" % move_name.to_upper()
 		return
 	if kind == "TRAP":
-		boarding_traps.append({"x":player_x + player_facing * float(move.get("reach", 80.0)) * 0.7,"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":damage,"deck":player_deck})
+		boarding_traps.append({"x":player_x + player_facing * float(hitbox_profile.get("reach", move.get("reach", 80.0))) * 0.7,"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":damage,"deck":player_deck})
 		notice = "%s // DECK FIELD DEPLOYED" % move_name.to_upper()
 		return
 	if kind == "COUNTER":
@@ -920,7 +920,7 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 		return
 	if kind == "DASH":
 		var movement: Vector2 = move.get("movement", Vector2(90.0, 0.0))
-		player_x = clampf(player_x + player_facing * movement.x, 155.0, 1125.0)
+		player_x = clampf(player_x + player_facing * movement.x * float(hitbox_profile.get("reach_scale", 1.0)), 155.0, 1125.0)
 	if kind == "PULL":
 		var pulled := false
 		for enemy_index in range(enemies.size() - 1, -1, -1):
@@ -928,7 +928,7 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 			if int(target.get("deck", 0)) != player_deck:
 				continue
 			var distance := absf(float(target.get("x", 0.0)) - player_x)
-			if distance <= float(move.get("reach", 100.0)) + 35.0:
+			if distance <= float(hitbox_profile.get("reach", move.get("reach", 100.0))) + 35.0:
 				target["hp"] = float(target.get("hp", 0.0)) - damage
 				target["x"] = move_toward(float(target.get("x", 0.0)), player_x + player_facing * 42.0, 120.0)
 				if float(target["hp"]) <= 0.0:
@@ -972,6 +972,21 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 		enemies[target_index] = enemy
 		notice = "%s // %.0f DAMAGE" % [move_name.to_upper(), damage]
 
+
+func _boarding_move_hitbox(move: Dictionary) -> Dictionary:
+	var hitbox: Dictionary = move.get("hitbox", {})
+	var strike_part := str(move.get("strike_part", "ARM"))
+	var reach_scale := clampf(float(GameState.mech.get("arm_reach", 1.0)), 0.9, 1.16) if strike_part == "ARM" else clampf(float(GameState.mech.get("leg_stride", 1.0)), 0.85, 1.2)
+	var width_scale := clampf(float(GameState.mech.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(GameState.mech.get("leg_stride", 1.0)), 0.85, 1.2)
+	var height_scale := clampf(float(GameState.mech.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(GameState.mech.get("leg_stance", 1.0)), 0.85, 1.3)
+	var authored_offset: Vector2 = hitbox.get("offset", Vector2(float(move.get("reach", 80.0)) * 0.55, -8.0))
+	return {
+		"reach":float(move.get("reach", 80.0)) * reach_scale,
+		"reach_scale":reach_scale,
+		"width":maxf(1.0, float(hitbox.get("width", float(move.get("reach", 80.0)) * 1.2)) * width_scale),
+		"height":maxf(1.0, float(hitbox.get("height", 68.0)) * height_scale),
+		"offset":Vector2(authored_offset.x * reach_scale, authored_offset.y * height_scale)
+	}
 
 func _boarding_attack_rect() -> Rect2:
 	var center := Vector2(player_x + player_facing * player_active_hitbox_offset, _floor_y(player_deck) - 40.0 + player_active_hitbox_vertical_offset)
