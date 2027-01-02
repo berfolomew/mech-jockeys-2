@@ -1398,9 +1398,11 @@ func recalculate_mech_stats() -> void:
 		mech[stat] = stats[stat]
 
 func set_mech_loadout(loadout: Dictionary) -> void:
+	var previous_mech := mech.duplicate(true)
 	mech = loadout.duplicate(true)
 	recalculate_mech_stats()
-	save_profile()
+	if not save_profile():
+		mech = previous_mech
 
 func complete_stage(stage_id: String, reward: int) -> void:
 	if not completed_stages.has(stage_id):
@@ -1624,15 +1626,23 @@ func purchase_manufacturer_product(product_id: String) -> bool:
 	for product in manufacturer_products():
 		if str(product["id"]) != product_id:
 			continue
-		if owned_products.has(product_id) or credits < int(product["price"]):
+		var price := int(product.get("price", 0))
+		if owned_products.has(product_id) or price < 0 or credits < price:
 			return false
-		credits -= int(product["price"])
+		var previous_credits := credits
+		var previous_owned_products := owned_products.duplicate()
+		var previous_mech := mech.duplicate(true)
+		credits -= price
 		owned_products.append(product_id)
-		var equipment: Dictionary = product["equip"]
+		var equipment: Dictionary = product.get("equip", {})
 		for stat in equipment:
 			mech[stat] = equipment[stat]
 		recalculate_mech_stats()
-		save_profile()
+		if not save_profile():
+			credits = previous_credits
+			owned_products = previous_owned_products
+			mech = previous_mech
+			return false
 		return true
 	return false
 
@@ -1641,11 +1651,14 @@ func equip_manufacturer_product(product_id: String) -> bool:
 		return false
 	for product in manufacturer_products():
 		if str(product["id"]) == product_id:
-			var equipment: Dictionary = product["equip"]
+			var previous_mech := mech.duplicate(true)
+			var equipment: Dictionary = product.get("equip", {})
 			for stat in equipment:
 				mech[stat] = equipment[stat]
 			recalculate_mech_stats()
-			save_profile()
+			if not save_profile():
+				mech = previous_mech
+				return false
 			return true
 	return false
 
