@@ -1593,16 +1593,18 @@ func _build_interior_object(object_name: String, cost: int) -> void:
 			notice = "ROOM FIT-OUT REJECTED // NO VALID FOOTPRINT IN THE SELECTED COMPARTMENT"
 			return
 	if GameState.build_goliath_interior_object(object_name, cost):
-			if not preferred_build_compartment.is_empty():
-				GameState.set_goliath_placement_2d(object_name, target_position)
-				preferred_build_compartment.clear()
-			notice = "INTERIOR OBJECT BUILT // %s // ROOM ASSIGNMENT SAVED" % object_name.to_upper()
+		if not preferred_build_compartment.is_empty():
+			GameState.set_goliath_placement_2d(object_name, target_position)
+			preferred_build_compartment.clear()
+		notice = "INTERIOR OBJECT BUILT // %s // ROOM ASSIGNMENT SAVED" % object_name.to_upper()
 		var menu := get_node_or_null("BuildMenuLayer")
 		if menu != null:
 			menu.queue_free()
 			call_deferred("_open_build_menu")
 		_sync_installation_positions()
 		queue_redraw()
+	else:
+		notice = "INTERIOR OBJECT BUILD FAILED // CHECK CREDITS, DUPLICATES OR ROOM CAPACITY"
 
 func _build_module(module_name: String, cost: int) -> void:
 	if GameState.install_goliath_module(module_name, cost):
