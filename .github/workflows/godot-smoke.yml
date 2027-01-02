@@ -3,6 +3,7 @@ name: Godot 4.8 headless smoke test
 on:
   push:
     branches:
+      - main
       - integration/mech-jockeys-connected-foundation
   pull_request:
     branches:
