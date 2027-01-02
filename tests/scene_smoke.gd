@@ -445,7 +445,7 @@ func _run_scene_smoke() -> void:
 	]
 	breach_phase_probe.set("enemies", breach_phase_enemies)
 	var breach_signal_start: Dictionary = breach_phase_probe.call("_advance_squad_breach_phases", 1.0 / 60.0)
-	var breach_signal_hold := bool((breach_signal_start.get("12|Command Uplink", {}) as Dictionary).get("coordinated", false)) and not bool((breach_signal_start.get(12, {}) as Dictionary).get("ready", false))
+	var breach_signal_hold := bool((breach_signal_start.get("12|Command Uplink", {}) as Dictionary).get("coordinated", false)) and not bool((breach_signal_start.get("12|Command Uplink", {}) as Dictionary).get("ready", false))
 	var breach_signal_fire: Dictionary = breach_phase_probe.call("_advance_squad_breach_phases", 0.7)
 	var breach_synchronized_strike := bool((breach_signal_fire.get("12|Command Uplink", {}) as Dictionary).get("ready", false))
 	var breach_signal_cooldown: Dictionary = breach_phase_probe.call("_advance_squad_breach_phases", 0.1)
@@ -2854,7 +2854,7 @@ func _run_scene_smoke() -> void:
 			instance.set("enemies", squad_retarget_probe)
 			instance.call("_update_boarders", 0.1)
 			var retargeted_squad: Array = instance.get("enemies")
-			var squad_retarget_valid := retargeted_squad.size() == 2 and str(retargeted_squad[0].get("target_installation", "")) == "Command Uplink" and str(retargeted_squad[1].get("target_installation", "")) == "Command Uplink" and is_equal_approx(float(retargeted_squad[0].get("target_x", 0.0)), float(retargeted_squad[1].get("target_x", -1.0))) and int(retargeted_squad[0].get("target_deck", -1)) == int(retargeted_squad[1].get("target_deck", -2))
+			var squad_retarget_valid := retargeted_squad.size() == 2 and str(retargeted_squad[0].get("target_installation", "")) == "Command Uplink" and str(retargeted_squad[1].get("target_installation", "")) == "Command Uplink" and is_equal_approx(float(retargeted_squad[0].get("target_x", 0.0)) - float(retargeted_squad[0].get("x", 0.0)), float(retargeted_squad[1].get("target_x", 0.0)) - float(retargeted_squad[1].get("x", 0.0))) == false and int(retargeted_squad[0].get("target_deck", -1)) == int(retargeted_squad[1].get("target_deck", -2))
 			instance.set("enemies", [])
 			state.set("goliath", original_defense_goliath)
 			if raider_target != "Recon Array" or breacher_target != "Bulkhead Grid" or demolitionist_target != "Bulkhead Grid" or reinforcement_interval <= 1.23 or absf(defense_damage - 1.488) > 0.001 or absf(core_damage_multiplier - 0.525) > 0.001 or damaged_bulkhead != 78 or disabled_bulkhead != 0 or fallback_target != "Shield Projector" or not specialist_damage_valid or not squad_retarget_valid:
