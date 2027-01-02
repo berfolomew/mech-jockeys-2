@@ -3115,6 +3115,20 @@ func _run_scene_smoke() -> void:
 			var open_door_allows_pilot := is_equal_approx(float(planner_test_instance.call("_clamp_player_to_compartment_doors", command_boundary_x - 80.0, command_boundary_x + 80.0, 0)), command_boundary_x + 80.0)
 			var reverse_closed_door_valid := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, false)) and is_equal_approx(float(planner_test_instance.call("_clamp_player_to_compartment_doors", command_boundary_x + 80.0, command_boundary_x - 80.0, 0)), command_boundary_x + 24.0)
 			var upper_deck_door_independent := is_equal_approx(float(planner_test_instance.call("_clamp_player_to_compartment_doors", command_boundary_x - 80.0, command_boundary_x + 80.0, 1)), command_boundary_x + 80.0)
+			var closed_wall_records: Array = planner_test_instance.call("_compartment_wall_render_records")
+			var closed_wall_record: Dictionary = {}
+			for wall_record in closed_wall_records:
+				if int(wall_record.get("deck", -1)) == 0 and str(wall_record.get("left_module", "")) == "Command Spine" and int(wall_record.get("left_bay", -1)) == 0 and int(wall_record.get("right_bay", -1)) == 1:
+					closed_wall_record = wall_record
+					break
+			var closed_wall_render_valid := not closed_wall_record.is_empty() and not bool(closed_wall_record.get("open", true)) and float(closed_wall_record.get("ceiling_y", 999.0)) < float(closed_wall_record.get("opening_top", -1.0)) and float(closed_wall_record.get("opening_top", -1.0)) < float(closed_wall_record.get("floor_y", -1.0)) and absf(float(closed_wall_record.get("boundary_x", -1000.0)) - command_boundary_x) < 0.001
+			var planner_wall_reopen_valid := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, true))
+			var open_wall_records: Array = planner_test_instance.call("_compartment_wall_render_records")
+			var open_wall_render_valid := false
+			for wall_record in open_wall_records:
+				if int(wall_record.get("deck", -1)) == 0 and str(wall_record.get("left_module", "")) == "Command Spine" and int(wall_record.get("left_bay", -1)) == 0 and int(wall_record.get("right_bay", -1)) == 1:
+					open_wall_render_valid = bool(wall_record.get("open", false)) and float(wall_record.get("opening_top", -1.0)) < float(wall_record.get("floor_y", -1.0))
+					break
 			planner_test_instance.set("player_deck", 0)
 			planner_test_instance.set("player", Vector2(command_boundary_x, 500.0))
 			var occupied_threshold_blocks_closure := bool(planner_test_instance.call("_player_blocks_door_closure", 0, "Command Spine", 1))
@@ -3153,8 +3167,8 @@ func _run_scene_smoke() -> void:
 			state.set("goliath", original_planner_goliath)
 			planner_test_instance.queue_free()
 			await process_frame
-			if not planner_ui_valid or not room_editor_lifecycle_valid or not planner_door_ui_valid or not vertical_link_ui_valid or not editable_partition_ui_valid or not partition_restored or not initial_connectivity_ui_valid or not planner_door_close_valid or not closed_connectivity_ui_valid or not planner_door_reopen_valid or not reopened_connectivity_ui_valid or not morrow_compartment_valid or not planner_door_close_for_walk or not closed_door_blocks_pilot or not planner_door_reopen_for_walk or not open_door_allows_pilot or not reverse_closed_door_valid or not upper_deck_door_independent or not occupied_threshold_blocks_closure or not clear_threshold_allows_closure or not other_deck_does_not_block_closure:
-				push_error("LOGIC_SMOKE_FAIL // planner=%s room_editor=%s doorui=%s initial=%s close=%s closed=%s reopen=%s reopened=%s morrow=%s walk_block=%s walk_open=%s reverse=%s upper=%s label=%s report=%s" % [str(planner_ui_valid), str(room_editor_lifecycle_valid), str(planner_door_ui_valid), str(initial_connectivity_ui_valid), str(planner_door_close_valid), str(closed_connectivity_ui_valid), str(planner_door_reopen_valid), str(reopened_connectivity_ui_valid), str(morrow_compartment_valid), str(planner_door_close_for_walk and closed_door_blocks_pilot), str(open_door_allows_pilot), str(reverse_closed_door_valid), str(upper_deck_door_independent), str(connectivity_label.text if connectivity_label != null else "MISSING"), morrow_compartment_report])
+			if not planner_ui_valid or not room_editor_lifecycle_valid or not planner_door_ui_valid or not vertical_link_ui_valid or not editable_partition_ui_valid or not partition_restored or not initial_connectivity_ui_valid or not planner_door_close_valid or not closed_connectivity_ui_valid or not planner_door_reopen_valid or not reopened_connectivity_ui_valid or not morrow_compartment_valid or not planner_door_close_for_walk or not closed_door_blocks_pilot or not planner_door_reopen_for_walk or not open_door_allows_pilot or not reverse_closed_door_valid or not upper_deck_door_independent or not closed_wall_render_valid or not planner_wall_reopen_valid or not open_wall_render_valid or not occupied_threshold_blocks_closure or not clear_threshold_allows_closure or not other_deck_does_not_block_closure:
+				push_error("LOGIC_SMOKE_FAIL // planner=%s room_editor=%s doorui=%s initial=%s close=%s closed=%s reopen=%s reopened=%s morrow=%s walk_block=%s walk_open=%s reverse=%s upper=%s label=%s report=%s" % [str(planner_ui_valid), str(room_editor_lifecycle_valid), str(planner_door_ui_valid), str(initial_connectivity_ui_valid), str(planner_door_close_valid), str(closed_connectivity_ui_valid), str(planner_door_reopen_valid), str(reopened_connectivity_ui_valid), str(morrow_compartment_valid), str(planner_door_close_for_walk and closed_door_blocks_pilot), str(open_door_allows_pilot), str(reverse_closed_door_valid), str(upper_deck_door_independent), str(closed_wall_render_valid and planner_wall_reopen_valid and open_wall_render_valid), str(connectivity_label.text if connectivity_label != null else "MISSING"), morrow_compartment_report])
 				quit(1)
 				return
 			var original_door_goliath: Dictionary = state.get("goliath").duplicate(true)
