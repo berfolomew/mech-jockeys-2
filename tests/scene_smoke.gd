@@ -441,6 +441,34 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Goliath placement/repair rollback placement=%s rollback=%s invalid=%s legacy=%s legacy_rollback=%s repair=%s repair_rollback=%s" % [str(failed_placement_rejected), str(failed_placement_rolled_back), str(invalid_placement_rejected), str(failed_legacy_placement_rejected), str(failed_legacy_placement_rolled_back), str(failed_installation_repair_rejected), str(failed_installation_repair_rolled_back)])
 		quit(1)
 		return
+	var original_hull_integrity := int(state.get("goliath_integrity"))
+	var original_pilot_integrity := int(state.get("pilot_integrity"))
+	var original_repair_credits := int(state.get("credits"))
+	var original_repair_history: Array = (state.get("morrow_history") as Array).duplicate(true)
+	var original_repair_rapport := int(state.get("morrow_rapport"))
+	var original_repair_arc := int(state.get("morrow_arc_stage"))
+	var repair_failure_path := str(state.get("profile_save_path"))
+	state.set("credits", maxi(5000, original_repair_credits))
+	state.set("goliath_integrity", 50)
+	state.set("pilot_integrity", 50)
+	state.set("profile_save_path", "user://mj_missing_hull_repair_directory_%d/profile.cfg" % Time.get_ticks_usec())
+	var failed_hull_repair_rejected := int(state.call("repair_goliath_hull")) == 0
+	var failed_hull_repair_rolled_back := int(state.get("goliath_integrity")) == 50 and int(state.get("credits")) == 5000 and (state.get("morrow_history") as Array) == original_repair_history and int(state.get("morrow_rapport")) == original_repair_rapport and int(state.get("morrow_arc_stage")) == original_repair_arc
+	var failed_pilot_repair_rejected := int(state.call("repair_pilot_mech")) == 0
+	var failed_pilot_repair_rolled_back := int(state.get("pilot_integrity")) == 50 and int(state.get("credits")) == 5000 and (state.get("morrow_history") as Array) == original_repair_history and int(state.get("morrow_rapport")) == original_repair_rapport and int(state.get("morrow_arc_stage")) == original_repair_arc
+	state.set("profile_save_path", repair_failure_path)
+	state.set("goliath_integrity", original_hull_integrity)
+	state.set("pilot_integrity", original_pilot_integrity)
+	state.set("credits", original_repair_credits)
+	state.set("morrow_history", original_repair_history)
+	state.set("morrow_rapport", original_repair_rapport)
+	state.set("morrow_arc_stage", original_repair_arc)
+	state.call("save_profile")
+	var repair_transaction_valid := failed_hull_repair_rejected and failed_hull_repair_rolled_back and failed_pilot_repair_rejected and failed_pilot_repair_rolled_back
+	if not repair_transaction_valid:
+		push_error("LOGIC_SMOKE_FAIL // Hull/Pilot repair persistence rollback hull=%s/%s pilot=%s/%s" % [str(failed_hull_repair_rejected), str(failed_hull_repair_rolled_back), str(failed_pilot_repair_rejected), str(failed_pilot_repair_rolled_back)])
+		quit(1)
+		return
 	var valid_lan_beacon := {"game":"MECH_JOCKEYS_BOUNTY","protocol":1,"port":24590,"host":"Test Host"}
 	var parsed_lan_beacon: Dictionary = network_session.call("_parse_lan_beacon", JSON.stringify(valid_lan_beacon), "192.168.1.50")
 	var invalid_lan_beacon := valid_lan_beacon.duplicate(true)
