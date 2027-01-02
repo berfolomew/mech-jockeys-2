@@ -456,7 +456,7 @@ func _open_compartment_planner() -> void:
 			contents_label.add_theme_font_size_override("font_size", 11)
 			contents_label.add_theme_color_override("font_color", Color("#a8bad0"))
 			contents_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			contents_label.text = "ROOM CONTENTS // " + (", ".join(contents_entries) if not contents_entries.is_empty() else "EMPTY / READY FOR FIT-OUT")
+			contents_label.text = "ROOM CONTENTS // " + (", ".join(PackedStringArray(contents_entries)) if not contents_entries.is_empty() else "EMPTY / READY FOR FIT-OUT")
 			box.add_child(contents_label)
 	var partition_heading := Label.new()
 	partition_heading.text = "EDITABLE DECK PARTITIONS // ADJUST BAY BOUNDARIES WITH STRUCTURAL CLEARANCE"
