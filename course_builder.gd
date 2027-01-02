@@ -8,6 +8,8 @@ const GRID_W: int = 28
 const GRID_H: int = 10
 const TOOL_NAMES: Array[String] = ["PLATFORM", "HAZARD", "BOOST", "GOAL", "ERASE"]
 const TOOL_COLORS: Array[Color] = [Color("#4fc3dc"), Color("#ff6577"), Color("#ffd166"), Color("#93e179"), Color("#56627a")]
+const RUNNER_FIXED_STEP: float = 1.0 / 120.0
+const RUNNER_MAX_FRAME_DELTA: float = 0.1
 
 var cells: Dictionary = {}
 var selected_tool: int = 0
@@ -22,6 +24,8 @@ var saved_course_list: OptionButton
 var course_status_label: Label
 var objective_mode_select: OptionButton
 var activated_boosts: Dictionary = {}
+var boost_contact_state: Dictionary = {}
+var physics_accumulator: float = 0.0
 var course_code_input: LineEdit
 var touch_left := false
 var touch_right := false
@@ -213,6 +217,7 @@ func _import_course_code() -> void:
 	cells = (imported.get("cells", {}) as Dictionary).duplicate(true)
 	_apply_course_conditions(imported.get("conditions", {}))
 	activated_boosts.clear()
+	boost_contact_state.clear()
 	course_name_input.text = str(imported.get("name", "Imported Course"))
 	playing = false
 	touch_left = false
@@ -236,6 +241,7 @@ func _load_course() -> void:
 	cells = (saved.cells as Dictionary).duplicate(true)
 	_apply_course_conditions(saved.get("conditions", {}))
 	activated_boosts.clear()
+	boost_contact_state.clear()
 	course_name_input.text = str(saved.name)
 	playing = false
 	play_message = "Loaded %s // edit, test or save your course" % str(saved.name)
@@ -282,6 +288,8 @@ func _toggle_play() -> void:
 	objective_mode_select.disabled = playing
 	if playing:
 		activated_boosts.clear()
+		boost_contact_state.clear()
+		physics_accumulator = 0.0
 		runner_x = GRID_ORIGIN.x + CELL * 1.5
 		runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
 		runner_v = Vector2.ZERO
@@ -335,28 +343,40 @@ func _edit_course_at(local_position: Vector2) -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	if playing:
-		var axis: float = Input.get_axis("ui_left", "ui_right")
-		if touch_left or Input.is_key_pressed(KEY_A):
-			axis = -1.0
-		elif touch_right or Input.is_key_pressed(KEY_D):
-			axis = 1.0
-		runner_v.x = move_toward(runner_v.x, axis * 260.0, 1400.0 * delta)
-		if (touch_jump or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_action_just_pressed("ui_accept")) and _runner_on_ground():
-			runner_v.y = -540.0
-			touch_jump = false
-		runner_v.y += 1350.0 * delta
-		runner_x += runner_v.x * delta
-		_clamp_runner_to_course_bounds()
-		var previous_runner_y := runner_y
-		runner_y += runner_v.y * delta
-		_resolve_runner(previous_runner_y)
-		if runner_y > 610.0:
-			runner_x = GRID_ORIGIN.x + CELL * 1.5
-			runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
-			runner_v = Vector2.ZERO
-			play_message = "Reset! Avoid hazards and try again"
+	if not playing:
+		physics_accumulator = 0.0
+		return
+	physics_accumulator += minf(maxf(0.0, delta), RUNNER_MAX_FRAME_DELTA)
+	var steps := 0
+	while physics_accumulator >= RUNNER_FIXED_STEP and steps < 12 and playing:
+		_step_runner(RUNNER_FIXED_STEP)
+		physics_accumulator -= RUNNER_FIXED_STEP
+		steps += 1
+	if steps > 0:
 		queue_redraw()
+
+func _step_runner(step_delta: float) -> void:
+	var axis: float = Input.get_axis("ui_left", "ui_right")
+	if touch_left or Input.is_key_pressed(KEY_A):
+		axis = -1.0
+	elif touch_right or Input.is_key_pressed(KEY_D):
+		axis = 1.0
+	runner_v.x = move_toward(runner_v.x, axis * 260.0, 1400.0 * step_delta)
+	if (touch_jump or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_action_just_pressed("ui_accept")) and _runner_on_ground():
+		runner_v.y = -540.0
+		touch_jump = false
+	runner_v.y += 1350.0 * step_delta
+	runner_x += runner_v.x * step_delta
+	_clamp_runner_to_course_bounds()
+	var previous_runner_y := runner_y
+	runner_y += runner_v.y * step_delta
+	_resolve_runner(previous_runner_y)
+	if runner_y > 610.0:
+		runner_x = GRID_ORIGIN.x + CELL * 1.5
+		runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
+		runner_v = Vector2.ZERO
+		boost_contact_state.clear()
+		play_message = "Reset! Avoid hazards and try again"
 
 func _clamp_runner_to_course_bounds() -> void:
 	var previous_x := runner_x
@@ -426,13 +446,17 @@ func _resolve_runner(previous_y: float = INF) -> void:
 		runner_x = GRID_ORIGIN.x + CELL * 1.5
 		runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
 		runner_v = Vector2.ZERO
+		boost_contact_state.clear()
 		play_message = "Hazard! Try a different route"
 		touch_jump = false
 		return
-	if not boosts.is_empty():
-		for boost_cell in boosts:
+	var current_boost_contacts: Dictionary = {}
+	for boost_cell in boosts:
+		current_boost_contacts[boost_cell] = true
+		if not boost_contact_state.has(boost_cell):
 			activated_boosts[boost_cell] = true
-		runner_v.y = -720.0
+			runner_v.y = -720.0
+	boost_contact_state = current_boost_contacts
 	if not goals.is_empty():
 		if bool(_current_course_conditions().get("require_all_boosts", false)):
 			var required_boosts := int(cells.values().count(2))
@@ -441,6 +465,8 @@ func _resolve_runner(previous_y: float = INF) -> void:
 				return
 		play_message = "COURSE CLEARED! Tap Test Course to run again"
 		playing = false
+		physics_accumulator = 0.0
+		boost_contact_state.clear()
 		objective_mode_select.disabled = false
 		touch_left = false
 		touch_right = false
