@@ -2087,6 +2087,9 @@ func _goliath_layout_section_at_x(module_names: Array, world_x: float) -> Dictio
 		cursor += section_length
 	return {}
 
+func goliath_clearance_for_world_footprint(world_x: float, footprint_width: float) -> float:
+	return _goliath_layout_footprint_clearance(goliath.get("modules", []), world_x, footprint_width)
+
 func _goliath_layout_footprint_clearance(module_names: Array, world_x: float, footprint_width: float) -> float:
 	if not is_finite(world_x) or not is_finite(footprint_width) or world_x < 0.0 or footprint_width <= 0.0:
 		return 0.0
