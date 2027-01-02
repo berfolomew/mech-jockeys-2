@@ -1593,6 +1593,13 @@ func _run_scene_smoke() -> void:
 			var hull_walk_exit := float(hull_collision_probe.call("_clamp_player_to_hull_clearance", 3230.0, 3005.0, 0))
 			var contour_body_edge_blocked := not bool(hull_collision_probe.call("_goliath_player_can_occupy_x", 3020.0, 0))
 			var upper_deck_contour_blocked := not bool(hull_collision_probe.call("_goliath_player_can_occupy_x", 3230.0, 1))
+			var narrow_body_state: Dictionary = collision_probe_state.duplicate(true)
+			var narrow_body_spec: Dictionary = (narrow_body_state.get("module_specs", {}) as Dictionary).duplicate(true)
+			narrow_body_spec["Clearance Probe"] = {"length":460.0,"deck_clearance":2.4,"geometry_contour":[0.0,0.0,80.0,0.0,0.0],"geometry_contour_x":[0.0,49.0,49.2,49.4,100.0],"geometry_lower_contour":[0.0,0.0,0.0,0.0,0.0]}
+			narrow_body_state["module_specs"] = narrow_body_spec
+			state.set("goliath", narrow_body_state)
+			var narrow_contour_body_blocked := not bool(hull_collision_probe.call("_goliath_player_can_occupy_x", 3224.32, 0))
+			state.set("goliath", collision_probe_state)
 			var contour_body_center_clearance := float(state.call("goliath_module_clearance_at_local_x", "Clearance Probe", 20.0))
 			var contour_body_center_is_clear := contour_body_center_clearance >= 2.1
 			var contour_body_minimum_y := float(hull_collision_probe.call("_goliath_player_minimum_y", 3020.0, 0))
@@ -1606,7 +1613,7 @@ func _run_scene_smoke() -> void:
 			var unsafe_connector_landing := float(hull_collision_probe.call("_safe_connector_landing_x", 3230.0, 1, "Clearance Probe"))
 			var connector_landing_clearance_valid := is_equal_approx(safe_connector_landing, 500.0) and unsafe_connector_landing < 0.0
 			var contour_body_ceiling_y := float(hull_collision_probe.call("_goliath_ceiling_y_at", 3020.0, 0))
-			var hull_body_clearance_valid := is_equal_approx(hull_walk_start, 3005.0) and is_equal_approx(hull_walk_blocked, 3005.0) and is_equal_approx(upper_deck_walk_blocked, 3005.0) and is_equal_approx(hull_walk_exit, 3005.0) and contour_body_edge_blocked and upper_deck_contour_blocked and contour_body_center_is_clear and contour_body_ceiling_valid and upper_deck_ceiling_valid and furnishing_footprint_blocked and furnishing_footprint_upper_deck_valid and furnishing_footprint_upper_deck_blocked and connector_landing_clearance_valid
+			var hull_body_clearance_valid := is_equal_approx(hull_walk_start, 3005.0) and is_equal_approx(hull_walk_blocked, 3005.0) and is_equal_approx(upper_deck_walk_blocked, 3005.0) and is_equal_approx(hull_walk_exit, 3005.0) and contour_body_edge_blocked and upper_deck_contour_blocked and narrow_contour_body_blocked and contour_body_center_is_clear and contour_body_ceiling_valid and upper_deck_ceiling_valid and furnishing_footprint_blocked and furnishing_footprint_upper_deck_valid and furnishing_footprint_upper_deck_blocked and connector_landing_clearance_valid
 			hull_collision_probe.queue_free()
 			await process_frame
 			state.set("goliath", original_hull_state)
