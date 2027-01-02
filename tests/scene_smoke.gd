@@ -426,12 +426,13 @@ func _run_scene_smoke() -> void:
 		var damaged_integrity: Dictionary = damaged_repair_fixture.get("installation_integrity", {}).duplicate(true)
 		damaged_integrity[repair_fixture_name] = 50
 		damaged_repair_fixture["installation_integrity"] = damaged_integrity
+		var expected_damaged_repair_fixture: Dictionary = damaged_repair_fixture.duplicate(true)
 		state.set("goliath", damaged_repair_fixture)
 		state.set("credits", maxi(5000, credits_before_placement_rollback))
 		var repair_credits_before := int(state.get("credits"))
 		state.set("profile_save_path", "user://mj_missing_installation_repair_directory_%d/profile.cfg" % Time.get_ticks_usec())
 		failed_installation_repair_rejected = int(state.call("repair_goliath_installation", repair_fixture_name)) == 0
-		failed_installation_repair_rolled_back = (state.get("goliath") as Dictionary) == damaged_repair_fixture and int(state.get("credits")) == repair_credits_before
+		failed_installation_repair_rolled_back = (state.get("goliath") as Dictionary) == expected_damaged_repair_fixture and int(state.get("credits")) == repair_credits_before
 	state.set("profile_save_path", placement_rollback_path)
 	state.set("goliath", goliath_before_placement_rollback)
 	state.set("credits", credits_before_placement_rollback)
