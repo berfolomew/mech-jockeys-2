@@ -1,6 +1,8 @@
 extends Node2D
 class_name GoliathBoardingDefense
 
+const CombatHitbox = preload("res://combat_hitbox.gd")
+
 const FLOOR_Y := 535.0
 const UPPER_FLOOR_Y := 320.0
 const SHIP_LEFT := 90.0
@@ -974,19 +976,7 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 
 
 func _boarding_move_hitbox(move: Dictionary) -> Dictionary:
-	var hitbox: Dictionary = move.get("hitbox", {})
-	var strike_part := str(move.get("strike_part", "ARM"))
-	var reach_scale := clampf(float(GameState.mech.get("arm_reach", 1.0)), 0.9, 1.16) if strike_part == "ARM" else clampf(float(GameState.mech.get("leg_stride", 1.0)), 0.85, 1.2)
-	var width_scale := clampf(float(GameState.mech.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(GameState.mech.get("leg_stride", 1.0)), 0.85, 1.2)
-	var height_scale := clampf(float(GameState.mech.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(GameState.mech.get("leg_stance", 1.0)), 0.85, 1.3)
-	var authored_offset: Vector2 = hitbox.get("offset", Vector2(float(move.get("reach", 80.0)) * 0.55, -8.0))
-	return {
-		"reach":float(move.get("reach", 80.0)) * reach_scale,
-		"reach_scale":reach_scale,
-		"width":maxf(1.0, float(hitbox.get("width", float(move.get("reach", 80.0)) * 1.2)) * width_scale),
-		"height":maxf(1.0, float(hitbox.get("height", 68.0)) * height_scale),
-		"offset":Vector2(authored_offset.x * reach_scale, authored_offset.y * height_scale)
-	}
+	return CombatHitbox.profile(move, GameState.mech)
 
 func _boarding_attack_rect() -> Rect2:
 	var center := Vector2(player_x + player_facing * player_active_hitbox_offset, _floor_y(player_deck) - 40.0 + player_active_hitbox_vertical_offset)
