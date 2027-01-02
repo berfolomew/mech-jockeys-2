@@ -282,7 +282,7 @@ func _parse_matchmaking_payload(body: PackedByteArray) -> Dictionary:
 		var address_value: Variant = payload.get("address", "")
 		var port_value: Variant = payload.get("port", 0)
 		var role_value: Variant = payload.get("role", "")
-		if typeof(address_value) != TYPE_STRING or typeof(port_value) != TYPE_INT or typeof(role_value) != TYPE_STRING:
+		if typeof(address_value) != TYPE_STRING or typeof(port_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(port_value)) or not is_equal_approx(float(port_value), roundf(float(port_value))) or typeof(role_value) != TYPE_STRING:
 			return {}
 		var address := str(address_value).strip_edges()
 		var port := int(port_value)
@@ -301,7 +301,7 @@ func _parse_matchmaking_payload(body: PackedByteArray) -> Dictionary:
 			var relay_session_value: Variant = payload.get("relay_session", "")
 			var relay_token_value: Variant = payload.get("relay_token", "")
 			var transport_key_value: Variant = payload.get("transport_key", "")
-			if typeof(relay_port_value) != TYPE_INT or typeof(relay_session_value) != TYPE_STRING or typeof(relay_token_value) != TYPE_STRING or typeof(transport_key_value) != TYPE_STRING:
+			if typeof(relay_port_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(relay_port_value)) or not is_equal_approx(float(relay_port_value), roundf(float(relay_port_value))) or typeof(relay_session_value) != TYPE_STRING or typeof(relay_token_value) != TYPE_STRING or typeof(transport_key_value) != TYPE_STRING:
 				return {}
 			var relay_port := int(relay_port_value)
 			var relay_session := str(relay_session_value)
