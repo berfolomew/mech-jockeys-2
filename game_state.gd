@@ -1377,6 +1377,22 @@ func calculate_mech_stats(frame_name: String, legs_name: String, core_name: Stri
 	var core: Dictionary = core_data.get(core_name, core_data["MK-1"])
 	var arms: Dictionary = arm_data.get(arms_name, arm_data["MK-1"])
 	var head: Dictionary = head_data.get(head_name, head_data["VISOR"])
+	for product in commissioned_products:
+		if not _commissioned_product_valid(product):
+			continue
+		var category := str(product.get("category", ""))
+		var equipment: Dictionary = product.get("equip", {})
+		var part_name := str(equipment.get(category.to_lower(), ""))
+		if category == "FRAME" and part_name == frame_name:
+			frame.merge(product.get("stats", {}), true)
+		elif category == "HEAD" and part_name == head_name:
+			head.merge(product.get("stats", {}), true)
+		elif category == "ARMS" and part_name == arms_name:
+			arms.merge(product.get("stats", {}), true)
+		elif category == "LEGS" and part_name == legs_name:
+			legs.merge(product.get("stats", {}), true)
+		elif category == "CORE" and part_name == core_name:
+			core.merge(product.get("stats", {}), true)
 	var mobility_mastery := manufacturer_mastery_multiplier("FRAME", frame_name) * manufacturer_mastery_multiplier("LEGS", legs_name)
 	var power_mastery := manufacturer_mastery_multiplier("CORE", core_name, 0.02) * manufacturer_mastery_multiplier("ARMS", arms_name, 0.02)
 	var sensor_mastery := manufacturer_mastery_multiplier("HEAD", head_name, 0.02)
@@ -1518,6 +1534,28 @@ const COMMISSIONABLE_PRODUCT_PARTS := {
 	"CORE":["ION-STACK", "FORGEHEART"]
 }
 
+const COMMISSIONED_CATEGORY_STAT_KEYS := {
+	"FRAME":["speed", "weight", "jump"],
+	"HEAD":["sensor_range"],
+	"ARMS":["weight", "power", "reach", "width"],
+	"LEGS":["speed", "weight", "jump", "stride", "stance"],
+	"CORE":["weight", "power"]
+}
+
+func _commissioned_stats_valid(category: String, stats: Variant) -> bool:
+	if not stats is Dictionary:
+		return false
+	var expected: Array = COMMISSIONED_CATEGORY_STAT_KEYS.get(category, [])
+	if expected.is_empty() or stats.size() != expected.size():
+		return false
+	for stat_key in expected:
+		if not stats.has(stat_key):
+			return false
+		var value: Variant = stats[stat_key]
+		if (typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT) or not is_finite(float(value)) or float(value) < 0.70 or float(value) > 1.80:
+			return false
+	return true
+
 func _commissioned_product_valid(product: Dictionary) -> bool:
 	var product_id := str(product.get("id", ""))
 	var category := str(product.get("category", ""))
@@ -1525,7 +1563,9 @@ func _commissioned_product_valid(product: Dictionary) -> bool:
 	var equipment_key := category.to_lower()
 	var part_name := str(equipment.get(equipment_key, "")) if equipment is Dictionary else ""
 	var allowed_parts: Array = COMMISSIONABLE_PRODUCT_PARTS.get(category, [])
-	return product_id.begins_with("commissioned_") and product_id.length() <= 100 and allowed_parts.has(part_name) and equipment is Dictionary and equipment.size() == 1 and str(product.get("source_concept_id", "")).length() > 0 and str(product.get("name", "")).length() > 0 and str(product.get("name", "")).length() <= 72 and int(product.get("price", 0)) >= 50 and int(product.get("price", 0)) <= 1000 and MANUFACTURER_ORDER.has(str(product.get("manufacturer", ""))) and str(product.get("description", "")).length() > 0 and str(product.get("description", "")).length() <= 280
+	var has_authored_stats := product.has("stats")
+	var stats_valid := _commissioned_stats_valid(category, product.get("stats", {})) if has_authored_stats else true
+	return product_id.begins_with("commissioned_") and product_id.length() <= 100 and allowed_parts.has(part_name) and equipment is Dictionary and equipment.size() == 1 and str(product.get("source_concept_id", "")).length() > 0 and str(product.get("name", "")).length() > 0 and str(product.get("name", "")).length() <= 72 and int(product.get("price", 0)) >= 50 and int(product.get("price", 0)) <= 1000 and MANUFACTURER_ORDER.has(str(product.get("manufacturer", ""))) and str(product.get("description", "")).length() > 0 and str(product.get("description", "")).length() <= 280 and stats_valid
 
 func has_commissioned_generated_product(concept_id: String) -> bool:
 	for product in commissioned_products:
@@ -1539,10 +1579,12 @@ func has_commissioned_generated_product_for_category(concept_id: String, categor
 			return true
 	return false
 
-func commission_generated_manufacturer_product(concept_id: String, category: String = "HEAD") -> bool:
+func commission_generated_manufacturer_product(concept_id: String, category: String = "HEAD", authored_stats: Dictionary = {}) -> bool:
 	var clean_id := concept_id.strip_edges()
 	var clean_category := category.strip_edges().to_upper()
 	var available_parts: Array = COMMISSIONABLE_PRODUCT_PARTS.get(clean_category, [])
+	if not _commissioned_stats_valid(clean_category, authored_stats):
+		return false
 	if clean_id.is_empty() or available_parts.is_empty() or has_commissioned_generated_product_for_category(clean_id, clean_category):
 		return false
 	var concept: Dictionary = {}
@@ -1579,7 +1621,8 @@ func commission_generated_manufacturer_product(concept_id: String, category: Str
 		"category": clean_category,
 		"price": int(category_price),
 		"description": (summary + " Commissioned as a " + selected_part + " " + category_label.to_lower() + ".").substr(0, 280),
-		"equip": {clean_category.to_lower(): selected_part}
+		"equip": {clean_category.to_lower(): selected_part},
+		"stats": authored_stats.duplicate(true)
 	}
 	if not _commissioned_product_valid(product):
 		return false
