@@ -1057,7 +1057,7 @@ func _open_morrow_dialogue() -> void:
 	dialogue.custom_minimum_size = Vector2(0, 115)
 	dialogue.add_theme_font_size_override("font_size", 17)
 	box.add_child(dialogue)
-	for topic in ["SHIP STATUS", "PILOT STATUS", "JOCKEY DEVELOPMENT", "MANUFACTURER NETWORK", "DEPLOYMENT ASSESSMENT", "FIELD CONTRACT", "BOARDING DOCTRINE", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG", "VERIFIED CASE INTELLIGENCE", "HULL JOINT DIAGNOSTICS", "COMPARTMENT PLAN", "APPROVED CONTENT ARCHIVE"]:
+	for topic in ["SHIP STATUS", "INTERIOR CONSTRUCTION", "PILOT STATUS", "JOCKEY DEVELOPMENT", "MANUFACTURER NETWORK", "DEPLOYMENT ASSESSMENT", "FIELD CONTRACT", "BOARDING DOCTRINE", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG", "VERIFIED CASE INTELLIGENCE", "HULL JOINT DIAGNOSTICS", "COMPARTMENT PLAN", "APPROVED CONTENT ARCHIVE"]:
 		var topic_button := Button.new()
 		topic_button.text = topic
 		topic_button.custom_minimum_size = Vector2(0, 48)
@@ -1181,6 +1181,28 @@ func _morrow_response(topic: String) -> String:
 			var repair_report := "All installed systems report nominal integrity." if damaged_systems.is_empty() else "Systems requiring repair: " + ", ".join(damaged_systems) + "."
 			var response := "Hull integrity is %d percent. %d of %d installations are online. %s %s" % [GameState.goliath_integrity, online_count, GameState.goliath.get("installed", []).size(), repair_report, ("Boarders are inside the ship. I need you at the security console." if GameState.breach_active else "No hostile boarding signatures detected.")]
 			return "MORROW: %s I am maintaining deck telemetry and routing power around damaged systems. %s" % [response, rapport_line]
+		"INTERIOR CONSTRUCTION":
+			var modules: Array = GameState.goliath.get("modules", [])
+			var compartments: Array[Dictionary] = GameState.goliath_compartment_layout()
+			var furnishings: Array = GameState.goliath.get("interior_objects", [])
+			var installations: Array = GameState.goliath.get("installed", [])
+			var unassigned_bays := 0
+			var security_bays := 0
+			for compartment in compartments:
+				var role := GameState.goliath_compartment_role(str(compartment.get("module", "")), int(compartment.get("deck", 0)), int(compartment.get("bay", 0)))
+				if role == "UNASSIGNED":
+					unassigned_bays += 1
+				elif role == "SECURITY":
+					security_bays += 1
+			var connector_records: Array[Dictionary] = GameState.goliath_deck_connector_records()
+			var open_connectors := 0
+			for connector in connector_records:
+				if GameState.goliath_deck_connector_is_open(str(connector.get("name", ""))):
+					open_connectors += 1
+			var layout_state := "connected" if GameState.goliath_compartment_plan_connected() else "has isolated bays"
+			var assignment_advice := "All bays have an assigned operational role." if unassigned_bays == 0 else "%d bays still need an operational role; assign them according to the work planned there." % unassigned_bays
+			var connector_advice := "All installed vertical connectors are open." if open_connectors == connector_records.size() else "%d of %d vertical connectors are open; sealed links can isolate the decks." % [open_connectors, connector_records.size()]
+			return "MORROW: The Goliath currently has %d hull modules, %d physical compartments across both decks, %d furnishings and %d installations using %d available installation slots. The compartment plan is %s. %s %d bays are assigned to security, and %s I recommend checking each furnishing footprint and each vertical connection after a hull change. Room roles influence ship operations; they do not replace the physical fit and access checks. %s" % [modules.size(), compartments.size(), furnishings.size(), installations.size(), GameState.goliath_installation_capacity(), layout_state, assignment_advice, security_bays, connector_advice, rapport_line]
 		"PILOT STATUS":
 			var recommendation := "Your chassis is stable. No repair is currently required." if GameState.pilot_integrity >= 85 else ("I recommend the Repair Gantry before another deployment." if GameState.pilot_integrity < 55 else "Repairs are advisable before an extended operation.")
 			return "MORROW: Your Pilot Mech is at %d percent integrity. Current frame: %s, head: %s, legs: %s, arms: %s, core: %s. Actuator output: %.2f. Speed %.2f, weight %.2f, jump %.2f, sensor range %.2fx. Jockey attributes: Body %d, Mind %d, Perception %d. Your configured moves are %s. %s %s" % [GameState.pilot_integrity, str(GameState.mech.get("frame", "NOVA")), str(GameState.mech.get("head", "VISOR")), str(GameState.mech.get("legs", "STANDARD")), str(GameState.mech.get("arms", "MK-1")), str(GameState.mech.get("core", "MK-1")), float(GameState.mech.get("arm_power", 1.0)), float(GameState.mech.get("speed", 1.0)), float(GameState.mech.get("weight", 1.0)), float(GameState.mech.get("jump", 1.0)), float(GameState.mech.get("sensor_range", 1.0)), GameState.jockey_level("body"), GameState.jockey_level("mind"), GameState.jockey_level("perception"), ", ".join(GameState.get_mech_moves()), recommendation, rapport_line]
