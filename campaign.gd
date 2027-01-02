@@ -27,6 +27,8 @@ var touch_guarding := false
 var player_grounded := false
 const TOUCH_CONTEXT_HOLD_SECONDS := 0.28
 var jump_requested := false
+var jump_key_latched := false
+var air_jumps_remaining := 1
 var enemies: Array[Dictionary] = []
 var projectiles: Array[Dictionary] = []
 var player_traps: Array[Dictionary] = []
@@ -820,8 +822,18 @@ func _physics_process(delta: float) -> void:
 			player.y = platform.position.y - 20
 			velocity.y = 0
 			grounded = true
-	if (jump_requested or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W)) and grounded:
-		velocity.y = JUMP_SPEED * float(GameState.mech.get("jump", 1.0))
+	var jump_key_down := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W)
+	var jump_pressed := jump_requested or (jump_key_down and not jump_key_latched)
+	jump_key_latched = jump_key_down
+	if grounded:
+		air_jumps_remaining = 1
+	if jump_pressed:
+		if grounded:
+			velocity.y = JUMP_SPEED * float(GameState.mech.get("jump", 1.0))
+			air_jumps_remaining = 1
+		elif air_jumps_remaining > 0:
+			velocity.y = JUMP_SPEED * 0.86 * float(GameState.mech.get("jump", 1.0))
+			air_jumps_remaining = 0
 	jump_requested = false
 	player_grounded = grounded
 	if Input.is_key_pressed(KEY_F) and strike_cooldown_timer <= 0.0:
