@@ -2023,13 +2023,29 @@ func repair_goliath_hull() -> int:
 	return restored
 
 func resolve_goliath_breach() -> void:
+	var previous_breach_active := breach_active
+	var previous_breach_wave := breach_wave
+	var previous_goliath_integrity := goliath_integrity
+	var previous_jockey := jockey.duplicate(true)
+	var previous_jockey_skill_unlocks := jockey_skill_unlocks.duplicate(true)
+	var previous_morrow_history := morrow_history.duplicate()
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
 	breach_active = false
 	breach_wave = 1
-	record_morrow_event("Boarding breach contained", 2)
-	award_jockey_experience("body", 35)
-	award_jockey_experience("mind", 20)
+	record_morrow_event("Boarding breach contained", 2, false)
+	award_jockey_experience("body", 35, false)
+	award_jockey_experience("mind", 20, false)
 	goliath_integrity = maxi(goliath_integrity, 60)
-	save_profile()
+	if not save_profile():
+		breach_active = previous_breach_active
+		breach_wave = previous_breach_wave
+		goliath_integrity = previous_goliath_integrity
+		jockey = previous_jockey
+		jockey_skill_unlocks = previous_jockey_skill_unlocks
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
 
 func set_pilot_integrity(value: int) -> void:
 	pilot_integrity = clampi(value, 0, 100)
