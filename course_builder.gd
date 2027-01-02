@@ -351,6 +351,12 @@ func _go_back() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_set_focus_paused(true)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		_set_focus_paused(false)
+
+func _set_focus_paused(paused: bool) -> void:
+	if paused:
 		if playing:
 			focus_paused = true
 			play_message = "PLAYTEST PAUSED // APP LOST FOCUS"
@@ -360,7 +366,7 @@ func _notification(what: int) -> void:
 		touch_right = false
 		touch_jump = false
 		physics_accumulator = 0.0
-	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+	else:
 		if focus_paused and playing:
 			play_message = "PLAYTEST RESUMED // CONTINUE THE COURSE"
 			if is_instance_valid(course_status_label):
