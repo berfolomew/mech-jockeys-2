@@ -1844,7 +1844,7 @@ func _run_scene_smoke() -> void:
 			var offline_fighters: Array = instance.get("fighters")
 			var offline_npc_initial := offline_fighters.size() == 2 and str(offline_fighters[1].get("label", "")) == "P2" and not bool(instance.get("network_client_mode")) and not bool(network_session.get("is_online"))
 			var npc_cooldown_before := float(offline_fighters[1].get("cpu_cooldown", 0.0)) if offline_fighters.size() > 1 else 0.0
-			instance.call("_process", 0.016)
+			instance.call("_physics_process", 0.016)
 			var offline_fighters_after: Array = instance.get("fighters")
 			var offline_npc_active := offline_fighters_after.size() == 2 and float(offline_fighters_after[1].get("cpu_cooldown", 0.0)) < npc_cooldown_before
 			if not offline_npc_initial or not offline_npc_active:
