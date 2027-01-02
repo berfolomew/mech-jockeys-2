@@ -2554,6 +2554,33 @@ func build_goliath_interior_object(object_name: String, cost: int) -> bool:
 	save_profile()
 	return true
 
+func remove_goliath_interior_object(object_name: String) -> bool:
+	if not GOLIATH_INTERIOR_OBJECT_CATALOG.has(object_name):
+		return false
+	var objects: Array = goliath.get("interior_objects", []).duplicate()
+	var object_index := objects.find(object_name)
+	if object_index < 0:
+		return false
+	var original_goliath: Dictionary = goliath.duplicate(true)
+	objects.remove_at(object_index)
+	goliath["interior_objects"] = objects
+	var object_spec: Dictionary = GOLIATH_INTERIOR_OBJECT_CATALOG[object_name]
+	if object_spec.has("connector_type") and not goliath_compartment_plan_connected():
+		goliath = original_goliath
+		return false
+	var placements: Dictionary = goliath.get("placements_2d", {}).duplicate(true)
+	placements.erase(object_name)
+	goliath["placements_2d"] = placements
+	var rotations: Dictionary = goliath.get("rotations_90", {}).duplicate(true)
+	rotations.erase(object_name)
+	goliath["rotations_90"] = rotations
+	var vertical_links: Dictionary = goliath.get("compartment_vertical_links", {}).duplicate(true)
+	vertical_links.erase(object_name)
+	goliath["compartment_vertical_links"] = vertical_links
+	credits += int(floor(float(object_spec.get("cost", 0)) * 0.5))
+	save_profile()
+	return true
+
 func goliath_module_connections_valid(module_names: Array, override_specs: Dictionary = {}) -> bool:
 	for index in range(1, module_names.size()):
 		var left_name := str(module_names[index - 1])
