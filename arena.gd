@@ -1096,7 +1096,7 @@ func _update_arena_projectiles(delta: float) -> void:
 		shot["life"] = float(shot["life"]) - delta
 		var target_index := 1 - int(shot["owner"])
 		var target: Dictionary = fighters[target_index]
-		if _segment_hits_circle(previous_position, next_position, target["pos"], float(shot["radius"]) + 22.0) and float(target["invuln"]) <= 0.0:
+		if _fighter_projectile_hits_target(previous_position, next_position, float(shot["radius"]), target) and float(target["invuln"]) <= 0.0:
 			_apply_arena_hit(target_index, float(shot["damage"]), float(shot["knockback"]), signf(float(shot["vx"])), int(shot["owner"]))
 			arena_projectiles.remove_at(index)
 			continue
@@ -1111,7 +1111,7 @@ func _update_arena_traps(delta: float) -> void:
 		trap["life"] = float(trap["life"]) - delta
 		var target_index := 1 - int(trap["owner"])
 		var target: Dictionary = fighters[target_index]
-		if Vector2(float(trap["x"]), float(trap["y"])).distance_to(target["pos"]) < float(trap["radius"]) and float(target["invuln"]) <= 0.0:
+		if _fighter_area_hits_target(Vector2(float(trap["x"]), float(trap["y"])), float(trap["radius"]), target) and float(target["invuln"]) <= 0.0:
 			_apply_arena_hit(target_index, float(trap["damage"]), float(trap["knockback"]), -signf(float(trap["x"]) - float(target["pos"].x)), int(trap["owner"]))
 			arena_traps.remove_at(index)
 			continue
@@ -1259,6 +1259,68 @@ func _fighter_body_joint_regions(f: Dictionary) -> Array[Dictionary]:
 		{"point":pelvis_center,"radius":13.0}
 	]
 
+func _fighter_target_body_regions(target: Dictionary) -> Array:
+	var regions: Variant = target.get("body_regions", [])
+	if regions is Array and not regions.is_empty():
+		return regions
+	return _fighter_body_joint_regions(target)
+
+func _fighter_target_segments(target: Dictionary) -> Array:
+	var segments: Variant = target.get("collision_segments", [])
+	if segments is Array and not segments.is_empty():
+		return segments
+	return _fighter_target_collision_segments(target, _fighter_current_move_data(target))
+
+func _point_segment_distance_squared(point: Vector2, start_point: Vector2, end_point: Vector2) -> float:
+	var segment := end_point - start_point
+	var length_squared := segment.length_squared()
+	if length_squared <= 0.0001:
+		return point.distance_squared_to(start_point)
+	var projection := clampf((point - start_point).dot(segment) / length_squared, 0.0, 1.0)
+	return point.distance_squared_to(start_point + segment * projection)
+
+func _segments_within_distance(a_start: Vector2, a_end: Vector2, b_start: Vector2, b_end: Vector2, distance: float) -> bool:
+	var a_axis := a_end - a_start
+	var b_axis := b_end - b_start
+	var denominator := a_axis.cross(b_axis)
+	if absf(denominator) > 0.000001:
+		var offset := b_start - a_start
+		var a_ratio := offset.cross(b_axis) / denominator
+		var b_ratio := offset.cross(a_axis) / denominator
+		if a_ratio >= 0.0 and a_ratio <= 1.0 and b_ratio >= 0.0 and b_ratio <= 1.0:
+			return true
+	var distance_squared := minf(
+		minf(_point_segment_distance_squared(a_start, b_start, b_end), _point_segment_distance_squared(a_end, b_start, b_end)),
+		minf(_point_segment_distance_squared(b_start, a_start, a_end), _point_segment_distance_squared(b_end, a_start, a_end))
+	)
+	return distance_squared <= distance * distance
+
+func _fighter_projectile_hits_target(start_point: Vector2, end_point: Vector2, projectile_radius: float, target: Dictionary) -> bool:
+	for region in _fighter_target_body_regions(target):
+		if region is Dictionary and region.get("point") is Vector2:
+			if _segment_hits_circle(start_point, end_point, region["point"], projectile_radius + float(region.get("radius", 0.0))):
+				return true
+	for segment in _fighter_target_segments(target):
+		if not segment is Dictionary:
+			continue
+		if _segments_within_distance(start_point, end_point, Vector2(segment.get("start", Vector2.ZERO)), Vector2(segment.get("end", Vector2.ZERO)), projectile_radius + float(segment.get("radius", 0.0))):
+			return true
+	return false
+
+func _fighter_area_hits_target(center: Vector2, area_radius: float, target: Dictionary) -> bool:
+	for region in _fighter_target_body_regions(target):
+		if region is Dictionary and region.get("point") is Vector2:
+			var reach := area_radius + float(region.get("radius", 0.0))
+			if center.distance_squared_to(region["point"]) <= reach * reach:
+				return true
+	for segment in _fighter_target_segments(target):
+		if not segment is Dictionary:
+			continue
+		var reach := area_radius + float(segment.get("radius", 0.0))
+		if _point_segment_distance_squared(center, Vector2(segment.get("start", Vector2.ZERO)), Vector2(segment.get("end", Vector2.ZERO))) <= reach * reach:
+			return true
+	return false
+
 func _fighter_target_collision_segments(f: Dictionary, move: Dictionary) -> Array[Dictionary]:
 	var arm_width_scale := clampf(float(f.get("arm_width", 1.0)), 0.9, 1.18)
 	var leg_stance_scale := clampf(float(f.get("leg_stance", 1.0)), 0.85, 1.3)
@@ -1336,16 +1398,12 @@ func _fighter_attack_hits_target(f: Dictionary, move: Dictionary, target: Dictio
 	var target_position: Vector2 = target["pos"]
 	# Prefer the exact sample-time pose during lag compensation. Local/offline
 	# contacts derive the same geometry from the target's current rendered pose.
-	var body_joints: Variant = target.get("body_regions", [])
-	if not body_joints is Array or body_joints.is_empty():
-		body_joints = _fighter_body_joint_regions(target)
+	var body_joints: Array = _fighter_target_body_regions(target)
 	for joint in body_joints:
 		if joint is Dictionary and joint.get("point") is Vector2:
 			if _attack_box_contains_point(joint["point"], center, axis, normal, half_along, half_across, float(joint.get("radius", 0.0))):
 				return true
-	var target_segments: Variant = target.get("collision_segments", [])
-	if not target_segments is Array or target_segments.is_empty():
-		target_segments = _fighter_target_collision_segments(target, _fighter_current_move_data(target))
+	var target_segments: Array = _fighter_target_segments(target)
 	for segment in target_segments:
 		if not segment is Dictionary:
 			continue
