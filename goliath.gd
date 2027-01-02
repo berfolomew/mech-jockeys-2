@@ -8,6 +8,7 @@ const GOLIATH_PLAYER_BODY_HEIGHT := 95.0
 const GOLIATH_MIN_WALKABLE_CLEARANCE := 2.1
 var player := Vector2(180, 500)
 var player_deck := 0
+var preferred_build_compartment: Dictionary = {}
 var velocity := Vector2.ZERO
 var camera_x := 0.0
 var notice := "GOLIATH DECKS // Move with A/D or arrows. Tap stations to interact."
@@ -496,6 +497,11 @@ func _open_compartment_planner() -> void:
 				door_button.text = "END OF DECK"
 				door_button.disabled = true
 			row.add_child(door_button)
+			var build_here_button := Button.new()
+			build_here_button.text = "BUILD HERE"
+			build_here_button.custom_minimum_size = Vector2(105.0, 38.0)
+			build_here_button.pressed.connect(_select_compartment_for_building.bind(module_name, deck, bay_index))
+			row.add_child(build_here_button)
 			var contents := GameState.goliath_compartment_contents(module_name, deck, bay_index)
 			var contents_entries: Array[String] = []
 			for furnishing_name in contents.get("furnishings", []):
@@ -635,6 +641,14 @@ func _set_compartment_partition(local_position: float, module_name: String, deck
 		control.set_value_no_signal(current_positions[boundary_index])
 	notice = "PARTITION MOVE REJECTED // MAINTAIN 180-UNIT MINIMUM BAY CLEARANCE"
 	queue_redraw()
+
+func _select_compartment_for_building(module_name: String, deck: int, bay_index: int) -> void:
+	preferred_build_compartment = {"module":module_name,"deck":deck,"bay":bay_index}
+	notice = "ROOM BUILD TARGET // DECK %d // %s // BAY %02d" % [deck + 1, module_name.to_upper(), bay_index + 1]
+	var planner := get_node_or_null("CompartmentPlannerLayer")
+	if planner != null:
+		planner.queue_free()
+	call_deferred("_open_build_menu")
 
 func _set_compartment_role(selected_index_value: int, module_name: String, deck: int, bay_index: int) -> void:
 	if selected_index_value < 0 or selected_index_value >= GameState.GOLIATH_COMPARTMENT_ROLES.size():
