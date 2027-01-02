@@ -1620,7 +1620,19 @@ func _run_scene_smoke() -> void:
 			var unsafe_connector_landing := float(hull_collision_probe.call("_safe_connector_landing_x", 3230.0, 1, "Clearance Probe"))
 			var connector_landing_clearance_valid := is_equal_approx(safe_connector_landing, 500.0) and unsafe_connector_landing < 0.0
 			var contour_body_ceiling_y := float(hull_collision_probe.call("_goliath_ceiling_y_at", 3020.0, 0))
-			var hull_body_clearance_valid := is_equal_approx(hull_walk_start, 3005.0) and is_equal_approx(hull_walk_blocked, 3005.0) and is_equal_approx(upper_deck_walk_blocked, 3005.0) and is_equal_approx(hull_walk_exit, 3230.0) and contour_body_edge_blocked and upper_deck_contour_blocked and narrow_contour_body_blocked and contour_body_center_is_clear and contour_body_ceiling_valid and upper_deck_ceiling_valid and furnishing_footprint_blocked and furnishing_footprint_upper_deck_valid and furnishing_footprint_upper_deck_blocked and connector_landing_clearance_valid
+			var saved_interactables: Array = (hull_collision_probe.get("interactables") as Array).duplicate(true)
+			hull_collision_probe.set("interactables", [{"rect":Rect2(Vector2(800.0, 430.0), Vector2(80.0, 70.0)),"interior_object":true,"blocks_floor":true}])
+			hull_collision_probe.set("player", Vector2(700.0, 500.0))
+			var floor_furnishing_blocked := float(hull_collision_probe.call("_clamp_player_to_furnishing_clearance", 700.0, 900.0, 0)) <= 782.01
+			hull_collision_probe.set("interactables", [{"rect":Rect2(Vector2(800.0, 430.0), Vector2(80.0, 70.0)),"interior_object":true,"blocks_floor":false}])
+			var passable_furnishing_ignored := is_equal_approx(float(hull_collision_probe.call("_clamp_player_to_furnishing_clearance", 700.0, 900.0, 0)), 900.0)
+			hull_collision_probe.set("interactables", [{"rect":Rect2(Vector2(800.0, 430.0), Vector2(80.0, 70.0)),"interior_object":true,"blocks_floor":true}])
+			var other_deck_furnishing_ignored := is_equal_approx(float(hull_collision_probe.call("_clamp_player_to_furnishing_clearance", 700.0, 900.0, 1)), 900.0)
+			hull_collision_probe.set("player", Vector2(700.0, 400.0))
+			var airborne_furnishing_ignored := is_equal_approx(float(hull_collision_probe.call("_clamp_player_to_furnishing_clearance", 700.0, 900.0, 0)), 900.0)
+			var furnishing_collision_valid := floor_furnishing_blocked and passable_furnishing_ignored and other_deck_furnishing_ignored and airborne_furnishing_ignored
+			hull_collision_probe.set("interactables", saved_interactables)
+			var hull_body_clearance_valid := is_equal_approx(hull_walk_start, 3005.0) and is_equal_approx(hull_walk_blocked, 3005.0) and is_equal_approx(upper_deck_walk_blocked, 3005.0) and is_equal_approx(hull_walk_exit, 3230.0) and contour_body_edge_blocked and upper_deck_contour_blocked and narrow_contour_body_blocked and contour_body_center_is_clear and contour_body_ceiling_valid and upper_deck_ceiling_valid and furnishing_footprint_blocked and furnishing_footprint_upper_deck_valid and furnishing_footprint_upper_deck_blocked and connector_landing_clearance_valid and furnishing_collision_valid
 			hull_collision_probe.queue_free()
 			await process_frame
 			state.set("goliath", original_hull_state)
