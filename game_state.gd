@@ -2533,8 +2533,11 @@ func reorder_goliath_module(module_name: String, direction: int) -> bool:
 			return false
 		if _goliath_layout_footprint_clearance(modules, object_position.x, object_size.x) < float(object_spec.get("clearance", 2.1)):
 			return false
+	var previous_goliath := goliath.duplicate(true)
 	goliath["modules"] = modules
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		return false
 	return true
 
 func goliath_compartment_key(module_name: String, deck: int, bay_index: int) -> String:
