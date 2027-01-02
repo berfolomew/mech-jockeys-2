@@ -1849,14 +1849,25 @@ func record_investigation_note(mission_id: String, choice_id: String, organizati
 	var clean_note := note_text.strip_edges()
 	var mission_prefix := mission_id.get_slice("_", 0)
 	var reward_profile := mission_reward_profile(mission_id)
-	if mission_id.is_empty() or choice_id.is_empty() or clean_note.is_empty() or organization_id.is_empty() or not organization_standing.has(organization_id) or str(reward_profile.get("organization_id", "")) != organization_id or not INVESTIGATION_CHOICES.get(mission_prefix, []).has(choice_id) or has_investigation_note(mission_id, choice_id):
+	if mission_id.is_empty() or choice_id.is_empty() or clean_note.is_empty() or clean_note.length() > 480 or organization_id.is_empty() or not organization_standing.has(organization_id) or str(reward_profile.get("organization_id", "")) != organization_id or not INVESTIGATION_CHOICES.get(mission_prefix, []).has(choice_id) or has_investigation_note(mission_id, choice_id):
 		return false
+	var previous_notes := investigation_notes.duplicate(true)
+	var previous_standing := organization_standing.duplicate(true)
+	var previous_history := morrow_history.duplicate(true)
+	var previous_rapport := morrow_rapport
+	var previous_arc_stage := morrow_arc_stage
 	investigation_notes.append({"id":mission_id + "::" + choice_id,"mission_id":mission_id,"choice_id":choice_id,"organization_id":organization_id,"note":clean_note})
 	while investigation_notes.size() > 120:
 		investigation_notes.remove_at(0)
 	organization_standing[organization_id] = mini(20, organization_reputation(organization_id) + 1)
-	record_morrow_event("Evidence verified: " + clean_note, 1)
-	save_profile()
+	record_morrow_event("Evidence verified: " + clean_note, 1, false)
+	if not save_profile():
+		investigation_notes = previous_notes
+		organization_standing = previous_standing
+		morrow_history = previous_history
+		morrow_rapport = previous_rapport
+		morrow_arc_stage = previous_arc_stage
+		return false
 	return true
 
 func investigation_notes_for_mission(mission_id: String) -> Array[Dictionary]:
@@ -1883,13 +1894,26 @@ func resolve_investigation_case(mission_id: String) -> bool:
 		return false
 	var profile := mission_reward_profile(mission_id)
 	var organization_id := str(profile.get("organization_id", ""))
-	if organization_id.is_empty():
+	if organization_id.is_empty() or not organization_standing.has(organization_id):
 		return false
+	var previous_resolved := resolved_investigation_cases.duplicate(true)
+	var previous_credits := credits
+	var previous_standing := organization_standing.duplicate(true)
+	var previous_history := morrow_history.duplicate(true)
+	var previous_rapport := morrow_rapport
+	var previous_arc_stage := morrow_arc_stage
 	resolved_investigation_cases.append(mission_id)
 	credits += 25
 	organization_standing[organization_id] = mini(20, organization_reputation(organization_id) + 1)
-	record_morrow_event("Case synthesis completed for " + mission_id + ". Three independent evidence paths now agree; the organization has a verified operational conclusion.", 2)
-	save_profile()
+	record_morrow_event("Case synthesis completed for " + mission_id + ". Three independent evidence paths now agree; the organization has a verified operational conclusion.", 2, false)
+	if not save_profile():
+		resolved_investigation_cases = previous_resolved
+		credits = previous_credits
+		organization_standing = previous_standing
+		morrow_history = previous_history
+		morrow_rapport = previous_rapport
+		morrow_arc_stage = previous_arc_stage
+		return false
 	return true
 
 func investigation_case_resolved(mission_id: String) -> bool:
