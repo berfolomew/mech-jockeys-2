@@ -1935,16 +1935,18 @@ func set_goliath_placement_2d(installation: String, position: Vector2) -> void:
 	var placements: Dictionary = goliath.get("placements_2d", {})
 	placements[installation] = position
 	goliath["placements_2d"] = placements
-	set_goliath_placement(installation, position.x)
+	if not set_goliath_placement(installation, position.x):
+		save_profile()
 
-func set_goliath_placement(installation: String, x_position: float) -> void:
+func set_goliath_placement(installation: String, x_position: float) -> bool:
 	var allowed := ["DECK ELEVATOR", "FABRICATION BAY", "REPAIR GANTRY", "RECON ARRAY", "SECURITY CONSOLE", "RESOURCE RECLAIMER", "DEPLOYMENT CONSOLE", "COCKPIT", "CONSTRUCTION BAY", "SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR", "MORROW // SHIP INTELLIGENCE", "BULKHEAD GRID", "AUTOMATED SENTRY", "SIGNAL SCRAMBLER"]
 	if not allowed.has(installation):
-		return
+		return false
 	var placements: Dictionary = goliath.get("placements", {})
 	placements[installation] = x_position
 	goliath["placements"] = placements
 	save_profile()
+	return true
 
 func goliath_ship_length() -> float:
 	var modules: Array = goliath.get("modules", [])
