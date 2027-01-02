@@ -24,6 +24,7 @@ var saved_course_list: OptionButton
 var course_status_label: Label
 var objective_mode_select: OptionButton
 var hazard_resets: int = 0
+var playtest_elapsed: float = 0.0
 var activated_boosts: Dictionary = {}
 var boost_contact_state: Dictionary = {}
 var physics_accumulator: float = 0.0
@@ -119,12 +120,16 @@ func _add_ui() -> void:
 	layer.add_child(objective_label)
 	objective_mode_select = OptionButton.new()
 	objective_mode_select.name = "CourseObjectiveMode"
-	objective_mode_select.position = Vector2(958, 140)
-	objective_mode_select.size = Vector2(165, 38)
+	objective_mode_select.position = Vector2(888, 140)
+	objective_mode_select.size = Vector2(235, 38)
 	objective_mode_select.add_item("GOAL ONLY", 0)
 	objective_mode_select.add_item("ALL BOOSTS", 1)
 	objective_mode_select.add_item("CLEAN RUN", 2)
-	objective_mode_select.add_item("BOOSTS + CLEAN", 3)
+	objective_mode_select.add_item("SPEEDRUN // 60S", 3)
+	objective_mode_select.add_item("BOOSTS + CLEAN", 4)
+	objective_mode_select.add_item("BOOSTS + SPEED", 5)
+	objective_mode_select.add_item("CLEAN + SPEED", 6)
+	objective_mode_select.add_item("ALL CONDITIONS", 7)
 	layer.add_child(objective_mode_select)
 	course_status_label = Label.new()
 	course_status_label.name = "CourseLibraryStatus"
@@ -268,18 +273,24 @@ func _delete_course() -> void:
 
 func _current_course_conditions() -> Dictionary:
 	var mode := objective_mode_select.selected if objective_mode_select != null else 0
-	return {"require_all_boosts":mode == 1 or mode == 3,"require_no_hazard_resets":mode == 2 or mode == 3}
+	return {
+		"require_all_boosts":mode in [1, 4, 5, 7],
+		"require_no_hazard_resets":mode in [2, 4, 6, 7],
+		"time_limit_seconds":60 if mode in [3, 5, 6, 7] else 0
+	}
 
 func _apply_course_conditions(conditions: Variant) -> void:
 	var require_all := false
 	var require_clean := false
+	var require_speed := false
 	if conditions is Dictionary:
 		if typeof(conditions.get("require_all_boosts", false)) == TYPE_BOOL:
 			require_all = conditions.get("require_all_boosts", false)
 		if typeof(conditions.get("require_no_hazard_resets", false)) == TYPE_BOOL:
 			require_clean = conditions.get("require_no_hazard_resets", false)
+		require_speed = int(conditions.get("time_limit_seconds", 0)) > 0
 	if objective_mode_select != null:
-		objective_mode_select.select(3 if require_all and require_clean else 1 if require_all else 2 if require_clean else 0)
+		objective_mode_select.select(7 if require_all and require_clean and require_speed else 5 if require_all and require_speed else 4 if require_all and require_clean else 6 if require_clean and require_speed else 1 if require_all else 2 if require_clean else 3 if require_speed else 0)
 
 func _choose_tool(index: int) -> void:
 	if playing:
@@ -305,6 +316,7 @@ func _toggle_play() -> void:
 		activated_boosts.clear()
 		boost_contact_state.clear()
 		hazard_resets = 0
+		playtest_elapsed = 0.0
 		physics_accumulator = 0.0
 		runner_x = GRID_ORIGIN.x + CELL * 1.5
 		runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
@@ -369,7 +381,27 @@ func _process(delta: float) -> void:
 	if not playing:
 		physics_accumulator = 0.0
 		return
-	physics_accumulator += minf(maxf(0.0, delta), RUNNER_MAX_FRAME_DELTA)
+	var frame_delta := minf(maxf(0.0, delta), RUNNER_MAX_FRAME_DELTA)
+	playtest_elapsed += frame_delta
+	var time_limit := int(_current_course_conditions().get("time_limit_seconds", 0))
+	if time_limit > 0:
+		var remaining_seconds := maxi(0, int(ceil(float(time_limit) - playtest_elapsed)))
+		course_status_label.text = "SPEEDRUN // %02d:%02d REMAINING" % [remaining_seconds / 60, remaining_seconds % 60]
+		if playtest_elapsed >= float(time_limit):
+			playing = false
+			physics_accumulator = 0.0
+			play_message = "SPEEDRUN FAILED // %d-SECOND LIMIT EXCEEDED. RESTART THE TEST TO TRY AGAIN." % time_limit
+			course_status_label.text = play_message
+			objective_mode_select.disabled = false
+			touch_left = false
+			touch_right = false
+			touch_jump = false
+			touch_left_button.visible = false
+			touch_right_button.visible = false
+			touch_jump_button.visible = false
+			queue_redraw()
+			return
+	physics_accumulator += frame_delta
 	var steps := 0
 	while physics_accumulator >= RUNNER_FIXED_STEP and steps < 12 and playing:
 		_step_runner(RUNNER_FIXED_STEP)
