@@ -1190,11 +1190,31 @@ func _morrow_response(topic: String) -> String:
 		"BOARDING DOCTRINE":
 			var connector_count := GameState.goliath_deck_connector_positions().size()
 			var online_defenses: Array[String] = []
+			var damaged_defenses: Array[String] = []
 			for defense_name in ["Automated Sentry", "Bulkhead Grid", "Shield Projector", "Signal Scrambler"]:
 				if GameState.has_goliath_installation(defense_name):
 					online_defenses.append(defense_name.to_upper())
+					var defense_integrity := GameState.goliath_installation_integrity(defense_name)
+					if defense_integrity < 100:
+						damaged_defenses.append("%s %d%%" % [defense_name.to_upper(), defense_integrity])
 			var defense_summary := "No optional defensive systems are currently online." if online_defenses.is_empty() else "Online defenses: " + ", ".join(online_defenses) + "."
-			return "MORROW: Your two service decks have %d physical transfer points, including the built-in elevator. %s Keep the Pilot Mech mobile between the core and vulnerable installations. Bulkheads buy time, sentries pressure attackers, shields protect the core, and signal disruption delays reinforcement. A defense is only useful while its installation remains operational. %s" % [connector_count, defense_summary, rapport_line]
+			var damage_summary := "All installed defensive systems are at full integrity." if damaged_defenses.is_empty() else "Repair priority: " + ", ".join(damaged_defenses) + "."
+			var layout := GameState.goliath_compartment_layout()
+			var sealed_door_count := 0
+			for deck in range(2):
+				var deck_layout: Array[Dictionary] = []
+				for compartment in layout:
+					if int(compartment.get("deck", -1)) == deck:
+						deck_layout.append(compartment)
+				for index in range(deck_layout.size() - 1):
+					var left: Dictionary = deck_layout[index]
+					var right: Dictionary = deck_layout[index + 1]
+					if not GameState.goliath_compartment_door_open(str(left["module"]), deck, int(left["bay"]), str(right["module"]), int(right["bay"])):
+						sealed_door_count += 1
+			var security_bays := GameState.goliath_compartment_role_count("SECURITY")
+				var security_summary := "No compartment has a dedicated security role." if security_bays == 0 else "%d security-assigned compartments provide %.0f%% defensive mitigation." % [security_bays, GameState.goliath_compartment_role_bonus("SECURITY") * 100.0]
+			var route_summary := "The compartment plan is connected." if GameState.goliath_compartment_plan_connected() else "At least one compartment is isolated; check sealed doors and vertical links."
+			return "MORROW: Your two service decks have %d physical transfer points, including the built-in elevator. %s %s I count %d sealed internal doors and %s %s Keep the Pilot Mech mobile between the core and vulnerable installations. Bulkheads buy time, sentries pressure attackers, shields protect the core, and signal disruption delays reinforcement. A defense is only useful while its installation remains operational. %s" % [connector_count, defense_summary, damage_summary, sealed_door_count, security_summary, route_summary, rapport_line]
 		"DEPLOYMENT ASSESSMENT":
 			var assignment := "No active field contract."
 			if GameState.active_mission != "":
