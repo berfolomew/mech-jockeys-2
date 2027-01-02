@@ -180,7 +180,8 @@ func _refresh_saved_courses() -> void:
 		saved_course_list.set_item_disabled(0, true)
 	else:
 		for course in courses:
-			saved_course_list.add_item("%s  //  P%d H%d B%d" % [str(course.name), int(course.platforms), int(course.hazards), int(course.boosts)])
+			var objective_suffix := "  //  ALL BOOSTS" if bool(course.get("require_all_boosts", false)) else ""
+			saved_course_list.add_item("%s  //  P%d H%d B%d%s" % [str(course.name), int(course.platforms), int(course.hazards), int(course.boosts), objective_suffix])
 			saved_course_list.set_item_metadata(saved_course_list.item_count - 1, str(course.id))
 	course_status_label.text = "%d / 12 SAVED COURSES" % courses.size()
 
