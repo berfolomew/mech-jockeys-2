@@ -263,8 +263,12 @@ func _parse_matchmaking_payload(body: PackedByteArray) -> Dictionary:
 	if parser.parse(body.get_string_from_utf8()) != OK or typeof(parser.data) != TYPE_DICTIONARY:
 		return {}
 	var payload: Dictionary = parser.data
-	var state := str(payload.get("status", "")).to_lower()
-	var ticket := str(payload.get("ticket", ""))
+	var state_value: Variant = payload.get("status", "")
+	var ticket_value: Variant = payload.get("ticket", "")
+	if typeof(state_value) != TYPE_STRING or typeof(ticket_value) != TYPE_STRING:
+		return {}
+	var state := str(state_value).to_lower()
+	var ticket := str(ticket_value)
 	if ticket.is_empty() or ticket.length() > 128:
 		return {}
 	for index in range(ticket.length()):
@@ -275,20 +279,34 @@ func _parse_matchmaking_payload(body: PackedByteArray) -> Dictionary:
 	if state == "waiting":
 		return {"status":"waiting","ticket":ticket}
 	if state == "matched":
-		var address := str(payload.get("address", "")).strip_edges()
-		var port := int(payload.get("port", 0))
+		var address_value: Variant = payload.get("address", "")
+		var port_value: Variant = payload.get("port", 0)
+		var role_value: Variant = payload.get("role", "")
+		if typeof(address_value) != TYPE_STRING or typeof(port_value) != TYPE_INT or typeof(role_value) != TYPE_STRING:
+			return {}
+		var address := str(address_value).strip_edges()
+		var port := int(port_value)
 		if not bool(NetworkSession.call("_valid_host_address", address)) or not bool(NetworkSession.call("_valid_port", port)):
 			return {}
-		var role := str(payload.get("role", ""))
+		var role := str(role_value)
 		if not ["host", "client"].has(role):
 			return {}
 		var result := {"status":"matched","ticket":ticket,"address":address,"port":port,"role":role}
-		var relay_host := str(payload.get("relay_host", "")).strip_edges()
+		var relay_host_value: Variant = payload.get("relay_host", "")
+		if typeof(relay_host_value) != TYPE_STRING:
+			return {}
+		var relay_host := str(relay_host_value).strip_edges()
 		if not relay_host.is_empty():
-			var relay_port := int(payload.get("relay_port", 0))
-			var relay_session := str(payload.get("relay_session", ""))
-			var relay_token := str(payload.get("relay_token", ""))
-			var transport_key := str(payload.get("transport_key", ""))
+			var relay_port_value: Variant = payload.get("relay_port", 0)
+			var relay_session_value: Variant = payload.get("relay_session", "")
+			var relay_token_value: Variant = payload.get("relay_token", "")
+			var transport_key_value: Variant = payload.get("transport_key", "")
+			if typeof(relay_port_value) != TYPE_INT or typeof(relay_session_value) != TYPE_STRING or typeof(relay_token_value) != TYPE_STRING or typeof(transport_key_value) != TYPE_STRING:
+				return {}
+			var relay_port := int(relay_port_value)
+			var relay_session := str(relay_session_value)
+			var relay_token := str(relay_token_value)
+			var transport_key := str(transport_key_value)
 			if not bool(NetworkSession.call("_valid_host_address", relay_host)) or not bool(NetworkSession.call("_valid_port", relay_port)):
 				return {}
 			if not _is_uuid(relay_session) or not _is_hex_string(relay_token, 64) or not _is_hex_string(transport_key, 64):
