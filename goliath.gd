@@ -1583,7 +1583,8 @@ func _reorder_module(module_name: String, direction: int) -> void:
 
 func _build_interior_object(object_name: String, cost: int) -> void:
 	var target_position := Vector2(-1.0, -1.0)
-	if not preferred_build_compartment.is_empty():
+	var room_targeted := not preferred_build_compartment.is_empty()
+	if room_targeted:
 		var object_spec := GameState.goliath_interior_object_spec(object_name)
 		var object_size: Vector2 = object_spec.get("size", Vector2(120.0, 100.0))
 		var object_mounting := str(object_spec.get("mounting", "FLOOR"))
@@ -1593,10 +1594,12 @@ func _build_interior_object(object_name: String, cost: int) -> void:
 			notice = "ROOM FIT-OUT REJECTED // NO VALID FOOTPRINT IN THE SELECTED COMPARTMENT"
 			return
 	if GameState.build_goliath_interior_object(object_name, cost):
-		if not preferred_build_compartment.is_empty():
+		if room_targeted:
 			GameState.set_goliath_placement_2d(object_name, target_position)
 			preferred_build_compartment.clear()
-		notice = "INTERIOR OBJECT BUILT // %s // ROOM ASSIGNMENT SAVED" % object_name.to_upper()
+			notice = "INTERIOR OBJECT BUILT // %s // ROOM ASSIGNMENT SAVED" % object_name.to_upper()
+		else:
+			notice = "INTERIOR OBJECT BUILT // %s // ARRANGE DECK TO POSITION" % object_name.to_upper()
 		var menu := get_node_or_null("BuildMenuLayer")
 		if menu != null:
 			menu.queue_free()
