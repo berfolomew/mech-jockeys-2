@@ -20,6 +20,8 @@ var palette_buttons: Array[Button] = []
 var course_name_input: LineEdit
 var saved_course_list: OptionButton
 var course_status_label: Label
+var objective_mode_select: OptionButton
+var activated_boosts: Dictionary = {}
 var course_code_input: LineEdit
 var touch_left := false
 var touch_right := false
@@ -104,11 +106,24 @@ func _add_ui() -> void:
 	delete_button.size = Vector2(100, 38)
 	delete_button.pressed.connect(_delete_course)
 	layer.add_child(delete_button)
+	var objective_label := Label.new()
+	objective_label.text = "OBJECTIVE"
+	objective_label.position = Vector2(880, 145)
+	objective_label.size = Vector2(78, 34)
+	objective_label.add_theme_font_size_override("font_size", 12)
+	layer.add_child(objective_label)
+	objective_mode_select = OptionButton.new()
+	objective_mode_select.name = "CourseObjectiveMode"
+	objective_mode_select.position = Vector2(958, 140)
+	objective_mode_select.size = Vector2(165, 38)
+	objective_mode_select.add_item("GOAL ONLY", 0)
+	objective_mode_select.add_item("ALL BOOSTS + GOAL", 1)
+	layer.add_child(objective_mode_select)
 	course_status_label = Label.new()
 	course_status_label.name = "CourseLibraryStatus"
-	course_status_label.position = Vector2(880, 145)
-	course_status_label.size = Vector2(370, 34)
-	course_status_label.add_theme_font_size_override("font_size", 13)
+	course_status_label.position = Vector2(1128, 145)
+	course_status_label.size = Vector2(145, 34)
+	course_status_label.add_theme_font_size_override("font_size", 12)
 	course_status_label.add_theme_color_override("font_color", Color("#93e179"))
 	layer.add_child(course_status_label)
 	course_code_input = LineEdit.new()
@@ -174,14 +189,14 @@ func _save_course() -> void:
 	if not bool(result.get("valid", false)):
 		course_status_label.text = "SAVE BLOCKED // " + str(result.get("reason", "INVALID COURSE"))
 		return
-	if GameState.save_custom_course(course_name_input.text, cells):
+	if GameState.save_custom_course(course_name_input.text, cells, _current_course_conditions()):
 		course_status_label.text = "COURSE SAVED // " + course_name_input.text.strip_edges()
 		_refresh_saved_courses()
 	else:
 		course_status_label.text = "SAVE BLOCKED // CHECK NAME OR 12-COURSE LIMIT"
 
 func _export_course_code() -> void:
-	var code := GameState.export_custom_course_code(course_name_input.text, cells)
+	var code := GameState.export_custom_course_code(course_name_input.text, cells, _current_course_conditions())
 	if code.is_empty():
 		course_status_label.text = "EXPORT BLOCKED // CHECK COURSE NAME AND VALIDATION"
 		return
@@ -195,6 +210,8 @@ func _import_course_code() -> void:
 		course_status_label.text = "IMPORT BLOCKED // " + str(imported.get("reason", "INVALID CODE"))
 		return
 	cells = (imported.get("cells", {}) as Dictionary).duplicate(true)
+	_apply_course_conditions(imported.get("conditions", {}))
+	activated_boosts.clear()
 	course_name_input.text = str(imported.get("name", "Imported Course"))
 	playing = false
 	touch_left = false
@@ -216,6 +233,8 @@ func _load_course() -> void:
 		course_status_label.text = "LOAD FAILED // SAVED COURSE DID NOT PASS VALIDATION"
 		return
 	cells = (saved.cells as Dictionary).duplicate(true)
+	_apply_course_conditions(saved.get("conditions", {}))
+	activated_boosts.clear()
 	course_name_input.text = str(saved.name)
 	playing = false
 	play_message = "Loaded %s // edit, test or save your course" % str(saved.name)
@@ -230,6 +249,16 @@ func _delete_course() -> void:
 		_refresh_saved_courses()
 		course_status_label.text = "COURSE DELETED"
 
+func _current_course_conditions() -> Dictionary:
+	return {"require_all_boosts":objective_mode_select != null and objective_mode_select.selected == 1}
+
+func _apply_course_conditions(conditions: Variant) -> void:
+	var require_all := false
+	if conditions is Dictionary and typeof(conditions.get("require_all_boosts", false)) == TYPE_BOOL:
+		require_all = conditions.get("require_all_boosts", false)
+	if objective_mode_select != null:
+		objective_mode_select.select(1 if require_all else 0)
+
 func _choose_tool(index: int) -> void:
 	if playing:
 		return
@@ -243,13 +272,14 @@ func _update_palette() -> void:
 
 func _toggle_play() -> void:
 	if not playing:
-		var validation := GameState.custom_course_validate(cells)
+		var validation := GameState.custom_course_validate(cells, _current_course_conditions())
 		if not bool(validation.get("valid", false)):
 			play_message = "TEST BLOCKED // " + str(validation.get("reason", "INVALID COURSE"))
 			course_status_label.text = play_message
 			return
 	playing = not playing
 	if playing:
+		activated_boosts.clear()
 		runner_x = GRID_ORIGIN.x + CELL * 1.5
 		runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
 		runner_v = Vector2.ZERO
@@ -267,6 +297,7 @@ func _toggle_play() -> void:
 func _clear_course() -> void:
 	if not playing:
 		cells.clear()
+		activated_boosts.clear()
 		play_message = "Course cleared"
 		queue_redraw()
 
@@ -355,8 +386,14 @@ func _resolve_runner() -> void:
 		play_message = "Hazard! Try a different route"
 		touch_jump = false
 	elif tile == 2:
+		activated_boosts[Vector2i(gx, gy)] = true
 		runner_v.y = -720.0
 	elif tile == 3:
+		if bool(_current_course_conditions().get("require_all_boosts", false)):
+			var required_boosts := int(cells.values().count(2))
+			if activated_boosts.size() < required_boosts:
+				play_message = "OBJECTIVES REMAINING // ACTIVATE ALL %d BOOST TILES (%d / %d)" % [required_boosts, activated_boosts.size(), required_boosts]
+				return
 		play_message = "COURSE CLEARED! Tap Test Course to run again"
 		playing = false
 		touch_left = false
