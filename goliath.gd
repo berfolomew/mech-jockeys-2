@@ -1240,8 +1240,8 @@ func _morrow_response(topic: String) -> String:
 				var contour: Array = module_spec.get("geometry_contour", [])
 				var components: Array = module_spec.get("geometry_parts", [])
 				if contour.size() >= 3 or not components.is_empty():
-					geometry_reports.append("%s: %d contour vertices / %d composed components" % [str(module_name), contour.size(), components.size()])
-			var geometry_summary := "No owner-authored contour profiles or composed subassemblies are installed." if geometry_reports.is_empty() else "Owner-authored geometry: " + "; ".join(geometry_reports) + "."
+					geometry_reports.append("%s: %d contour vertices / %d composed components / %d internal reinforcement layers" % [str(module_name), contour.size(), components.size(), clampi(int(module_spec.get("geometry_layers", 0)), 0, 8)])
+			var geometry_summary := "No owner-authored contour profiles, composed subassemblies or internal reinforcement layers are installed." if geometry_reports.is_empty() else "Owner-authored geometry: " + "; ".join(geometry_reports) + "."
 			return "MORROW: Hull connection integrity is %s across %d physical sections. %s %s Universal tolerance: offset ≤0.5 deck units, angle ≤10 degrees and passage-width difference ≤0.5. I have retained the manufacturer connector-family checks. %s" % ["NOMINAL" if structural_valid else "OUT OF SPECIFICATION", modules.size(), joint_summary, geometry_summary, rapport_line]
 		"VERIFIED CASE INTELLIGENCE":
 			var resolved_cases: Array = GameState.get("resolved_investigation_cases")
