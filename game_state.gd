@@ -2370,14 +2370,28 @@ func add_goliath_compartment_partition(module_name: String, deck: int, local_pos
 		var installation_deck := 1 if installation_position.y < 330.0 else 0
 		if installation_deck == deck and installation_position.x < module_start + local_position and installation_position.x + 145.0 > module_start + local_position:
 			return false
+	var split_bay_index := 0
+	for boundary in boundaries:
+		if local_position > boundary:
+			split_bay_index += 1
 	boundaries.append(local_position)
 	boundaries.sort()
 	var previous_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
+	var previous_roles: Dictionary = goliath.get("compartment_roles", {}).duplicate(true)
+	var next_roles := previous_roles.duplicate(true)
+	for old_bay in range(boundaries.size() - 1, split_bay_index, -1):
+		var old_key := goliath_compartment_key(module_name, deck, old_bay)
+		var next_key := goliath_compartment_key(module_name, deck, old_bay + 1)
+		if previous_roles.has(old_key):
+			next_roles[next_key] = previous_roles[old_key]
+			next_roles.erase(old_key)
 	var all_positions: Dictionary = previous_positions.duplicate(true)
 	all_positions["%s::D%d" % [module_name, deck + 1]] = boundaries.duplicate()
 	goliath["compartment_partition_positions"] = all_positions
+	goliath["compartment_roles"] = next_roles
 	if not save_profile():
 		goliath["compartment_partition_positions"] = previous_positions
+		goliath["compartment_roles"] = previous_roles
 		return false
 	return true
 
@@ -2410,7 +2424,7 @@ func remove_goliath_compartment_partition(module_name: String, deck: int, bounda
 
 func set_goliath_compartment_partition(module_name: String, deck: int, boundary_index: int, local_position: float) -> bool:
 	var modules: Array = goliath.get("modules", [])
-	var bay_count := goliath_module_bay_count(module_name)
+	var bay_count := goliath_module_bay_count(module_name, deck)
 	if not modules.has(module_name) or deck < 0 or deck > 1 or boundary_index < 0 or boundary_index >= bay_count - 1 or not is_finite(local_position):
 		return false
 	var module_index := modules.find(module_name)
