@@ -2848,13 +2848,14 @@ func _run_scene_smoke() -> void:
 			var specialist_damage_valid := is_equal_approx(demolitionist_bulkhead_integrity, 84.0) and saboteur_installation_integrity == 78
 			var fallback_target := str(instance.call("_preferred_installation_target", "BREACHER"))
 			var squad_retarget_probe: Array[Dictionary] = [
-				{"x":520.0,"deck":0,"hp":34.0,"max_hp":34.0,"speed":80.0,"damage":7,"name":"RAIDER","role":"RAIDER","attack":0.0,"target_x":500.0,"target_deck":0,"target_installation":"Bulkhead Grid","coordinator":false,"squad_id":44},
-				{"x":650.0,"deck":0,"hp":86.0,"max_hp":86.0,"speed":46.0,"damage":10,"name":"BREACH COORDINATOR","role":"COORDINATOR","attack":0.0,"target_x":500.0,"target_deck":0,"target_installation":"Bulkhead Grid","coordinator":true,"squad_id":44}
+				{"x":520.0,"deck":0,"hp":34.0,"max_hp":34.0,"speed":80.0,"damage":7,"name":"RAIDER","role":"RAIDER","attack":0.0,"target_x":500.0,"target_deck":0,"target_installation":"Bulkhead Grid","coordinator":false,"squad_id":44,"squad_slot":1},
+				{"x":650.0,"deck":0,"hp":86.0,"max_hp":86.0,"speed":46.0,"damage":10,"name":"BREACH COORDINATOR","role":"COORDINATOR","attack":0.0,"target_x":500.0,"target_deck":0,"target_installation":"Bulkhead Grid","coordinator":true,"squad_id":44,"squad_slot":0}
 			]
 			instance.set("enemies", squad_retarget_probe)
 			instance.call("_update_boarders", 0.1)
 			var retargeted_squad: Array = instance.get("enemies")
-			var squad_retarget_valid := retargeted_squad.size() == 2 and str(retargeted_squad[0].get("target_installation", "")) == "Command Uplink" and str(retargeted_squad[1].get("target_installation", "")) == "Command Uplink" and is_equal_approx(float(retargeted_squad[0].get("target_x", 0.0)) - float(retargeted_squad[0].get("x", 0.0)), float(retargeted_squad[1].get("target_x", 0.0)) - float(retargeted_squad[1].get("x", 0.0))) == false and int(retargeted_squad[0].get("target_deck", -1)) == int(retargeted_squad[1].get("target_deck", -2))
+			var expected_retarget_offset := float(instance.call("_squad_formation_offset", 44, 1))
+			var squad_retarget_valid := retargeted_squad.size() == 2 and str(retargeted_squad[0].get("target_installation", "")) == "Command Uplink" and str(retargeted_squad[1].get("target_installation", "")) == "Command Uplink" and is_equal_approx(float(retargeted_squad[0].get("target_x", 0.0)) - float(retargeted_squad[1].get("target_x", 0.0)), expected_retarget_offset) and int(retargeted_squad[0].get("target_deck", -1)) == int(retargeted_squad[1].get("target_deck", -2))
 			instance.set("enemies", [])
 			state.set("goliath", original_defense_goliath)
 			if raider_target != "Recon Array" or breacher_target != "Bulkhead Grid" or demolitionist_target != "Bulkhead Grid" or reinforcement_interval <= 1.23 or absf(defense_damage - 1.488) > 0.001 or absf(core_damage_multiplier - 0.525) > 0.001 or damaged_bulkhead != 78 or disabled_bulkhead != 0 or fallback_target != "Shield Projector" or not specialist_damage_valid or not squad_retarget_valid:
