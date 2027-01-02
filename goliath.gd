@@ -81,8 +81,8 @@ func _sync_installation_positions() -> void:
 				GameState.set_goliath_placement_2d(system_name, system_position)
 			interactables.append({"rect":Rect2(system_position, Vector2(120, 110)), "name":system_name, "detail":str(system["detail"]), "installation":true})
 	var interior_objects: Array = GameState.goliath.get("interior_objects", [])
-	for i in range(interior_objects.size()):
-		var object_name := str(interior_objects[i])
+	for object_value in interior_objects:
+		var object_name := str(object_value)
 		if _has_interactable(object_name):
 			continue
 		var object_spec := GameState.goliath_interior_object_spec(object_name)
@@ -94,26 +94,69 @@ func _sync_installation_positions() -> void:
 		var object_clearance := float(object_spec.get("clearance", GOLIATH_MIN_WALKABLE_CLEARANCE))
 		var default_position := _find_default_object_position(object_size, object_mounting, object_clearance)
 		var saved_positions: Dictionary = GameState.goliath.get("placements_2d", {})
+		var has_saved_position := saved_positions.has(object_name)
 		var object_position := GameState.goliath_placement_2d(object_name, default_position)
-		var object_deck := 1 if object_position.y + object_size.y * 0.5 < 330.0 else 0
-		var saved_footprint := Rect2(object_position, object_size)
-		var saved_position_valid := object_position.x >= 220.0 and saved_footprint.end.x <= _ship_length() - 220.0 and _goliath_footprint_fits_hull(saved_footprint, object_deck, object_clearance) and GameState.goliath_compartment_contains_footprint(object_deck, object_position.x, object_size.x)
-		var default_deck := 1 if default_position.y + object_size.y * 0.5 < 330.0 else 0
-		var default_footprint := Rect2(default_position, object_size)
-		var default_position_valid := default_position.x >= 220.0 and default_footprint.end.x <= _ship_length() - 220.0 and _goliath_footprint_fits_hull(default_footprint, default_deck, object_clearance) and GameState.goliath_compartment_contains_footprint(default_deck, default_position.x, object_size.x)
-		if saved_positions.has(object_name) and not saved_position_valid:
-			if default_position_valid:
-				object_position = default_position
-				GameState.set_goliath_placement_2d(object_name, object_position)
-				notice = "INTERIOR PLACEMENT RECOVERED // %s MOVED TO A VALID HULL CLEARANCE POSITION" % object_name.to_upper()
-			else:
-				notice = "MANUAL CLEARANCE REQUIRED // %s HAS NO AUTOMATICALLY VALID HULL POSITION" % object_name.to_upper()
-		elif not saved_positions.has(object_name):
-			if default_position_valid:
-				GameState.set_goliath_placement_2d(object_name, object_position)
-			else:
-				notice = "MANUAL PLACEMENT REQUIRED // %s HAS NO AUTOMATICALLY VALID HULL POSITION" % object_name.to_upper()
-		interactables.append({"rect":Rect2(object_position, object_size),"name":object_name,"detail":str(object_spec.get("function", "")),"interior_object":true,"mounting":object_mounting,"occupancy":str(object_spec.get("occupancy", "BLOCKING")),"blocks_floor":GameState.goliath_interior_object_blocks_floor(object_name),"deck_connector":object_spec.has("connector_type"),"connector_type":str(object_spec.get("connector_type", ""))})
+		_register_interior_object(object_name, object_spec, object_size, object_mounting, object_clearance, has_saved_position, object_position, default_position)
+
+func _register_interior_object(object_name: String, object_spec: Dictionary, object_size: Vector2, object_mounting: String, object_clearance: float, has_saved_position: bool, saved_position: Vector2, default_position: Vector2) -> void:
+	var item := {
+		"rect":Rect2(saved_position, object_size),
+		"name":object_name,
+		"detail":str(object_spec.get("function", "")),
+		"interior_object":true,
+		"mounting":object_mounting,
+		"occupancy":str(object_spec.get("occupancy", "BLOCKING")),
+		"blocks_floor":GameState.goliath_interior_object_blocks_floor(object_name),
+		"deck_connector":object_spec.has("connector_type"),
+		"connector_type":str(object_spec.get("connector_type", ""))
+	}
+	interactables.append(item)
+	var item_index := interactables.size() - 1
+	if _is_interactable_placement_valid(item_index, Rect2(saved_position, object_size)):
+		if not has_saved_position:
+			GameState.set_goliath_placement_2d(object_name, saved_position)
+		return
+	interactables.remove_at(item_index)
+	var recovered_position := default_position
+	if recovered_position.x < 0.0:
+		recovered_position = _find_default_object_position(object_size, object_mounting, object_clearance)
+	if recovered_position.x >= 220.0:
+		item["rect"] = Rect2(recovered_position, object_size)
+		interactables.append(item)
+		item_index = interactables.size() - 1
+		if _is_interactable_placement_valid(item_index, Rect2(recovered_position, object_size)):
+			GameState.set_goliath_placement_2d(object_name, recovered_position)
+			notice = "INTERIOR PLACEMENT RECOVERED // %s MOVED TO A NON-OVERLAPPING HULL POSITION" % object_name.to_upper()
+			return
+		interactables.remove_at(item_index)
+	_append_pending_interior_object(item, object_size)
+	notice = "MANUAL PLACEMENT REQUIRED // %s IS STAGED OUTSIDE THE HULL UNTIL CLEARANCE IS AVAILABLE" % object_name.to_upper()
+
+func _append_pending_interior_object(item: Dictionary, object_size: Vector2) -> void:
+	var pending_count := 0
+	for existing in interactables:
+		if bool(existing.get("placement_pending", false)):
+			pending_count += 1
+	var shelf_column := pending_count % 5
+	var shelf_row := int(pending_count / 5)
+	item["rect"] = Rect2(Vector2(camera_x + 35.0 + float(shelf_column) * 190.0, 125.0 + float(shelf_row) * 92.0), object_size)
+	item["placement_pending"] = true
+	item["blocks_floor"] = false
+	interactables.append(item)
+
+func _refresh_pending_interior_shelf() -> void:
+	var pending_count := 0
+	for index in range(interactables.size()):
+		var item: Dictionary = interactables[index]
+		if not bool(item.get("placement_pending", false)):
+			continue
+		var rect: Rect2 = item.get("rect", Rect2())
+		var shelf_column := pending_count % 5
+		var shelf_row := int(pending_count / 5)
+		rect.position = Vector2(camera_x + 35.0 + float(shelf_column) * 190.0, 125.0 + float(shelf_row) * 92.0)
+		item["rect"] = rect
+		interactables[index] = item
+		pending_count += 1
 
 func _find_default_object_position(object_size: Vector2, mounting: String = "FLOOR", minimum_clearance: float = GOLIATH_MIN_WALKABLE_CLEARANCE, preferred_room: Dictionary = {}) -> Vector2:
 	if not is_finite(object_size.x) or not is_finite(object_size.y) or object_size.x <= 0.0 or object_size.y <= 0.0 or not is_finite(minimum_clearance):
@@ -163,8 +206,7 @@ func _find_default_object_position(object_size: Vector2, mounting: String = "FLO
 			x += 20.0
 	if not preferred_room.is_empty():
 		return Vector2(-1.0, -1.0)
-	var fallback_x := clampf(min_x, 220.0, maxf(220.0, max_x))
-	return Vector2(fallback_x, 320.0 - object_size.y - (10.0 if mounting == "WALL" else 0.0))
+	return Vector2(-1.0, -1.0)
 
 func _has_interactable(item_name: String) -> bool:
 	for item in interactables:
@@ -290,6 +332,7 @@ func _physics_process(delta: float) -> void:
 		player.y = active_floor_y
 		velocity.y = 0.0
 	camera_x = clampf(player.x - 400.0, 0.0, _ship_length() - 1280.0)
+	_refresh_pending_interior_shelf()
 	if Input.is_key_pressed(KEY_W) and player.y >= active_floor_y - 1.0:
 		velocity.y = JUMP_SPEED
 	morrow_ambient_timer -= delta
@@ -1740,6 +1783,8 @@ func _commit_installation_position(index: int) -> void:
 	if valid:
 		r.position = Vector2(snapped_x, snapped_y)
 		item["rect"] = r
+		item["placement_pending"] = false
+		item["blocks_floor"] = GameState.goliath_interior_object_blocks_floor(str(item.get("name", ""))) if interior_object else bool(item.get("blocks_floor", false))
 		interactables[index] = item
 		if GameState.set_goliath_placement_2d(str(item["name"]), r.position):
 			notice = str(item["name"]) + " RELOCATED // POSITION AND WALL HEIGHT SAVED"
@@ -2049,6 +2094,10 @@ func _draw() -> void:
 		var r: Rect2 = item["rect"]
 		var screen := Rect2(r.position.x - camera_x, r.position.y, r.size.x, r.size.y)
 		if bool(item.get("interior_object", false)):
+			if bool(item.get("placement_pending", false)):
+				draw_rect(screen, Color("#f2c66d", 0.14), true)
+				draw_rect(screen, Color("#f2c66d"), false, 3.0)
+				draw_string(ThemeDB.fallback_font, screen.position + Vector2(4.0, 16.0), "UNPLACED // DRAG INTO HULL", HORIZONTAL_ALIGNMENT_LEFT, maxf(90.0, screen.size.x - 8.0), 10, Color("#ffe0a1"))
 			var object_spec := GameState.goliath_interior_object_spec(str(item["name"]))
 			var object_color := Color(str(object_spec.get("color", "#8ca9bd")))
 			draw_rect(screen, object_color.darkened(0.45))
