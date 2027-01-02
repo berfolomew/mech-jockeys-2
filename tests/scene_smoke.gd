@@ -792,6 +792,24 @@ func _run_scene_smoke() -> void:
 	var approval_ok := bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
 	var approved_after_review: Array = state.get("approved_generated_content")
 	var approved_archive_valid := approval_ok and approved_after_review.size() == original_approved_content.size() + 1 and str(approved_after_review[approved_after_review.size() - 1].get("review_status", "")) == "OWNER APPROVED"
+	var review_original_save_path := str(state.get("profile_save_path"))
+	var review_failure_path := "user://mj_missing_review_directory_%d/profile.cfg" % Time.get_ticks_usec()
+	state.set("profile_save_path", review_failure_path)
+	(state.get("pending_generated_content") as Array).clear()
+	(state.get("approved_generated_content") as Array).clear()
+	var failed_review_queue_rejected := not bool(state.call("queue_generated_content", pending_payload))
+	var failed_review_queue_rolled_back := (state.get("pending_generated_content") as Array).is_empty()
+	var review_rollback_pending: Dictionary = pending_payload.duplicate(true)
+	review_rollback_pending["review_status"] = "PENDING OWNER REVIEW"
+	(state.get("pending_generated_content") as Array).append(review_rollback_pending)
+	var failed_review_approval_rejected := not bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
+	var failed_review_approval_rolled_back := (state.get("pending_generated_content") as Array).size() == 1 and (state.get("approved_generated_content") as Array).is_empty() and str((state.get("pending_generated_content") as Array)[0].get("review_status", "")) == "PENDING OWNER REVIEW"
+	var failed_review_rejection_rejected := not bool(state.call("reject_generated_content", str(pending_payload.get("id", ""))))
+	var failed_review_rejection_rolled_back := (state.get("pending_generated_content") as Array).size() == 1
+	state.set("profile_save_path", review_original_save_path)
+	state.set("pending_generated_content", original_pending_content.duplicate(true))
+	state.set("approved_generated_content", original_approved_content.duplicate(true))
+	var review_transition_rollback_valid := failed_review_queue_rejected and failed_review_queue_rolled_back and failed_review_approval_rejected and failed_review_approval_rolled_back and failed_review_rejection_rejected and failed_review_rejection_rolled_back
 	var approved_missions: Array = state.call("approved_generated_missions")
 	var approved_mission_found := false
 	for approved_mission in approved_missions:
@@ -827,7 +845,7 @@ func _run_scene_smoke() -> void:
 	for approved_item in original_approved_content:
 		restored_approved_content.append((approved_item as Dictionary).duplicate(true))
 	state.call("save_profile")
-	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found or not approved_boss_ok or not approved_boss_found or not approved_boss_reward_valid or not generated_boss_spawned or not approved_pattern_cycle_valid or not final_patterns_valid or not final_phase_nova_valid or not approved_npc_ok or not approved_npc_found or not approved_manufacturer_ok or not approved_manufacturer_found or not commissioned_manufacturer_valid or not approved_stage_ok or not approved_stage_found or not approved_stage_reward_valid:
+	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not review_transition_rollback_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found or not approved_boss_ok or not approved_boss_found or not approved_boss_reward_valid or not generated_boss_spawned or not approved_pattern_cycle_valid or not final_patterns_valid or not final_phase_nova_valid or not approved_npc_ok or not approved_npc_found or not approved_manufacturer_ok or not approved_manufacturer_found or not commissioned_manufacturer_valid or not approved_stage_ok or not approved_stage_found or not approved_stage_reward_valid:
 		push_error("LOGIC_SMOKE_FAIL // Foundry pending=%s duplicate=%s archive=%s duplicate_approval=%s requeue=%s reject_queue=%s reject=%s removed=%s mission=%s reward=%s contract=%s boss_ok=%s boss_found=%s boss_reward=%s boss_spawn=%s" % [str(pending_queue_ok),str(duplicate_queue_rejected),str(approved_archive_valid),str(duplicate_approval_rejected),str(approved_content_requeue_rejected),str(rejection_queue_ok),str(rejection_ok),str(rejection_removed),str(approved_mission_found),str(generated_reward_grounded),str(approved_contract_found),str(approved_boss_ok),str(approved_boss_found),str(approved_boss_reward_valid),str(generated_boss_spawned)] + " boss_flag=" + str(generated_boss_flag) + " boss_found=" + str(generated_boss_found) + " stage_spawn_flag=" + str(generated_stage_boss_flag) + " training_choice=" + str(training_choice_valid) + " commissioned_manufacturer=" + str(commissioned_manufacturer_valid) + " boss_patterns=" + str(approved_pattern_cycle_valid) + " final_counts=" + str(final_pattern_counts) + " final_valid=" + str(final_patterns_valid) + " nova3=" + str(final_phase_nova_valid))
 		quit(1)
 		return
