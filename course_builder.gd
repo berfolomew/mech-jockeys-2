@@ -371,7 +371,7 @@ func _runner_overlaps_rect(rect: Rect2) -> bool:
 func _runner_on_ground() -> bool:
 	if runner_v.y < 0.0:
 		return false
-	var foot_row := int(floor((runner_y + 17.0 - GRID_ORIGIN.y) / CELL))
+	var foot_row := int(floor((runner_y + 18.0 - GRID_ORIGIN.y) / CELL))
 	if foot_row < 0 or foot_row >= GRID_H:
 		return false
 	var min_col := clampi(int(floor((runner_x - 17.0 - GRID_ORIGIN.x) / CELL)), 0, GRID_W - 1)
@@ -384,12 +384,12 @@ func _runner_on_ground() -> bool:
 
 func _resolve_runner(previous_y: float = INF) -> void:
 	if runner_v.y >= 0.0:
-		var min_col := clampi(int(floor((runner_x - 17.0 - GRID_ORIGIN.x) / CELL)), 0, GRID_W - 1)
-		var max_col := clampi(int(floor((runner_x + 17.0 - GRID_ORIGIN.x) / CELL)), 0, GRID_W - 1)
+		var platform_min_col := clampi(int(floor((runner_x - 17.0 - GRID_ORIGIN.x) / CELL)), 0, GRID_W - 1)
+		var platform_max_col := clampi(int(floor((runner_x + 17.0 - GRID_ORIGIN.x) / CELL)), 0, GRID_W - 1)
 		var foot_row := int(floor((runner_y + 17.0 - GRID_ORIGIN.y) / CELL))
 		var landing_top := INF
 		if foot_row >= 0 and foot_row < GRID_H:
-			for cell_x in range(min_col, max_col + 1):
+			for cell_x in range(platform_min_col, platform_max_col + 1):
 				if int(cells.get(Vector2i(cell_x, foot_row), -1)) != 0:
 					continue
 				var tile_top := GRID_ORIGIN.y + foot_row * CELL
