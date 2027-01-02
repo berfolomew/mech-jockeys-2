@@ -853,12 +853,15 @@ func queue_generated_content(content: Dictionary) -> bool:
 	for approved in approved_generated_content:
 		if str(approved.get("id", "")) == content_id:
 			return false
+	var previous_pending := pending_generated_content.duplicate(true)
 	var queued_content := content.duplicate(true)
 	queued_content["review_status"] = "PENDING OWNER REVIEW"
 	pending_generated_content.append(queued_content)
 	while pending_generated_content.size() > 100:
 		pending_generated_content.remove_at(0)
-	save_profile()
+	if not save_profile():
+		pending_generated_content = previous_pending
+		return false
 	return true
 
 func _generated_candidate_valid(content: Dictionary) -> bool:
@@ -879,12 +882,17 @@ func approve_generated_content(content_id: String) -> bool:
 			continue
 		if not _generated_candidate_valid(candidate):
 			return false
+		var previous_pending := pending_generated_content.duplicate(true)
+		var previous_approved := approved_generated_content.duplicate(true)
 		candidate["review_status"] = "OWNER APPROVED"
 		approved_generated_content.append(candidate)
 		while approved_generated_content.size() > 100:
 			approved_generated_content.remove_at(0)
 		pending_generated_content.remove_at(index)
-		save_profile()
+		if not save_profile():
+			pending_generated_content = previous_pending
+			approved_generated_content = previous_approved
+			return false
 		return true
 	return false
 
@@ -1053,8 +1061,11 @@ func reject_generated_content(content_id: String) -> bool:
 		return false
 	for index in range(pending_generated_content.size()):
 		if str(pending_generated_content[index].get("id", "")) == clean_id:
+			var previous_pending := pending_generated_content.duplicate(true)
 			pending_generated_content.remove_at(index)
-			save_profile()
+			if not save_profile():
+				pending_generated_content = previous_pending
+				return false
 			return true
 	return false
 
