@@ -1934,7 +1934,8 @@ func _run_scene_smoke() -> void:
 			instance.call("_refresh_pending_interior_shelf")
 			pending_probe_items = instance.get("interactables")
 			var pending_probe_after: Dictionary = pending_probe_items[pending_probe_index]
-			var pending_probe_staged := bool(pending_probe_before.get("placement_pending", false)) and not bool(pending_probe_before.get("blocks_floor", true)) and bool(pending_probe_after.get("placement_pending", false)) and is_equal_approx(float((pending_probe_after.get("rect", Rect2()) as Rect2).position.x), 455.0)
+			var pending_probe_after_rect: Rect2 = pending_probe_after.get("rect", Rect2())
+			var pending_probe_staged := bool(pending_probe_before.get("placement_pending", false)) and not bool(pending_probe_before.get("blocks_floor", true)) and bool(pending_probe_after.get("placement_pending", false)) and is_equal_approx(pending_probe_after_rect.position.x, 455.0)
 			var pending_probe_clearance_valid := pending_probe_position.x >= 220.0 and bool(instance.call("_is_interactable_placement_valid", pending_probe_index, Rect2(pending_probe_position, pending_probe_size)))
 			instance.set("interactables", saved_pending_probe_interactables)
 			instance.set("camera_x", saved_pending_probe_camera)
