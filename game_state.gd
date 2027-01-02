@@ -692,7 +692,13 @@ func load_profile() -> void:
 		for module_name in stored_module_specs:
 			var module_spec_value: Variant = stored_module_specs[module_name]
 			if goliath["modules"].has(str(module_name)) and module_spec_value is Dictionary:
-				clean_module_specs[str(module_name)] = module_spec_value.duplicate(true)
+				var clean_module_spec: Dictionary = module_spec_value.duplicate(true)
+				var raw_layer_count: Variant = clean_module_spec.get("geometry_layers", 0)
+				if (typeof(raw_layer_count) != TYPE_INT and typeof(raw_layer_count) != TYPE_FLOAT) or not is_finite(float(raw_layer_count)):
+					clean_module_spec["geometry_layers"] = 0
+				else:
+					clean_module_spec["geometry_layers"] = clampi(int(raw_layer_count), 0, 8)
+				clean_module_specs[str(module_name)] = clean_module_spec
 	goliath["module_specs"] = clean_module_specs
 	var clean_rotations: Dictionary = {}
 	var stored_rotations: Variant = goliath.get("rotations_90", {})
