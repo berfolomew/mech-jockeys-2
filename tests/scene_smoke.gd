@@ -101,6 +101,48 @@ func _run_scene_smoke() -> void:
 	var world_foundry_transport_valid := direct_agent_parse_valid == direct_agent_payload and wrapped_agent_parse_valid == direct_agent_payload and fenced_agent_parse_valid == direct_agent_payload and malformed_agent_response.is_empty() and foundry_probe.find_child("WorldFoundryRunAgent", true, false) != null and foundry_probe.find_child("WorldFoundryAgentEndpoint", true, false) != null and agent_transport_hardened and agent_https_endpoint_accepted and agent_loopback_http_accepted and agent_remote_http_rejected and foundry_seed_snapshot_valid
 	foundry_probe.queue_free()
 	await process_frame
+	if not world_foundry_transport_valid:	var market_saved_approved: Array = state.get("approved_generated_content").duplicate(true)
+	var market_saved_commissioned: Array = state.get("commissioned_products").duplicate(true)
+	var market_saved_morrow_history: Array = state.get("morrow_history").duplicate(true)
+	var market_test_concept: Dictionary = captured_foundry_seed.duplicate(true)
+	market_test_concept["title"] = "Manufacturer UI Smoke Concept"
+	market_test_concept["summary"] = "A temporary owner-approved concept used to verify commissioning controls."
+	market_test_concept["product_family"] = "Smoke Test Hardware"
+	market_test_concept["design_philosophy"] = "A bounded test concept for all five Pilot Mech equipment categories."
+	market_test_concept["review_status"] = "OWNER APPROVED"
+	var market_framework := WorldContentFramework.new()
+	var market_candidate_validation: Dictionary = market_framework.validate_complete_candidate(market_test_concept)
+	var market_test_concept_id := str(market_test_concept.get("id", ""))
+	var market_picker_valid := false
+	var market_commission_valid := false
+	if bool(market_candidate_validation.get("valid", false)) and not market_test_concept_id.is_empty():
+		var market_approved: Array = market_saved_approved.duplicate(true)
+		market_approved.append(market_test_concept)
+		state.set("approved_generated_content", market_approved)
+		var market_probe: Control = load("res://manufacturer_market.tscn").instantiate() as Control
+		get_root().add_child(market_probe)
+		await process_frame
+		var market_picker := market_probe.find_child("CommissionCategory_" + market_test_concept_id.replace("-", "_"), true, false) as OptionButton
+		var market_button := market_probe.find_child("CommissionButton_" + market_test_concept_id.replace("-", "_"), true, false) as Button
+		if market_picker != null and market_button != null and market_picker.item_count == 5 and market_picker.get_item_text(2) == "ARMS":
+			market_picker.select(2)
+			market_probe.call("_update_commission_button", 2, market_test_concept_id, market_picker, market_button)
+			market_picker_valid = market_button.text == "COMMISSION ARMS // 260 CR" and not market_button.disabled
+			market_probe.call("_commission_concept", market_test_concept_id, market_picker)
+			var commissioned_id := "commissioned_" + market_test_concept_id.to_lower().replace("-", "_").replace(" ", "_") + "_arms"
+			var commissioned_spec: Dictionary = state.call("manufacturer_product_spec", commissioned_id)
+			var refreshed_button := market_probe.find_child("CommissionButton_" + market_test_concept_id.replace("-", "_"), true, false) as Button
+			market_commission_valid = not commissioned_spec.is_empty() and str(commissioned_spec.get("category", "")) == "ARMS" and (commissioned_spec.get("equip", {}) as Dictionary).has("arms") and refreshed_button != null and refreshed_button.disabled and refreshed_button.text == "PRODUCT COMMISSIONED"
+		market_probe.queue_free()
+		await process_frame
+	state.set("approved_generated_content", market_saved_approved)
+	state.set("commissioned_products", market_saved_commissioned)
+	state.set("morrow_history", market_saved_morrow_history)
+	state.call("save_profile")
+	if not market_picker_valid or not market_commission_valid:
+		push_error("LOGIC_SMOKE_FAIL // Manufacturer Network five-category picker and ARMS commissioning // candidate=%s picker=%s commissioned=%s" % [str(market_candidate_validation), str(market_picker_valid), str(market_commission_valid)])
+		quit(1)
+		return
 	if not world_foundry_transport_valid:
 		push_error("LOGIC_SMOKE_FAIL // World Foundry direct/wrapped/fenced agent response parsing or endpoint controls")
 		quit(1)
