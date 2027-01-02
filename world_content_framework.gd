@@ -269,7 +269,7 @@ func validate_complete_candidate(candidate: Dictionary) -> Dictionary:
 	var seed := generate_seed(location_id, category, int(ordinal_text))
 	if not bool(seed.get("valid", false)):
 		return {"valid":false,"violations":["Candidate does not have a valid deterministic framework seed."]}
-	var mutable_fields := ["title", "summary", "new_stats", "new_movement_verbs"]
+	var mutable_fields := ["title", "summary"]
 	match category:
 		"MISSION":
 			mutable_fields.append_array(["objective", "target", "reward_product", "reward_source", "approaches"])
