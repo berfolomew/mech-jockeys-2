@@ -367,7 +367,7 @@ func _run_scene_smoke() -> void:
 	var installation_test_name := ""
 	var installation_test_cost := 0
 	for candidate_installation in ["Shield Projector", "Command Uplink", "Salvage Processor", "Bulkhead Grid", "Automated Sentry", "Signal Scrambler"]:
-		if not (goliath_before_installation_rollback.get("installed", []) as Array).has(candidate_installation):
+		if not (goliath_before_installation_rollback.get("installed", []) as Array).has(candidate_installation) and bool(state.call("can_install_goliath_system", candidate_installation)):
 			installation_test_name = candidate_installation
 			installation_test_cost = int({"Shield Projector":180,"Command Uplink":220,"Salvage Processor":200,"Bulkhead Grid":220,"Automated Sentry":280,"Signal Scrambler":240}[candidate_installation])
 			break
