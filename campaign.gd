@@ -944,6 +944,21 @@ func _strike(move_slot: int = 0) -> void:
 	pending_strike = true
 	notice = "%s // %s" % [pending_move_name.to_upper(), "POGO ANTICIPATION" if pending_pogo else "STARTUP"]
 
+func _campaign_move_hitbox(move: Dictionary) -> Dictionary:
+	var hitbox: Dictionary = move.get("hitbox", {})
+	var strike_part := str(move.get("strike_part", "ARM"))
+	var reach_scale := clampf(float(GameState.mech.get("arm_reach", 1.0)), 0.9, 1.16) if strike_part == "ARM" else clampf(float(GameState.mech.get("leg_stride", 1.0)), 0.85, 1.2)
+	var width_scale := clampf(float(GameState.mech.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(GameState.mech.get("leg_stride", 1.0)), 0.85, 1.2)
+	var height_scale := clampf(float(GameState.mech.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(GameState.mech.get("leg_stance", 1.0)), 0.85, 1.3)
+	var authored_offset: Vector2 = hitbox.get("offset", Vector2(float(move.get("reach", 80.0)) * 0.55, -8.0))
+	return {
+		"reach":float(move.get("reach", 80.0)) * reach_scale,
+		"reach_scale":reach_scale,
+		"width":maxf(1.0, float(hitbox.get("width", float(move.get("reach", 80.0)) * 1.2)) * width_scale),
+		"height":maxf(1.0, float(hitbox.get("height", 72.0)) * height_scale),
+		"offset":Vector2(authored_offset.x * reach_scale, authored_offset.y * height_scale)
+	}
+
 func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 	var move := GameState.move_data(move_name)
 	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * (1.5 if pogo else 1.0)
@@ -951,11 +966,11 @@ func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 	strike_flash_timer = maxf(1.0 / 60.0, float(move.get("active_frames", 4)) / 60.0)
 	var elements := GameState.get_mech_move_elements()
 	strike_flash_color = GameState.move_element_color(str(elements[pending_move_slot])) if pending_move_slot < elements.size() else GameState.move_element_color("Neutral")
-	strike_flash_reach = float(move["reach"])
-	var hitbox: Dictionary = move.get("hitbox", {})
-	strike_flash_width = float(hitbox.get("width", float(move["reach"]) * 1.2))
-	strike_flash_height = float(hitbox.get("height", 72.0))
-	strike_flash_offset = hitbox.get("offset", Vector2(float(move["reach"]) * 0.55, -8.0))
+	var hitbox_profile := _campaign_move_hitbox(move)
+	strike_flash_reach = float(hitbox_profile.get("reach", float(move["reach"])))
+	strike_flash_width = float(hitbox_profile.get("width", float(move["reach"]) * 1.2))
+	strike_flash_height = float(hitbox_profile.get("height", 72.0))
+	strike_flash_offset = hitbox_profile.get("offset", Vector2(float(move["reach"]) * 0.55, -8.0))
 	strike_flash_pogo = pogo
 	if kind == "PROJECTILE" or kind == "BARRAGE":
 		var speed := float(move.get("projectile_speed", 480.0))
@@ -971,19 +986,19 @@ func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 		notice = "%s // COUNTER WINDOW ACTIVE" % move_name.to_upper()
 		return
 	if kind == "TRAP":
-		player_traps.append({"x":player.x + player_facing * float(move["reach"]) * 0.7,"y":player.y,"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":damage})
+		player_traps.append({"x":player.x + player_facing * float(hitbox_profile.get("reach", move["reach"])) * 0.7,"y":player.y,"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":damage})
 		notice = "%s // FIELD DEPLOYED" % move_name.to_upper()
 		return
 	if kind == "DASH":
 		var movement: Vector2 = move.get("movement", Vector2(90.0, 0.0))
-		player.x = clampf(player.x + player_facing * movement.x, 80.0, STAGE_LENGTH - 80.0)
+		player.x = clampf(player.x + player_facing * movement.x * float(hitbox_profile.get("reach_scale", 1.0)), 80.0, STAGE_LENGTH - 80.0)
 		velocity.x = player_facing * 620.0
 	if kind == "PULL":
 		var pulled := false
 		for i in range(enemies.size() - 1, -1, -1):
 			var enemy: Dictionary = enemies[i]
 			var delta_to_enemy := Vector2(float(enemy["x"]) - player.x, float(enemy["y"]) - player.y)
-			if delta_to_enemy.length() < float(move["reach"]) + 35.0 and absf(delta_to_enemy.y) < 110.0:
+			if delta_to_enemy.length() < float(hitbox_profile.get("reach", move["reach"])) + 35.0 and absf(delta_to_enemy.y) < 110.0:
 				enemy["hp"] = float(enemy["hp"]) - damage
 				enemy["x"] = move_toward(float(enemy["x"]), player.x + player_facing * 45.0, 100.0)
 				if float(enemy["hp"]) <= 0.0:
