@@ -291,7 +291,7 @@ func _parse_matchmaking_payload(body: PackedByteArray) -> Dictionary:
 			var transport_key := str(payload.get("transport_key", ""))
 			if not bool(NetworkSession.call("_valid_host_address", relay_host)) or not bool(NetworkSession.call("_valid_port", relay_port)):
 				return {}
-			if relay_session.length() != 36 or relay_token.length() != 64 or not _is_hex_string(transport_key, 64):
+			if not _is_uuid(relay_session) or not _is_hex_string(relay_token, 64) or not _is_hex_string(transport_key, 64):
 				return {}
 			result["relay_host"] = relay_host
 			result["relay_port"] = relay_port
@@ -433,6 +433,19 @@ func _is_hex_string(value: String, expected_length: int) -> bool:
 			return false
 	return true
 
+func _is_uuid(value: String) -> bool:
+	if value.length() != 36:
+		return false
+	for index in range(value.length()):
+		var code := value.unicode_at(index)
+		if index in [8, 13, 18, 23]:
+			if code != 45:
+				return false
+		else:
+			var lower_code := value.to_lower().unicode_at(index)
+			if not ((lower_code >= 48 and lower_code <= 57) or (lower_code >= 97 and lower_code <= 102)):
+				return false
+	return true
 
 func _is_secure_matchmaking_endpoint(endpoint: String) -> bool:
 	if endpoint.begins_with("https://"):
