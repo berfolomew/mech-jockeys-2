@@ -354,7 +354,7 @@ func _spin(minimum: float, maximum: float, initial: float, step: float) -> SpinB
 	control.rounded = step >= 1.0
 	return control
 
-func _update_custom_quote(_value: float, quote: Label, length_input: SpinBox, height_input: SpinBox, hardpoints_input: SpinBox, geometry_part_pickers: Array[OptionButton], lower_contour_x_controls: Array[SpinBox], geometry_layers_input: SpinBox) -> void:
+func _update_custom_quote(_value: float, quote: Label, length_input: SpinBox, height_input: SpinBox, hardpoints_input: SpinBox, geometry_part_pickers: Array[OptionButton], geometry_layers_input: SpinBox) -> void:
 	var component_count := 0
 	for picker in geometry_part_pickers:
 		if picker.get_item_text(picker.selected) != "NONE":
@@ -380,7 +380,7 @@ func _connector_picker(control_name: String) -> OptionButton:
 		picker.add_item(connector)
 	return picker
 
-func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton, geometry_part_pickers: Array[OptionButton], front_offset: SpinBox, rear_offset: SpinBox, front_angle: SpinBox, rear_angle: SpinBox, passage_width: SpinBox, contour_controls: Array[SpinBox], contour_x_controls: Array[SpinBox], lower_contour_controls: Array[SpinBox], geometry_layers_input: SpinBox) -> void:
+func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton, geometry_part_pickers: Array[OptionButton], front_offset: SpinBox, rear_offset: SpinBox, front_angle: SpinBox, rear_angle: SpinBox, passage_width: SpinBox, contour_controls: Array[SpinBox], contour_x_controls: Array[SpinBox], lower_contour_controls: Array[SpinBox], lower_contour_x_controls: Array[SpinBox], geometry_layers_input: SpinBox) -> void:
 	var geometry_parts: Array[String] = []
 	for picker in geometry_part_pickers:
 		var part_name: String = picker.get_item_text(picker.selected)
