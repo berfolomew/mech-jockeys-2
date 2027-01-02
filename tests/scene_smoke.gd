@@ -621,6 +621,38 @@ func _run_scene_smoke() -> void:
 	var articulated_body_contact := bool(prediction_probe.call("_fighter_attack_hits_target", arm_strike_probe, arm_move_profile, {"pos":arm_strike_center + Vector2(0.0, 32.0),"crouching":false,"guarding":false}))
 	var articulated_body_separation := not bool(prediction_probe.call("_fighter_attack_hits_target", arm_strike_probe, arm_move_profile, {"pos":Vector2(1100.0, 560.0),"crouching":false,"guarding":false}))
 	var articulated_target_collision_valid := articulated_body_contact and articulated_body_separation
+	var saved_combat_mech: Dictionary = (state.get("mech") as Dictionary).duplicate(true)
+	var geometry_combat_mech: Dictionary = saved_combat_mech.duplicate(true)
+	geometry_combat_mech["arm_reach"] = 1.16
+	geometry_combat_mech["arm_width"] = 1.18
+	geometry_combat_mech["leg_stride"] = 1.2
+	geometry_combat_mech["leg_stance"] = 1.3
+	state.set("mech", geometry_combat_mech)
+	var campaign_geometry_probe: Node2D = load("res://campaign.gd").new() as Node2D
+	var boarding_geometry_probe: Node2D = load("res://boarding_defense.gd").new() as Node2D
+	var campaign_arm_hitbox: Dictionary = campaign_geometry_probe.call("_campaign_move_hitbox", arm_move_profile)
+	var campaign_leg_hitbox: Dictionary = campaign_geometry_probe.call("_campaign_move_hitbox", leg_move_profile)
+	var boarding_arm_hitbox: Dictionary = boarding_geometry_probe.call("_boarding_move_hitbox", arm_move_profile)
+	var boarding_leg_hitbox: Dictionary = boarding_geometry_probe.call("_boarding_move_hitbox", leg_move_profile)
+	var arm_geometry_parity := is_equal_approx(float(campaign_arm_hitbox.get("width", 0.0)), float(boarding_arm_hitbox.get("width", 0.0))) and is_equal_approx(float(campaign_arm_hitbox.get("height", 0.0)), float(boarding_arm_hitbox.get("height", 0.0))) and Vector2(campaign_arm_hitbox.get("offset", Vector2.ZERO)).distance_to(Vector2(boarding_arm_hitbox.get("offset", Vector2.ZERO))) <= 0.001
+	var leg_geometry_parity := is_equal_approx(float(campaign_leg_hitbox.get("width", 0.0)), float(boarding_leg_hitbox.get("width", 0.0))) and is_equal_approx(float(campaign_leg_hitbox.get("height", 0.0)), float(boarding_leg_hitbox.get("height", 0.0))) and Vector2(campaign_leg_hitbox.get("offset", Vector2.ZERO)).distance_to(Vector2(boarding_leg_hitbox.get("offset", Vector2.ZERO))) <= 0.001
+	var equipment_geometry_scales_combat := float(campaign_arm_hitbox.get("reach", 0.0)) > float(arm_move_profile.get("reach", 0.0)) and float(campaign_leg_hitbox.get("reach", 0.0)) > float(leg_move_profile.get("reach", 0.0)) and float(campaign_leg_hitbox.get("height", 0.0)) > float(leg_move_profile.get("hitbox", {}).get("height", 0.0)) and arm_geometry_parity and leg_geometry_parity
+	boarding_geometry_probe.set("player_x", 500.0)
+	boarding_geometry_probe.set("player_deck", 0)
+	boarding_geometry_probe.set("player_facing", 1.0)
+	boarding_geometry_probe.call("_resolve_boarding_strike", "Reverse Heel", false)
+	var boarding_profile_width := float(boarding_geometry_probe.get("player_active_hitbox_width"))
+	var boarding_profile_height := float(boarding_geometry_probe.get("player_active_hitbox_height"))
+	var boarding_profile_offset := float(boarding_geometry_probe.get("player_active_hitbox_offset"))
+	var boarding_contact_x := 500.0 + boarding_profile_offset
+	var boarding_enemy_contact := bool(boarding_geometry_probe.call("_boarding_attack_hits_enemy", {"x":boarding_contact_x,"deck":0}))
+	var boarding_vertical_miss := not bool(boarding_geometry_probe.call("_boarding_attack_hits_enemy", {"x":boarding_contact_x,"deck":1}))
+	var boarding_bulkhead_contact := bool(boarding_geometry_probe.call("_boarding_attack_hits_bulkhead", {"x":boarding_contact_x,"deck":0,"open":false}))
+	var boarding_open_bulkhead_ignored := not bool(boarding_geometry_probe.call("_boarding_attack_hits_bulkhead", {"x":boarding_contact_x,"deck":0,"open":true}))
+	var boarding_full_footprint_valid := boarding_profile_width > 0.0 and boarding_profile_height > 0.0 and boarding_enemy_contact and boarding_vertical_miss and boarding_bulkhead_contact and boarding_open_bulkhead_ignored
+	campaign_geometry_probe.free()
+	boarding_geometry_probe.free()
+	state.set("mech", saved_combat_mech)
 	var predicted_start: Vector2 = prediction_probe.get("fighters")[1].get("pos", Vector2.ZERO)
 	prediction_probe.call("_predict_network_client_step", {"axis":1.0,"vertical":0.0,"jump":false,"attack":false,"move_slot":0,"shield":false,"grab":false,"crouch":false,"throw_direction":0}, 1.0/60.0)
 	var predicted_end: Vector2 = prediction_probe.get("fighters")[1].get("pos", Vector2.ZERO)
@@ -1018,8 +1050,8 @@ func _run_scene_smoke() -> void:
 	var locked_remote_fighter: Dictionary = locked_remote_fighters[1]
 	var remote_loadout_immutable := is_equal_approx(float(locked_remote_stats.get("speed", 0.0)), 1.2) and is_equal_approx(float(locked_remote_fighter.get("arm_power", 0.0)), 2.5) and is_equal_approx(float(locked_remote_fighter.get("arm_reach", 0.0)), 1.14) and is_equal_approx(float(locked_remote_fighter.get("arm_width", 0.0)), 1.15) and is_equal_approx(float(locked_remote_fighter.get("leg_stride", 0.0)), 1.1) and is_equal_approx(float(locked_remote_fighter.get("leg_stance", 0.0)), 0.95) and is_equal_approx(float(locked_remote_fighter.get("speed_mult", 0.0)), 1.2) and is_equal_approx(float(locked_remote_fighter.get("jump_mult", 0.0)), 0.9) and is_equal_approx(float(locked_remote_fighter.get("weight_mult", 0.0)), 1.0)
 	arena_validator.free()
-	if sanitized_network_packet.is_empty() or not timestamp_packet_valid or not stale_timestamp_rejected or not future_timestamp_rejected or not ping_challenge_valid or not ping_challenge_forgery_rejected or not bounded_lag_compensation_valid or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not invalid_move_type_rejected or not invalid_boolean_type_rejected or not remote_rate_first or not remote_rate_burst_rejected or not remote_rate_recovered or not bounded_network_input or not hostile_loadout_rejected or not remote_loadout_locked or not remote_loadout_change_rejected or not remote_loadout_immutable:
-		push_error("LOGIC_SMOKE_FAIL // Network validation packet=%s timestamp=%s stale=%s future=%s challenge=%s forged_challenge=%s history=%s hist_count=%s hist_time=%s hist_data=%s seq=%s axis=%s move=%s move_type=%s bool=%s rate=%s/%s/%s bounds=%s hostile=%s locked=%s change=%s immutable=%s" % [str(not sanitized_network_packet.is_empty()), str(timestamp_packet_valid), str(stale_timestamp_rejected), str(future_timestamp_rejected), str(ping_challenge_valid), str(ping_challenge_forgery_rejected), str(bounded_lag_compensation_valid), str(recorded_target_history.size()), str(history_clock_now), str(rewound_target), str(invalid_sequence_rejected), str(invalid_axis_rejected), str(invalid_move_rejected), str(invalid_move_type_rejected), str(invalid_boolean_type_rejected), str(remote_rate_first), str(remote_rate_burst_rejected), str(remote_rate_recovered), str(bounded_network_input), str(hostile_loadout_rejected), str(remote_loadout_locked), str(remote_loadout_change_rejected), str(remote_loadout_immutable)])
+	if sanitized_network_packet.is_empty() or not timestamp_packet_valid or not stale_timestamp_rejected or not future_timestamp_rejected or not ping_challenge_valid or not ping_challenge_forgery_rejected or not bounded_lag_compensation_valid or not invalid_sequence_rejected or not invalid_axis_rejected or not invalid_move_rejected or not invalid_move_type_rejected or not invalid_boolean_type_rejected or not remote_rate_first or not remote_rate_burst_rejected or not remote_rate_recovered or not bounded_network_input or not equipment_geometry_scales_combat or not boarding_full_footprint_valid or not hostile_loadout_rejected or not remote_loadout_locked or not remote_loadout_change_rejected or not remote_loadout_immutable:
+		push_error("LOGIC_SMOKE_FAIL // Network validation packet=%s timestamp=%s stale=%s future=%s challenge=%s forged_challenge=%s history=%s hist_count=%s hist_time=%s hist_data=%s seq=%s axis=%s move=%s move_type=%s bool=%s rate=%s/%s/%s bounds=%s equipment_geometry=%s boarding_footprint=%s hostile=%s locked=%s change=%s immutable=%s" % [str(not sanitized_network_packet.is_empty()), str(timestamp_packet_valid), str(stale_timestamp_rejected), str(future_timestamp_rejected), str(ping_challenge_valid), str(ping_challenge_forgery_rejected), str(bounded_lag_compensation_valid), str(recorded_target_history.size()), str(history_clock_now), str(rewound_target), str(invalid_sequence_rejected), str(invalid_axis_rejected), str(invalid_move_rejected), str(invalid_move_type_rejected), str(invalid_boolean_type_rejected), str(remote_rate_first), str(remote_rate_burst_rejected), str(remote_rate_recovered), str(bounded_network_input), str(equipment_geometry_scales_combat), str(boarding_full_footprint_valid), str(hostile_loadout_rejected), str(remote_loadout_locked), str(remote_loadout_change_rejected), str(remote_loadout_immutable)])
 		quit(1)
 		return
 	var morrow_arc_thresholds_valid := int(state.call("morrow_development_stage_for_rapport", 54)) == 0 and int(state.call("morrow_development_stage_for_rapport", 55)) == 1 and int(state.call("morrow_development_stage_for_rapport", 70)) == 2 and int(state.call("morrow_development_stage_for_rapport", 85)) == 3
