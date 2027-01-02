@@ -1192,7 +1192,7 @@ func _fighter_front_arm_pose(f: Dictionary) -> Dictionary:
 	var crouching := bool(f.get("crouching", false))
 	var guarding := bool(f.get("guarding", false))
 	var torso_height := 29.0 if crouching else 38.0
-	var arm_reach_scale := clampf(float(f.get("arm_reach", 1.0)), 0.9, 1.16)
+	var arm_reach_scale := float(hitbox_profile.get("reach_scale", 1.0))
 	var strike := 0.0
 	if str(f.get("strike_part", "ARM")) == "ARM" and float(f.get("attack", 0.0)) > 0.0:
 		var attack_duration := maxf(0.05, float(f.get("attack_startup", 0.08)) + float(f.get("attack_active", 0.06)))
@@ -1257,11 +1257,9 @@ func _fighter_attack_hits_target(f: Dictionary, move: Dictionary, target: Dictio
 	var basis := _fighter_attack_hitbox_basis(f, move)
 	var axis: Vector2 = basis["axis"]
 	var normal: Vector2 = basis["normal"]
-	var strike_part := str(move.get("strike_part", "ARM"))
-	var width_scale := clampf(float(f.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(f.get("leg_stride", 1.0)), 0.85, 1.2)
-	var height_scale := clampf(float(f.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(f.get("leg_stance", 1.0)), 0.85, 1.3)
-	var half_along := maxf(1.0, float(hitbox.get("width", 0.0)) * width_scale * 0.5)
-	var half_across := maxf(1.0, float(hitbox.get("height", 0.0)) * height_scale * 0.5)
+	var hitbox_profile := CombatHitbox.profile(move, f)
+	var half_along := maxf(1.0, float(hitbox_profile.get("width", 0.0)) * 0.5)
+	var half_across := maxf(1.0, float(hitbox_profile.get("height", 0.0)) * 0.5)
 	var center: Vector2 = basis["center"]
 	var target_position: Vector2 = target["pos"]
 	var target_height := 48.0 if bool(target.get("crouching", false)) else 64.0
@@ -1324,8 +1322,8 @@ func _segment_intersects_attack_box(start_point: Vector2, end_point: Vector2, ce
 
 func _fighter_attack_hitbox_center(f: Dictionary, move: Dictionary) -> Vector2:
 	var facing := -1.0 if float(f.get("facing", 1.0)) < 0.0 else 1.0
-	var hitbox: Dictionary = move.get("hitbox", {})
-	var offset: Vector2 = hitbox.get("offset", Vector2.ZERO)
+	var hitbox_profile := CombatHitbox.profile(move, f)
+	var offset: Vector2 = hitbox_profile.get("offset", Vector2.ZERO)
 	if str(move.get("strike_part", "ARM")) == "LEG":
 		var leg_pose := _fighter_leg_pose(f, move)
 		var foot: Vector2 = leg_pose.get("front_foot", Vector2.ZERO)
