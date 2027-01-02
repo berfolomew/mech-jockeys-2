@@ -282,17 +282,19 @@ func _run_scene_smoke() -> void:
 	var course_frame_independent := absf(float(course_physics_a.get("runner_x")) - float(course_physics_b.get("runner_x"))) < 0.001 and absf(float(course_physics_a.get("runner_y")) - float(course_physics_b.get("runner_y"))) < 0.001 and (course_physics_a.get("runner_v") as Vector2).distance_to(course_physics_b.get("runner_v")) < 0.001
 	course_physics_a.set("playing", false)
 	course_physics_a.set("cells", {Vector2i(2, 8):2,Vector2i(25, 8):3})
-	course_physics_a.set("runner_x", GRID_ORIGIN.x + CELL * 2.5)
-	course_physics_a.set("runner_y", GRID_ORIGIN.y + CELL * 8.5)
+	var course_test_origin := Vector2(80.0, 230.0)
+	var course_test_cell := 40.0
+	course_physics_a.set("runner_x", course_test_origin.x + course_test_cell * 2.5)
+	course_physics_a.set("runner_y", course_test_origin.y + course_test_cell * 8.5)
 	course_physics_a.set("runner_v", Vector2.ZERO)
 	course_physics_a.call("_resolve_runner")
 	var boost_first_contact := float((course_physics_a.get("runner_v") as Vector2).y) < -700.0
 	course_physics_a.set("runner_v", Vector2.ZERO)
 	course_physics_a.call("_resolve_runner")
 	var boost_does_not_repeat_while_contacting := is_zero_approx((course_physics_a.get("runner_v") as Vector2).y)
-	course_physics_a.set("runner_x", GRID_ORIGIN.x + CELL * 5.5)
+	course_physics_a.set("runner_x", course_test_origin.x + course_test_cell * 5.5)
 	course_physics_a.call("_resolve_runner")
-	course_physics_a.set("runner_x", GRID_ORIGIN.x + CELL * 2.5)
+	course_physics_a.set("runner_x", course_test_origin.x + course_test_cell * 2.5)
 	course_physics_a.call("_resolve_runner")
 	var boost_retriggers_on_reentry := float((course_physics_a.get("runner_v") as Vector2).y) < -700.0 and (course_physics_a.get("activated_boosts") as Dictionary).size() == 1
 	course_physics_a.queue_free()
