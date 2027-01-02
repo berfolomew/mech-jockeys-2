@@ -1835,6 +1835,19 @@ func _draw() -> void:
 				contour_points.append(Vector2(section_x, 505.0))
 			draw_colored_polygon(contour_points, Color(module_color.r, module_color.g, module_color.b, 0.18))
 			draw_polyline(contour_points, module_color.lightened(0.15), 4.0, true)
+			var internal_layer_count := clampi(int(module_spec.get("geometry_layers", 0)), 0, 8)
+			for layer_index in range(internal_layer_count):
+				var layer_ratio := float(layer_index + 1) / float(internal_layer_count + 1)
+				var reinforcement_points := PackedVector2Array()
+				for reinforcement_index in range(contour.size()):
+					var reinforcement_x_ratio := float(reinforcement_index) / float(contour.size() - 1)
+					if contour_x_positions.size() == contour.size():
+						reinforcement_x_ratio = clampf(float(contour_x_positions[reinforcement_index]) / 100.0, 0.0, 1.0)
+					var reinforcement_x := section_x + module_length * reinforcement_x_ratio
+					var upper_y := 425.0 + float(contour[reinforcement_index])
+					var lower_y := 505.0 + float(lower_contour[reinforcement_index]) if lower_contour.size() == contour.size() else 505.0
+					reinforcement_points.append(Vector2(reinforcement_x, lerpf(upper_y, lower_y, layer_ratio)))
+				draw_polyline(reinforcement_points, module_color.lightened(0.35), 2.0, false)
 		var geometry_parts: Array = module_spec.get("geometry_parts", [])
 		for geometry_index in range(geometry_parts.size()):
 			var component_fraction := 0.5 if geometry_parts.size() == 1 else 0.1 + float(geometry_index) * 0.8 / float(geometry_parts.size() - 1)
