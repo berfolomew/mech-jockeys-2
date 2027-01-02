@@ -77,6 +77,12 @@ const GOLIATH_INSTALLATION_COSTS := {
 	"Signal Scrambler":240
 }
 
+const GOLIATH_STAT_UPGRADE_BASE_COSTS := {
+	"vision":100,
+	"fabrication":120,
+	"resource_intake":140
+}
+
 const GOLIATH_INTERIOR_OBJECT_CATALOG := {
 	"Modular Storage Locker":{"cost":60,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","size":Vector2(82,104),"function":"A compact lockable locker for field equipment and mission supplies.","color":"#72b8c6","model":"KD-MSL/01","category":"LOGISTICS","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.2},
 	"Telemetry Workstation":{"cost":110,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","size":Vector2(132,96),"function":"A physical console for reviewing relay, navigation and deployment telemetry.","color":"#62d9d1","model":"KD-TW/02","category":"COMMAND","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.4},
@@ -2055,13 +2061,19 @@ func goliath_level(stat: String) -> int:
 	return clampi(int(goliath.get(stat, 1)), 1, 5)
 
 func upgrade_goliath_stat(stat: String, cost: int) -> bool:
-	if not ["vision", "fabrication", "resource_intake"].has(stat):
+	if not GOLIATH_STAT_UPGRADE_BASE_COSTS.has(stat) or goliath_level(stat) >= 5:
 		return false
-	if credits < cost or goliath_level(stat) >= 5:
+	var expected_cost := int(GOLIATH_STAT_UPGRADE_BASE_COSTS[stat]) * goliath_level(stat)
+	if cost != expected_cost or credits < expected_cost:
 		return false
-	credits -= cost
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
+	credits -= expected_cost
 	goliath[stat] = goliath_level(stat) + 1
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		return false
 	return true
 
 func award_credits(amount: int) -> void:
@@ -3199,11 +3211,22 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 	module_specs[clean_name] = spec
 	if not goliath_module_connections_valid(modules, module_specs):
 		return false
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
+	var previous_morrow_history := morrow_history.duplicate()
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
 	goliath["modules"] = modules
 	goliath["module_specs"] = module_specs
 	credits -= cost
 	record_morrow_event("Custom Goliath hull section commissioned: " + clean_name, 2)
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
+		return false
 	return true
 
 func dismantle_goliath_installation(installation: String) -> bool:
