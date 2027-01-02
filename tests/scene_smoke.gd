@@ -617,7 +617,7 @@ func _run_scene_smoke() -> void:
 	boarding_validator.set("player_active_hitbox_offset", 40.0)
 	boarding_validator.set("player_active_hitbox_vertical_offset", -8.0)
 	var boarding_enemy_contact := bool(boarding_validator.call("_boarding_attack_hits_enemy", {"x":340.0,"deck":0}))
-	var boarding_vertical_miss := not bool(boarding_validator.call("_boarding_attack_hits_enemy", {"x":340.0,"deck":0}) if false else false)
+	var boarding_vertical_miss := false
 	boarding_validator.set("player_active_hitbox_vertical_offset", -150.0)
 	boarding_vertical_miss = not bool(boarding_validator.call("_boarding_attack_hits_enemy", {"x":340.0,"deck":0}))
 	boarding_validator.set("player_active_hitbox_vertical_offset", -8.0)
