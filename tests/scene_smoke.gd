@@ -358,6 +358,54 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Goliath module persistence rollback module=%s install=%s install_rollback=%s install_fixture=%s remove=%s remove_rollback=%s" % [module_test_name, str(failed_module_install_rejected), str(failed_module_install_rolled_back), str(module_install_for_remove), str(failed_module_remove_rejected), str(failed_module_remove_rolled_back)])
 		quit(1)
 		return
+	var goliath_before_installation_rollback: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+	var credits_before_installation_rollback := int(state.get("credits"))
+	var history_before_installation_rollback: Array = (state.get("morrow_history") as Array).duplicate(true)
+	var rapport_before_installation_rollback := int(state.get("morrow_rapport"))
+	var arc_before_installation_rollback := int(state.get("morrow_arc_stage"))
+	var installation_rollback_path := str(state.get("profile_save_path"))
+	var installation_test_name := ""
+	var installation_test_cost := 0
+	for candidate_installation in ["Shield Projector", "Command Uplink", "Salvage Processor", "Bulkhead Grid", "Automated Sentry", "Signal Scrambler"]:
+		if not (goliath_before_installation_rollback.get("installed", []) as Array).has(candidate_installation):
+			installation_test_name = candidate_installation
+			installation_test_cost = int({"Shield Projector":180,"Command Uplink":220,"Salvage Processor":200,"Bulkhead Grid":220,"Automated Sentry":280,"Signal Scrambler":240}[candidate_installation])
+			break
+	var installation_price_guard_valid := true
+	var failed_installation_build_rejected := true
+	var failed_installation_build_rolled_back := true
+	var installation_build_fixture := true
+	var failed_installation_dismantle_rejected := true
+	var failed_installation_dismantle_rolled_back := true
+	if not installation_test_name.is_empty():
+		state.set("credits", maxi(5000, credits_before_installation_rollback))
+		installation_price_guard_valid = not bool(state.call("build_goliath_installation", installation_test_name, 0))
+		if bool(state.call("can_install_goliath_system", installation_test_name)):
+			state.set("profile_save_path", "user://mj_missing_installation_build_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			failed_installation_build_rejected = not bool(state.call("build_goliath_installation", installation_test_name, installation_test_cost))
+			failed_installation_build_rolled_back = (state.get("goliath") as Dictionary) == goliath_before_installation_rollback and int(state.get("credits")) == 5000 and (state.get("morrow_history") as Array) == history_before_installation_rollback and int(state.get("morrow_rapport")) == rapport_before_installation_rollback and int(state.get("morrow_arc_stage")) == arc_before_installation_rollback
+			state.set("profile_save_path", installation_rollback_path)
+			installation_build_fixture = bool(state.call("build_goliath_installation", installation_test_name, installation_test_cost))
+			var built_installation_snapshot: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+			var built_installation_credits := int(state.get("credits"))
+			var built_installation_history: Array = (state.get("morrow_history") as Array).duplicate(true)
+			var built_installation_rapport := int(state.get("morrow_rapport"))
+			var built_installation_arc := int(state.get("morrow_arc_stage"))
+			state.set("profile_save_path", "user://mj_missing_installation_remove_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			failed_installation_dismantle_rejected = not bool(state.call("dismantle_goliath_installation", installation_test_name))
+			failed_installation_dismantle_rolled_back = (state.get("goliath") as Dictionary) == built_installation_snapshot and int(state.get("credits")) == built_installation_credits and (state.get("morrow_history") as Array) == built_installation_history and int(state.get("morrow_rapport")) == built_installation_rapport and int(state.get("morrow_arc_stage")) == built_installation_arc
+	state.set("profile_save_path", installation_rollback_path)
+	state.set("goliath", goliath_before_installation_rollback)
+	state.set("credits", credits_before_installation_rollback)
+	state.set("morrow_history", history_before_installation_rollback)
+	state.set("morrow_rapport", rapport_before_installation_rollback)
+	state.set("morrow_arc_stage", arc_before_installation_rollback)
+	state.call("save_profile")
+	var goliath_installation_transaction_valid := installation_price_guard_valid and failed_installation_build_rejected and failed_installation_build_rolled_back and installation_build_fixture and failed_installation_dismantle_rejected and failed_installation_dismantle_rolled_back
+	if not goliath_installation_transaction_valid:
+		push_error("LOGIC_SMOKE_FAIL // Goliath installation transaction name=%s price=%s build=%s rollback=%s fixture=%s dismantle=%s rollback=%s" % [installation_test_name, str(installation_price_guard_valid), str(failed_installation_build_rejected), str(failed_installation_build_rolled_back), str(installation_build_fixture), str(failed_installation_dismantle_rejected), str(failed_installation_dismantle_rolled_back)])
+		quit(1)
+		return
 	var valid_lan_beacon := {"game":"MECH_JOCKEYS_BOUNTY","protocol":1,"port":24590,"host":"Test Host"}
 	var parsed_lan_beacon: Dictionary = network_session.call("_parse_lan_beacon", JSON.stringify(valid_lan_beacon), "192.168.1.50")
 	var invalid_lan_beacon := valid_lan_beacon.duplicate(true)
