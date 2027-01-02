@@ -1647,9 +1647,9 @@ func _run_scene_smoke() -> void:
 			hull_collision_probe.set("preferred_build_compartment", {"module":"Missing Compartment","deck":0,"bay":0})
 			var rejected_room_spec: Dictionary = state.call("goliath_interior_object_spec", "Status Whiteboard")
 			hull_collision_probe.call("_build_interior_object", "Status Whiteboard", int(rejected_room_spec.get("cost", 0)))
-			var invalid_room_build_rejected_without_purchase := int(state.get("credits")) == room_build_credits_before and state.get("goliath").get("interior_objects", []) == room_build_objects_before
+			var invalid_room_build_rejected_without_purchase: bool = int(state.get("credits")) == room_build_credits_before and state.get("goliath").get("interior_objects", []) == room_build_objects_before
 			hull_collision_probe.set("preferred_build_compartment", {})
-			var hull_body_clearance_valid := is_equal_approx(hull_walk_start, 3005.0) and is_equal_approx(hull_walk_blocked, 3005.0) and is_equal_approx(upper_deck_walk_blocked, 3005.0) and is_equal_approx(hull_walk_exit, 3230.0) and contour_body_edge_blocked and upper_deck_contour_blocked and narrow_contour_body_blocked and contour_body_center_is_clear and contour_body_ceiling_valid and upper_deck_ceiling_valid and furnishing_footprint_blocked and furnishing_footprint_upper_deck_valid and furnishing_footprint_upper_deck_blocked and connector_landing_clearance_valid and furnishing_collision_valid and room_targeted_position_valid and invalid_room_build_rejected_without_purchase
+			var hull_body_clearance_valid: bool = is_equal_approx(hull_walk_start, 3005.0) and is_equal_approx(hull_walk_blocked, 3005.0) and is_equal_approx(upper_deck_walk_blocked, 3005.0) and is_equal_approx(hull_walk_exit, 3230.0) and contour_body_edge_blocked and upper_deck_contour_blocked and narrow_contour_body_blocked and contour_body_center_is_clear and contour_body_ceiling_valid and upper_deck_ceiling_valid and furnishing_footprint_blocked and furnishing_footprint_upper_deck_valid and furnishing_footprint_upper_deck_blocked and connector_landing_clearance_valid and furnishing_collision_valid and room_targeted_position_valid and invalid_room_build_rejected_without_purchase
 			hull_collision_probe.queue_free()
 			await process_frame
 			state.set("goliath", original_hull_state)
