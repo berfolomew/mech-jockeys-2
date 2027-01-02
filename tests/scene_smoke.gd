@@ -120,6 +120,7 @@ func _run_scene_smoke() -> void:
 	var market_picker_valid := false
 	var market_commission_valid := false
 	var market_commission_action := false
+	var market_credits_valid := false
 	var market_arms_part_occupied := not (state.call("manufacturer_product_for_part", "ARMS", "MK-8") as Dictionary).is_empty()
 	var market_approved_count := 0
 	if bool(market_candidate_validation.get("valid", false)) and not market_test_concept_id.is_empty():
@@ -129,6 +130,8 @@ func _run_scene_smoke() -> void:
 		var market_probe: Control = load("res://manufacturer_market.tscn").instantiate() as Control
 		get_root().add_child(market_probe)
 		await process_frame
+		var market_credits_label := market_probe.find_child("CreditsLabel", true, false) as Label
+		var market_credits_valid := market_credits_label != null and market_credits_label.text == "CREDITS %d" % int(state.get("credits"))
 		var market_picker := market_probe.find_child("CommissionCategory_" + market_test_concept_id.replace("-", "_"), true, false) as OptionButton
 		var market_button := market_probe.find_child("CommissionButton_" + market_test_concept_id.replace("-", "_"), true, false) as Button
 		if market_picker != null and market_button != null and market_picker.item_count == 5 and market_picker.get_item_text(2) == "ARMS":
@@ -148,8 +151,8 @@ func _run_scene_smoke() -> void:
 	state.set("commissioned_products", market_saved_commissioned)
 	state.set("morrow_history", market_saved_morrow_history)
 	state.call("save_profile")
-	if not market_picker_valid or not market_commission_valid:
-		push_error("LOGIC_SMOKE_FAIL // Manufacturer Network five-category picker and ARMS commissioning // candidate=%s picker=%s commissioned=%s action=%s occupied=%s approved=%d manufacturer=%s id=%s" % [str(market_candidate_validation), str(market_picker_valid), str(market_commission_valid), str(market_commission_action), str(market_arms_part_occupied), market_approved_count, str(market_test_concept.get("manufacturer", "")), market_test_concept_id])
+	if not market_picker_valid or not market_commission_valid or not market_credits_valid:
+		push_error("LOGIC_SMOKE_FAIL // Manufacturer Network five-category picker, ARMS commissioning and credits display // candidate=%s picker=%s commissioned=%s action=%s credits=%s occupied=%s approved=%d manufacturer=%s id=%s" % [str(market_candidate_validation), str(market_picker_valid), str(market_commission_valid), str(market_commission_action), str(market_credits_valid), str(market_arms_part_occupied), market_approved_count, str(market_test_concept.get("manufacturer", "")), market_test_concept_id])
 		quit(1)
 		return
 	var course_cells := {Vector2i(0,9):0,Vector2i(1,9):0,Vector2i(10,8):1,Vector2i(12,8):2,Vector2i(25,8):3}
