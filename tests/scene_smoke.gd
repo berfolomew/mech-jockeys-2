@@ -127,6 +127,9 @@ func _run_scene_smoke() -> void:
 	var market_credits_valid := false
 	var market_arms_part_occupied := not (state.call("manufacturer_product_for_part", "ARMS", "MK-8") as Dictionary).is_empty()
 	var market_approved_count := 0
+	var market_all_categories_commissioned := false
+	var market_all_categories_purchased := false
+	var market_all_category_effects_valid := false
 	if bool(market_candidate_validation.get("valid", false)) and not market_test_concept_id.is_empty():
 		var market_approved: Array = market_saved_approved.duplicate(true)
 		market_approved.append(market_test_concept)
@@ -160,6 +163,50 @@ func _run_scene_smoke() -> void:
 				market_commission_failure_rejected = not bool(state.call("commission_generated_manufacturer_product", market_test_concept_id, "FRAME"))
 				market_commission_failure_rollback = (state.get("commissioned_products") as Array) == failure_products_before and (state.get("morrow_history") as Array) == failure_history_before and int(state.get("morrow_rapport")) == failure_rapport_before and int(state.get("morrow_arc_stage")) == failure_arc_before
 				state.set("profile_save_path", failure_save_path)
+			var market_saved_credits := int(state.get("credits"))
+			var market_saved_owned: Array = state.get("owned_products").duplicate()
+			var market_saved_mech: Dictionary = state.get("mech").duplicate(true)
+			var category_commission_results: Dictionary = {"ARMS":market_commission_valid}
+			for category in ["FRAME", "HEAD", "LEGS", "CORE"]:
+				category_commission_results[category] = bool(state.call("commission_generated_manufacturer_product", market_test_concept_id, category))
+			market_all_categories_commissioned = true
+			var category_product_ids: Dictionary = {}
+			for category in ["FRAME", "HEAD", "ARMS", "LEGS", "CORE"]:
+				var category_product: Dictionary = {}
+				for commissioned in state.get("commissioned_products"):
+					if str(commissioned.get("source_concept_id", "")) == market_test_concept_id and str(commissioned.get("category", "")) == category:
+						category_product = commissioned.duplicate(true)
+						break
+				if category_product.is_empty() or not bool(category_commission_results.get(category, false)):
+					market_all_categories_commissioned = false
+				else:
+					category_product_ids[category] = str(category_product.get("id", ""))
+			state.set("credits", 5000)
+			market_all_categories_purchased = market_all_categories_commissioned
+			for category in ["FRAME", "HEAD", "ARMS", "LEGS", "CORE"]:
+				var category_product_id := str(category_product_ids.get(category, ""))
+				if category_product_id.is_empty() or not bool(state.call("purchase_manufacturer_product", category_product_id)):
+					market_all_categories_purchased = false
+			var equipped_mech: Dictionary = state.get("mech").duplicate(true)
+			var expected_equipped_stats: Dictionary = state.call("calculate_mech_stats", str(equipped_mech.get("frame", "NOVA")), str(equipped_mech.get("legs", "STANDARD")), str(equipped_mech.get("core", "MK-1")), str(equipped_mech.get("arms", "MK-1")), str(equipped_mech.get("head", "VISOR")))
+			var baseline_mech: Dictionary = market_saved_mech
+			var baseline_stats: Dictionary = state.call("calculate_mech_stats", str(baseline_mech.get("frame", "NOVA")), str(baseline_mech.get("legs", "STANDARD")), str(baseline_mech.get("core", "MK-1")), str(baseline_mech.get("arms", "MK-1")), str(baseline_mech.get("head", "VISOR")))
+			var expected_category_keys := {"FRAME":"frame","HEAD":"head","ARMS":"arms","LEGS":"legs","CORE":"core"}
+			var expected_effect_stats := {"FRAME":"speed","HEAD":"sensor_range","ARMS":"arm_power","LEGS":"leg_stride","CORE":"arm_power"}
+			market_all_category_effects_valid = market_all_categories_purchased
+			for category in ["FRAME", "HEAD", "ARMS", "LEGS", "CORE"]:
+				var part_key := str(expected_category_keys[category])
+				var effect_key := str(expected_effect_stats[category])
+				var product_id := str(category_product_ids.get(category, ""))
+				var product_spec: Dictionary = state.call("manufacturer_product_spec", product_id)
+				var product_equipment: Dictionary = product_spec.get("equip", {})
+				var expected_part := str(product_equipment.get(part_key, ""))
+				if expected_part.is_empty() or str(equipped_mech.get(part_key, "")) != expected_part or absf(float(equipped_mech.get(effect_key, 0.0)) - float(expected_equipped_stats.get(effect_key, 0.0))) > 0.001 or absf(float(expected_equipped_stats.get(effect_key, 0.0)) - float(baseline_stats.get(effect_key, 0.0))) < 0.001:
+					market_all_category_effects_valid = false
+			state.set("credits", market_saved_credits)
+			state.set("owned_products", market_saved_owned)
+			state.set("mech", market_saved_mech)
+			state.call("recalculate_mech_stats")
 		market_probe.queue_free()
 		await process_frame
 	state.set("approved_generated_content", market_saved_approved)
@@ -168,8 +215,8 @@ func _run_scene_smoke() -> void:
 	state.set("morrow_rapport", market_saved_morrow_rapport)
 	state.set("morrow_arc_stage", market_saved_morrow_arc_stage)
 	state.call("save_profile")
-	if not market_picker_valid or not market_commission_valid or not market_credits_valid or not market_commission_failure_rejected or not market_commission_failure_rollback:
-		push_error("LOGIC_SMOKE_FAIL // Manufacturer Network five-category picker, ARMS commissioning and credits display // candidate=%s picker=%s commissioned=%s action=%s credits=%s occupied=%s approved=%d manufacturer=%s id=%s failure_rejected=%s failure_rollback=%s" % [str(market_candidate_validation), str(market_picker_valid), str(market_commission_valid), str(market_commission_action), str(market_credits_valid), str(market_arms_part_occupied), market_approved_count, str(market_test_concept.get("manufacturer", "")), market_test_concept_id, str(market_commission_failure_rejected), str(market_commission_failure_rollback)])
+	if not market_picker_valid or not market_commission_valid or not market_credits_valid or not market_commission_failure_rejected or not market_commission_failure_rollback or not market_all_categories_commissioned or not market_all_categories_purchased or not market_all_category_effects_valid:
+		push_error("LOGIC_SMOKE_FAIL // Manufacturer Network five-category commissioning/purchase/effects // candidate=%s picker=%s commissioned=%s action=%s credits=%s occupied=%s approved=%d id=%s failure=%s/%s all_categories=%s/%s/%s" % [str(market_candidate_validation), str(market_picker_valid), str(market_commission_valid), str(market_commission_action), str(market_credits_valid), str(market_arms_part_occupied), market_approved_count, market_test_concept_id, str(market_commission_failure_rejected), str(market_commission_failure_rollback), str(market_all_categories_commissioned), str(market_all_categories_purchased), str(market_all_category_effects_valid)])
 		quit(1)
 		return
 	var course_cells := {Vector2i(0,9):0,Vector2i(1,9):0,Vector2i(10,8):1,Vector2i(12,8):2,Vector2i(25,8):3}
