@@ -1323,10 +1323,15 @@ func _open_build_menu() -> void:
 		var object_cost := int(object_spec.get("cost", 0))
 		var object_button := Button.new()
 		var owned_objects: Array = GameState.goliath.get("interior_objects", [])
-		object_button.text = "%s // %s // %d CREDITS\n%s / %s // %s // %s\n%s // FOOTPRINT %d × %d // CLEARANCE %.1fm" % [object_name.to_upper(), str(object_spec.get("manufacturer", "")), object_cost, str(object_spec.get("category", "LOGISTICS")), str(object_spec.get("mounting", "FLOOR")), str(object_spec.get("material", "")), str(object_spec.get("model", "UNSPECIFIED")), str(object_spec.get("function", "")), int(object_spec.get("size", Vector2(100, 90)).x), int(object_spec.get("size", Vector2(100, 90)).y), float(object_spec.get("clearance", 2.4))]
+		var object_owned := owned_objects.has(object_name)
+		var action_text := "REMOVE // %d CREDITS REFUND" % int(floor(float(object_cost) * 0.5)) if object_owned else "BUILD // %d CREDITS" % object_cost
+		object_button.text = "%s // %s\n%s / %s // %s // %s\n%s // FOOTPRINT %d × %d // CLEARANCE %.1fm" % [action_text, str(object_spec.get("manufacturer", "")).to_upper(), str(object_spec.get("category", "LOGISTICS")), str(object_spec.get("mounting", "FLOOR")), str(object_spec.get("material", "")), str(object_spec.get("model", "UNSPECIFIED")), str(object_spec.get("function", "")), int(object_spec.get("size", Vector2(100, 90)).x), int(object_spec.get("size", Vector2(100, 90)).y), float(object_spec.get("clearance", 2.4))]
 		object_button.custom_minimum_size = Vector2(0, 82)
-		object_button.disabled = owned_objects.has(object_name) or GameState.credits < object_cost
-		object_button.pressed.connect(_build_interior_object.bind(object_name, object_cost))
+		object_button.disabled = not object_owned and GameState.credits < object_cost
+		if object_owned:
+			object_button.pressed.connect(_remove_interior_object.bind(object_name))
+		else:
+			object_button.pressed.connect(_build_interior_object.bind(object_name, object_cost))
 		box.add_child(object_button)
 	var installed_label := Label.new()
 	var system_status: Array[String] = []
@@ -1586,6 +1591,22 @@ func _reorder_module(module_name: String, direction: int) -> void:
 			menu.queue_free()
 			call_deferred("_open_build_menu")
 		queue_redraw()
+
+func _remove_interior_object(object_name: String) -> void:
+	if GameState.remove_goliath_interior_object(object_name):
+		for index in range(interactables.size() - 1, -1, -1):
+			if bool(interactables[index].get("interior_object", false)) and str(interactables[index].get("name", "")) == object_name:
+				interactables.remove_at(index)
+		selected_index = -1
+		dragging_index = -1
+		notice = "INTERIOR OBJECT REMOVED // %s // 50%% REFUND" % object_name.to_upper()
+	else:
+		notice = "REMOVAL BLOCKED // KEEP REQUIRED DECK CONNECTIONS OPERATIONAL"
+	var menu := get_node_or_null("BuildMenuLayer")
+	if menu != null:
+		menu.queue_free()
+		call_deferred("_open_build_menu")
+	queue_redraw()
 
 func _build_interior_object(object_name: String, cost: int) -> void:
 	var target_position := Vector2(-1.0, -1.0)
