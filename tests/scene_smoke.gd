@@ -2758,6 +2758,7 @@ func _run_scene_smoke() -> void:
 			planner_test_instance.set("player_deck", 1)
 			planner_test_instance.set("player", Vector2(command_boundary_x, 320.0))
 			var other_deck_does_not_block_closure := not bool(planner_test_instance.call("_player_blocks_door_closure", 0, "Command Spine", 1))
+			var room_probe_module_start := float(state.call("goliath_ship_length"))
 			var room_probe_goliath: Dictionary = original_planner_goliath.duplicate(true)
 			var room_probe_modules: Array = room_probe_goliath.get("modules", []).duplicate()
 			room_probe_modules.append("Room Split Probe")
@@ -2773,9 +2774,16 @@ func _run_scene_smoke() -> void:
 			var room_probe_added := bool(state.call("add_goliath_compartment_partition", "Room Split Probe", 0, 250.0))
 			var room_probe_after_add := int(state.call("goliath_module_bay_count", "Room Split Probe", 0))
 			var room_probe_role_shifted := str(state.call("goliath_compartment_role", "Room Split Probe", 0, 2)) == "CARGO" and str(state.call("goliath_compartment_role", "Room Split Probe", 0, 1)) == "UNASSIGNED"
+			var room_probe_objects: Array = (state.get("goliath") as Dictionary).get("interior_objects", []).duplicate()
+			room_probe_objects.append("Modular Storage Locker")
+			(state.get("goliath") as Dictionary)["interior_objects"] = room_probe_objects
+			var room_probe_placements: Dictionary = (state.get("goliath") as Dictionary).get("placements_2d", {}).duplicate(true)
+			room_probe_placements["Modular Storage Locker"] = Vector2(room_probe_module_start + 270.0, 500.0)
+			(state.get("goliath") as Dictionary)["placements_2d"] = room_probe_placements
+			var room_probe_wall_move_blocked := not bool(state.call("set_goliath_compartment_partition", "Room Split Probe", 0, 0, 300.0))
 			var room_probe_removed := bool(state.call("remove_goliath_compartment_partition", "Room Split Probe", 0, 0))
 			var room_probe_after_remove := int(state.call("goliath_module_bay_count", "Room Split Probe", 0))
-			var room_editor_lifecycle_valid := room_probe_role_set and room_probe_initial_count == 2 and room_probe_added and room_probe_after_add == 3 and room_probe_role_shifted and room_probe_removed and room_probe_after_remove == 2
+			var room_editor_lifecycle_valid := room_probe_role_set and room_probe_initial_count == 2 and room_probe_added and room_probe_after_add == 3 and room_probe_role_shifted and room_probe_wall_move_blocked and room_probe_removed and room_probe_after_remove == 2
 			state.set("profile_save_path", room_probe_save_path)
 			state.set("goliath", original_planner_goliath)
 			planner_test_instance.queue_free()
