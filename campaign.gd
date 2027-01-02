@@ -548,9 +548,10 @@ func _update_player_traps(delta: float) -> void:
 			if Vector2(float(trap["x"]), float(trap["y"])).distance_to(Vector2(float(enemy["x"]), float(enemy["y"]))) < float(trap["radius"]):
 				enemy["hp"] = float(enemy["hp"]) - float(trap["damage"])
 				if float(enemy["hp"]) <= 0.0:
+					_complete_mission_objective_for_enemy(enemy)
 					if bool(enemy.get("boss", false)):
 						_record_boss_defeat(str(enemy.get("name", "BOSS")))
-					else:
+					elif not bool(enemy.get("objective_target", false)):
 						notice = "HOSTILE PATROL DISABLED"
 					enemies.remove_at(enemy_index)
 				else:
