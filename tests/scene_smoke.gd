@@ -1708,7 +1708,8 @@ func _run_scene_smoke() -> void:
 				return
 			instance.call("_resolve_campaign_strike", "Charged Nova", false)
 			var charged_move: Dictionary = state.call("move_data", "Charged Nova")
-			var campaign_active_synced := absf(float(instance.get("strike_flash_timer")) - float(charged_move.get("active_frames", 4)) / 60.0) < 0.001 and absf(float(instance.get("strike_flash_width")) - float(charged_move.get("hitbox", {}).get("width", 0.0))) < 0.001
+			var charged_hitbox_profile := CombatHitbox.profile(charged_move, state.get("mech"))
+			var campaign_active_synced := absf(float(instance.get("strike_flash_timer")) - float(charged_move.get("active_frames", 4)) / 60.0) < 0.001 and absf(float(instance.get("strike_flash_width")) - float(charged_hitbox_profile.get("width", 0.0))) < 0.001 and absf(float(instance.get("strike_flash_height")) - float(charged_hitbox_profile.get("height", 0.0))) < 0.001 and Vector2(instance.get("strike_flash_offset")).distance_to(Vector2(charged_hitbox_profile.get("offset", Vector2.ZERO))) <= 0.001
 			instance.call("_resolve_campaign_strike", "Starfall Barrage", false)
 			instance.call("_resolve_campaign_strike", "Static Snare", false)
 			var campaign_shots: Array = instance.get("projectiles")
