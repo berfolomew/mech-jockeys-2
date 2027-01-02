@@ -2492,13 +2492,15 @@ func _run_scene_smoke() -> void:
 				if loopback_client_started and bool(loopback_client.call("client_connected")) and bool(loopback_host.call("has_remote_peer")):
 					break
 				await create_timer(0.025).timeout
-			var loopback_connection_valid := loopback_host_started and loopback_client_started and bool(loopback_client.call("client_connected")) and bool(loopback_host.call("has_remote_peer"))
+			var loopback_client_connected := bool(loopback_client.call("client_connected"))
+			var loopback_host_peer := bool(loopback_host.call("has_remote_peer"))
+			var loopback_connection_valid := loopback_host_started and loopback_client_started and loopback_client_connected and loopback_host_peer
 			loopback_client.call("close_session")
 			loopback_host.call("close_session")
 			loopback_host_root.queue_free()
 			loopback_client_root.queue_free()
 			if not loopback_connection_valid:
-				push_error("LOGIC_SMOKE_FAIL // ENet loopback host/client handshake host=%s client=%s connected=%s host_peer=%s" % [str(loopback_host_started), str(loopback_client_started), str(bool(loopback_client.call("client_connected"))), str(bool(loopback_host.call("has_remote_peer")))])
+				push_error("LOGIC_SMOKE_FAIL // ENet loopback host/client handshake host=%s client=%s connected=%s host_peer=%s" % [str(loopback_host_started), str(loopback_client_started), str(loopback_client_connected), str(loopback_host_peer)])
 				quit(1)
 				return
 		if scene_path == "res://mission_board.tscn":
