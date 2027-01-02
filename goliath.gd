@@ -446,6 +446,18 @@ func _open_compartment_planner() -> void:
 				door_button.text = "END OF DECK"
 				door_button.disabled = true
 			row.add_child(door_button)
+			var contents := GameState.goliath_compartment_contents(module_name, deck, bay_index)
+			var contents_entries: Array[String] = []
+			for furnishing_name in contents.get("furnishings", []):
+				contents_entries.append(str(furnishing_name).to_upper())
+			for installation_name in contents.get("installations", []):
+				contents_entries.append(str(installation_name).to_upper())
+			var contents_label := Label.new()
+			contents_label.add_theme_font_size_override("font_size", 11)
+			contents_label.add_theme_color_override("font_color", Color("#a8bad0"))
+			contents_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			contents_label.text = "ROOM CONTENTS // " + (", ".join(contents_entries) if not contents_entries.is_empty() else "EMPTY / READY FOR FIT-OUT")
+			box.add_child(contents_label)
 	var partition_heading := Label.new()
 	partition_heading.text = "EDITABLE DECK PARTITIONS // ADJUST BAY BOUNDARIES WITH STRUCTURAL CLEARANCE"
 	partition_heading.add_theme_color_override("font_color", Color("#67dcd4"))
