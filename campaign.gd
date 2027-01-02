@@ -1,6 +1,8 @@
 extends Node2D
 class_name JockeyCampaignStage
 
+const CombatHitbox = preload("res://combat_hitbox.gd")
+
 const GRAVITY := 1450.0
 const RUN_SPEED := 300.0
 const JUMP_SPEED := -590.0
@@ -945,19 +947,7 @@ func _strike(move_slot: int = 0) -> void:
 	notice = "%s // %s" % [pending_move_name.to_upper(), "POGO ANTICIPATION" if pending_pogo else "STARTUP"]
 
 func _campaign_move_hitbox(move: Dictionary) -> Dictionary:
-	var hitbox: Dictionary = move.get("hitbox", {})
-	var strike_part := str(move.get("strike_part", "ARM"))
-	var reach_scale := clampf(float(GameState.mech.get("arm_reach", 1.0)), 0.9, 1.16) if strike_part == "ARM" else clampf(float(GameState.mech.get("leg_stride", 1.0)), 0.85, 1.2)
-	var width_scale := clampf(float(GameState.mech.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(GameState.mech.get("leg_stride", 1.0)), 0.85, 1.2)
-	var height_scale := clampf(float(GameState.mech.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(GameState.mech.get("leg_stance", 1.0)), 0.85, 1.3)
-	var authored_offset: Vector2 = hitbox.get("offset", Vector2(float(move.get("reach", 80.0)) * 0.55, -8.0))
-	return {
-		"reach":float(move.get("reach", 80.0)) * reach_scale,
-		"reach_scale":reach_scale,
-		"width":maxf(1.0, float(hitbox.get("width", float(move.get("reach", 80.0)) * 1.2)) * width_scale),
-		"height":maxf(1.0, float(hitbox.get("height", 72.0)) * height_scale),
-		"offset":Vector2(authored_offset.x * reach_scale, authored_offset.y * height_scale)
-	}
+	return CombatHitbox.profile(move, GameState.mech)
 
 func _resolve_campaign_strike(move_name: String, pogo: bool) -> void:
 	var move := GameState.move_data(move_name)
