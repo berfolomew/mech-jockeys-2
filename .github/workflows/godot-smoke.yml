@@ -1,0 +1,35 @@
+name: Godot 4.8 headless smoke test
+
+on:
+  push:
+    branches:
+      - integration/mech-jockeys-connected-foundation
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: godot-smoke-v4-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  godot-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Skip unavailable optional Ziva native extension in Linux CI
+        run: rm -f Addons/ziva_agent/ziva_agent.gdextension
+      - name: Download Godot 4.8
+        run: |
+          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip
+          chmod +x Godot_v4.8-stable_linux.x86_64
+      - name: Import and parse project
+        run: ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit
+      - name: Launch main scene
+        run: ./Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 3
+      - name: Instantiate every gameplay scene
+        run: timeout 300s ./Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/scene_smoke.gd

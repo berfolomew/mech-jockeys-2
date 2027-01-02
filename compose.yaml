@@ -1,0 +1,44 @@
+services:
+  matchmaking:
+    build:
+      context: ./services/bounty-matchmaking
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      RELAY_PORT: "${RELAY_PORT:-24591}"
+      RELAY_HOST: "${RELAY_HOST:?Set RELAY_HOST in .env}"
+      RELAY_SHARED_SECRET: "${RELAY_SHARED_SECRET:?Set RELAY_SHARED_SECRET in .env}"
+      SERVICE_TOKEN: "${SERVICE_TOKEN:?Set SERVICE_TOKEN in .env}"
+      MATCH_STATE_FILE: "/data/matchmaking-state.json"
+    expose:
+      - "8080"
+    volumes:
+      - matchmaking_data:/data
+    ports:
+      - "${RELAY_PORT:-24591}:${RELAY_PORT:-24591}/udp"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      MATCHMAKING_DOMAIN: "${MATCHMAKING_DOMAIN:?Set MATCHMAKING_DOMAIN in .env}"
+    ports:
+      - "80:80/tcp"
+      - "443:443/tcp"
+    volumes:
+      - ./services/bounty-matchmaking/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      matchmaking:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:
+  matchmaking_data:

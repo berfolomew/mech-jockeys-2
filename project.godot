@@ -11,9 +11,14 @@ config_version=5
 [application]
 
 config/name="mech Jockeys2"
-run/main_scene="res://arena.tscn"
+run/main_scene="res://hub.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 config/icon="res://icon.svg"
+
+[autoload]
+
+GameState="*res://game_state.gd"
+NetworkSession="*res://network_session.gd"
 
 [display]
 
