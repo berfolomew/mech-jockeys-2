@@ -25,6 +25,7 @@ var course_status_label: Label
 var objective_mode_select: OptionButton
 var hazard_resets: int = 0
 var playtest_elapsed: float = 0.0
+var focus_paused := false
 var activated_boosts: Dictionary = {}
 var boost_contact_state: Dictionary = {}
 var physics_accumulator: float = 0.0
@@ -349,10 +350,13 @@ func _go_back() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		focus_paused = playing
 		touch_left = false
 		touch_right = false
 		touch_jump = false
 		physics_accumulator = 0.0
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		focus_paused = false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if playing:
@@ -383,7 +387,7 @@ func _edit_course_at(local_position: Vector2) -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	if not playing:
+	if not playing or focus_paused:
 		physics_accumulator = 0.0
 		return
 	var frame_delta := minf(maxf(0.0, delta), RUNNER_MAX_FRAME_DELTA)
