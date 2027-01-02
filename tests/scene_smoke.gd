@@ -2621,12 +2621,37 @@ func _run_scene_smoke() -> void:
 					reloaded_rotation_valid = int(reloaded_rect.size.x) == 96 and int(reloaded_rect.size.y) == 132
 					break
 			state.set("goliath", rotation_original_goliath)
+			var removal_original_credits := int(state.get("credits"))
+			var removal_fixture: Dictionary = rotation_original_goliath.duplicate(true)
+			var removal_objects: Array = removal_fixture.get("interior_objects", []).duplicate()
+			if not removal_objects.has("Telemetry Workstation"):
+				removal_objects.append("Telemetry Workstation")
+			removal_fixture["interior_objects"] = removal_objects
+			var removal_placements: Dictionary = removal_fixture.get("placements_2d", {}).duplicate(true)
+			removal_placements["Telemetry Workstation"] = Vector2(780.0, 180.0)
+			removal_fixture["placements_2d"] = removal_placements
+			var removal_rotations: Dictionary = removal_fixture.get("rotations_90", {}).duplicate(true)
+			removal_rotations["Telemetry Workstation"] = true
+			removal_fixture["rotations_90"] = removal_rotations
+			state.set("goliath", removal_fixture)
+			var interior_object_removed := bool(state.call("remove_goliath_interior_object", "Telemetry Workstation"))
+			var removal_result_goliath: Dictionary = state.get("goliath")
+			var interior_removal_valid := interior_object_removed and int(state.get("credits")) == removal_original_credits + 55 and not (removal_result_goliath.get("interior_objects", []) as Array).has("Telemetry Workstation") and not (removal_result_goliath.get("placements_2d", {}) as Dictionary).has("Telemetry Workstation") and not (removal_result_goliath.get("rotations_90", {}) as Dictionary).has("Telemetry Workstation")
+			var connector_fixture: Dictionary = rotation_original_goliath.duplicate(true)
+			connector_fixture["interior_objects"] = ["Stairwell Connector"]
+			connector_fixture["placements_2d"] = {"Stairwell Connector":Vector2(500.0, 390.0)}
+			connector_fixture["compartment_vertical_links"] = {"DECK ELEVATOR":false,"Stairwell Connector":true}
+			state.set("goliath", connector_fixture)
+			var connector_removal_blocked := not bool(state.call("remove_goliath_interior_object", "Stairwell Connector")) and (state.get("goliath").get("interior_objects", []) as Array).has("Stairwell Connector")
+			state.set("goliath", rotation_original_goliath)
+			state.set("credits", removal_original_credits)
+			state.call("save_profile")
 			rotation_reload_instance.queue_free()
 			arrange_test_instance.set("interactables", original_arrange_items)
 			arrange_test_instance.queue_free()
 			await process_frame
-			if not extra_connector_valid or not compartment_door_boarding_valid or not deck_path_valid or not cross_deck_door_blocks_transfer or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not blocked_rotation_valid or not reloaded_rotation_valid or not interior_position_persistence_valid or not default_furnishing_valid:
-				push_error("LOGIC_SMOKE_FAIL // Two-deck=%s lift=%s cancel=%s rotate=%s overlap_reject=%s reload=%s interior_position_save=%s default_place=%s door_set=%s door_route=%s door_breached=%s cross_deck_door=%s door_x=%.1f" % [str(extra_connector_valid and deck_path_valid), str(player_lift_valid), str(arrange_cancel_valid), str(furnishing_rotation_valid), str(blocked_rotation_valid), str(reloaded_rotation_valid), str(interior_position_persistence_valid), str(default_furnishing_valid), str(door_closed_for_boarding), str(closed_door_detected), str(compartment_door_breached), str(cross_deck_door_blocks_transfer), door_screen_x])
+			if not extra_connector_valid or not compartment_door_boarding_valid or not deck_path_valid or not cross_deck_door_blocks_transfer or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not blocked_rotation_valid or not reloaded_rotation_valid or not interior_position_persistence_valid or not interior_removal_valid or not connector_removal_blocked or not default_furnishing_valid:
+				push_error("LOGIC_SMOKE_FAIL // Two-deck=%s lift=%s cancel=%s rotate=%s overlap_reject=%s reload=%s interior_position_save=%s interior_remove=%s connector_remove_block=%s default_place=%s door_set=%s door_route=%s door_breached=%s cross_deck_door=%s door_x=%.1f" % [str(extra_connector_valid and deck_path_valid), str(player_lift_valid), str(arrange_cancel_valid), str(furnishing_rotation_valid), str(blocked_rotation_valid), str(reloaded_rotation_valid), str(interior_position_persistence_valid), str(interior_removal_valid), str(connector_removal_blocked), str(default_furnishing_valid), str(door_closed_for_boarding), str(closed_door_detected), str(compartment_door_breached), str(cross_deck_door_blocks_transfer), door_screen_x])
 				quit(1)
 				return
 			var original_compartment_goliath: Dictionary = state.get("goliath").duplicate(true)
