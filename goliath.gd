@@ -470,7 +470,7 @@ func _open_compartment_planner() -> void:
 	heading.add_theme_font_size_override("font_size", 18)
 	box.add_child(heading)
 	var guidance := Label.new()
-	guidance.text = "Assign an operational purpose to each authored bay. Assignments stay with their hull section when modules are reordered. Physical vertical links are listed below; connector placement remains governed by the construction catalogue."
+	guidance.text = "Create or merge physical bays with ADD ROOM / MERGE NEXT ROOM, adjust wall positions, assign operational roles and control doors. New walls require 180 units of clearance and cannot cross existing fit-out; bay roles follow rooms when boundaries move, split or merge. Physical vertical links remain governed by the construction catalogue."
 	guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(guidance)
 	var role_guide := Label.new()
@@ -567,6 +567,7 @@ func _open_compartment_planner() -> void:
 				partition_control.value_changed.connect(_set_compartment_partition.bind(partition_module, partition_deck, boundary_index, partition_control))
 				partition_row.add_child(partition_control)
 				var merge_button := Button.new()
+				merge_button.name = "CompartmentMerge_D%d_%s_%02d" % [partition_deck + 1, partition_module.replace(" ", ""), boundary_index + 1]
 				merge_button.text = "MERGE NEXT ROOM"
 				merge_button.custom_minimum_size = Vector2(145.0, 38.0)
 				merge_button.pressed.connect(_remove_compartment_partition.bind(partition_module, partition_deck, boundary_index))
@@ -580,6 +581,7 @@ func _open_compartment_planner() -> void:
 			room_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			add_room_row.add_child(room_count_label)
 			var add_room_button := Button.new()
+			add_room_button.name = "CompartmentAddRoom_D%d_%s" % [partition_deck + 1, partition_module.replace(" ", "")]
 			add_room_button.text = "ADD ROOM"
 			add_room_button.custom_minimum_size = Vector2(145.0, 38.0)
 			var maximum_boundaries := mini(4, maxi(0, int(floor(partition_length / 180.0)) - 1))
