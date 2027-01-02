@@ -2213,11 +2213,15 @@ func _run_scene_smoke() -> void:
 			instance.set("arena_projectiles", projectile_test_shots)
 			instance.call("_update_arena_projectiles", 0.1)
 			var swept_projectile_fighters: Array = instance.get("fighters")
-			var swept_projectile_hit := absf(float(swept_projectile_fighters[1].get("health", 100.0)) - 85.0) < 0.001 and (instance.get("arena_projectiles") as Array).is_empty()
+			var swept_projectile_health := float(swept_projectile_fighters[1].get("health", 100.0))
+			var swept_projectile_remaining := (instance.get("arena_projectiles") as Array).size()
+			var swept_projectile_invulnerability := float(swept_projectile_fighters[1].get("invuln", -1.0))
+			var swept_projectile_position: Vector2 = swept_projectile_fighters[1].get("pos", Vector2.ZERO)
+			var swept_projectile_hit := absf(swept_projectile_health - 85.0) < 0.001 and swept_projectile_remaining == 0
 			var swept_geometry_valid := bool(instance.call("_segment_hits_circle", Vector2(0.0, 0.0), Vector2(100.0, 0.0), Vector2(50.0, 15.0), 16.0)) and not bool(instance.call("_segment_hits_circle", Vector2(0.0, 0.0), Vector2(100.0, 0.0), Vector2(50.0, 20.0), 16.0))
 			instance.set("fighters", saved_projectile_fighters)
 			if not swept_projectile_hit or not swept_geometry_valid:
-				push_error("LOGIC_SMOKE_FAIL // Swept projectile collision hit=%s geometry=%s" % [str(swept_projectile_hit), str(swept_geometry_valid)])
+				push_error("LOGIC_SMOKE_FAIL // Swept projectile collision hit=%s geometry=%s health=%.1f remaining=%d invuln=%.1f target=%s" % [str(swept_projectile_hit), str(swept_geometry_valid), swept_projectile_health, swept_projectile_remaining, swept_projectile_invulnerability, str(swept_projectile_position)])
 				quit(1)
 				return
 			var joystick_press := InputEventScreenTouch.new()
