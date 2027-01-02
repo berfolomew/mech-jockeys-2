@@ -1903,6 +1903,21 @@ func _run_scene_smoke() -> void:
 				push_error("SCENE_SMOKE_FAIL // Offline NPC Bounty initialization/AI initial=%s active=%s" % [str(offline_npc_initial), str(offline_npc_active)])
 				quit(1)
 				return
+			var saved_projectile_fighters: Array = instance.get("fighters").duplicate(true)
+			instance.set("fighters", [
+				{"id":0,"pos":Vector2(450.0,390.0),"vel":Vector2.ZERO,"spawn":Vector2(450.0,390.0),"color":Color.WHITE,"label":"P1","health":100.0,"stocks":3,"facing":1,"grounded":false,"attack":0.0,"attack_elapsed":0.0,"attack_startup":0.08,"attack_active":0.06,"attack_cooldown":0.0,"attack_fired":false,"strike_part":"ARM","counter_timer":0.0,"counter_damage":18.0,"counter_knockback":470.0,"move_slot":0,"attack_pogo":false,"grab_timer":0.0,"grab_cooldown":0.0,"grab_direction":0,"grab_move_slot":15,"crouching":false,"guarding":false,"dodge_timer":0.0,"dodge_cooldown":0.0,"hitstun":0.0,"invuln":0.0,"air_jumps":1,"cpu_cooldown":0.0,"arm_power":1.0,"arm_reach":1.0,"arm_width":1.0,"leg_stride":1.0,"leg_stance":1.0,"speed_mult":1.0,"jump_mult":1.0,"weight_mult":1.0},
+				{"id":1,"pos":Vector2(600.0,390.0),"vel":Vector2.ZERO,"spawn":Vector2(600.0,390.0),"color":Color.WHITE,"label":"P2","health":100.0,"stocks":3,"facing":-1,"grounded":false,"attack":0.0,"attack_elapsed":0.0,"attack_startup":0.08,"attack_active":0.06,"attack_cooldown":0.0,"attack_fired":false,"strike_part":"ARM","counter_timer":0.0,"counter_damage":18.0,"counter_knockback":470.0,"move_slot":0,"attack_pogo":false,"grab_timer":0.0,"grab_cooldown":0.0,"grab_direction":0,"grab_move_slot":15,"crouching":false,"guarding":false,"dodge_timer":0.0,"dodge_cooldown":0.0,"hitstun":0.0,"invuln":0.0,"air_jumps":1,"cpu_cooldown":0.0,"arm_power":1.0,"arm_reach":1.0,"arm_width":1.0,"leg_stride":1.0,"leg_stance":1.0,"speed_mult":1.0,"jump_mult":1.0,"weight_mult":1.0}
+			])
+			instance.set("arena_projectiles", [{"owner":0,"x":450.0,"y":390.0,"vx":2000.0,"vy":0.0,"radius":8.0,"damage":15.0,"knockback":220.0,"life":1.0,"color":Color.WHITE}])
+			instance.call("_update_arena_projectiles", 0.1)
+			var swept_projectile_fighters: Array = instance.get("fighters")
+			var swept_projectile_hit := absf(float(swept_projectile_fighters[1].get("health", 100.0)) - 85.0) < 0.001 and (instance.get("arena_projectiles") as Array).is_empty()
+			var swept_geometry_valid := bool(instance.call("_segment_hits_circle", Vector2(0.0, 0.0), Vector2(100.0, 0.0), Vector2(50.0, 15.0), 16.0)) and not bool(instance.call("_segment_hits_circle", Vector2(0.0, 0.0), Vector2(100.0, 0.0), Vector2(50.0, 20.0), 16.0))
+			instance.set("fighters", saved_projectile_fighters)
+			if not swept_projectile_hit or not swept_geometry_valid:
+				push_error("LOGIC_SMOKE_FAIL // Swept projectile collision hit=%s geometry=%s" % [str(swept_projectile_hit), str(swept_geometry_valid)])
+				quit(1)
+				return
 			var joystick_press := InputEventScreenTouch.new()
 			joystick_press.index = 7
 			joystick_press.position = Vector2(180, 610)
