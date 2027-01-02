@@ -473,7 +473,7 @@ func start_relayed_client(relay_address: String, relay_port: int, session_id: St
 	return true
 
 func _start_relay_bridge(role: String, game_port: int, relay_address: String, relay_port: int, session_id: String, relay_token: String, transport_key: String) -> bool:
-	if not ["host", "client"].has(role) or session_id.length() != 36 or relay_token.length() != 64 or not _is_hex_string(transport_key, 64):
+	if not ["host", "client"].has(role) or not _is_uuid(session_id) or not _is_hex_string(relay_token, 64) or not _is_hex_string(transport_key, 64):
 		_set_status("RELAY REGISTRATION FAILED // INVALID SESSION CREDENTIALS")
 		return false
 	relay_bridge_socket = PacketPeerUDP.new()
@@ -600,6 +600,20 @@ func _is_hex_string(value: String, expected_length: int) -> bool:
 		var code := value.to_lower().unicode_at(index)
 		if not ((code >= 48 and code <= 57) or (code >= 97 and code <= 102)):
 			return false
+	return true
+
+func _is_uuid(value: String) -> bool:
+	if value.length() != 36:
+		return false
+	for index in range(value.length()):
+		var code := value.unicode_at(index)
+		if index in [8, 13, 18, 23]:
+			if code != 45:
+				return false
+		else:
+			var lower_code := value.to_lower().unicode_at(index)
+			if not ((lower_code >= 48 and lower_code <= 57) or (lower_code >= 97 and lower_code <= 102)):
+				return false
 	return true
 
 func _decode_hex_key(value: String) -> PackedByteArray:
