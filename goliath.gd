@@ -90,10 +90,10 @@ func _sync_installation_positions() -> void:
 		var object_position := GameState.goliath_placement_2d(object_name, default_position)
 		var object_deck := 1 if object_position.y + object_size.y * 0.5 < 330.0 else 0
 		var saved_footprint := Rect2(object_position, object_size)
-		var saved_position_valid := object_position.x >= 220.0 and saved_footprint.end.x <= _ship_length() - 220.0 and _goliath_footprint_fits_hull(saved_footprint, object_deck, object_clearance)
+		var saved_position_valid := object_position.x >= 220.0 and saved_footprint.end.x <= _ship_length() - 220.0 and _goliath_footprint_fits_hull(saved_footprint, object_deck, object_clearance) and GameState.goliath_compartment_contains_footprint(object_deck, object_position.x, object_size.x)
 		var default_deck := 1 if default_position.y + object_size.y * 0.5 < 330.0 else 0
 		var default_footprint := Rect2(default_position, object_size)
-		var default_position_valid := default_position.x >= 220.0 and default_footprint.end.x <= _ship_length() - 220.0 and _goliath_footprint_fits_hull(default_footprint, default_deck, object_clearance)
+		var default_position_valid := default_position.x >= 220.0 and default_footprint.end.x <= _ship_length() - 220.0 and _goliath_footprint_fits_hull(default_footprint, default_deck, object_clearance) and GameState.goliath_compartment_contains_footprint(default_deck, default_position.x, object_size.x)
 		if saved_positions.has(object_name) and not saved_position_valid:
 			if default_position_valid:
 				object_position = default_position
@@ -134,7 +134,7 @@ func _find_default_object_position(object_size: Vector2, mounting: String = "FLO
 			var wall_offset := 10.0 if mounting == "WALL" else 0.0
 			var candidate := Rect2(Vector2(x, float(floor_y) - object_size.y - wall_offset), object_size)
 			var blocked := absf(candidate.get_center().x - player.x) < 110.0
-			if not _goliath_footprint_fits_hull(candidate, deck, minimum_clearance):
+			if not _goliath_footprint_fits_hull(candidate, deck, minimum_clearance) or not GameState.goliath_compartment_contains_footprint(deck, x, object_size.x):
 				blocked = true
 			for item in interactables:
 				if blocked:
@@ -1512,7 +1512,7 @@ func _is_interactable_placement_valid(index: int, candidate: Rect2) -> bool:
 		var deck := 1 if candidate.get_center().y < 330.0 else 0
 		var object_spec := GameState.goliath_interior_object_spec(str(item.get("name", "")))
 		var required_clearance := float(object_spec.get("clearance", GOLIATH_MIN_WALKABLE_CLEARANCE))
-		if not _goliath_footprint_fits_hull(candidate, deck, required_clearance):
+		if not _goliath_footprint_fits_hull(candidate, deck, required_clearance) or not GameState.goliath_compartment_contains_footprint(deck, candidate.position.x, candidate.size.x):
 			return false
 	if absf(candidate.get_center().x - player.x) < 110.0:
 		return false
