@@ -377,17 +377,33 @@ func _course_conditions_valid(value: Variant) -> bool:
 	if not value is Dictionary:
 		return false
 	for condition_key in value:
-		if not ["require_all_boosts", "require_no_hazard_resets"].has(str(condition_key)) or typeof(value[condition_key]) != TYPE_BOOL:
+		var key := str(condition_key)
+		var condition_value: Variant = value[condition_key]
+		if key in ["require_all_boosts", "require_no_hazard_resets"]:
+			if typeof(condition_value) != TYPE_BOOL:
+				return false
+		elif key == "time_limit_seconds":
+			if typeof(condition_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(condition_value)) or not is_equal_approx(float(condition_value), float(int(condition_value))):
+				return false
+			var limit := int(condition_value)
+			if limit != 0 and (limit < 15 or limit > 300):
+				return false
+		else:
 			return false
 	return true
 
 func _sanitize_course_conditions(value: Variant) -> Dictionary:
-	var clean := {"require_all_boosts":false,"require_no_hazard_resets":false}
+	var clean := {"require_all_boosts":false,"require_no_hazard_resets":false,"time_limit_seconds":0}
 	if not value is Dictionary:
 		return clean
-	for condition_key in clean.keys():
+	for condition_key in ["require_all_boosts", "require_no_hazard_resets"]:
 		if typeof(value.get(condition_key, false)) == TYPE_BOOL:
 			clean[condition_key] = value.get(condition_key, false)
+	var raw_limit: Variant = value.get("time_limit_seconds", 0)
+	if (typeof(raw_limit) == TYPE_INT or typeof(raw_limit) == TYPE_FLOAT) and is_finite(float(raw_limit)) and is_equal_approx(float(raw_limit), float(int(raw_limit))):
+		var limit := int(raw_limit)
+		if limit == 0 or (limit >= 15 and limit <= 300):
+			clean["time_limit_seconds"] = limit
 	return clean
 
 func _sanitize_saved_custom_courses(stored: Variant) -> Dictionary:
@@ -521,7 +537,18 @@ func import_custom_course_code(course_code: String) -> Dictionary:
 		return {"valid":false,"reason":"COURSE OBJECTIVE CONDITIONS ARE INVALID"}
 	if conditions_value is Dictionary:
 		for condition_key in conditions_value:
-			if not ["require_all_boosts", "require_no_hazard_resets"].has(str(condition_key)) or typeof(conditions_value[condition_key]) != TYPE_BOOL:
+			var condition_name := str(condition_key)
+			var condition_value: Variant = conditions_value[condition_key]
+			if condition_name in ["require_all_boosts", "require_no_hazard_resets"]:
+				if typeof(condition_value) != TYPE_BOOL:
+					return {"valid":false,"reason":"COURSE OBJECTIVE CONDITIONS CONTAIN UNSUPPORTED DATA"}
+			elif condition_name == "time_limit_seconds":
+				if typeof(condition_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(condition_value)) or not is_equal_approx(float(condition_value), float(int(condition_value))):
+					return {"valid":false,"reason":"COURSE TIME LIMIT MUST BE A VALID INTEGER"}
+				var imported_limit := int(condition_value)
+				if imported_limit != 0 and (imported_limit < 15 or imported_limit > 300):
+					return {"valid":false,"reason":"COURSE TIME LIMIT IS OUT OF RANGE"}
+			else:
 				return {"valid":false,"reason":"COURSE OBJECTIVE CONDITIONS CONTAIN UNSUPPORTED DATA"}
 	var conditions := _sanitize_course_conditions(conditions_value)
 	var name_value: Variant = payload.get("name", "")
