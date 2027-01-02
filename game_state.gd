@@ -1997,10 +1997,21 @@ func repair_goliath_hull() -> int:
 	var restored := mini(missing, int(credits / 2))
 	if restored <= 0:
 		return 0
+	var previous_integrity := goliath_integrity
+	var previous_credits := credits
+	var previous_morrow_history := morrow_history.duplicate()
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
 	credits -= restored * 2
 	goliath_integrity += restored
 	record_morrow_event("Goliath hull repaired by %d integrity" % restored, 1)
-	save_profile()
+	if not save_profile():
+		goliath_integrity = previous_integrity
+		credits = previous_credits
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
+		return 0
 	return restored
 
 func resolve_goliath_breach() -> void:
@@ -2023,10 +2034,21 @@ func repair_pilot_mech() -> int:
 	var repair_efficiency := 2.0 * (1.0 + float(jockey_level("body") - 1) * 0.04) * jockey_repair_multiplier()
 	var restored := mini(missing, int(float(credits) * repair_efficiency))
 	var cost := int(ceil(float(restored) / repair_efficiency))
+	var previous_integrity := pilot_integrity
+	var previous_credits := credits
+	var previous_morrow_history := morrow_history.duplicate()
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
 	credits -= cost
 	pilot_integrity += restored
 	record_morrow_event("Pilot Mech repaired by %d integrity" % restored, 1)
-	save_profile()
+	if not save_profile():
+		pilot_integrity = previous_integrity
+		credits = previous_credits
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
+		return 0
 	return restored
 
 func goliath_level(stat: String) -> int:
