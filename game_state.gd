@@ -3026,8 +3026,10 @@ func goliath_interior_object_blocks_floor(object_name: String) -> bool:
 	var spec := goliath_interior_object_spec(object_name)
 	return str(spec.get("mounting", "FLOOR")) == "FLOOR" and str(spec.get("occupancy", "BLOCKING")) == "BLOCKING"
 
-func build_goliath_interior_object(object_name: String, cost: int) -> bool:
+func build_goliath_interior_object(object_name: String, cost: int, assigned_position: Variant = null) -> bool:
 	if not GOLIATH_INTERIOR_OBJECT_CATALOG.has(object_name):
+		return false
+	if assigned_position != null and (not assigned_position is Vector2 or not is_finite(assigned_position.x) or not is_finite(assigned_position.y)):
 		return false
 	var objects: Array = goliath.get("interior_objects", []).duplicate()
 	if objects.has(object_name) or credits < cost or cost != int(GOLIATH_INTERIOR_OBJECT_CATALOG[object_name]["cost"]):
@@ -3037,6 +3039,13 @@ func build_goliath_interior_object(object_name: String, cost: int) -> bool:
 	credits -= cost
 	objects.append(object_name)
 	goliath["interior_objects"] = objects
+	if assigned_position is Vector2:
+		var placements_2d: Dictionary = goliath.get("placements_2d", {}).duplicate(true)
+		var placements: Dictionary = goliath.get("placements", {}).duplicate(true)
+		placements_2d[object_name] = assigned_position
+		placements[object_name] = assigned_position.x
+		goliath["placements_2d"] = placements_2d
+		goliath["placements"] = placements
 	if not save_profile():
 		goliath = previous_goliath
 		credits = previous_credits
