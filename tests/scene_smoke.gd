@@ -942,13 +942,13 @@ func _run_scene_smoke() -> void:
 	var ping_challenge_valid := bool(ping_challenge_probe.call("remote_timestamp_is_valid", 2, ping_challenge_now, ping_challenge_now + 5))
 	var ping_challenge_forgery_rejected := not bool(ping_challenge_probe.call("remote_timestamp_is_valid", 2, ping_challenge_now - 1, ping_challenge_now + 5)) and not bool(ping_challenge_probe.call("remote_timestamp_is_valid", 2, ping_challenge_now, ping_challenge_now - 1))
 	ping_challenge_probe.free()
-	var history_probe_fighters: Array[Dictionary] = [{"pos":Vector2(440.0, 360.0),"crouching":true,"guarding":false},{"arm_power":1.0}]
+	var history_probe_fighters: Array[Dictionary] = [{"pos":Vector2(440.0, 360.0),"vel":Vector2(75.0, -20.0),"facing":-1.0,"grounded":true,"crouching":true,"guarding":false,"strike_part":"LEG","attack":0.4,"attack_elapsed":0.11,"attack_startup":0.08,"attack_active":0.12,"arm_reach":1.12,"arm_width":1.1,"leg_stride":1.15,"leg_stance":1.2},{"arm_power":1.0}]
 	arena_validator.set("fighters", history_probe_fighters)
 	arena_validator.call("_record_authoritative_target_state")
 	var recorded_target_history: Array = arena_validator.get("authoritative_target_history")
 	var history_clock_now := int(recorded_target_history[0].get("time_ms", -1)) if not recorded_target_history.is_empty() else -1
 	var rewound_target: Dictionary = arena_validator.call("_historical_target_state", history_clock_now)
-	var bounded_lag_compensation_valid := Vector2(rewound_target.get("pos", Vector2.ZERO)) == Vector2(440.0, 360.0) and bool(rewound_target.get("crouching", false)) and not bool(rewound_target.get("guarding", true))
+	var bounded_lag_compensation_valid := Vector2(rewound_target.get("pos", Vector2.ZERO)) == Vector2(440.0, 360.0) and Vector2(rewound_target.get("vel", Vector2.ZERO)) == Vector2(75.0, -20.0) and float(rewound_target.get("facing", 1.0)) == -1.0 and bool(rewound_target.get("grounded", false)) and bool(rewound_target.get("crouching", false)) and not bool(rewound_target.get("guarding", true)) and str(rewound_target.get("strike_part", "")) == "LEG" and is_equal_approx(float(rewound_target.get("attack_elapsed", 0.0)), 0.11) and is_equal_approx(float(rewound_target.get("leg_stride", 0.0)), 1.15) and is_equal_approx(float(rewound_target.get("leg_stance", 0.0)), 1.2)
 	var invalid_sequence_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":"8"}) as Dictionary).is_empty()
 	var invalid_axis_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":8,"axis":"fast"}) as Dictionary).is_empty()
 	var invalid_move_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":9,"move_slot":99}) as Dictionary).is_empty()
