@@ -68,6 +68,21 @@ const GOLIATH_INSTALLATION_CLEARANCE := {
 	"Signal Scrambler":3.25
 }
 
+const GOLIATH_INSTALLATION_COSTS := {
+	"Shield Projector":180,
+	"Command Uplink":220,
+	"Salvage Processor":200,
+	"Bulkhead Grid":220,
+	"Automated Sentry":280,
+	"Signal Scrambler":240
+}
+
+const GOLIATH_STAT_UPGRADE_BASE_COSTS := {
+	"vision":100,
+	"fabrication":120,
+	"resource_intake":140
+}
+
 const GOLIATH_INTERIOR_OBJECT_CATALOG := {
 	"Modular Storage Locker":{"cost":60,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","size":Vector2(82,104),"function":"A compact lockable locker for field equipment and mission supplies.","color":"#72b8c6","model":"KD-MSL/01","category":"LOGISTICS","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.2},
 	"Telemetry Workstation":{"cost":110,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","size":Vector2(132,96),"function":"A physical console for reviewing relay, navigation and deployment telemetry.","color":"#62d9d1","model":"KD-TW/02","category":"COMMAND","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.4},
@@ -358,6 +373,14 @@ func morrow_shipwide_status() -> String:
 func morrow_recent_event() -> String:
 	return morrow_history[morrow_history.size() - 1] if not morrow_history.is_empty() else "No recorded field events yet."
 
+func _course_conditions_valid(value: Variant) -> bool:
+	if not value is Dictionary:
+		return false
+	for condition_key in value:
+		if str(condition_key) != "require_all_boosts" or typeof(value[condition_key]) != TYPE_BOOL:
+			return false
+	return true
+
 func _sanitize_course_conditions(value: Variant) -> Dictionary:
 	var clean := {"require_all_boosts":false}
 	if not value is Dictionary:
@@ -396,6 +419,8 @@ func _sanitize_saved_custom_courses(stored: Variant) -> Dictionary:
 	return clean
 
 func custom_course_validate(course_cells: Dictionary, conditions: Dictionary = {}) -> Dictionary:
+	if not _course_conditions_valid(conditions):
+		return {"valid":false,"reason":"COURSE OBJECTIVE CONDITIONS CONTAIN UNSUPPORTED DATA"}
 	if course_cells.size() < 2 or course_cells.size() > 280:
 		return {"valid":false,"reason":"COURSE MUST CONTAIN 2–280 TILES"}
 	var goal_count := 0
@@ -445,7 +470,7 @@ func _custom_course_name_valid(course_name: String) -> bool:
 
 func export_custom_course_code(course_name: String, course_cells: Dictionary, conditions: Dictionary = {}) -> String:
 	var clean_name := course_name.strip_edges()
-	if not _custom_course_name_valid(clean_name):
+	if not _custom_course_name_valid(clean_name) or not _course_conditions_valid(conditions):
 		return ""
 	var clean_conditions := _sanitize_course_conditions(conditions)
 	var validation := custom_course_validate(course_cells, clean_conditions)
@@ -525,7 +550,7 @@ func import_custom_course_code(course_code: String) -> Dictionary:
 
 func save_custom_course(course_name: String, course_cells: Dictionary, conditions: Dictionary = {}) -> bool:
 	var clean_name := course_name.strip_edges()
-	if not _custom_course_name_valid(clean_name):
+	if not _custom_course_name_valid(clean_name) or not _course_conditions_valid(conditions):
 		return false
 	var clean_conditions := _sanitize_course_conditions(conditions)
 	var validation := custom_course_validate(course_cells, clean_conditions)
@@ -692,7 +717,13 @@ func load_profile() -> void:
 		for module_name in stored_module_specs:
 			var module_spec_value: Variant = stored_module_specs[module_name]
 			if goliath["modules"].has(str(module_name)) and module_spec_value is Dictionary:
-				clean_module_specs[str(module_name)] = module_spec_value.duplicate(true)
+				var clean_module_spec: Dictionary = module_spec_value.duplicate(true)
+				var raw_layer_count: Variant = clean_module_spec.get("geometry_layers", 0)
+				if (typeof(raw_layer_count) != TYPE_INT and typeof(raw_layer_count) != TYPE_FLOAT) or not is_finite(float(raw_layer_count)):
+					clean_module_spec["geometry_layers"] = 0
+				else:
+					clean_module_spec["geometry_layers"] = clampi(int(raw_layer_count), 0, 8)
+				clean_module_specs[str(module_name)] = clean_module_spec
 	goliath["module_specs"] = clean_module_specs
 	var clean_rotations: Dictionary = {}
 	var stored_rotations: Variant = goliath.get("rotations_90", {})
@@ -847,12 +878,15 @@ func queue_generated_content(content: Dictionary) -> bool:
 	for approved in approved_generated_content:
 		if str(approved.get("id", "")) == content_id:
 			return false
+	var previous_pending := pending_generated_content.duplicate(true)
 	var queued_content := content.duplicate(true)
 	queued_content["review_status"] = "PENDING OWNER REVIEW"
 	pending_generated_content.append(queued_content)
 	while pending_generated_content.size() > 100:
 		pending_generated_content.remove_at(0)
-	save_profile()
+	if not save_profile():
+		pending_generated_content = previous_pending
+		return false
 	return true
 
 func _generated_candidate_valid(content: Dictionary) -> bool:
@@ -873,12 +907,17 @@ func approve_generated_content(content_id: String) -> bool:
 			continue
 		if not _generated_candidate_valid(candidate):
 			return false
+		var previous_pending := pending_generated_content.duplicate(true)
+		var previous_approved := approved_generated_content.duplicate(true)
 		candidate["review_status"] = "OWNER APPROVED"
 		approved_generated_content.append(candidate)
 		while approved_generated_content.size() > 100:
 			approved_generated_content.remove_at(0)
 		pending_generated_content.remove_at(index)
-		save_profile()
+		if not save_profile():
+			pending_generated_content = previous_pending
+			approved_generated_content = previous_approved
+			return false
 		return true
 	return false
 
@@ -937,6 +976,17 @@ func resolve_generated_npc_opportunity(npc_id: String, choice: String) -> bool:
 			_: return false
 		if not organization_standing.has(organization_id):
 			return false
+		var previous_credits := credits
+		var previous_organization_standing := organization_standing.duplicate(true)
+		var previous_location_support := location_support.duplicate(true)
+		var previous_owned_products := owned_products.duplicate(true)
+		var previous_generated_npc_outcomes := generated_npc_outcomes.duplicate(true)
+		var previous_generated_npc_recon_regions := generated_npc_recon_regions.duplicate(true)
+		var previous_jockey := jockey.duplicate(true)
+		var previous_jockey_skill_unlocks := jockey_skill_unlocks.duplicate(true)
+		var previous_morrow_history := morrow_history.duplicate()
+		var previous_morrow_rapport := morrow_rapport
+		var previous_morrow_arc_stage := morrow_arc_stage
 		var summary := ""
 		var support_id := ""
 		var standing_product := ""
@@ -1014,13 +1064,25 @@ func resolve_generated_npc_opportunity(npc_id: String, choice: String) -> bool:
 						"ashfall":
 							primary_stat = "body"
 							secondary_stat = "mind"
-			award_jockey_experience(primary_stat, 35)
-			award_jockey_experience(secondary_stat, 20)
+			award_jockey_experience(primary_stat, 35, false)
+			award_jockey_experience(secondary_stat, 20, false)
 			credits += 15
 			summary = "You traded the immediate salvage windfall for field instruction from %s. Jockey training awarded: %s +35 XP, %s +20 XP, and 15 credits." % [role, primary_stat.to_upper(), secondary_stat.to_upper()]
 		generated_npc_outcomes[clean_id] = {"choice":choice,"summary":summary,"organization_id":organization_id}
 		record_morrow_event("Local contact opportunity resolved: " + str(npc.get("name", clean_id)) + " // " + choice, 1)
-		save_profile()
+		if not save_profile():
+			credits = previous_credits
+			organization_standing = previous_organization_standing
+			location_support = previous_location_support
+			owned_products = previous_owned_products
+			generated_npc_outcomes = previous_generated_npc_outcomes
+			generated_npc_recon_regions = previous_generated_npc_recon_regions
+			jockey = previous_jockey
+			jockey_skill_unlocks = previous_jockey_skill_unlocks
+			morrow_history = previous_morrow_history
+			morrow_rapport = previous_morrow_rapport
+			morrow_arc_stage = previous_morrow_arc_stage
+			return false
 		return true
 	return false
 
@@ -1047,8 +1109,11 @@ func reject_generated_content(content_id: String) -> bool:
 		return false
 	for index in range(pending_generated_content.size()):
 		if str(pending_generated_content[index].get("id", "")) == clean_id:
+			var previous_pending := pending_generated_content.duplicate(true)
 			pending_generated_content.remove_at(index)
-			save_profile()
+			if not save_profile():
+				pending_generated_content = previous_pending
+				return false
 			return true
 	return false
 
@@ -1152,19 +1217,20 @@ func jockey_skill_node_data() -> Array[Dictionary]:
 func jockey_skill_node_unlocked(skill_id: String) -> bool:
 	return jockey_skill_unlocks.has(skill_id)
 
-func unlock_jockey_skill(skill_id: String) -> bool:
+func unlock_jockey_skill(skill_id: String, persist: bool = true) -> bool:
 	var valid_ids := ["signal_cartography", "salvage_logistics", "breach_conditioning", "threat_signature_analysis", "command_cycle_optimization", "field_repair_protocol", "multi_spectrum_tracking", "predictive_target_reading", "rapid_command_cycling", "operational_reserve", "adaptive_repair_technique", "breach_endurance", "titan_protocol", "command_overdrive", "predictive_combat_matrix"]
 	if not valid_ids.has(skill_id) or jockey_skill_unlocks.has(skill_id):
 		return false
 	if ["titan_protocol", "command_overdrive", "predictive_combat_matrix"].has(skill_id):
 		return false
 	jockey_skill_unlocks.append(skill_id)
-	record_morrow_event("Jockey skill node unlocked: " + skill_id.replace("_", " "), 1)
-	_unlock_available_jockey_capstones()
-	save_profile()
+	record_morrow_event("Jockey skill node unlocked: " + skill_id.replace("_", " "), 1, persist)
+	_unlock_available_jockey_capstones(persist)
+	if persist:
+		save_profile()
 	return true
 
-func _unlock_available_jockey_capstones() -> void:
+func _unlock_available_jockey_capstones(persist: bool = true) -> void:
 	var capstone_requirements := {
 		"titan_protocol":{"stat":"body","regional":"breach_conditioning"},
 		"command_overdrive":{"stat":"mind","regional":"salvage_logistics"},
@@ -1174,7 +1240,7 @@ func _unlock_available_jockey_capstones() -> void:
 		var requirement: Dictionary = capstone_requirements[capstone_id]
 		if jockey_level(str(requirement["stat"])) >= 5 and jockey_skill_node_unlocked(str(requirement["regional"])) and not jockey_skill_node_unlocked(str(capstone_id)):
 			jockey_skill_unlocks.append(str(capstone_id))
-			record_morrow_event("Jockey capstone unlocked: " + str(capstone_id).replace("_", " "), 2)
+			record_morrow_event("Jockey capstone unlocked: " + str(capstone_id).replace("_", " "), 2, persist)
 
 func jockey_sensor_multiplier() -> float:
 	var multiplier := 1.12 if jockey_skill_node_unlocked("signal_cartography") else 1.0
@@ -1221,7 +1287,7 @@ func jockey_damage_multiplier() -> float:
 func jockey_experience(stat: String) -> int:
 	return maxi(0, int(jockey.get(stat + "_xp", 0)))
 
-func award_jockey_experience(stat: String, amount: int) -> void:
+func award_jockey_experience(stat: String, amount: int, persist: bool = true) -> void:
 	if not ["body", "mind", "perception"].has(stat) or amount <= 0:
 		return
 	var xp_key := stat + "_xp"
@@ -1238,9 +1304,10 @@ func award_jockey_experience(stat: String, amount: int) -> void:
 	var unlocked_for_stat: Dictionary = level_nodes.get(stat, {})
 	for required_level in [3, 4, 5]:
 		if jockey_level(stat) >= required_level:
-			unlock_jockey_skill(str(unlocked_for_stat.get(required_level, "")))
-	_unlock_available_jockey_capstones()
-	save_profile()
+			unlock_jockey_skill(str(unlocked_for_stat.get(required_level, "")), persist)
+	_unlock_available_jockey_capstones(persist)
+	if persist:
+		save_profile()
 
 func move_catalog_names() -> Array:
 	return MOVE_CATALOG.keys()
@@ -1377,6 +1444,22 @@ func calculate_mech_stats(frame_name: String, legs_name: String, core_name: Stri
 	var core: Dictionary = core_data.get(core_name, core_data["MK-1"])
 	var arms: Dictionary = arm_data.get(arms_name, arm_data["MK-1"])
 	var head: Dictionary = head_data.get(head_name, head_data["VISOR"])
+	for product in commissioned_products:
+		if not _commissioned_product_valid(product):
+			continue
+		var category := str(product.get("category", ""))
+		var equipment: Dictionary = product.get("equip", {})
+		var part_name := str(equipment.get(category.to_lower(), ""))
+		if category == "FRAME" and part_name == frame_name:
+			frame.merge(product.get("stats", {}), true)
+		elif category == "HEAD" and part_name == head_name:
+			head.merge(product.get("stats", {}), true)
+		elif category == "ARMS" and part_name == arms_name:
+			arms.merge(product.get("stats", {}), true)
+		elif category == "LEGS" and part_name == legs_name:
+			legs.merge(product.get("stats", {}), true)
+		elif category == "CORE" and part_name == core_name:
+			core.merge(product.get("stats", {}), true)
 	var mobility_mastery := manufacturer_mastery_multiplier("FRAME", frame_name) * manufacturer_mastery_multiplier("LEGS", legs_name)
 	var power_mastery := manufacturer_mastery_multiplier("CORE", core_name, 0.02) * manufacturer_mastery_multiplier("ARMS", arms_name, 0.02)
 	var sensor_mastery := manufacturer_mastery_multiplier("HEAD", head_name, 0.02)
@@ -1405,36 +1488,56 @@ func set_mech_loadout(loadout: Dictionary) -> void:
 		mech = previous_mech
 
 func complete_stage(stage_id: String, reward: int) -> void:
-	if not completed_stages.has(stage_id):
-		completed_stages.append(stage_id)
-		credits += reward
-		award_equipped_manufacturer_mastery(40)
-		campaign_stage = mini(campaign_stage + 1, 3)
-		var support_id := ""
-		match stage_id:
-			"kestrel_reach_operation_01":
-				award_jockey_experience("perception", 45)
-				award_jockey_experience("mind", 15)
-				unlock_jockey_skill("signal_cartography")
-			"vanta_reach_operation_01":
-				award_jockey_experience("mind", 45)
-				award_jockey_experience("perception", 15)
-				unlock_jockey_skill("salvage_logistics")
-			"ashfall_operation_01":
-				award_jockey_experience("body", 45)
-				award_jockey_experience("mind", 15)
-				unlock_jockey_skill("breach_conditioning")
-			_:
-				award_jockey_experience("body", 35)
-				award_jockey_experience("perception", 25)
-		match stage_id:
-			"kestrel_reach_operation_01": support_id = "kestrel_relay_authority"
-			"vanta_reach_operation_01": support_id = "vanta_salvage_cooperative"
-			"ashfall_operation_01": support_id = "ashfall_foundry_freehold"
-		if support_id != "" and not location_support.has(support_id):
-			location_support.append(support_id)
-		record_morrow_event("Operation completed: " + stage_id.replace("_", " "), 2)
-		save_profile()
+	if not ["kestrel_reach_operation_01", "vanta_reach_operation_01", "ashfall_operation_01"].has(stage_id) or reward < 0 or reward > 500 or completed_stages.has(stage_id):
+		return
+	var previous_completed := completed_stages.duplicate(true)
+	var previous_credits := credits
+	var previous_mastery := manufacturer_part_mastery.duplicate(true)
+	var previous_campaign_stage := campaign_stage
+	var previous_jockey := jockey.duplicate(true)
+	var previous_skill_unlocks := jockey_skill_unlocks.duplicate(true)
+	var previous_support := location_support.duplicate(true)
+	var previous_morrow_history := morrow_history.duplicate(true)
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_stage := morrow_arc_stage
+	completed_stages.append(stage_id)
+	credits += reward
+	award_equipped_manufacturer_mastery(40, false)
+	campaign_stage = mini(campaign_stage + 1, 3)
+	var support_id := ""
+	match stage_id:
+		"kestrel_reach_operation_01":
+			award_jockey_experience("perception", 45, false)
+			award_jockey_experience("mind", 15, false)
+			unlock_jockey_skill("signal_cartography", false)
+			support_id = "kestrel_relay_authority"
+		"vanta_reach_operation_01":
+			award_jockey_experience("mind", 45, false)
+			award_jockey_experience("perception", 15, false)
+			unlock_jockey_skill("salvage_logistics", false)
+			support_id = "vanta_salvage_cooperative"
+		"ashfall_operation_01":
+			award_jockey_experience("body", 45, false)
+			award_jockey_experience("mind", 15, false)
+			unlock_jockey_skill("breach_conditioning", false)
+			support_id = "ashfall_foundry_freehold"
+		_:
+			award_jockey_experience("body", 35, false)
+			award_jockey_experience("perception", 25, false)
+	if support_id != "" and not location_support.has(support_id):
+		location_support.append(support_id)
+	record_morrow_event("Operation completed: " + stage_id.replace("_", " "), 2, false)
+	if not save_profile():
+		completed_stages = previous_completed
+		credits = previous_credits
+		manufacturer_part_mastery = previous_mastery
+		campaign_stage = previous_campaign_stage
+		jockey = previous_jockey
+		jockey_skill_unlocks = previous_skill_unlocks
+		location_support = previous_support
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_stage
 
 func has_location_support(support_id: String) -> bool:
 	if not location_support.has(support_id):
@@ -1443,22 +1546,44 @@ func has_location_support(support_id: String) -> bool:
 	return current_location == str(required_location.get(support_id, ""))
 
 func record_bounty_set(player_won: bool) -> void:
+	var previous_wins := bounty_wins
+	var previous_losses := bounty_losses
+	var previous_streak := bounty_streak
+	var previous_best_streak := bounty_best_streak
+	var previous_credits := credits
+	var previous_jockey := jockey.duplicate(true)
+	var previous_mastery := manufacturer_part_mastery.duplicate(true)
+	var previous_unlocks := jockey_skill_unlocks.duplicate(true)
+	var previous_history := morrow_history.duplicate(true)
+	var previous_rapport := morrow_rapport
+	var previous_arc_stage := morrow_arc_stage
 	if player_won:
-		record_morrow_event("Bounty set victory recorded", 1)
+		record_morrow_event("Bounty set victory recorded", 1, false)
 		bounty_wins += 1
 		bounty_streak += 1
-		award_jockey_experience("body", 20)
-		award_jockey_experience("mind", 25)
+		award_jockey_experience("body", 20, false)
+		award_jockey_experience("mind", 25, false)
 		bounty_best_streak = maxi(bounty_best_streak, bounty_streak)
-		award_equipped_manufacturer_mastery(25)
+		award_equipped_manufacturer_mastery(25, false)
 		credits += 75
 	else:
-		record_morrow_event("Bounty set loss recorded", -1)
+		record_morrow_event("Bounty set loss recorded", -1, false)
 		bounty_losses += 1
 		bounty_streak = 0
-		award_equipped_manufacturer_mastery(10)
-		award_jockey_experience("mind", 10)
-	save_profile()
+		award_equipped_manufacturer_mastery(10, false)
+		award_jockey_experience("mind", 10, false)
+	if not save_profile():
+		bounty_wins = previous_wins
+		bounty_losses = previous_losses
+		bounty_streak = previous_streak
+		bounty_best_streak = previous_best_streak
+		credits = previous_credits
+		jockey = previous_jockey
+		manufacturer_part_mastery = previous_mastery
+		jockey_skill_unlocks = previous_unlocks
+		morrow_history = previous_history
+		morrow_rapport = previous_rapport
+		morrow_arc_stage = previous_arc_stage
 
 func manufacturer_part_mastery_xp(product_id: String) -> int:
 	return maxi(0, int(manufacturer_part_mastery.get(product_id, 0)))
@@ -1492,7 +1617,7 @@ func manufacturer_product_mastery_bonus_percent(product_id: String) -> int:
 		return roundi((manufacturer_mastery_multiplier(category, str(equipment[slot]), step) - 1.0) * 100.0)
 	return 0
 
-func award_equipped_manufacturer_mastery(amount: int) -> void:
+func award_equipped_manufacturer_mastery(amount: int, persist: bool = true) -> void:
 	if amount <= 0:
 		return
 	var equipped_parts := [
@@ -1508,7 +1633,8 @@ func award_equipped_manufacturer_mastery(amount: int) -> void:
 		if product_id.is_empty() or not owned_products.has(product_id):
 			continue
 		manufacturer_part_mastery[product_id] = mini(10000, manufacturer_part_mastery_xp(product_id) + amount)
-	save_profile()
+	if persist:
+		save_profile()
 
 const COMMISSIONABLE_PRODUCT_PARTS := {
 	"FRAME":["AEROLANCE", "BULWARK"],
@@ -1518,6 +1644,28 @@ const COMMISSIONABLE_PRODUCT_PARTS := {
 	"CORE":["ION-STACK", "FORGEHEART"]
 }
 
+const COMMISSIONED_CATEGORY_STAT_KEYS := {
+	"FRAME":["speed", "weight", "jump"],
+	"HEAD":["sensor_range"],
+	"ARMS":["weight", "power", "reach", "width"],
+	"LEGS":["speed", "weight", "jump", "stride", "stance"],
+	"CORE":["weight", "power"]
+}
+
+func _commissioned_stats_valid(category: String, stats: Variant) -> bool:
+	if not stats is Dictionary:
+		return false
+	var expected: Array = COMMISSIONED_CATEGORY_STAT_KEYS.get(category, [])
+	if expected.is_empty() or stats.size() != expected.size():
+		return false
+	for stat_key in expected:
+		if not stats.has(stat_key):
+			return false
+		var value: Variant = stats[stat_key]
+		if (typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT) or not is_finite(float(value)) or float(value) < 0.70 or float(value) > 1.80:
+			return false
+	return true
+
 func _commissioned_product_valid(product: Dictionary) -> bool:
 	var product_id := str(product.get("id", ""))
 	var category := str(product.get("category", ""))
@@ -1525,7 +1673,9 @@ func _commissioned_product_valid(product: Dictionary) -> bool:
 	var equipment_key := category.to_lower()
 	var part_name := str(equipment.get(equipment_key, "")) if equipment is Dictionary else ""
 	var allowed_parts: Array = COMMISSIONABLE_PRODUCT_PARTS.get(category, [])
-	return product_id.begins_with("commissioned_") and product_id.length() <= 100 and allowed_parts.has(part_name) and equipment is Dictionary and equipment.size() == 1 and str(product.get("source_concept_id", "")).length() > 0 and str(product.get("name", "")).length() > 0 and str(product.get("name", "")).length() <= 72 and int(product.get("price", 0)) >= 50 and int(product.get("price", 0)) <= 1000 and MANUFACTURER_ORDER.has(str(product.get("manufacturer", ""))) and str(product.get("description", "")).length() > 0 and str(product.get("description", "")).length() <= 280
+	var has_authored_stats := product.has("stats")
+	var stats_valid := _commissioned_stats_valid(category, product.get("stats", {})) if has_authored_stats else true
+	return product_id.begins_with("commissioned_") and product_id.length() <= 100 and allowed_parts.has(part_name) and equipment is Dictionary and equipment.size() == 1 and str(product.get("source_concept_id", "")).length() > 0 and str(product.get("name", "")).length() > 0 and str(product.get("name", "")).length() <= 72 and int(product.get("price", 0)) >= 50 and int(product.get("price", 0)) <= 1000 and MANUFACTURER_ORDER.has(str(product.get("manufacturer", ""))) and str(product.get("description", "")).length() > 0 and str(product.get("description", "")).length() <= 280 and stats_valid
 
 func has_commissioned_generated_product(concept_id: String) -> bool:
 	for product in commissioned_products:
@@ -1539,10 +1689,12 @@ func has_commissioned_generated_product_for_category(concept_id: String, categor
 			return true
 	return false
 
-func commission_generated_manufacturer_product(concept_id: String, category: String = "HEAD") -> bool:
+func commission_generated_manufacturer_product(concept_id: String, category: String = "HEAD", authored_stats: Dictionary = {}) -> bool:
 	var clean_id := concept_id.strip_edges()
 	var clean_category := category.strip_edges().to_upper()
 	var available_parts: Array = COMMISSIONABLE_PRODUCT_PARTS.get(clean_category, [])
+	if not _commissioned_stats_valid(clean_category, authored_stats):
+		return false
 	if clean_id.is_empty() or available_parts.is_empty() or has_commissioned_generated_product_for_category(clean_id, clean_category):
 		return false
 	var concept: Dictionary = {}
@@ -1579,7 +1731,8 @@ func commission_generated_manufacturer_product(concept_id: String, category: Str
 		"category": clean_category,
 		"price": int(category_price),
 		"description": (summary + " Commissioned as a " + selected_part + " " + category_label.to_lower() + ".").substr(0, 280),
-		"equip": {clean_category.to_lower(): selected_part}
+		"equip": {clean_category.to_lower(): selected_part},
+		"stats": authored_stats.duplicate(true)
 	}
 	if not _commissioned_product_valid(product):
 		return false
@@ -1676,16 +1829,34 @@ func final_campaign_stage_experience(stage_index: int) -> Dictionary:
 	return {}
 
 func complete_final_campaign_stage(stage_index: int, reward: int) -> void:
-	if stage_index < 0 or stage_index > 2 or final_completed_stages.has("null_meridian_stage_%02d" % (stage_index + 1)):
+	if stage_index < 0 or stage_index > 2 or reward < 0 or reward > 500 or final_completed_stages.has("null_meridian_stage_%02d" % (stage_index + 1)):
 		return
+	var previous_completed := final_completed_stages.duplicate(true)
+	var previous_mastery := manufacturer_part_mastery.duplicate(true)
+	var previous_credits := credits
+	var previous_jockey := jockey.duplicate(true)
+	var previous_unlocks := jockey_skill_unlocks.duplicate(true)
+	var previous_final_stage := final_campaign_stage
+	var previous_history := morrow_history.duplicate(true)
+	var previous_rapport := morrow_rapport
+	var previous_arc_stage := morrow_arc_stage
 	final_completed_stages.append("null_meridian_stage_%02d" % (stage_index + 1))
-	award_equipped_manufacturer_mastery(50)
+	award_equipped_manufacturer_mastery(50, false)
 	credits += reward
 	var stage_experience: Dictionary = final_campaign_stage_experience(stage_index)
 	for stat in stage_experience:
-		award_jockey_experience(str(stat), int(stage_experience[stat]))
+		award_jockey_experience(str(stat), int(stage_experience[stat]), false)
 	final_campaign_stage = mini(3, stage_index + 1)
-	save_profile()
+	if not save_profile():
+		final_completed_stages = previous_completed
+		manufacturer_part_mastery = previous_mastery
+		credits = previous_credits
+		jockey = previous_jockey
+		jockey_skill_unlocks = previous_unlocks
+		final_campaign_stage = previous_final_stage
+		morrow_history = previous_history
+		morrow_rapport = previous_rapport
+		morrow_arc_stage = previous_arc_stage
 
 func _refresh_daily_mission_slot() -> void:
 	var today := Time.get_date_string_from_system()
@@ -1696,16 +1867,45 @@ func _refresh_daily_mission_slot() -> void:
 
 func accept_mission(mission_id: String, location: String, variant: String) -> bool:
 	_refresh_daily_mission_slot()
-	if mission_id == "":
+	if mission_id.is_empty() or not ["CONTROLLED", "HIGH-RISK"].has(variant):
+		return false
+	var reward_profile := mission_reward_profile(mission_id)
+	var organization_id := str(reward_profile.get("organization_id", ""))
+	var expected_location := ""
+	match organization_id:
+		"kestrel_relay_authority":
+			expected_location = "Kestrel Reach"
+		"vanta_salvage_cooperative":
+			expected_location = "Vanta Reach"
+		"ashfall_freehold":
+			expected_location = "Ashfall"
+		_:
+			return false
+	if location != expected_location or not organization_standing.has(organization_id):
 		return false
 	if active_mission != "":
-		return active_mission == mission_id and active_mission_variant == variant
+		return active_mission == mission_id and active_mission_variant == variant and current_location == location
+	var previous_active_mission := active_mission
+	var previous_active_variant := active_mission_variant
+	var previous_location := current_location
+	var previous_daily_used := mission_used_today
+	var previous_morrow_history := morrow_history.duplicate(true)
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
 	active_mission = mission_id
 	active_mission_variant = variant
 	current_location = location
 	mission_used_today = true
-	record_morrow_event("Mission accepted: " + mission_id.replace("_", " "), 1)
-	save_profile()
+	record_morrow_event("Mission accepted: " + mission_id.replace("_", " "), 1, false)
+	if not save_profile():
+		active_mission = previous_active_mission
+		active_mission_variant = previous_active_variant
+		current_location = previous_location
+		mission_used_today = previous_daily_used
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
+		return false
 	return true
 
 func has_investigation_note(mission_id: String, choice_id: String) -> bool:
@@ -1719,14 +1919,25 @@ func record_investigation_note(mission_id: String, choice_id: String, organizati
 	var clean_note := note_text.strip_edges()
 	var mission_prefix := mission_id.get_slice("_", 0)
 	var reward_profile := mission_reward_profile(mission_id)
-	if mission_id.is_empty() or choice_id.is_empty() or clean_note.is_empty() or organization_id.is_empty() or not organization_standing.has(organization_id) or str(reward_profile.get("organization_id", "")) != organization_id or not INVESTIGATION_CHOICES.get(mission_prefix, []).has(choice_id) or has_investigation_note(mission_id, choice_id):
+	if mission_id.is_empty() or choice_id.is_empty() or clean_note.is_empty() or clean_note.length() > 480 or organization_id.is_empty() or not organization_standing.has(organization_id) or str(reward_profile.get("organization_id", "")) != organization_id or not INVESTIGATION_CHOICES.get(mission_prefix, []).has(choice_id) or has_investigation_note(mission_id, choice_id):
 		return false
+	var previous_notes := investigation_notes.duplicate(true)
+	var previous_standing := organization_standing.duplicate(true)
+	var previous_history := morrow_history.duplicate(true)
+	var previous_rapport := morrow_rapport
+	var previous_arc_stage := morrow_arc_stage
 	investigation_notes.append({"id":mission_id + "::" + choice_id,"mission_id":mission_id,"choice_id":choice_id,"organization_id":organization_id,"note":clean_note})
 	while investigation_notes.size() > 120:
 		investigation_notes.remove_at(0)
 	organization_standing[organization_id] = mini(20, organization_reputation(organization_id) + 1)
-	record_morrow_event("Evidence verified: " + clean_note, 1)
-	save_profile()
+	record_morrow_event("Evidence verified: " + clean_note, 1, false)
+	if not save_profile():
+		investigation_notes = previous_notes
+		organization_standing = previous_standing
+		morrow_history = previous_history
+		morrow_rapport = previous_rapport
+		morrow_arc_stage = previous_arc_stage
+		return false
 	return true
 
 func investigation_notes_for_mission(mission_id: String) -> Array[Dictionary]:
@@ -1753,13 +1964,26 @@ func resolve_investigation_case(mission_id: String) -> bool:
 		return false
 	var profile := mission_reward_profile(mission_id)
 	var organization_id := str(profile.get("organization_id", ""))
-	if organization_id.is_empty():
+	if organization_id.is_empty() or not organization_standing.has(organization_id):
 		return false
+	var previous_resolved := resolved_investigation_cases.duplicate(true)
+	var previous_credits := credits
+	var previous_standing := organization_standing.duplicate(true)
+	var previous_history := morrow_history.duplicate(true)
+	var previous_rapport := morrow_rapport
+	var previous_arc_stage := morrow_arc_stage
 	resolved_investigation_cases.append(mission_id)
 	credits += 25
 	organization_standing[organization_id] = mini(20, organization_reputation(organization_id) + 1)
-	record_morrow_event("Case synthesis completed for " + mission_id + ". Three independent evidence paths now agree; the organization has a verified operational conclusion.", 2)
-	save_profile()
+	record_morrow_event("Case synthesis completed for " + mission_id + ". Three independent evidence paths now agree; the organization has a verified operational conclusion.", 2, false)
+	if not save_profile():
+		resolved_investigation_cases = previous_resolved
+		credits = previous_credits
+		organization_standing = previous_standing
+		morrow_history = previous_history
+		morrow_rapport = previous_rapport
+		morrow_arc_stage = previous_arc_stage
+		return false
 	return true
 
 func investigation_case_resolved(mission_id: String) -> bool:
@@ -1848,27 +2072,50 @@ func mission_reward_profile(mission_id: String) -> Dictionary:
 	return {}
 
 func complete_mission(mission_id: String, reward: int) -> void:
-	if mission_id == "":
+	if mission_id.is_empty() or active_mission != mission_id or reward < 0 or reward > 500:
 		return
+	var reward_profile := mission_reward_profile(mission_id)
+	var organization_id := str(reward_profile.get("organization_id", ""))
+	if organization_id.is_empty() or not organization_standing.has(organization_id):
+		push_error("MISSION_REWARD_FAIL // No valid organization mapping for " + mission_id)
+		return
+	var expected_location := ""
+	match organization_id:
+		"kestrel_relay_authority":
+			expected_location = "Kestrel Reach"
+		"vanta_salvage_cooperative":
+			expected_location = "Vanta Reach"
+		"ashfall_freehold":
+			expected_location = "Ashfall"
+		_:
+			return
+	if current_location != expected_location or not ["CONTROLLED", "HIGH-RISK"].has(active_mission_variant):
+		return
+	var previous_credits := credits
+	var previous_mission_count := mission_count
+	var previous_completed_missions := completed_missions.duplicate(true)
+	var previous_active_mission := active_mission
+	var previous_active_mission_variant := active_mission_variant
+	var previous_organization_standing := organization_standing.duplicate(true)
+	var previous_owned_products := owned_products.duplicate(true)
+	var previous_location_support := location_support.duplicate(true)
+	var previous_mastery := manufacturer_part_mastery.duplicate(true)
+	var previous_jockey := jockey.duplicate(true)
+	var previous_skill_unlocks := jockey_skill_unlocks.duplicate(true)
+	var previous_morrow_history := morrow_history.duplicate(true)
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
+	var high_risk_product := str(reward_profile.get("high_risk_product", ""))
+	var standing_product := str(reward_profile.get("standing_product", ""))
+	var support_id := str(reward_profile.get("support_id", ""))
 	if not completed_missions.has(mission_id):
 		completed_missions.append(mission_id)
 	mission_count += 1
 	credits += reward
-	record_morrow_event("Mission completed: " + mission_id.replace("_", " "), 2)
-	award_equipped_manufacturer_mastery(30)
-	award_jockey_experience("perception", 35)
-	award_jockey_experience("mind", 20)
-	var reward_profile := mission_reward_profile(mission_id)
-	var organization_id := str(reward_profile.get("organization_id", ""))
-	var high_risk_product := str(reward_profile.get("high_risk_product", ""))
-	var standing_product := str(reward_profile.get("standing_product", ""))
-	var support_id := str(reward_profile.get("support_id", ""))
-	if organization_id == "":
-		push_error("MISSION_REWARD_FAIL // No organization mapping for " + mission_id)
-		active_mission = ""
-		active_mission_variant = ""
-		save_profile()
-		return
+	record_morrow_event("Mission completed: " + mission_id.replace("_", " "), 2, false)
+	award_equipped_manufacturer_mastery(30, false)
+	award_jockey_experience("perception", 35, false)
+	award_jockey_experience("mind", 20, false)
 	organization_standing[organization_id] = mini(20, organization_reputation(organization_id) + (2 if active_mission_variant == "CONTROLLED" else 1))
 	if active_mission_variant == "HIGH-RISK" and high_risk_product != "" and not owned_products.has(high_risk_product):
 		owned_products.append(high_risk_product)
@@ -1879,7 +2126,21 @@ func complete_mission(mission_id: String, reward: int) -> void:
 			owned_products.append(standing_product)
 	active_mission = ""
 	active_mission_variant = ""
-	save_profile()
+	if not save_profile():
+		credits = previous_credits
+		mission_count = previous_mission_count
+		completed_missions = previous_completed_missions
+		active_mission = previous_active_mission
+		active_mission_variant = previous_active_mission_variant
+		organization_standing = previous_organization_standing
+		owned_products = previous_owned_products
+		location_support = previous_location_support
+		manufacturer_part_mastery = previous_mastery
+		jockey = previous_jockey
+		jockey_skill_unlocks = previous_skill_unlocks
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
 
 func begin_goliath_breach() -> void:
 	if not breach_active:
@@ -1905,20 +2166,47 @@ func repair_goliath_hull() -> int:
 	var restored := mini(missing, int(credits / 2))
 	if restored <= 0:
 		return 0
+	var previous_integrity := goliath_integrity
+	var previous_credits := credits
+	var previous_morrow_history := morrow_history.duplicate()
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
 	credits -= restored * 2
 	goliath_integrity += restored
 	record_morrow_event("Goliath hull repaired by %d integrity" % restored, 1)
-	save_profile()
+	if not save_profile():
+		goliath_integrity = previous_integrity
+		credits = previous_credits
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
+		return 0
 	return restored
 
 func resolve_goliath_breach() -> void:
+	var previous_breach_active := breach_active
+	var previous_breach_wave := breach_wave
+	var previous_goliath_integrity := goliath_integrity
+	var previous_jockey := jockey.duplicate(true)
+	var previous_jockey_skill_unlocks := jockey_skill_unlocks.duplicate(true)
+	var previous_morrow_history := morrow_history.duplicate()
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
 	breach_active = false
 	breach_wave = 1
-	record_morrow_event("Boarding breach contained", 2)
-	award_jockey_experience("body", 35)
-	award_jockey_experience("mind", 20)
+	record_morrow_event("Boarding breach contained", 2, false)
+	award_jockey_experience("body", 35, false)
+	award_jockey_experience("mind", 20, false)
 	goliath_integrity = maxi(goliath_integrity, 60)
-	save_profile()
+	if not save_profile():
+		breach_active = previous_breach_active
+		breach_wave = previous_breach_wave
+		goliath_integrity = previous_goliath_integrity
+		jockey = previous_jockey
+		jockey_skill_unlocks = previous_jockey_skill_unlocks
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
 
 func set_pilot_integrity(value: int) -> void:
 	pilot_integrity = clampi(value, 0, 100)
@@ -1931,23 +2219,40 @@ func repair_pilot_mech() -> int:
 	var repair_efficiency := 2.0 * (1.0 + float(jockey_level("body") - 1) * 0.04) * jockey_repair_multiplier()
 	var restored := mini(missing, int(float(credits) * repair_efficiency))
 	var cost := int(ceil(float(restored) / repair_efficiency))
+	var previous_integrity := pilot_integrity
+	var previous_credits := credits
+	var previous_morrow_history := morrow_history.duplicate()
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
 	credits -= cost
 	pilot_integrity += restored
 	record_morrow_event("Pilot Mech repaired by %d integrity" % restored, 1)
-	save_profile()
+	if not save_profile():
+		pilot_integrity = previous_integrity
+		credits = previous_credits
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
+		return 0
 	return restored
 
 func goliath_level(stat: String) -> int:
 	return clampi(int(goliath.get(stat, 1)), 1, 5)
 
 func upgrade_goliath_stat(stat: String, cost: int) -> bool:
-	if not ["vision", "fabrication", "resource_intake"].has(stat):
+	if not GOLIATH_STAT_UPGRADE_BASE_COSTS.has(stat) or goliath_level(stat) >= 5:
 		return false
-	if credits < cost or goliath_level(stat) >= 5:
+	var expected_cost := int(GOLIATH_STAT_UPGRADE_BASE_COSTS[stat]) * goliath_level(stat)
+	if cost != expected_cost or credits < expected_cost:
 		return false
-	credits -= cost
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
+	credits -= expected_cost
 	goliath[stat] = goliath_level(stat) + 1
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		return false
 	return true
 
 func award_credits(amount: int) -> void:
@@ -1964,21 +2269,34 @@ func goliath_placement_2d(installation: String, fallback: Vector2) -> Vector2:
 		return placements[installation]
 	return Vector2(goliath_placement(installation, fallback.x), fallback.y)
 
-func set_goliath_placement_2d(installation: String, position: Vector2) -> void:
-	var placements: Dictionary = goliath.get("placements_2d", {})
-	placements[installation] = position
-	goliath["placements_2d"] = placements
-	if not set_goliath_placement(installation, position.x):
-		save_profile()
+func set_goliath_placement_2d(installation: String, position: Vector2) -> bool:
+	if installation.strip_edges().is_empty() or not is_finite(position.x) or not is_finite(position.y):
+		return false
+	var previous_placements_2d: Dictionary = goliath.get("placements_2d", {}).duplicate(true)
+	var previous_placements: Dictionary = goliath.get("placements", {}).duplicate(true)
+	var placements_2d := previous_placements_2d.duplicate(true)
+	var placements := previous_placements.duplicate(true)
+	placements_2d[installation] = position
+	placements[installation] = position.x
+	goliath["placements_2d"] = placements_2d
+	goliath["placements"] = placements
+	if not save_profile():
+		goliath["placements_2d"] = previous_placements_2d
+		goliath["placements"] = previous_placements
+		return false
+	return true
 
 func set_goliath_placement(installation: String, x_position: float) -> bool:
 	var allowed := ["DECK ELEVATOR", "FABRICATION BAY", "REPAIR GANTRY", "RECON ARRAY", "SECURITY CONSOLE", "RESOURCE RECLAIMER", "DEPLOYMENT CONSOLE", "COCKPIT", "CONSTRUCTION BAY", "SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR", "MORROW // SHIP INTELLIGENCE", "BULKHEAD GRID", "AUTOMATED SENTRY", "SIGNAL SCRAMBLER"]
-	if not allowed.has(installation):
+	if not allowed.has(installation) or not is_finite(x_position) or x_position < 0.0 or x_position > goliath_ship_length():
 		return false
-	var placements: Dictionary = goliath.get("placements", {})
+	var previous_placements: Dictionary = goliath.get("placements", {}).duplicate(true)
+	var placements := previous_placements.duplicate(true)
 	placements[installation] = x_position
 	goliath["placements"] = placements
-	save_profile()
+	if not save_profile():
+		goliath["placements"] = previous_placements
+		return false
 	return true
 
 func goliath_ship_length() -> float:
@@ -2101,6 +2419,8 @@ func remove_goliath_module(module_name: String) -> bool:
 			return false
 		placements_2d[object_name] = object_position
 		placements[object_name] = object_position.x
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
 	modules = next_modules
 	goliath["modules"] = modules
 	goliath["placements"] = placements
@@ -2109,7 +2429,10 @@ func remove_goliath_module(module_name: String) -> bool:
 	saved_specs.erase(module_name)
 	goliath["module_specs"] = saved_specs
 	credits += int(floor(float(module_spec.get("cost", 0)) * 0.5))
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		return false
 	return true
 
 func _goliath_layout_section_at_x(module_names: Array, world_x: float) -> Dictionary:
@@ -2246,37 +2569,40 @@ func set_goliath_compartment_role(module_name: String, deck: int, bay_index: int
 	var modules: Array = goliath.get("modules", [])
 	if not modules.has(module_name) or deck < 0 or deck > 1 or not GOLIATH_COMPARTMENT_ROLES.has(role):
 		return false
-	var module_spec := goliath_module_spec(module_name)
-	var module_index := modules.find(module_name)
-	var module_length := 1000.0 if module_index < 3 else float(module_spec.get("length", 420.0))
-	var bay_count := clampi(int(ceil(module_length / 520.0)), 1, 3)
+	var bay_count := goliath_compartment_partition_positions(module_name, deck).size() + 1
 	if bay_index < 0 or bay_index >= bay_count:
 		return false
 	var assignments: Dictionary = goliath.get("compartment_roles", {}).duplicate(true)
 	assignments[goliath_compartment_key(module_name, deck, bay_index)] = role
+	var previous_assignments: Dictionary = goliath.get("compartment_roles", {}).duplicate(true)
 	goliath["compartment_roles"] = assignments
-	save_profile()
+	if not save_profile():
+		goliath["compartment_roles"] = previous_assignments
+		return false
 	return true
 
-func goliath_module_bay_count(module_name: String) -> int:
-	var modules: Array = goliath.get("modules", [])
-	var module_index := modules.find(module_name)
-	if module_index < 0:
+func goliath_module_bay_count(module_name: String, deck: int = 0) -> int:
+	if not (goliath.get("modules", []) as Array).has(module_name) or deck < 0 or deck > 1:
 		return 0
-	var module_length := 1000.0 if module_index < 3 else float(goliath_module_spec(module_name).get("length", 420.0))
-	return clampi(int(ceil(module_length / 520.0)), 1, 3)
+	return goliath_compartment_partition_positions(module_name, deck).size() + 1
 
 func goliath_compartment_partition_positions(module_name: String, deck: int) -> Array[float]:
-	var bay_count := goliath_module_bay_count(module_name)
-	if bay_count <= 1 or deck < 0 or deck > 1:
+	var modules: Array = goliath.get("modules", [])
+	var module_index := modules.find(module_name)
+	if module_index < 0 or deck < 0 or deck > 1:
 		return []
-	var module_index := (goliath.get("modules", []) as Array).find(module_name)
 	var module_length := 1000.0 if module_index < 3 else float(goliath_module_spec(module_name).get("length", 420.0))
+	var default_bay_count := clampi(int(ceil(module_length / 520.0)), 1, 3)
 	var default_positions: Array[float] = []
-	for boundary_index in range(bay_count - 1):
-		default_positions.append(module_length * float(boundary_index + 1) / float(bay_count))
-	var stored: Variant = goliath.get("compartment_partition_positions", {}).get("%s::D%d" % [module_name, deck + 1], [])
-	if not stored is Array or stored.size() != bay_count - 1:
+	for boundary_index in range(default_bay_count - 1):
+		default_positions.append(module_length * float(boundary_index + 1) / float(default_bay_count))
+	var partition_key := "%s::D%d" % [module_name, deck + 1]
+	var all_positions: Dictionary = goliath.get("compartment_partition_positions", {})
+	if not all_positions.has(partition_key):
+		return default_positions
+	var stored: Variant = all_positions[partition_key]
+	var maximum_boundaries := mini(4, maxi(0, int(floor(module_length / 180.0)) - 1))
+	if not stored is Array or stored.size() > maximum_boundaries:
 		return default_positions
 	var clean_positions: Array[float] = []
 	for boundary_index in range(stored.size()):
@@ -2284,18 +2610,128 @@ func goliath_compartment_partition_positions(module_name: String, deck: int) -> 
 		if typeof(raw) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(raw)):
 			return default_positions
 		var position := float(raw)
-		var minimum := 180.0 * float(boundary_index + 1)
-		var maximum := module_length - 180.0 * float(bay_count - boundary_index - 1)
-		if position < minimum or position > maximum:
+		if position < 180.0 or position > module_length - 180.0:
 			return default_positions
 		if not clean_positions.is_empty() and position - clean_positions[clean_positions.size() - 1] < 180.0:
 			return default_positions
 		clean_positions.append(position)
 	return clean_positions
 
+func _goliath_partition_crosses_placement(module_name: String, deck: int, local_position: float) -> bool:
+	var modules: Array = goliath.get("modules", [])
+	var module_index := modules.find(module_name)
+	if module_index < 0:
+		return true
+	var module_start := 0.0
+	for index in range(module_index):
+		module_start += 1000.0 if index < 3 else float(goliath_module_spec(str(modules[index])).get("length", 420.0))
+	var world_boundary := module_start + local_position
+	var interior_objects: Array = goliath.get("interior_objects", [])
+	for object_index in range(interior_objects.size()):
+		var object_name := str(interior_objects[object_index])
+		var object_spec := goliath_interior_object_spec(object_name)
+		var object_size: Vector2 = object_spec.get("size", Vector2(120.0, 100.0))
+		var object_position := goliath_placement_2d(object_name, Vector2(1600.0 + float(object_index) * 190.0, 500.0))
+		var object_deck := 1 if object_position.y + object_size.y * 0.5 < 330.0 else 0
+		if object_deck == deck and object_position.x < world_boundary and object_position.x + object_size.x > world_boundary:
+			return true
+	var placements: Dictionary = goliath.get("placements_2d", {})
+	for installation in goliath.get("installed", []):
+		var placement_key := str(installation).to_upper()
+		if not placements.has(placement_key) or not placements[placement_key] is Vector2:
+			continue
+		var installation_position: Vector2 = placements[placement_key]
+		var installation_deck := 1 if installation_position.y < 330.0 else 0
+		if installation_deck == deck and installation_position.x < world_boundary and installation_position.x + 145.0 > world_boundary:
+			return true
+	return false
+
+func add_goliath_compartment_partition(module_name: String, deck: int, local_position: float) -> bool:
+	var modules: Array = goliath.get("modules", [])
+	var module_index := modules.find(module_name)
+	if module_index < 0 or deck < 0 or deck > 1 or not is_finite(local_position):
+		return false
+	var module_length := 1000.0 if module_index < 3 else float(goliath_module_spec(module_name).get("length", 420.0))
+	var boundaries := goliath_compartment_partition_positions(module_name, deck)
+	var maximum_boundaries := mini(4, maxi(0, int(floor(module_length / 180.0)) - 1))
+	if boundaries.size() >= maximum_boundaries or local_position < 180.0 or local_position > module_length - 180.0:
+		return false
+	for boundary in boundaries:
+		if absf(local_position - boundary) < 180.0:
+			return false
+	if _goliath_partition_crosses_placement(module_name, deck, local_position):
+		return false
+	var split_bay_index := 0
+	for boundary in boundaries:
+		if local_position > boundary:
+			split_bay_index += 1
+	boundaries.append(local_position)
+	boundaries.sort()
+	var previous_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
+	var previous_roles: Dictionary = goliath.get("compartment_roles", {}).duplicate(true)
+	var previous_doors: Dictionary = goliath.get("compartment_doors", {}).duplicate(true)
+	var next_roles := previous_roles.duplicate(true)
+	for old_bay in range(boundaries.size() - 1, split_bay_index, -1):
+		var old_key := goliath_compartment_key(module_name, deck, old_bay)
+		var next_key := goliath_compartment_key(module_name, deck, old_bay + 1)
+		if previous_roles.has(old_key):
+			next_roles[next_key] = previous_roles[old_key]
+			next_roles.erase(old_key)
+	var next_doors := previous_doors.duplicate(true)
+	var door_fragment := "%s::D%d::B" % [module_name, deck + 1]
+	for door_key in next_doors.keys():
+		if str(door_key).contains(door_fragment):
+			next_doors.erase(door_key)
+	var all_positions: Dictionary = previous_positions.duplicate(true)
+	all_positions["%s::D%d" % [module_name, deck + 1]] = boundaries.duplicate()
+	goliath["compartment_partition_positions"] = all_positions
+	goliath["compartment_roles"] = next_roles
+	goliath["compartment_doors"] = next_doors
+	if not save_profile():
+		goliath["compartment_partition_positions"] = previous_positions
+		goliath["compartment_roles"] = previous_roles
+		goliath["compartment_doors"] = previous_doors
+		return false
+	return true
+
+func remove_goliath_compartment_partition(module_name: String, deck: int, boundary_index: int) -> bool:
+	var boundaries := goliath_compartment_partition_positions(module_name, deck)
+	if boundary_index < 0 or boundary_index >= boundaries.size():
+		return false
+	boundaries.remove_at(boundary_index)
+	var partition_key := "%s::D%d" % [module_name, deck + 1]
+	var previous_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
+	var previous_roles: Dictionary = goliath.get("compartment_roles", {}).duplicate(true)
+	var previous_doors: Dictionary = goliath.get("compartment_doors", {}).duplicate(true)
+	var all_positions: Dictionary = previous_positions.duplicate(true)
+	all_positions[partition_key] = boundaries.duplicate()
+	goliath["compartment_partition_positions"] = all_positions
+	var next_roles := previous_roles.duplicate(true)
+	var removed_role_key := goliath_compartment_key(module_name, deck, boundary_index + 1)
+	next_roles.erase(removed_role_key)
+	for old_bay in range(boundary_index + 2, boundaries.size() + 2):
+		var old_key := goliath_compartment_key(module_name, deck, old_bay)
+		var next_key := goliath_compartment_key(module_name, deck, old_bay - 1)
+		if previous_roles.has(old_key):
+			next_roles[next_key] = previous_roles[old_key]
+			next_roles.erase(old_key)
+	var next_doors := previous_doors.duplicate(true)
+	var door_fragment := "%s::D%d::B" % [module_name, deck + 1]
+	for door_key in next_doors.keys():
+		if str(door_key).contains(door_fragment):
+			next_doors.erase(door_key)
+	goliath["compartment_roles"] = next_roles
+	goliath["compartment_doors"] = next_doors
+	if not save_profile():
+		goliath["compartment_partition_positions"] = previous_positions
+		goliath["compartment_roles"] = previous_roles
+		goliath["compartment_doors"] = previous_doors
+		return false
+	return true
+
 func set_goliath_compartment_partition(module_name: String, deck: int, boundary_index: int, local_position: float) -> bool:
 	var modules: Array = goliath.get("modules", [])
-	var bay_count := goliath_module_bay_count(module_name)
+	var bay_count := goliath_module_bay_count(module_name, deck)
 	if not modules.has(module_name) or deck < 0 or deck > 1 or boundary_index < 0 or boundary_index >= bay_count - 1 or not is_finite(local_position):
 		return false
 	var module_index := modules.find(module_name)
@@ -2303,13 +2739,16 @@ func set_goliath_compartment_partition(module_name: String, deck: int, boundary_
 	var boundaries := goliath_compartment_partition_positions(module_name, deck)
 	var minimum := 180.0 if boundary_index == 0 else boundaries[boundary_index - 1] + 180.0
 	var maximum := module_length - 180.0 if boundary_index == boundaries.size() - 1 else boundaries[boundary_index + 1] - 180.0
-	if local_position < minimum or local_position > maximum:
+	if local_position < minimum or local_position > maximum or _goliath_partition_crosses_placement(module_name, deck, local_position):
 		return false
 	boundaries[boundary_index] = local_position
-	var all_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
+	var previous_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
+	var all_positions: Dictionary = previous_positions.duplicate(true)
 	all_positions["%s::D%d" % [module_name, deck + 1]] = boundaries.duplicate()
 	goliath["compartment_partition_positions"] = all_positions
-	save_profile()
+	if not save_profile():
+		goliath["compartment_partition_positions"] = previous_positions
+		return false
 	return true
 
 func goliath_compartment_layout() -> Array[Dictionary]:
@@ -2319,9 +2758,9 @@ func goliath_compartment_layout() -> Array[Dictionary]:
 	for module_index in range(modules.size()):
 		var module_name := str(modules[module_index])
 		var module_length := 1000.0 if module_index < 3 else float(goliath_module_spec(module_name).get("length", 420.0))
-		var bay_count := clampi(int(ceil(module_length / 520.0)), 1, 3)
 		for deck in range(2):
 			var boundaries := goliath_compartment_partition_positions(module_name, deck)
+			var bay_count := boundaries.size() + 1
 			var positions: Array[float] = [0.0]
 			positions.append_array(boundaries)
 			positions.append(module_length)
@@ -2406,17 +2845,20 @@ func set_goliath_compartment_door(left_module: String, deck: int, left_bay: int,
 	var right_module_index := modules.find(right_module)
 	if left_module_index < 0 or right_module_index < 0:
 		return false
-	var left_count := goliath_module_bay_count(left_module)
-	var right_count := goliath_module_bay_count(right_module)
+	var left_count := goliath_module_bay_count(left_module, deck)
+	var right_count := goliath_module_bay_count(right_module, deck)
 	var adjacent := left_module_index == right_module_index and right_bay == left_bay + 1
 	if right_module_index == left_module_index + 1:
 		adjacent = left_bay == left_count - 1 and right_bay == 0
 	if left_bay < 0 or left_bay >= left_count or right_bay < 0 or right_bay >= right_count or not adjacent:
 		return false
-	var doors: Dictionary = goliath.get("compartment_doors", {}).duplicate(true)
+	var previous_doors: Dictionary = goliath.get("compartment_doors", {}).duplicate(true)
+	var doors: Dictionary = previous_doors.duplicate(true)
 	doors[goliath_compartment_door_key(left_module, deck, left_bay, right_module, right_bay)] = is_open
 	goliath["compartment_doors"] = doors
-	save_profile()
+	if not save_profile():
+		goliath["compartment_doors"] = previous_doors
+		return false
 	return true
 
 func goliath_compartment_plan_connected() -> bool:
@@ -2521,12 +2963,15 @@ func set_goliath_deck_connector_open(connector_name: String, is_open: bool) -> b
 	if not found:
 		return false
 	var stored_links: Variant = goliath.get("compartment_vertical_links", {})
-	var links: Dictionary = stored_links.duplicate(true) if stored_links is Dictionary else {}
-	if bool(links.get(clean_name, true)) == is_open:
+	var previous_links: Dictionary = stored_links.duplicate(true) if stored_links is Dictionary else {}
+	if bool(previous_links.get(clean_name, true)) == is_open:
 		return true
+	var links: Dictionary = previous_links.duplicate(true)
 	links[clean_name] = is_open
 	goliath["compartment_vertical_links"] = links
-	save_profile()
+	if not save_profile():
+		goliath["compartment_vertical_links"] = previous_links
+		return false
 	return true
 
 func goliath_deck_connector_positions() -> Array[Vector2]:
@@ -2581,10 +3026,15 @@ func build_goliath_interior_object(object_name: String, cost: int) -> bool:
 	var objects: Array = goliath.get("interior_objects", []).duplicate()
 	if objects.has(object_name) or credits < cost or cost != int(GOLIATH_INTERIOR_OBJECT_CATALOG[object_name]["cost"]):
 		return false
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
 	credits -= cost
 	objects.append(object_name)
 	goliath["interior_objects"] = objects
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		return false
 	return true
 
 func remove_goliath_interior_object(object_name: String) -> bool:
@@ -2595,6 +3045,7 @@ func remove_goliath_interior_object(object_name: String) -> bool:
 	if object_index < 0:
 		return false
 	var original_goliath: Dictionary = goliath.duplicate(true)
+	var previous_credits := credits
 	objects.remove_at(object_index)
 	goliath["interior_objects"] = objects
 	var object_spec: Dictionary = GOLIATH_INTERIOR_OBJECT_CATALOG[object_name]
@@ -2611,7 +3062,10 @@ func remove_goliath_interior_object(object_name: String) -> bool:
 	vertical_links.erase(object_name)
 	goliath["compartment_vertical_links"] = vertical_links
 	credits += int(floor(float(object_spec.get("cost", 0)) * 0.5))
-	save_profile()
+	if not save_profile():
+		goliath = original_goliath
+		credits = previous_credits
+		return false
 	return true
 
 func goliath_module_connections_valid(module_names: Array, override_specs: Dictionary = {}) -> bool:
@@ -2662,7 +3116,8 @@ func _goliath_contour_offset_at(spec: Dictionary, contour_key: String, local_x: 
 	var contour: Array = spec.get(contour_key, [])
 	if contour.size() < 2:
 		return 0.0
-	var x_positions: Array = spec.get("geometry_contour_x", [])
+	var x_key := "geometry_lower_contour_x" if contour_key == "geometry_lower_contour" else "geometry_contour_x"
+	var x_positions: Array = spec.get(x_key, spec.get("geometry_contour_x", []))
 	var normalized_x := clampf(local_x / maxf(1.0, float(spec.get("length", 420.0))) * 100.0, 0.0, 100.0)
 	for index in range(contour.size() - 1):
 		var left_x := float(x_positions[index]) if x_positions.size() == contour.size() else 100.0 * float(index) / float(contour.size() - 1)
@@ -2695,15 +3150,18 @@ func goliath_module_clearance_for_footprint(module_name: String, local_x: float,
 	if not is_finite(section_length) or section_length <= 0.0 or local_x < 0.0 or local_x + footprint_width > section_length + 0.001:
 		return 0.0
 	var minimum_clearance := minf(goliath_module_clearance_at_local_x(module_name, local_x), goliath_module_clearance_at_local_x(module_name, local_x + footprint_width))
-	var contour_x: Array = spec.get("geometry_contour_x", [])
-	var contour: Array = spec.get("geometry_contour", [])
-	if contour.size() >= 2:
+	for contour_key in ["geometry_contour", "geometry_lower_contour"]:
+		var contour: Array = spec.get(contour_key, [])
+		if contour.size() < 2:
+			continue
+		var x_key := "geometry_lower_contour_x" if contour_key == "geometry_lower_contour" else "geometry_contour_x"
+		var contour_x: Array = spec.get(x_key, spec.get("geometry_contour_x", []))
 		for vertex_index in range(contour.size()):
 			var normalized_x := float(contour_x[vertex_index]) if contour_x.size() == contour.size() else 100.0 * float(vertex_index) / float(contour.size() - 1)
 			var vertex_local_x := section_length * normalized_x / 100.0
 			if vertex_local_x > local_x and vertex_local_x < local_x + footprint_width:
 				minimum_clearance = minf(minimum_clearance, goliath_module_clearance_at_local_x(module_name, vertex_local_x))
-		return minimum_clearance if is_finite(minimum_clearance) else 0.0
+	return minimum_clearance if is_finite(minimum_clearance) else 0.0
 	return goliath_module_clearance_at_local_x(module_name, local_x)
 
 func goliath_module_clearance() -> float:
@@ -2811,11 +3269,16 @@ func repair_goliath_installation(installation: String) -> int:
 	var restored := mini(missing, credits)
 	if restored <= 0:
 		return 0
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
 	credits -= restored
 	var integrity: Dictionary = goliath.get("installation_integrity", {})
 	integrity[installation] = goliath_installation_integrity(installation) + restored
 	goliath["installation_integrity"] = integrity
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		return 0
 	return restored
 
 func install_goliath_module(module_name: String, cost: int) -> bool:
@@ -2830,16 +3293,25 @@ func install_goliath_module(module_name: String, cost: int) -> bool:
 	modules.append(module_name)
 	if not goliath_module_connections_valid(modules):
 		return false
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
+	var previous_jockey := jockey.duplicate(true)
+	var previous_jockey_skill_unlocks := jockey_skill_unlocks.duplicate(true)
 	goliath["modules"] = modules
 	var module_specs: Dictionary = goliath.get("module_specs", {})
 	module_specs[module_name] = GOLIATH_MODULE_CATALOG[module_name].duplicate(true)
 	goliath["module_specs"] = module_specs
-	award_jockey_experience("mind", 30)
+	award_jockey_experience("mind", 30, false)
 	credits -= actual_cost
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		jockey = previous_jockey
+		jockey_skill_unlocks = previous_jockey_skill_unlocks
+		return false
 	return true
 
-func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL", geometry_parts: Array = [], connector_geometry: Dictionary = {}, geometry_contour: Array = [], geometry_contour_x: Array = [], geometry_lower_contour: Array = []) -> bool:
+func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL", geometry_parts: Array = [], connector_geometry: Dictionary = {}, geometry_contour: Array = [], geometry_contour_x: Array = [], geometry_lower_contour: Array = [], geometry_layers: int = 2, geometry_lower_contour_x: Array = []) -> bool:
 	var clean_name := section_name.strip_edges()
 	if clean_name.length() < 4 or clean_name.length() > 28 or not clean_name.replace(" ", "").replace("-", "").replace("_", "").is_valid_identifier():
 		return false
@@ -2847,7 +3319,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		return false
 	if not ["Lattice Alloy", "Sensor Composite", "Recovered Rail Alloy", "Reinforced Foundry Steel", "Layered Foundry Plate"].has(material):
 		return false
-	if not is_finite(length) or not is_finite(height) or not is_finite(clearance) or length < 240.0 or length > 900.0 or height < 220.0 or height > 480.0 or clearance < 2.0 or clearance > 4.0 or hardpoints < 1 or hardpoints > 3:
+	if not is_finite(length) or not is_finite(height) or not is_finite(clearance) or length < 240.0 or length > 900.0 or height < 220.0 or height > 480.0 or clearance < 2.0 or clearance > 4.0 or hardpoints < 1 or hardpoints > 3 or geometry_layers < 0 or geometry_layers > 8:
 		return false
 	if not ["LATTICE", "INDUSTRIAL", "COMMAND", "SENSOR", "HANGAR", "CARGO", "BASTION", "RELAY"].has(profile):
 		return false
@@ -2878,6 +3350,8 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		return false
 	if not geometry_lower_contour.is_empty() and geometry_lower_contour.size() != geometry_contour.size():
 		return false
+	if not geometry_lower_contour_x.is_empty() and geometry_lower_contour_x.size() != geometry_lower_contour.size():
+		return false
 	var clean_lower_contour: Array[float] = []
 	for lower_value in geometry_lower_contour:
 		if typeof(lower_value) != TYPE_INT and typeof(lower_value) != TYPE_FLOAT:
@@ -2899,6 +3373,19 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		clean_contour_x.append(contour_x)
 	if clean_contour_x.size() >= 2 and (clean_contour_x[0] > 0.0 or clean_contour_x[clean_contour_x.size() - 1] < 100.0):
 		return false
+	var clean_lower_contour_x: Array[float] = []
+	for lower_index in range(clean_lower_contour.size()):
+		var lower_horizontal_value: Variant = geometry_lower_contour_x[lower_index] if not geometry_lower_contour_x.is_empty() else clean_contour_x[lower_index]
+		if typeof(lower_horizontal_value) != TYPE_INT and typeof(lower_horizontal_value) != TYPE_FLOAT:
+			return false
+		var lower_contour_x := float(lower_horizontal_value)
+		if not is_finite(lower_contour_x) or lower_contour_x < 0.0 or lower_contour_x > 100.0:
+			return false
+		if not clean_lower_contour_x.is_empty() and lower_contour_x <= clean_lower_contour_x[clean_lower_contour_x.size() - 1]:
+			return false
+		clean_lower_contour_x.append(lower_contour_x)
+	if clean_lower_contour_x.size() >= 2 and (clean_lower_contour_x[0] > 0.0 or clean_lower_contour_x[clean_lower_contour_x.size() - 1] < 100.0):
+		return false
 	var clean_geometry_parts: Array[String] = []
 	for geometry_part in geometry_parts:
 		var clean_part := str(geometry_part).strip_edges().to_upper()
@@ -2916,7 +3403,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		"SENSOR":["SENSOR","COMMAND"], "HANGAR":["SALVAGE","LAUNCH"], "CARGO":["SALVAGE","LOGISTICS"],
 		"BASTION":["DEFENSE","FABRICATION"], "RELAY":["COMMAND","SENSOR"]
 	}
-	var base_cost := int(180 + length * 0.28 + height * 0.12 + hardpoints * 65 + clean_geometry_parts.size() * 45)
+	var base_cost := int(180 + length * 0.28 + height * 0.12 + hardpoints * 65 + clean_geometry_parts.size() * 45 + geometry_layers * 25)
 	var cost := goliath_fabrication_cost(base_cost)
 	var slots := 2 if hardpoints >= 3 else 1
 	if credits < cost or goliath_installation_capacity() + slots > 10:
@@ -2929,7 +3416,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		"model":model_prefix + "-CUSTOM/" + str(modules.size() + 1).pad_zeros(2),
 		"geometry":"Owner-authored modular section: " + profile + " structural profile with " + ", ".join(clean_geometry_parts) + ".",
 		"geometry_parts":clean_geometry_parts.duplicate(),
-		"geometry_contour":clean_contour.duplicate(), "geometry_contour_x":clean_contour_x.duplicate(), "geometry_lower_contour":clean_lower_contour.duplicate(),
+		"geometry_contour":clean_contour.duplicate(), "geometry_contour_x":clean_contour_x.duplicate(), "geometry_lower_contour":clean_lower_contour.duplicate(), "geometry_lower_contour_x":clean_lower_contour_x.duplicate(), "geometry_layers":geometry_layers,
 		"front_port_offset":front_offset, "rear_port_offset":rear_offset,
 		"front_port_angle":front_angle, "rear_port_angle":rear_angle,
 		"front_port_width":passage_width, "rear_port_width":passage_width,
@@ -2940,11 +3427,22 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 	module_specs[clean_name] = spec
 	if not goliath_module_connections_valid(modules, module_specs):
 		return false
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
+	var previous_morrow_history := morrow_history.duplicate()
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
 	goliath["modules"] = modules
 	goliath["module_specs"] = module_specs
 	credits -= cost
 	record_morrow_event("Custom Goliath hull section commissioned: " + clean_name, 2)
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
+		return false
 	return true
 
 func dismantle_goliath_installation(installation: String) -> bool:
@@ -2953,21 +3451,31 @@ func dismantle_goliath_installation(installation: String) -> bool:
 	if protected.has(installation) or not installed.has(installation):
 		return false
 	var refunds := {"Shield Projector":90, "Command Uplink":110, "Salvage Processor":100, "Bulkhead Grid":110, "Automated Sentry":140, "Signal Scrambler":120}
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
 	installed.erase(installation)
 	goliath["installed"] = installed
 	var integrity: Dictionary = goliath.get("installation_integrity", {})
 	integrity.erase(installation)
 	goliath["installation_integrity"] = integrity
 	credits += int(refunds.get(installation, 0))
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		return false
 	return true
 
 func build_goliath_installation(installation: String, cost: int) -> bool:
-	if not ["Shield Projector", "Command Uplink", "Salvage Processor", "Bulkhead Grid", "Automated Sentry", "Signal Scrambler"].has(installation) or not can_install_goliath_system(installation):
+	if not GOLIATH_INSTALLATION_COSTS.has(installation) or cost != int(GOLIATH_INSTALLATION_COSTS[installation]) or not can_install_goliath_system(installation):
 		return false
 	var installed: Array = goliath.get("installed", [])
 	if installed.has(installation) or installed.size() >= goliath_installation_capacity() or credits < cost:
 		return false
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
+	var previous_morrow_history := morrow_history.duplicate()
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
 	installed.append(installation)
 	goliath["installed"] = installed
 	var integrity: Dictionary = goliath.get("installation_integrity", {})
@@ -2975,5 +3483,11 @@ func build_goliath_installation(installation: String, cost: int) -> bool:
 	goliath["installation_integrity"] = integrity
 	credits -= cost
 	record_morrow_event("Goliath installation commissioned: " + installation, 1)
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
+		return false
 	return true

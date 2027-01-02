@@ -110,6 +110,7 @@ func generate_seed(location_id: String, category: String, ordinal: int = 0) -> D
 			var missions: Array = framework["missions"]
 			var mission: Dictionary = missions[posmod(ordinal, missions.size())].duplicate(true)
 			seed.merge(mission, true)
+			seed["objective"] = "interact"
 			seed["approaches"] = ["CONTROLLED", "HIGH-RISK"]
 			seed["reward_source"] = framework["manufacturer"]
 			seed["stage_basis"] = framework["campaign_stage"]
@@ -172,7 +173,7 @@ func validate_seed(seed: Dictionary) -> Dictionary:
 			violations.append("Reward product does not belong to the local manufacturer ecosystem.")
 		match str(seed.get("category", "")):
 			"MISSION":
-				if not ["collect", "interact", "defeat", "sabotage"].has(str(seed.get("objective", ""))):
+				if str(seed.get("objective", "")) != "interact":
 					violations.append("Mission objective is not supported by the current gameplay framework.")
 				var approaches_value: Variant = seed.get("approaches", ["CONTROLLED", "HIGH-RISK"])
 				if typeof(approaches_value) != TYPE_ARRAY or approaches_value.is_empty() or approaches_value.size() > 2:
@@ -269,7 +270,7 @@ func validate_complete_candidate(candidate: Dictionary) -> Dictionary:
 	var seed := generate_seed(location_id, category, int(ordinal_text))
 	if not bool(seed.get("valid", false)):
 		return {"valid":false,"violations":["Candidate does not have a valid deterministic framework seed."]}
-	var mutable_fields := ["title", "summary", "new_stats", "new_movement_verbs"]
+	var mutable_fields := ["title", "summary"]
 	match category:
 		"MISSION":
 			mutable_fields.append_array(["objective", "target", "reward_product", "reward_source", "approaches"])
@@ -333,7 +334,7 @@ func validate_complete_candidate(candidate: Dictionary) -> Dictionary:
 func validate_generated_payload(seed: Dictionary, generated_payload: Dictionary) -> Dictionary:
 	var candidate: Dictionary = seed.duplicate(true)
 	var category := str(seed.get("category", ""))
-	var allowed_payload_fields := ["title", "summary", "new_stats", "new_movement_verbs"]
+	var allowed_payload_fields := ["title", "summary"]
 	match category:
 		"MISSION":
 			allowed_payload_fields.append_array(["objective", "target", "reward_product", "reward_source", "approaches"])

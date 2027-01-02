@@ -141,12 +141,21 @@ func _run_scene_smoke() -> void:
 		market_credits_valid = market_credits_label != null and market_credits_label.text == "CREDITS %d" % int(state.get("credits"))
 		var market_picker := market_probe.find_child("CommissionCategory_" + market_test_concept_id.replace("-", "_"), true, false) as OptionButton
 		var market_button := market_probe.find_child("CommissionButton_" + market_test_concept_id.replace("-", "_"), true, false) as Button
-		if market_picker != null and market_button != null and market_picker.item_count == 5 and market_picker.get_item_text(2) == "ARMS":
+		var market_stats_input := market_probe.find_child("CommissionStats_" + market_test_concept_id.replace("-", "_"), true, false) as TextEdit
+		var category_specs := {
+			"FRAME":{"speed":1.10,"weight":1.00,"jump":1.05},
+			"HEAD":{"sensor_range":1.08},
+			"ARMS":{"weight":1.22,"power":1.68,"reach":1.16,"width":1.20},
+			"LEGS":{"speed":1.10,"weight":0.96,"jump":1.12,"stride":1.12,"stance":0.94},
+			"CORE":{"weight":0.92,"power":1.30}
+		}
+		if market_picker != null and market_button != null and market_stats_input != null and market_picker.item_count == 5 and market_picker.get_item_text(2) == "ARMS":
 			market_picker.select(2)
 			market_probe.call("_update_commission_button", 2, market_test_concept_id, market_picker, market_button)
 			market_picker_valid = market_button.text == "COMMISSION ARMS // 260 CR" and not market_button.disabled
 			market_approved_count = (state.call("approved_generated_manufacturers") as Array).size()
-			market_probe.call("_commission_concept", market_test_concept_id, market_picker)
+			market_stats_input.text = "weight=1.22;power=1.68;reach=1.16;width=1.20"
+			market_probe.call("_commission_concept", market_test_concept_id, market_picker, market_stats_input)
 			await process_frame
 			var commissioned_id := "commissioned_" + market_test_concept_id.to_lower().replace("-", "_").replace(" ", "_") + "_arms"
 			var commissioned_spec: Dictionary = state.call("manufacturer_product_spec", commissioned_id)
@@ -160,7 +169,7 @@ func _run_scene_smoke() -> void:
 				var failure_arc_before := int(state.get("morrow_arc_stage"))
 				var failure_save_path := str(state.get("profile_save_path"))
 				state.set("profile_save_path", "user://mj_missing_commission_directory_%d/profile.cfg" % Time.get_ticks_usec())
-				market_commission_failure_rejected = not bool(state.call("commission_generated_manufacturer_product", market_test_concept_id, "FRAME"))
+				market_commission_failure_rejected = not bool(state.call("commission_generated_manufacturer_product", market_test_concept_id, "FRAME", category_specs["FRAME"]))
 				market_commission_failure_rollback = (state.get("commissioned_products") as Array) == failure_products_before and (state.get("morrow_history") as Array) == failure_history_before and int(state.get("morrow_rapport")) == failure_rapport_before and int(state.get("morrow_arc_stage")) == failure_arc_before
 				state.set("profile_save_path", failure_save_path)
 			var market_saved_credits := int(state.get("credits"))
@@ -168,7 +177,7 @@ func _run_scene_smoke() -> void:
 			var market_saved_mech: Dictionary = state.get("mech").duplicate(true)
 			var category_commission_results: Dictionary = {"ARMS":market_commission_valid}
 			for category in ["FRAME", "HEAD", "LEGS", "CORE"]:
-				category_commission_results[category] = bool(state.call("commission_generated_manufacturer_product", market_test_concept_id, category))
+				category_commission_results[category] = bool(state.call("commission_generated_manufacturer_product", market_test_concept_id, category, category_specs[category]))
 			market_all_categories_commissioned = true
 			var category_product_ids: Dictionary = {}
 			for category in ["FRAME", "HEAD", "ARMS", "LEGS", "CORE"]:
@@ -223,6 +232,10 @@ func _run_scene_smoke() -> void:
 	var course_validation: Dictionary = state.call("custom_course_validate", course_cells)
 	var all_boost_conditions := {"require_all_boosts":true}
 	var all_boost_validation: Dictionary = state.call("custom_course_validate", course_cells, all_boost_conditions)
+	var unsupported_course_conditions_rejected := not bool((state.call("custom_course_validate", course_cells, {"unknown":true}) as Dictionary).get("valid", false))
+	var malformed_course_conditions_rejected := not bool((state.call("custom_course_validate", course_cells, {"require_all_boosts":1}) as Dictionary).get("valid", false))
+	var unsupported_course_save_rejected := not bool(state.call("save_custom_course", "Unsupported Conditions", course_cells, {"unknown":true}))
+	var unsupported_course_export_rejected := str(state.call("export_custom_course_code", "Unsupported Conditions", course_cells, {"unknown":true})).is_empty()
 	var no_boost_objective_rejected := not bool(state.call("custom_course_validate", {Vector2i(1,9):0,Vector2i(25,8):3}, all_boost_conditions).get("valid", false))
 	var missing_goal_rejected := not bool(state.call("custom_course_validate", {Vector2i(0,9):0,Vector2i(1,9):0}).get("valid", false))
 	var missing_start_platform_rejected := not bool(state.call("custom_course_validate", {Vector2i(0,9):0,Vector2i(25,8):3}).get("valid", false))
@@ -256,6 +269,47 @@ func _run_scene_smoke() -> void:
 	var extra_course_field_rejected := not bool((state.call("import_custom_course_code", extra_course_field_code) as Dictionary).get("valid", false))
 
 	var custom_course_deleted := bool(state.call("delete_custom_course", "smoke_test_course"))
+	var course_physics_a := load("res://course_builder.tscn").instantiate() as Node2D
+	var course_physics_b := load("res://course_builder.tscn").instantiate() as Node2D
+	get_root().add_child(course_physics_a)
+	get_root().add_child(course_physics_b)
+	await process_frame
+	course_physics_a.set("touch_left", true)
+	course_physics_a.set("touch_right", true)
+	course_physics_a.set("touch_jump", true)
+	course_physics_a.set("physics_accumulator", 0.04)
+	course_physics_a.call("_notification", Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	var course_touch_focus_release := not bool(course_physics_a.get("touch_left")) and not bool(course_physics_a.get("touch_right")) and not bool(course_physics_a.get("touch_jump")) and is_zero_approx(float(course_physics_a.get("physics_accumulator")))
+	for physics_probe in [course_physics_a, course_physics_b]:
+		physics_probe.set("cells", {})
+		physics_probe.set("playing", true)
+		physics_probe.set("runner_x", 200.0)
+		physics_probe.set("runner_y", 300.0)
+		physics_probe.set("runner_v", Vector2(100.0, 20.0))
+	course_physics_a.call("_process", 0.05)
+	course_physics_b.call("_process", 0.025)
+	course_physics_b.call("_process", 0.025)
+	var course_frame_independent := absf(float(course_physics_a.get("runner_x")) - float(course_physics_b.get("runner_x"))) < 0.001 and absf(float(course_physics_a.get("runner_y")) - float(course_physics_b.get("runner_y"))) < 0.001 and (course_physics_a.get("runner_v") as Vector2).distance_to(course_physics_b.get("runner_v")) < 0.001
+	course_physics_a.set("playing", false)
+	course_physics_a.set("cells", {Vector2i(2, 8):2,Vector2i(25, 8):3})
+	var course_test_origin := Vector2(80.0, 230.0)
+	var course_test_cell := 40.0
+	course_physics_a.set("runner_x", course_test_origin.x + course_test_cell * 2.5)
+	course_physics_a.set("runner_y", course_test_origin.y + course_test_cell * 8.5)
+	course_physics_a.set("runner_v", Vector2.ZERO)
+	course_physics_a.call("_resolve_runner")
+	var boost_first_contact := float((course_physics_a.get("runner_v") as Vector2).y) < -700.0
+	course_physics_a.set("runner_v", Vector2.ZERO)
+	course_physics_a.call("_resolve_runner")
+	var boost_does_not_repeat_while_contacting := is_zero_approx((course_physics_a.get("runner_v") as Vector2).y)
+	course_physics_a.set("runner_x", course_test_origin.x + course_test_cell * 5.5)
+	course_physics_a.call("_resolve_runner")
+	course_physics_a.set("runner_x", course_test_origin.x + course_test_cell * 2.5)
+	course_physics_a.call("_resolve_runner")
+	var boost_retriggers_on_reentry := float((course_physics_a.get("runner_v") as Vector2).y) < -700.0 and (course_physics_a.get("activated_boosts") as Dictionary).size() == 1
+	course_physics_a.queue_free()
+	course_physics_b.queue_free()
+	var course_physics_valid := course_touch_focus_release and course_frame_independent and boost_first_contact and boost_does_not_repeat_while_contacting and boost_retriggers_on_reentry
 	var original_courses_for_failure: Dictionary = state.get("custom_courses").duplicate(true)
 	var original_profile_save_path := str(state.get("profile_save_path"))
 	state.set("profile_save_path", "user://mj_missing_save_directory_%d/profile.cfg" % Time.get_ticks_usec())
@@ -268,9 +322,191 @@ func _run_scene_smoke() -> void:
 	var failed_course_delete_rolled_back := (state.get("custom_courses") as Dictionary) == delete_failure_fixture
 	state.set("custom_courses", original_courses_for_failure)
 	state.set("profile_save_path", original_profile_save_path)
-	var course_forge_valid := bool(course_validation.get("valid", false)) and int(course_validation.get("platforms", 0)) == 2 and int(course_validation.get("hazards", 0)) == 1 and int(course_validation.get("boosts", 0)) == 1 and missing_goal_rejected and missing_start_platform_rejected and out_of_bounds_rejected and invalid_tile_rejected and corrupt_course_data_rejected and course_roundtrip_valid and course_share_roundtrip and bool(all_boost_validation.get("valid", false)) and no_boost_objective_rejected and legacy_course_compatibility_valid and unsupported_objective_rejected and malformed_course_code_rejected and unsupported_course_version_rejected and duplicate_course_cells_rejected and extra_course_field_rejected and custom_course_deleted and failed_course_save_rejected and failed_course_save_rolled_back and failed_course_delete_rejected and failed_course_delete_rolled_back
+	var course_forge_valid := course_physics_valid and bool(course_validation.get("valid", false)) and int(course_validation.get("platforms", 0)) == 2 and int(course_validation.get("hazards", 0)) == 1 and int(course_validation.get("boosts", 0)) == 1 and missing_goal_rejected and missing_start_platform_rejected and out_of_bounds_rejected and invalid_tile_rejected and corrupt_course_data_rejected and course_roundtrip_valid and course_share_roundtrip and bool(all_boost_validation.get("valid", false)) and unsupported_course_conditions_rejected and malformed_course_conditions_rejected and unsupported_course_save_rejected and unsupported_course_export_rejected and no_boost_objective_rejected and legacy_course_compatibility_valid and unsupported_objective_rejected and malformed_course_code_rejected and unsupported_course_version_rejected and duplicate_course_cells_rejected and extra_course_field_rejected and custom_course_deleted and failed_course_save_rejected and failed_course_save_rolled_back and failed_course_delete_rejected and failed_course_delete_rolled_back
 	if not course_forge_valid:
-		push_error("LOGIC_SMOKE_FAIL // Course Forge validation and persistent save/load // valid=%s all_boost=%s no_boost_rejected=%s missing_goal=%s missing_spawn=%s bounds=%s tile=%s corrupt=%s saved=%s roundtrip=%s share=%s legacy=%s unknown_objective=%s malformed=%s version=%s duplicate=%s extra=%s deleted=%s failed_save=%s save_rollback=%s failed_delete=%s delete_rollback=%s" % [str(course_validation), str(all_boost_validation), str(no_boost_objective_rejected), str(missing_goal_rejected), str(missing_start_platform_rejected), str(out_of_bounds_rejected), str(invalid_tile_rejected), str(corrupt_course_data_rejected), str(custom_course_saved), str(course_roundtrip_valid), str(course_share_roundtrip), str(legacy_course_compatibility_valid), str(unsupported_objective_rejected), str(malformed_course_code_rejected), str(unsupported_course_version_rejected), str(duplicate_course_cells_rejected), str(extra_course_field_rejected), str(custom_course_deleted), str(failed_course_save_rejected), str(failed_course_save_rolled_back), str(failed_course_delete_rejected), str(failed_course_delete_rolled_back)])
+		push_error("LOGIC_SMOKE_FAIL // Course Forge validation, persistence and physics // physics=%s valid=%s all_boost=%s no_boost_rejected=%s missing_goal=%s missing_spawn=%s bounds=%s tile=%s corrupt=%s saved=%s roundtrip=%s share=%s legacy=%s unknown_objective=%s malformed=%s version=%s duplicate=%s extra=%s deleted=%s failed_save=%s save_rollback=%s failed_delete=%s delete_rollback=%s" % [str(course_physics_valid), str(course_validation), str(all_boost_validation), str(no_boost_objective_rejected), str(missing_goal_rejected), str(missing_start_platform_rejected), str(out_of_bounds_rejected), str(invalid_tile_rejected), str(corrupt_course_data_rejected), str(custom_course_saved), str(course_roundtrip_valid), str(course_share_roundtrip), str(legacy_course_compatibility_valid), str(unsupported_objective_rejected), str(malformed_course_code_rejected), str(unsupported_course_version_rejected), str(duplicate_course_cells_rejected), str(extra_course_field_rejected), str(custom_course_deleted), str(failed_course_save_rejected), str(failed_course_save_rolled_back), str(failed_course_delete_rejected), str(failed_course_delete_rolled_back)])
+		quit(1)
+		return
+	var goliath_before_module_rollback: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+	var credits_before_module_rollback := int(state.get("credits"))
+	var jockey_before_module_rollback: Dictionary = (state.get("jockey") as Dictionary).duplicate(true)
+	var unlocks_before_module_rollback: Array = (state.get("jockey_skill_unlocks") as Array).duplicate(true)
+	var module_rollback_path := str(state.get("profile_save_path"))
+	var module_test_name := ""
+	var module_test_cost := 0
+	for candidate_module in ["Auxiliary Deck", "Industrial Wing", "Command Annex", "Hangar Extension", "Sensor Spine", "Cargo Cradle", "Armored Bastion", "Relay Gallery"]:
+		var candidate_spec: Dictionary = state.call("goliath_module_spec", candidate_module)
+		if not (goliath_before_module_rollback.get("modules", []) as Array).has(candidate_module) and state.call("goliath_installation_capacity") + int(candidate_spec.get("slots", 1)) <= 10:
+			module_test_name = candidate_module
+			module_test_cost = int(candidate_spec.get("cost", 0))
+			break
+	var failed_module_install_rejected := true
+	var failed_module_install_rolled_back := true
+	var module_install_for_remove := true
+	var failed_module_remove_rejected := true
+	var failed_module_remove_rolled_back := true
+	if not module_test_name.is_empty():
+		state.set("credits", maxi(5000, credits_before_module_rollback))
+		state.set("profile_save_path", "user://mj_missing_module_install_directory_%d/profile.cfg" % Time.get_ticks_usec())
+		failed_module_install_rejected = not bool(state.call("install_goliath_module", module_test_name, module_test_cost))
+		failed_module_install_rolled_back = (state.get("goliath") as Dictionary) == goliath_before_module_rollback and (state.get("jockey") as Dictionary) == jockey_before_module_rollback and (state.get("jockey_skill_unlocks") as Array) == unlocks_before_module_rollback and int(state.get("credits")) == 5000
+		state.set("profile_save_path", module_rollback_path)
+		module_install_for_remove = bool(state.call("install_goliath_module", module_test_name, module_test_cost))
+		var installed_module_snapshot: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+		var installed_module_credits := int(state.get("credits"))
+		state.set("profile_save_path", "user://mj_missing_module_remove_directory_%d/profile.cfg" % Time.get_ticks_usec())
+		failed_module_remove_rejected = not bool(state.call("remove_goliath_module", module_test_name))
+		failed_module_remove_rolled_back = (state.get("goliath") as Dictionary) == installed_module_snapshot and int(state.get("credits")) == installed_module_credits
+	state.set("profile_save_path", module_rollback_path)
+	state.set("goliath", goliath_before_module_rollback)
+	state.set("credits", credits_before_module_rollback)
+	state.set("jockey", jockey_before_module_rollback)
+	state.set("jockey_skill_unlocks", unlocks_before_module_rollback)
+	state.call("save_profile")
+	var goliath_module_transaction_valid := failed_module_install_rejected and failed_module_install_rolled_back and module_install_for_remove and failed_module_remove_rejected and failed_module_remove_rolled_back
+	if not goliath_module_transaction_valid:
+		push_error("LOGIC_SMOKE_FAIL // Goliath module persistence rollback module=%s install=%s install_rollback=%s install_fixture=%s remove=%s remove_rollback=%s" % [module_test_name, str(failed_module_install_rejected), str(failed_module_install_rolled_back), str(module_install_for_remove), str(failed_module_remove_rejected), str(failed_module_remove_rolled_back)])
+		quit(1)
+		return
+	var goliath_before_installation_rollback: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+	var credits_before_installation_rollback := int(state.get("credits"))
+	var history_before_installation_rollback: Array = (state.get("morrow_history") as Array).duplicate(true)
+	var rapport_before_installation_rollback := int(state.get("morrow_rapport"))
+	var arc_before_installation_rollback := int(state.get("morrow_arc_stage"))
+	var installation_rollback_path := str(state.get("profile_save_path"))
+	var installation_test_name := ""
+	var installation_test_cost := 0
+	for candidate_installation in ["Shield Projector", "Command Uplink", "Salvage Processor", "Bulkhead Grid", "Automated Sentry", "Signal Scrambler"]:
+		if not (goliath_before_installation_rollback.get("installed", []) as Array).has(candidate_installation) and bool(state.call("can_install_goliath_system", candidate_installation)):
+			installation_test_name = candidate_installation
+			installation_test_cost = int({"Shield Projector":180,"Command Uplink":220,"Salvage Processor":200,"Bulkhead Grid":220,"Automated Sentry":280,"Signal Scrambler":240}[candidate_installation])
+			break
+	var installation_price_guard_valid := true
+	var failed_installation_build_rejected := true
+	var failed_installation_build_rolled_back := true
+	var installation_build_fixture := true
+	var failed_installation_dismantle_rejected := true
+	var failed_installation_dismantle_rolled_back := true
+	if not installation_test_name.is_empty():
+		state.set("credits", maxi(5000, credits_before_installation_rollback))
+		installation_price_guard_valid = not bool(state.call("build_goliath_installation", installation_test_name, 0))
+		if bool(state.call("can_install_goliath_system", installation_test_name)):
+			state.set("profile_save_path", "user://mj_missing_installation_build_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			failed_installation_build_rejected = not bool(state.call("build_goliath_installation", installation_test_name, installation_test_cost))
+			failed_installation_build_rolled_back = (state.get("goliath") as Dictionary) == goliath_before_installation_rollback and int(state.get("credits")) == 5000 and (state.get("morrow_history") as Array) == history_before_installation_rollback and int(state.get("morrow_rapport")) == rapport_before_installation_rollback and int(state.get("morrow_arc_stage")) == arc_before_installation_rollback
+			state.set("profile_save_path", installation_rollback_path)
+			installation_build_fixture = bool(state.call("build_goliath_installation", installation_test_name, installation_test_cost))
+			var built_installation_snapshot: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+			var built_installation_credits := int(state.get("credits"))
+			var built_installation_history: Array = (state.get("morrow_history") as Array).duplicate(true)
+			var built_installation_rapport := int(state.get("morrow_rapport"))
+			var built_installation_arc := int(state.get("morrow_arc_stage"))
+			state.set("profile_save_path", "user://mj_missing_installation_remove_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			failed_installation_dismantle_rejected = not bool(state.call("dismantle_goliath_installation", installation_test_name))
+			failed_installation_dismantle_rolled_back = (state.get("goliath") as Dictionary) == built_installation_snapshot and int(state.get("credits")) == built_installation_credits and (state.get("morrow_history") as Array) == built_installation_history and int(state.get("morrow_rapport")) == built_installation_rapport and int(state.get("morrow_arc_stage")) == built_installation_arc
+	state.set("profile_save_path", installation_rollback_path)
+	state.set("goliath", goliath_before_installation_rollback)
+	state.set("credits", credits_before_installation_rollback)
+	state.set("morrow_history", history_before_installation_rollback)
+	state.set("morrow_rapport", rapport_before_installation_rollback)
+	state.set("morrow_arc_stage", arc_before_installation_rollback)
+	state.call("save_profile")
+	var goliath_installation_transaction_valid := installation_price_guard_valid and failed_installation_build_rejected and failed_installation_build_rolled_back and installation_build_fixture and failed_installation_dismantle_rejected and failed_installation_dismantle_rolled_back
+	if not goliath_installation_transaction_valid:
+		push_error("LOGIC_SMOKE_FAIL // Goliath installation transaction name=%s price=%s build=%s rollback=%s fixture=%s dismantle=%s rollback=%s" % [installation_test_name, str(installation_price_guard_valid), str(failed_installation_build_rejected), str(failed_installation_build_rolled_back), str(installation_build_fixture), str(failed_installation_dismantle_rejected), str(failed_installation_dismantle_rolled_back)])
+		quit(1)
+		return
+	var goliath_before_placement_rollback: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+	var credits_before_placement_rollback := int(state.get("credits"))
+	var placement_rollback_path := str(state.get("profile_save_path"))
+	state.set("profile_save_path", "user://mj_missing_placement_directory_%d/profile.cfg" % Time.get_ticks_usec())
+	var failed_placement_rejected := not bool(state.call("set_goliath_placement_2d", "ROLLBACK TEST OBJECT", Vector2(1440.0, 360.0)))
+	var failed_placement_rolled_back := (state.get("goliath") as Dictionary) == goliath_before_placement_rollback
+	var invalid_placement_rejected := not bool(state.call("set_goliath_placement_2d", "ROLLBACK TEST OBJECT", Vector2(INF, 360.0)))
+	var failed_legacy_placement_rejected := not bool(state.call("set_goliath_placement", "DEPLOYMENT CONSOLE", 1440.0))
+	var failed_legacy_placement_rolled_back := (state.get("goliath") as Dictionary) == goliath_before_placement_rollback
+	var repair_fixture_name := ""
+	for installed_system in goliath_before_placement_rollback.get("installed", []):
+		repair_fixture_name = str(installed_system)
+		break
+	var failed_installation_repair_rejected := true
+	var failed_installation_repair_rolled_back := true
+	if not repair_fixture_name.is_empty():
+		var damaged_repair_fixture: Dictionary = goliath_before_placement_rollback.duplicate(true)
+		var damaged_integrity: Dictionary = damaged_repair_fixture.get("installation_integrity", {}).duplicate(true)
+		damaged_integrity[repair_fixture_name] = 50
+		damaged_repair_fixture["installation_integrity"] = damaged_integrity
+		var expected_damaged_repair_fixture: Dictionary = damaged_repair_fixture.duplicate(true)
+		state.set("goliath", damaged_repair_fixture)
+		state.set("credits", maxi(5000, credits_before_placement_rollback))
+		var repair_credits_before := int(state.get("credits"))
+		state.set("profile_save_path", "user://mj_missing_installation_repair_directory_%d/profile.cfg" % Time.get_ticks_usec())
+		failed_installation_repair_rejected = int(state.call("repair_goliath_installation", repair_fixture_name)) == 0
+		failed_installation_repair_rolled_back = (state.get("goliath") as Dictionary) == expected_damaged_repair_fixture and int(state.get("credits")) == repair_credits_before
+	state.set("profile_save_path", placement_rollback_path)
+	state.set("goliath", goliath_before_placement_rollback)
+	state.set("credits", credits_before_placement_rollback)
+	state.call("save_profile")
+	var goliath_placement_transaction_valid := failed_placement_rejected and failed_placement_rolled_back and invalid_placement_rejected and failed_legacy_placement_rejected and failed_legacy_placement_rolled_back and failed_installation_repair_rejected and failed_installation_repair_rolled_back
+	if not goliath_placement_transaction_valid:
+		push_error("LOGIC_SMOKE_FAIL // Goliath placement/repair rollback placement=%s rollback=%s invalid=%s legacy=%s legacy_rollback=%s repair=%s repair_rollback=%s" % [str(failed_placement_rejected), str(failed_placement_rolled_back), str(invalid_placement_rejected), str(failed_legacy_placement_rejected), str(failed_legacy_placement_rolled_back), str(failed_installation_repair_rejected), str(failed_installation_repair_rolled_back)])
+		quit(1)
+		return
+	var original_hull_integrity := int(state.get("goliath_integrity"))
+	var original_pilot_integrity := int(state.get("pilot_integrity"))
+	var original_repair_credits := int(state.get("credits"))
+	var original_repair_history: Array = (state.get("morrow_history") as Array).duplicate(true)
+	var original_repair_rapport := int(state.get("morrow_rapport"))
+	var original_repair_arc := int(state.get("morrow_arc_stage"))
+	var repair_failure_path := str(state.get("profile_save_path"))
+	state.set("credits", maxi(5000, original_repair_credits))
+	state.set("goliath_integrity", 50)
+	state.set("pilot_integrity", 50)
+	state.set("profile_save_path", "user://mj_missing_hull_repair_directory_%d/profile.cfg" % Time.get_ticks_usec())
+	var failed_hull_repair_rejected := int(state.call("repair_goliath_hull")) == 0
+	var failed_hull_repair_rolled_back := int(state.get("goliath_integrity")) == 50 and int(state.get("credits")) == 5000 and (state.get("morrow_history") as Array) == original_repair_history and int(state.get("morrow_rapport")) == original_repair_rapport and int(state.get("morrow_arc_stage")) == original_repair_arc
+	var failed_pilot_repair_rejected := int(state.call("repair_pilot_mech")) == 0
+	var failed_pilot_repair_rolled_back := int(state.get("pilot_integrity")) == 50 and int(state.get("credits")) == 5000 and (state.get("morrow_history") as Array) == original_repair_history and int(state.get("morrow_rapport")) == original_repair_rapport and int(state.get("morrow_arc_stage")) == original_repair_arc
+	state.set("profile_save_path", repair_failure_path)
+	state.set("goliath_integrity", original_hull_integrity)
+	state.set("pilot_integrity", original_pilot_integrity)
+	state.set("credits", original_repair_credits)
+	state.set("morrow_history", original_repair_history)
+	state.set("morrow_rapport", original_repair_rapport)
+	state.set("morrow_arc_stage", original_repair_arc)
+	state.call("save_profile")
+	var repair_transaction_valid := failed_hull_repair_rejected and failed_hull_repair_rolled_back and failed_pilot_repair_rejected and failed_pilot_repair_rolled_back
+	if not repair_transaction_valid:
+		push_error("LOGIC_SMOKE_FAIL // Hull/Pilot repair persistence rollback hull=%s/%s pilot=%s/%s" % [str(failed_hull_repair_rejected), str(failed_hull_repair_rolled_back), str(failed_pilot_repair_rejected), str(failed_pilot_repair_rolled_back)])
+		quit(1)
+		return
+	var upgrade_test_stat := ""
+	for candidate_stat in ["vision", "fabrication", "resource_intake"]:
+		if int(state.call("goliath_level", candidate_stat)) < 5:
+			upgrade_test_stat = candidate_stat
+			break
+	var upgrade_price_guard_valid := true
+	var failed_upgrade_rejected := true
+	var failed_upgrade_rolled_back := true
+	if not upgrade_test_stat.is_empty():
+		var upgrade_level := int(state.call("goliath_level", upgrade_test_stat))
+		var upgrade_base_cost := int({"vision":100,"fabrication":120,"resource_intake":140}[upgrade_test_stat])
+		var upgrade_cost := upgrade_level * upgrade_base_cost
+		var upgrade_goliath_before: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+		var upgrade_credits_before := int(state.get("credits"))
+		var upgrade_path_before := str(state.get("profile_save_path"))
+		upgrade_price_guard_valid = not bool(state.call("upgrade_goliath_stat", upgrade_test_stat, 0)) and (state.get("goliath") as Dictionary) == upgrade_goliath_before and int(state.get("credits")) == upgrade_credits_before
+		state.set("credits", maxi(5000, upgrade_credits_before))
+		state.set("profile_save_path", "user://mj_missing_goliath_upgrade_directory_%d/profile.cfg" % Time.get_ticks_usec())
+		failed_upgrade_rejected = not bool(state.call("upgrade_goliath_stat", upgrade_test_stat, upgrade_cost))
+		failed_upgrade_rolled_back = (state.get("goliath") as Dictionary) == upgrade_goliath_before and int(state.get("credits")) == 5000
+		state.set("profile_save_path", upgrade_path_before)
+		state.set("goliath", upgrade_goliath_before)
+		state.set("credits", upgrade_credits_before)
+		state.call("save_profile")
+	var goliath_upgrade_transaction_valid := upgrade_price_guard_valid and failed_upgrade_rejected and failed_upgrade_rolled_back
+	if not goliath_upgrade_transaction_valid:
+		push_error("LOGIC_SMOKE_FAIL // Goliath upgrade price/persistence stat=%s price=%s failure=%s rollback=%s" % [upgrade_test_stat, str(upgrade_price_guard_valid), str(failed_upgrade_rejected), str(failed_upgrade_rolled_back)])
 		quit(1)
 		return
 	var valid_lan_beacon := {"game":"MECH_JOCKEYS_BOUNTY","protocol":1,"port":24590,"host":"Test Host"}
@@ -348,6 +584,15 @@ func _run_scene_smoke() -> void:
 	var leg_hitbox_center: Vector2 = prediction_probe.call("_fighter_attack_hitbox_center", strike_probe, leg_move_profile)
 	var arm_hitbox_center: Vector2 = prediction_probe.call("_fighter_attack_hitbox_center", strike_probe, arm_move_profile)
 	var part_specific_hitbox_valid := leg_pose.has("front_foot") and leg_hitbox_center.distance_to(arm_hitbox_center) > 10.0
+	var articulated_joint_segment_hit := bool(prediction_probe.call("_segment_intersects_attack_box", Vector2(-30.0, 0.0), Vector2(30.0, 0.0), Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, 10.0, 5.0, 0.0))
+	var articulated_joint_segment_miss := not bool(prediction_probe.call("_segment_intersects_attack_box", Vector2(-30.0, 14.0), Vector2(30.0, 14.0), Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, 10.0, 5.0, 0.0))
+	var articulated_joint_hitbox_valid := articulated_joint_segment_hit and articulated_joint_segment_miss
+	var arm_strike_probe: Dictionary = strike_probe.duplicate(true)
+	arm_strike_probe["strike_part"] = "ARM"
+	var arm_strike_center: Vector2 = prediction_probe.call("_fighter_attack_hitbox_center", arm_strike_probe, arm_move_profile)
+	var articulated_body_contact := bool(prediction_probe.call("_fighter_attack_hits_target", arm_strike_probe, arm_move_profile, {"pos":arm_strike_center + Vector2(0.0, 32.0),"crouching":false,"guarding":false}))
+	var articulated_body_separation := not bool(prediction_probe.call("_fighter_attack_hits_target", arm_strike_probe, arm_move_profile, {"pos":Vector2(1100.0, 560.0),"crouching":false,"guarding":false}))
+	var articulated_target_collision_valid := articulated_body_contact and articulated_body_separation
 	var predicted_start: Vector2 = prediction_probe.get("fighters")[1].get("pos", Vector2.ZERO)
 	prediction_probe.call("_predict_network_client_step", {"axis":1.0,"vertical":0.0,"jump":false,"attack":false,"move_slot":0,"shield":false,"grab":false,"crouch":false,"throw_direction":0}, 1.0/60.0)
 	var predicted_end: Vector2 = prediction_probe.get("fighters")[1].get("pos", Vector2.ZERO)
@@ -401,14 +646,14 @@ func _run_scene_smoke() -> void:
 	]
 	breach_phase_probe.set("enemies", breach_phase_enemies)
 	var breach_signal_start: Dictionary = breach_phase_probe.call("_advance_squad_breach_phases", 1.0 / 60.0)
-	var breach_signal_hold := bool((breach_signal_start.get("12|Command Uplink", {}) as Dictionary).get("coordinated", false)) and not bool((breach_signal_start.get(12, {}) as Dictionary).get("ready", false))
+	var breach_signal_hold := bool((breach_signal_start.get("12|Command Uplink", {}) as Dictionary).get("coordinated", false)) and not bool((breach_signal_start.get("12|Command Uplink", {}) as Dictionary).get("ready", false))
 	var breach_signal_fire: Dictionary = breach_phase_probe.call("_advance_squad_breach_phases", 0.7)
 	var breach_synchronized_strike := bool((breach_signal_fire.get("12|Command Uplink", {}) as Dictionary).get("ready", false))
 	var breach_signal_cooldown: Dictionary = breach_phase_probe.call("_advance_squad_breach_phases", 0.1)
 	var breach_single_strike_window := not bool((breach_signal_cooldown.get("12|Command Uplink", {}) as Dictionary).get("ready", false))
 	var boarding_synchronized_breach_valid := breach_signal_hold and breach_synchronized_strike and breach_single_strike_window
-	if not lan_beacon_valid or not local_ipv4_list_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid or not prediction_replay_valid or not leg_profile_valid or not part_specific_hitbox_valid or not boarding_formation_valid or not boarding_synchronized_breach_valid:
-		push_error("LOGIC_SMOKE_FAIL // LAN=%s HOSTS=%s RATE=%s ENDPOINT=%s ACK=%s PREDICT=%s REPLAY=%s LIMB=%s HITBOX=%s FORMATION=%s BREACH_SYNC=%s" % [lan_beacon_valid, discovered_host_update_valid, network_rate_limit_valid, endpoint_validation_valid, prediction_buffer_ack_valid, local_prediction_valid, prediction_replay_valid, leg_profile_valid, part_specific_hitbox_valid, boarding_formation_valid, boarding_synchronized_breach_valid])
+	if not lan_beacon_valid or not local_ipv4_list_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid or not prediction_replay_valid or not leg_profile_valid or not part_specific_hitbox_valid or not articulated_joint_hitbox_valid or not articulated_target_collision_valid or not boarding_formation_valid or not boarding_synchronized_breach_valid:
+		push_error("LOGIC_SMOKE_FAIL // LAN=%s HOSTS=%s RATE=%s ENDPOINT=%s ACK=%s PREDICT=%s REPLAY=%s LIMB=%s HITBOX=%s JOINTS=%s TARGET=%s FORMATION=%s BREACH_SYNC=%s" % [lan_beacon_valid, discovered_host_update_valid, network_rate_limit_valid, endpoint_validation_valid, prediction_buffer_ack_valid, local_prediction_valid, prediction_replay_valid, leg_profile_valid, part_specific_hitbox_valid, articulated_joint_hitbox_valid, articulated_target_collision_valid, boarding_formation_valid, boarding_synchronized_breach_valid])
 		quit(1)
 		return
 	for script_path in SCRIPTS:
@@ -455,6 +700,8 @@ func _run_scene_smoke() -> void:
 	var oversized_payload := world_framework.validate_generated_payload(world_seed, {"title":"X".repeat(100),"summary":"A relay mission."})
 	var malformed_approach_payload := world_framework.validate_generated_payload(world_seed, {"title":"Relay Upgrade","summary":"A local relay mission.","approaches":"CONTROLLED"})
 	var malformed_framework_array_payload := world_framework.validate_generated_payload(world_seed, {"title":"Relay Upgrade","summary":"A local relay mission.","new_stats":null})
+	var forbidden_stats_payload := world_framework.validate_generated_payload(world_seed, {"title":"Relay Upgrade","summary":"A local relay mission.","new_stats":{"speed":99}})
+	var forbidden_movement_payload := world_framework.validate_generated_payload(world_seed, {"title":"Relay Upgrade","summary":"A local relay mission.","new_movement_verbs":["wall jump"]})
 	var boss_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "BOSS", 0)
 	var boss_payload := world_framework.validate_generated_payload(boss_seed, {"title":"Relay Warden Encounter","summary":"A two-phase fixed-layout encounter built around readable signal attacks.","attack_patterns":["SIGNAL SWEEP","RELAY PULSE"],"phase_count":2})
 	var original_boss_approved: Array = state.get("approved_generated_content").duplicate(true)
@@ -533,6 +780,25 @@ func _run_scene_smoke() -> void:
 	state.call("load_profile")
 	var recon_outcome_persisted: Dictionary = state.call("generated_npc_opportunity_outcome", recon_npc_id)
 	var recon_choice_valid := recon_npc_approved and recon_choice_ok and str(recon_outcome.get("choice", "")) == "RECON" and str(recon_outcome_persisted.get("choice", "")) == "RECON" and int(state.get("credits")) == recon_credits_before + 20 and int(state.call("organization_reputation", "ashfall_freehold")) == recon_standing_before + 1 and bool(state.call("regional_investigation_intel_active", "ashfall")) and not bool(state.call("generated_npc_recon_available", "ashfall")) and bool(state.call("generated_npc_recon_available", "kestrel_reach")) and not bool(state.call("resolve_generated_npc_opportunity", recon_npc_id, "TRAIN"))
+	var rollback_npc_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "NPC", 3)
+	var rollback_npc_validation: Dictionary = world_framework.validate_generated_payload(rollback_npc_seed, {"title":"Iven Marr // Relay Auditor","summary":"A field auditor can provide a final persistence rollback test.","name":"Iven Marr","motivation":"Keep regional communications reliable.","opportunity":"A bounded test contact for persistence recovery."})
+	var rollback_npc_payload: Dictionary = rollback_npc_validation.get("candidate", {}).duplicate(true)
+	var rollback_npc_approved := bool(rollback_npc_validation.get("accepted", false)) and bool(state.call("queue_generated_content", rollback_npc_payload)) and bool(state.call("approve_generated_content", str(rollback_npc_payload.get("id", ""))))
+	var rollback_npc_id := str(rollback_npc_payload.get("id", ""))
+	var rollback_npc_credits := int(state.get("credits"))
+	var rollback_npc_standing: Dictionary = (state.get("organization_standing") as Dictionary).duplicate(true)
+	var rollback_npc_support: Array = (state.get("location_support") as Array).duplicate(true)
+	var rollback_npc_owned: Array = (state.get("owned_products") as Array).duplicate(true)
+	var rollback_npc_jockey: Dictionary = (state.get("jockey") as Dictionary).duplicate(true)
+	var rollback_npc_history: Array = (state.get("morrow_history") as Array).duplicate(true)
+	var rollback_npc_rapport := int(state.get("morrow_rapport"))
+	var rollback_npc_arc := int(state.get("morrow_arc_stage"))
+	var rollback_npc_save_path := str(state.get("profile_save_path"))
+	state.set("profile_save_path", "user://mj_missing_npc_reward_directory_%d/profile.cfg" % Time.get_ticks_usec())
+	var failed_npc_reward_rejected := not bool(state.call("resolve_generated_npc_opportunity", rollback_npc_id, "SALVAGE"))
+	var failed_npc_reward_rolled_back := int(state.get("credits")) == rollback_npc_credits and (state.get("organization_standing") as Dictionary) == rollback_npc_standing and (state.get("location_support") as Array) == rollback_npc_support and (state.get("owned_products") as Array) == rollback_npc_owned and (state.get("jockey") as Dictionary) == rollback_npc_jockey and (state.get("morrow_history") as Array) == rollback_npc_history and int(state.get("morrow_rapport")) == rollback_npc_rapport and int(state.get("morrow_arc_stage")) == rollback_npc_arc and (state.call("generated_npc_opportunity_outcome", rollback_npc_id) as Dictionary).is_empty()
+	state.set("profile_save_path", rollback_npc_save_path)
+	var npc_reward_transaction_valid := rollback_npc_approved and failed_npc_reward_rejected and failed_npc_reward_rolled_back
 	
 	var manufacturer_seed: Dictionary = world_framework.generate_seed("vanta_reach", "MANUFACTURER", 0)
 	var manufacturer_payload_validation: Dictionary = world_framework.validate_generated_payload(manufacturer_seed, {"title":"Recovered Frame Initiative","summary":"A salvage-derived frame family built around adaptable industrial components.","product_family":str(manufacturer_seed.get("product_family", "")),"design_philosophy":"Modular recovered hardware with field-serviceable assemblies."})
@@ -543,11 +809,18 @@ func _run_scene_smoke() -> void:
 	for approved_manufacturer in approved_manufacturers:
 		if str(approved_manufacturer.get("id", "")) == str(approved_manufacturer_payload.get("id", "")):
 			approved_manufacturer_found = true
-	var commissioned_manufacturer_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", ""))))
-	var commissioned_frame_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "FRAME"))
-	var commissioned_legs_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "LEGS"))
-	var commissioned_core_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "CORE"))
-	var commissioned_arms_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "ARMS"))
+	var manufacturer_test_specs := {
+		"HEAD":{"sensor_range":1.08},
+		"FRAME":{"speed":1.10,"weight":1.00,"jump":1.05},
+		"LEGS":{"speed":1.10,"weight":0.96,"jump":1.12,"stride":1.12,"stance":0.94},
+		"CORE":{"weight":0.92,"power":1.30},
+		"ARMS":{"weight":1.22,"power":1.68,"reach":1.16,"width":1.20}
+	}
+	var commissioned_manufacturer_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "HEAD", manufacturer_test_specs["HEAD"]))
+	var commissioned_frame_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "FRAME", manufacturer_test_specs["FRAME"]))
+	var commissioned_legs_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "LEGS", manufacturer_test_specs["LEGS"]))
+	var commissioned_core_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "CORE", manufacturer_test_specs["CORE"]))
+	var commissioned_arms_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "ARMS", manufacturer_test_specs["ARMS"]))
 	var commissioned_category_count := 0
 	for commissioned_entry in state.get("commissioned_products"):
 		if str(commissioned_entry.get("source_concept_id", "")) == str(approved_manufacturer_payload.get("id", "")):
@@ -567,7 +840,7 @@ func _run_scene_smoke() -> void:
 	(state.get("manufacturer_part_mastery") as Dictionary)[commissioned_product_id] = 300
 	var commissioned_stats: Dictionary = state.call("calculate_mech_stats", "NOVA", "STANDARD", "MK-1", "MK-1", commissioned_part)
 	var commissioned_mastery_bonus := int(state.call("manufacturer_product_mastery_bonus_percent", commissioned_product_id))
-	var duplicate_commission_rejected := not bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", ""))))
+	var duplicate_commission_rejected := not bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "HEAD", manufacturer_test_specs["HEAD"]))
 	var commissioned_manufacturer_valid := commissioned_manufacturer_ok and commissioned_frame_ok and commissioned_legs_ok and commissioned_core_ok and commissioned_arms_ok and commissioned_category_count == 5 and commissioned_arm_geometry_valid and not commissioned_product.is_empty() and commissioned_part == "ANTENNA" and commissioned_persisted and absf(float(commissioned_stats.get("sensor_range", 0.0)) - 1.1232) < 0.001 and commissioned_mastery_bonus == 4 and commissioned_product_purchased and duplicate_commission_rejected and bool(state.call("is_mech_part_unlocked", "head", commissioned_part))
 	var stage_seed_payload: Dictionary = world_framework.generate_seed("ashfall", "STAGE", 0)
 	var stage_payload_validation: Dictionary = world_framework.validate_generated_payload(stage_seed_payload, {"title":"Ashfall Foundry // Alternate Entry","summary":"A new approach through the existing foundry layout.","authored_layout_reference":str(stage_seed_payload.get("authored_layout_reference", ""))})
@@ -591,6 +864,14 @@ func _run_scene_smoke() -> void:
 	campaign_probe.call("_apply_regional_patrol_intelligence")
 	var regional_recon_applies_to_campaign := bool(campaign_probe.get("investigation_intel_active")) and is_equal_approx(float((campaign_probe.get("enemies") as Array)[0].get("hp", 0.0)), 88.0) and is_equal_approx(float((campaign_probe.get("enemies") as Array)[0].get("damage", 0.0)), 18.0) and int(campaign_probe.get("operation_reward")) == 100 and str(campaign_probe.get("operation_brief")).contains("FUNDED REGIONAL RECON")
 	state.set("current_location", prior_campaign_test_location)
+	var boss_cleanup_fixture: Array[Dictionary] = [{"boss":true,"name":"AUTHORED DEFAULT"},{"boss":true,"owner_approved":true,"name":"OWNER APPROVED"}]
+	campaign_probe.set("enemies", boss_cleanup_fixture)
+	campaign_probe.call("_remove_default_stage_bosses")
+	var approved_boss_survives_campaign_cleanup := (campaign_probe.get("enemies") as Array).size() == 1 and str(((campaign_probe.get("enemies") as Array)[0] as Dictionary).get("name", "")) == "OWNER APPROVED"
+	if not approved_boss_survives_campaign_cleanup:
+		push_error("LOGIC_SMOKE_FAIL // Campaign cleanup must preserve owner-approved generated bosses")
+		quit(1)
+		return
 	(campaign_probe.get("enemies") as Array).clear()
 	var generated_boss_flag := bool(campaign_probe.call("_spawn_approved_boss", approved_boss_payload, false))
 	var generated_stage_boss_flag := bool(campaign_probe.call("_spawn_approved_boss", approved_stage_payload, false))
@@ -643,10 +924,12 @@ func _run_scene_smoke() -> void:
 	var stage_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "STAGE", 0)
 	var invalid_layout_payload := world_framework.validate_generated_payload(stage_seed, {"title":"Relay Restoration","summary":"Restore the relay.","authored_layout_reference":"procedural_new_map"})
 	var invalid_approach_value := world_framework.validate_generated_payload(world_seed, {"title":"Relay Recovery","summary":"A regional mission.","approaches":["TELEPORT"]})
+	var unsupported_generated_objective := world_framework.validate_generated_payload(world_seed, {"title":"Relay Recovery","summary":"A regional mission.","objective":"defeat"})
+	var generated_objective_runtime_aligned := str(world_seed.get("objective", "")) == "interact"
 	var invalid_stage_hazard := world_framework.validate_generated_payload(stage_seed, {"title":"Relay Restoration","summary":"A regional stage.","hazard_motifs":["unapproved void hazard"]})
 	var invalid_boss_phase_type := world_framework.validate_generated_payload(boss_seed, {"title":"Relay Warden","summary":"A regional boss.","phase_count":"2"})
 	var invalid_boss_hazard := world_framework.validate_generated_payload(boss_seed, {"title":"Relay Warden","summary":"A regional boss.","arena_hazards":["unapproved void hazard"]})
-	if not npc_opportunity_branch_valid or not training_choice_valid or not recon_choice_valid or not regional_recon_applies_to_campaign or not bool(boss_seed.get("valid", false)) or not bool(boss_payload["accepted"]) or not invalid_boss_rejected or not bool(world_validation["valid"]) or not all_expanded_content_seeds_valid or not invalid_reward_rejected or not bool(accepted_payload["accepted"]) or bool(rejected_payload["accepted"]) or bool(unknown_field_payload["accepted"]) or bool(oversized_payload["accepted"]) or bool(malformed_approach_payload["accepted"]) or bool(malformed_framework_array_payload["accepted"]) or bool(invalid_layout_payload["accepted"]) or bool(invalid_approach_value["accepted"]) or bool(invalid_stage_hazard["accepted"]) or bool(invalid_boss_phase_type["accepted"]) or bool(invalid_boss_hazard["accepted"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
+	if not npc_opportunity_branch_valid or not training_choice_valid or not recon_choice_valid or not npc_reward_transaction_valid or not regional_recon_applies_to_campaign or not bool(boss_seed.get("valid", false)) or not bool(boss_payload["accepted"]) or not invalid_boss_rejected or not bool(world_validation["valid"]) or not all_expanded_content_seeds_valid or not invalid_reward_rejected or not bool(accepted_payload["accepted"]) or bool(rejected_payload["accepted"]) or bool(unknown_field_payload["accepted"]) or bool(oversized_payload["accepted"]) or bool(malformed_approach_payload["accepted"]) or bool(malformed_framework_array_payload["accepted"]) or bool(forbidden_stats_payload["accepted"]) or bool(forbidden_movement_payload["accepted"]) or bool(invalid_layout_payload["accepted"]) or bool(invalid_approach_value["accepted"]) or bool(unsupported_generated_objective["accepted"]) or not generated_objective_runtime_aligned or bool(invalid_stage_hazard["accepted"]) or bool(invalid_boss_phase_type["accepted"]) or bool(invalid_boss_hazard["accepted"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
 		push_error("LOGIC_SMOKE_FAIL // World content framework expanded regional seed libraries and lore constraints")
 		quit(1)
 		return
@@ -675,13 +958,13 @@ func _run_scene_smoke() -> void:
 	var ping_challenge_valid := bool(ping_challenge_probe.call("remote_timestamp_is_valid", 2, ping_challenge_now, ping_challenge_now + 5))
 	var ping_challenge_forgery_rejected := not bool(ping_challenge_probe.call("remote_timestamp_is_valid", 2, ping_challenge_now - 1, ping_challenge_now + 5)) and not bool(ping_challenge_probe.call("remote_timestamp_is_valid", 2, ping_challenge_now, ping_challenge_now - 1))
 	ping_challenge_probe.free()
-	var history_probe_fighters: Array[Dictionary] = [{"pos":Vector2(440.0, 360.0),"crouching":true,"guarding":false},{"arm_power":1.0}]
+	var history_probe_fighters: Array[Dictionary] = [{"pos":Vector2(440.0, 360.0),"vel":Vector2(75.0, -20.0),"facing":-1.0,"grounded":true,"crouching":true,"guarding":false,"strike_part":"LEG","attack":0.4,"attack_elapsed":0.11,"attack_startup":0.08,"attack_active":0.12,"arm_reach":1.12,"arm_width":1.1,"leg_stride":1.15,"leg_stance":1.2},{"arm_power":1.0}]
 	arena_validator.set("fighters", history_probe_fighters)
 	arena_validator.call("_record_authoritative_target_state")
 	var recorded_target_history: Array = arena_validator.get("authoritative_target_history")
 	var history_clock_now := int(recorded_target_history[0].get("time_ms", -1)) if not recorded_target_history.is_empty() else -1
 	var rewound_target: Dictionary = arena_validator.call("_historical_target_state", history_clock_now)
-	var bounded_lag_compensation_valid := Vector2(rewound_target.get("pos", Vector2.ZERO)) == Vector2(440.0, 360.0) and bool(rewound_target.get("crouching", false)) and not bool(rewound_target.get("guarding", true))
+	var bounded_lag_compensation_valid := Vector2(rewound_target.get("pos", Vector2.ZERO)) == Vector2(440.0, 360.0) and Vector2(rewound_target.get("vel", Vector2.ZERO)) == Vector2(75.0, -20.0) and float(rewound_target.get("facing", 1.0)) == -1.0 and bool(rewound_target.get("grounded", false)) and bool(rewound_target.get("crouching", false)) and not bool(rewound_target.get("guarding", true)) and str(rewound_target.get("strike_part", "")) == "LEG" and is_equal_approx(float(rewound_target.get("attack_elapsed", 0.0)), 0.11) and is_equal_approx(float(rewound_target.get("leg_stride", 0.0)), 1.15) and is_equal_approx(float(rewound_target.get("leg_stance", 0.0)), 1.2)
 	var invalid_sequence_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":"8"}) as Dictionary).is_empty()
 	var invalid_axis_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":8,"axis":"fast"}) as Dictionary).is_empty()
 	var invalid_move_rejected: bool = (arena_validator.call("_validate_remote_input_packet", {"sequence":9,"move_slot":99}) as Dictionary).is_empty()
@@ -723,16 +1006,24 @@ func _run_scene_smoke() -> void:
 	unknown_direct_queue_payload["new_player_ability"] = "Teleport"
 	var protected_direct_queue_payload: Dictionary = pending_payload.duplicate(true)
 	protected_direct_queue_payload["organization"] = "Ashfall Freehold"
+	var forged_stats_queue_payload: Dictionary = pending_payload.duplicate(true)
+	forged_stats_queue_payload["new_stats"] = ["Speed"]
+	var forged_movement_queue_payload: Dictionary = pending_payload.duplicate(true)
+	forged_movement_queue_payload["new_movement_verbs"] = ["Wall Jump"]
 	var forged_review_status_payload: Dictionary = pending_payload.duplicate(true)
 	forged_review_status_payload["review_status"] = "OWNER APPROVED"
 	var unknown_direct_queue_rejected := not bool(state.call("queue_generated_content", unknown_direct_queue_payload))
 	var protected_direct_queue_rejected := not bool(state.call("queue_generated_content", protected_direct_queue_payload))
 	var forged_review_status_rejected := not bool(state.call("queue_generated_content", forged_review_status_payload))
-	var pending_queue_ok := unknown_direct_queue_rejected and protected_direct_queue_rejected and forged_review_status_rejected and bool(state.call("queue_generated_content", pending_payload)) and int(state.get("pending_generated_content").size()) == original_pending_content.size() + 1
+	var forged_stats_queue_rejected := not bool(state.call("queue_generated_content", forged_stats_queue_payload))
+	var forged_movement_queue_rejected := not bool(state.call("queue_generated_content", forged_movement_queue_payload))
+	var pending_queue_ok := unknown_direct_queue_rejected and protected_direct_queue_rejected and forged_review_status_rejected and forged_stats_queue_rejected and forged_movement_queue_rejected and bool(state.call("queue_generated_content", pending_payload)) and int(state.get("pending_generated_content").size()) == original_pending_content.size() + 1
 	var duplicate_queue_rejected := not bool(state.call("queue_generated_content", pending_payload))
 	var approval_ok := bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
 	var approved_after_review: Array = state.get("approved_generated_content")
 	var approved_archive_valid := approval_ok and approved_after_review.size() == original_approved_content.size() + 1 and str(approved_after_review[approved_after_review.size() - 1].get("review_status", "")) == "OWNER APPROVED"
+	var duplicate_approval_rejected := not bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
+	var approved_content_requeue_rejected := not bool(state.call("queue_generated_content", pending_payload))
 	var approved_missions: Array = state.call("approved_generated_missions")
 	var approved_mission_found := false
 	for approved_mission in approved_missions:
@@ -748,8 +1039,24 @@ func _run_scene_smoke() -> void:
 		if str(dynamic_contract.get("id", "")) == str(pending_payload.get("id", "")):
 			approved_contract_found = true
 	mission_board_probe.free()
-	var duplicate_approval_rejected := not bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
-	var approved_content_requeue_rejected := not bool(state.call("queue_generated_content", pending_payload))
+	var review_original_save_path := str(state.get("profile_save_path"))
+	var review_failure_path := "user://mj_missing_review_directory_%d/profile.cfg" % Time.get_ticks_usec()
+	state.set("profile_save_path", review_failure_path)
+	(state.get("pending_generated_content") as Array).clear()
+	(state.get("approved_generated_content") as Array).clear()
+	var failed_review_queue_rejected := not bool(state.call("queue_generated_content", pending_payload))
+	var failed_review_queue_rolled_back := (state.get("pending_generated_content") as Array).is_empty()
+	var review_rollback_pending: Dictionary = pending_payload.duplicate(true)
+	review_rollback_pending["review_status"] = "PENDING OWNER REVIEW"
+	(state.get("pending_generated_content") as Array).append(review_rollback_pending)
+	var failed_review_approval_rejected := not bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
+	var failed_review_approval_rolled_back := (state.get("pending_generated_content") as Array).size() == 1 and (state.get("approved_generated_content") as Array).is_empty() and str((state.get("pending_generated_content") as Array)[0].get("review_status", "")) == "PENDING OWNER REVIEW"
+	var failed_review_rejection_rejected := not bool(state.call("reject_generated_content", str(pending_payload.get("id", ""))))
+	var failed_review_rejection_rolled_back := (state.get("pending_generated_content") as Array).size() == 1
+	state.set("profile_save_path", review_original_save_path)
+	state.set("pending_generated_content", original_pending_content.duplicate(true))
+	state.set("approved_generated_content", original_approved_content.duplicate(true))
+	var review_transition_rollback_valid := failed_review_queue_rejected and failed_review_queue_rolled_back and failed_review_approval_rejected and failed_review_approval_rolled_back and failed_review_rejection_rejected and failed_review_rejection_rolled_back
 	var rejection_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "MISSION", 2)
 	var rejection_validation: Dictionary = world_framework.validate_generated_payload(rejection_seed, {"summary":"A separate relay recovery contract reserved for the rejection-path test."})
 	var rejected_candidate: Dictionary = (rejection_validation.get("candidate", {}) as Dictionary).duplicate(true)
@@ -768,7 +1075,7 @@ func _run_scene_smoke() -> void:
 	for approved_item in original_approved_content:
 		restored_approved_content.append((approved_item as Dictionary).duplicate(true))
 	state.call("save_profile")
-	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found or not approved_boss_ok or not approved_boss_found or not approved_boss_reward_valid or not generated_boss_spawned or not approved_pattern_cycle_valid or not final_patterns_valid or not final_phase_nova_valid or not approved_npc_ok or not approved_npc_found or not approved_manufacturer_ok or not approved_manufacturer_found or not commissioned_manufacturer_valid or not approved_stage_ok or not approved_stage_found or not approved_stage_reward_valid:
+	if not pending_queue_ok or not duplicate_queue_rejected or not approved_archive_valid or not review_transition_rollback_valid or not duplicate_approval_rejected or not approved_content_requeue_rejected or not rejection_queue_ok or not rejection_ok or not rejection_removed or not approved_mission_found or not generated_reward_grounded or not approved_contract_found or not approved_boss_ok or not approved_boss_found or not approved_boss_reward_valid or not generated_boss_spawned or not approved_pattern_cycle_valid or not final_patterns_valid or not final_phase_nova_valid or not approved_npc_ok or not approved_npc_found or not approved_manufacturer_ok or not approved_manufacturer_found or not commissioned_manufacturer_valid or not approved_stage_ok or not approved_stage_found or not approved_stage_reward_valid:
 		push_error("LOGIC_SMOKE_FAIL // Foundry pending=%s duplicate=%s archive=%s duplicate_approval=%s requeue=%s reject_queue=%s reject=%s removed=%s mission=%s reward=%s contract=%s boss_ok=%s boss_found=%s boss_reward=%s boss_spawn=%s" % [str(pending_queue_ok),str(duplicate_queue_rejected),str(approved_archive_valid),str(duplicate_approval_rejected),str(approved_content_requeue_rejected),str(rejection_queue_ok),str(rejection_ok),str(rejection_removed),str(approved_mission_found),str(generated_reward_grounded),str(approved_contract_found),str(approved_boss_ok),str(approved_boss_found),str(approved_boss_reward_valid),str(generated_boss_spawned)] + " boss_flag=" + str(generated_boss_flag) + " boss_found=" + str(generated_boss_found) + " stage_spawn_flag=" + str(generated_stage_boss_flag) + " training_choice=" + str(training_choice_valid) + " commissioned_manufacturer=" + str(commissioned_manufacturer_valid) + " boss_patterns=" + str(approved_pattern_cycle_valid) + " final_counts=" + str(final_pattern_counts) + " final_valid=" + str(final_patterns_valid) + " nova3=" + str(final_phase_nova_valid))
 		quit(1)
 		return
@@ -1028,6 +1335,34 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Interior object purchase, ownership and duplicate protection")
 		quit(1)
 		return
+	var interior_rollback_path := str(state.get("profile_save_path"))
+	var interior_failed_build_goliath: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+	var interior_failed_build_credits := 500
+	state.set("credits", interior_failed_build_credits)
+	state.set("profile_save_path", "user://mj_missing_interior_build_directory_%d/profile.cfg" % Time.get_ticks_usec())
+	var interior_build_failure_rejected := not bool(state.call("build_goliath_interior_object", "Emergency Supply Locker", 95))
+	var interior_build_failure_rolled_back := (state.get("goliath") as Dictionary) == interior_failed_build_goliath and int(state.get("credits")) == interior_failed_build_credits
+	var interior_remove_fixture: Dictionary = interior_failed_build_goliath.duplicate(true)
+	var interior_remove_objects: Array = (interior_remove_fixture.get("interior_objects", []) as Array).duplicate()
+	if not interior_remove_objects.has("Telemetry Workstation"):
+		interior_remove_objects.append("Telemetry Workstation")
+	interior_remove_fixture["interior_objects"] = interior_remove_objects
+	interior_remove_fixture["placements_2d"] = {"Telemetry Workstation":Vector2(500.0, 420.0)}
+	interior_remove_fixture["rotations_90"] = {"Telemetry Workstation":true}
+	var expected_interior_remove_fixture: Dictionary = interior_remove_fixture.duplicate(true)
+	state.set("goliath", interior_remove_fixture)
+	var interior_remove_credits := int(state.get("credits"))
+	state.set("profile_save_path", "user://mj_missing_interior_remove_directory_%d/profile.cfg" % Time.get_ticks_usec())
+	var interior_remove_failure_rejected := not bool(state.call("remove_goliath_interior_object", "Telemetry Workstation"))
+	var interior_remove_failure_rolled_back := (state.get("goliath") as Dictionary) == expected_interior_remove_fixture and int(state.get("credits")) == interior_remove_credits
+	state.set("profile_save_path", interior_rollback_path)
+	state.set("goliath", interior_failed_build_goliath)
+	state.set("credits", original_object_credits)
+	var interior_transaction_valid := interior_build_failure_rejected and interior_build_failure_rolled_back and interior_remove_failure_rejected and interior_remove_failure_rolled_back
+	if not interior_transaction_valid:
+		push_error("LOGIC_SMOKE_FAIL // Interior object save rollback build=%s build_rollback=%s remove=%s remove_rollback=%s" % [str(interior_build_failure_rejected), str(interior_build_failure_rolled_back), str(interior_remove_failure_rejected), str(interior_remove_failure_rolled_back)])
+		quit(1)
+		return
 	var sensor_spine_spec: Dictionary = state.call("goliath_module_spec", "Sensor Spine")
 	var armored_bastion_spec: Dictionary = state.call("goliath_module_spec", "Armored Bastion")
 	if str(sensor_spine_spec.get("manufacturer", "")) != "Kestrel Dynamics" or not sensor_spine_spec.get("install_tags", []).has("SENSOR") or int(sensor_spine_spec.get("length", 0)) != 320 or int(armored_bastion_spec.get("slots", 0)) != 2 or not armored_bastion_spec.get("install_tags", []).has("DEFENSE"):
@@ -1136,14 +1471,19 @@ func _run_scene_smoke() -> void:
 	var dense_sixty_four_created := bool(state.call("commission_custom_goliath_section", "Dense Contour Survey", "Kestrel Dynamics", "Sensor Composite", 460.0, 320.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", [], {}, dense_sixty_four_contour))
 	var dense_sixty_four_spec: Dictionary = state.call("goliath_module_spec", "Dense Contour Survey")
 	var dense_sixty_four_removed := bool(state.call("remove_goliath_module", "Dense Contour Survey"))
-	var dual_upper_contour: Array[float] = [-32.0, -24.0, -10.0, 8.0, -10.0, -24.0, -32.0]
+	var dual_upper_contour: Array[float] = [80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0]
 	var dual_contour_x: Array[float] = [0.0, 12.0, 28.0, 50.0, 72.0, 88.0, 100.0]
-	var dual_lower_contour: Array[float] = [0.0, 12.0, 30.0, 42.0, 30.0, 12.0, 0.0]
-	var dual_contour_created := bool(state.call("commission_custom_goliath_section", "Dual Contour Survey", "Kestrel Dynamics", "Sensor Composite", 460.0, 320.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", [], {}, dual_upper_contour, dual_contour_x, dual_lower_contour))
+	var dual_lower_contour: Array[float] = [120.0, 120.0, 0.0, 120.0, 120.0, 120.0, 120.0]
+	var dual_lower_contour_x: Array[float] = [0.0, 10.0, 20.0, 30.0, 50.0, 80.0, 100.0]
+	var dual_contour_created := bool(state.call("commission_custom_goliath_section", "Dual Contour Survey", "Kestrel Dynamics", "Sensor Composite", 460.0, 320.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", [], {}, dual_upper_contour, dual_contour_x, dual_lower_contour, 2, dual_lower_contour_x))
 	var dual_contour_spec: Dictionary = state.call("goliath_module_spec", "Dual Contour Survey")
+	var dual_lower_interpolation := is_equal_approx(float(state.call("_goliath_contour_offset_at", dual_contour_spec, "geometry_lower_contour", 92.0)), 0.0)
+	var lower_vertex_footprint_clearance := is_zero_approx(float(state.call("goliath_module_clearance_for_footprint", "Dual Contour Survey", 80.0, 20.0)))
 	var dual_contour_removed := bool(state.call("remove_goliath_module", "Dual Contour Survey"))
 	var mismatched_lower_contour_rejected := not bool(state.call("commission_custom_goliath_section", "Mismatched Lower", "Kestrel Dynamics", "Sensor Composite", 460.0, 320.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", [], {}, dual_upper_contour, dual_contour_x, [0.0, 10.0, 20.0]))
 	var invalid_lower_contour_rejected := not bool(state.call("commission_custom_goliath_section", "Invalid Lower", "Kestrel Dynamics", "Sensor Composite", 460.0, 320.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", [], {}, dual_upper_contour, dual_contour_x, [0.0, 10.0, 20.0, 130.0, 20.0, 10.0, 0.0]))
+	var mismatched_lower_x_rejected := not bool(state.call("commission_custom_goliath_section", "Mismatched Lower X", "Kestrel Dynamics", "Sensor Composite", 460.0, 320.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", [], {}, dual_upper_contour, dual_contour_x, dual_lower_contour, 2, [0.0, 50.0]))
+	var crossed_lower_x_rejected := not bool(state.call("commission_custom_goliath_section", "Crossed Lower X", "Kestrel Dynamics", "Sensor Composite", 460.0, 320.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", [], {}, dual_upper_contour, dual_contour_x, dual_lower_contour, 2, [0.0, 20.0, 15.0, 30.0, 50.0, 80.0, 100.0]))
 	var custom_hull_created := bool(state.call("commission_custom_goliath_section", "Aster Survey Wing", "Kestrel Dynamics", "Sensor Composite", 560.0, 340.0, 3.1, 2, "SENSOR", "UNIVERSAL", "SENSOR"))
 	var custom_hull_mismatch_rejected := not bool(state.call("commission_custom_goliath_section", "Mismatch Adapter", "Vanta Salvage Cooperative", "Recovered Rail Alloy", 420.0, 300.0, 2.8, 1, "CARGO", "INDUSTRIAL", "UNIVERSAL"))
 	var custom_hull_joint_offset_rejected := not bool(state.call("commission_custom_goliath_section", "Offset Coupler", "Vanta Salvage Cooperative", "Recovered Rail Alloy", 420.0, 300.0, 2.8, 1, "CARGO", "SENSOR", "INDUSTRIAL", [], {"front_offset":0.8}))
@@ -1151,8 +1491,9 @@ func _run_scene_smoke() -> void:
 	var custom_hull_spec: Dictionary = state.call("goliath_module_spec", "Aster Survey Wing")
 	var custom_hull_coupler_spec: Dictionary = state.call("goliath_module_spec", "Sensor Coupler")
 	var custom_geometry_parts: Array = ["SIDE POD", "REINFORCED SPINE", "SENSOR MAST", "CARGO RAIL", "DOCKING GANTRY", "DEFENSE BULKHEAD"]
-	var custom_geometry_created := bool(state.call("commission_custom_goliath_section", "Composite Survey Module", "Kestrel Dynamics", "Sensor Composite", 420.0, 300.0, 2.8, 1, "SENSOR", "INDUSTRIAL", "UNIVERSAL", custom_geometry_parts, {}, [-30.0, -22.0, -10.0, 10.0, 4.0, -15.0, -20.0]))
+	var custom_geometry_created := bool(state.call("commission_custom_goliath_section", "Composite Survey Module", "Kestrel Dynamics", "Sensor Composite", 420.0, 300.0, 2.8, 1, "SENSOR", "INDUSTRIAL", "UNIVERSAL", custom_geometry_parts, {}, [-30.0, -22.0, -10.0, 10.0, 4.0, -15.0, -20.0], [], [], 5))
 	var custom_geometry_spec: Dictionary = state.call("goliath_module_spec", "Composite Survey Module")
+	var invalid_geometry_layer_count_rejected := not bool(state.call("commission_custom_goliath_section", "Excessive Reinforcement", "Kestrel Dynamics", "Sensor Composite", 420.0, 300.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", [], {}, [], [], [], 9))
 	var nine_vertex_contour: Array[float] = [-40.0, -25.0, -5.0, 12.0, 28.0, 18.0, 4.0, -12.0, -30.0]
 	var nine_vertex_hull_created := bool(state.call("commission_custom_goliath_section", "Nine Vertex Survey", "Kestrel Dynamics", "Sensor Composite", 460.0, 320.0, 2.8, 1, "SENSOR", "UNIVERSAL", "UNIVERSAL", [], {}, nine_vertex_contour))
 	var nine_vertex_hull_spec: Dictionary = state.call("goliath_module_spec", "Nine Vertex Survey")
@@ -1173,7 +1514,7 @@ func _run_scene_smoke() -> void:
 	var custom_hull_tail_accepted := bool(state.call("commission_custom_goliath_section", "Industrial Tail", "Ashfall Forgeworks", "Reinforced Foundry Steel", 420.0, 300.0, 2.8, 1, "INDUSTRIAL", "INDUSTRIAL", "UNIVERSAL"))
 	var incompatible_joint_removal_blocked := not bool(state.call("remove_goliath_module", "Sensor Coupler"))
 	var custom_hull_sequence: Array = state.get("goliath").get("modules", [])
-	var custom_hull_valid: bool = custom_hull_created and custom_hull_match_accepted and custom_hull_joint_offset_rejected and custom_hull_mismatch_rejected and custom_hull_tail_accepted and incompatible_joint_removal_blocked and custom_hull_sequence.has("Aster Survey Wing") and custom_hull_sequence.has("Sensor Coupler") and custom_hull_sequence.has("Industrial Tail") and custom_geometry_created and custom_geometry_spec.get("geometry_parts", []).size() == 6 and custom_geometry_spec.get("geometry_parts", []).has("SENSOR MAST") and custom_geometry_spec.get("geometry_parts", []).has("DOCKING GANTRY") and custom_geometry_spec.get("geometry_parts", []).has("DEFENSE BULKHEAD") and custom_geometry_spec.get("geometry_contour", []).size() == 7 and is_equal_approx(float(custom_geometry_spec.get("geometry_contour", [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])[3]), 10.0) and nine_vertex_hull_created and nine_vertex_hull_removed and nine_vertex_hull_spec.get("geometry_contour", []).size() == 9 and is_equal_approx(float(nine_vertex_hull_spec.get("geometry_contour", [0.0])[4]), 28.0) and freeform_hull_created and freeform_hull_removed and invalid_freeform_order_rejected and freeform_hull_spec.get("geometry_contour_x", []).size() == 7 and is_equal_approx(float(freeform_hull_spec.get("geometry_contour_x", [0.0])[2]), 27.0) and oversized_contour_rejected and dense_sixty_four_created and dense_sixty_four_removed and dense_sixty_four_spec.get("geometry_contour", []).size() == 64 and dual_contour_created and dual_contour_removed and dual_contour_spec.get("geometry_lower_contour", []).size() == 7 and dual_contour_spec.get("geometry_contour_x", []).size() == 7 and mismatched_lower_contour_rejected and invalid_lower_contour_rejected and sixty_five_vertex_rejected and nonnumeric_contour_rejected and oversized_component_list_rejected and duplicate_geometry_rejected and float(custom_hull_spec.get("length", 0.0)) == 560.0 and str(custom_hull_spec.get("profile", "")) == "SENSOR" and str(custom_hull_spec.get("rear_connector", "")) == "SENSOR" and is_equal_approx(float(custom_hull_coupler_spec.get("front_port_offset", -1.0)), 0.2) and is_equal_approx(float(custom_hull_coupler_spec.get("front_port_angle", -1.0)), 5.0) and is_equal_approx(float(custom_hull_coupler_spec.get("front_port_width", -1.0)), 2.6) and custom_hull_spec.get("install_tags", []).has("SENSOR") and int(state.get("credits")) < custom_hull_credits
+	var custom_hull_valid: bool = custom_hull_created and custom_hull_match_accepted and custom_hull_joint_offset_rejected and custom_hull_mismatch_rejected and custom_hull_tail_accepted and incompatible_joint_removal_blocked and custom_hull_sequence.has("Aster Survey Wing") and custom_hull_sequence.has("Sensor Coupler") and custom_hull_sequence.has("Industrial Tail") and custom_geometry_created and int(custom_geometry_spec.get("geometry_layers", 0)) == 5 and invalid_geometry_layer_count_rejected and custom_geometry_spec.get("geometry_parts", []).size() == 6 and custom_geometry_spec.get("geometry_parts", []).has("SENSOR MAST") and custom_geometry_spec.get("geometry_parts", []).has("DOCKING GANTRY") and custom_geometry_spec.get("geometry_parts", []).has("DEFENSE BULKHEAD") and custom_geometry_spec.get("geometry_contour", []).size() == 7 and is_equal_approx(float(custom_geometry_spec.get("geometry_contour", [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])[3]), 10.0) and nine_vertex_hull_created and nine_vertex_hull_removed and nine_vertex_hull_spec.get("geometry_contour", []).size() == 9 and is_equal_approx(float(nine_vertex_hull_spec.get("geometry_contour", [0.0])[4]), 28.0) and freeform_hull_created and freeform_hull_removed and invalid_freeform_order_rejected and freeform_hull_spec.get("geometry_contour_x", []).size() == 7 and is_equal_approx(float(freeform_hull_spec.get("geometry_contour_x", [0.0])[2]), 27.0) and oversized_contour_rejected and dense_sixty_four_created and dense_sixty_four_removed and dense_sixty_four_spec.get("geometry_contour", []).size() == 64 and dual_contour_created and dual_contour_removed and dual_contour_spec.get("geometry_lower_contour", []).size() == 7 and dual_contour_spec.get("geometry_contour_x", []).size() == 7 and dual_contour_spec.get("geometry_lower_contour_x", []).size() == 7 and is_equal_approx(float(dual_contour_spec.get("geometry_lower_contour_x", [0.0, 0.0, 0.0])[2]), 20.0) and dual_lower_interpolation and lower_vertex_footprint_clearance and mismatched_lower_contour_rejected and invalid_lower_contour_rejected and mismatched_lower_x_rejected and crossed_lower_x_rejected and sixty_five_vertex_rejected and nonnumeric_contour_rejected and oversized_component_list_rejected and duplicate_geometry_rejected and float(custom_hull_spec.get("length", 0.0)) == 560.0 and str(custom_hull_spec.get("profile", "")) == "SENSOR" and str(custom_hull_spec.get("rear_connector", "")) == "SENSOR" and is_equal_approx(float(custom_hull_coupler_spec.get("front_port_offset", -1.0)), 0.2) and is_equal_approx(float(custom_hull_coupler_spec.get("front_port_angle", -1.0)), 5.0) and is_equal_approx(float(custom_hull_coupler_spec.get("front_port_width", -1.0)), 2.6) and custom_hull_spec.get("install_tags", []).has("SENSOR") and int(state.get("credits")) < custom_hull_credits
 	var invalid_custom_hull := not bool(state.call("commission_custom_goliath_section", "Bad Section", "Unknown Manufacturer", "Unknown Alloy", 120.0, 90.0, 1.0, 0, "INVALID"))
 	var reserved_custom_hull_rejected := not bool(state.call("commission_custom_goliath_section", "Auxiliary Deck", "Kestrel Dynamics", "Lattice Alloy", 420.0, 300.0, 2.8, 1, "LATTICE"))
 	var custom_hull_ship_length := float(state.call("goliath_ship_length"))
@@ -1244,6 +1585,7 @@ func _run_scene_smoke() -> void:
 		quit(1)
 		return
 	print("LOGIC_SMOKE_PASS // move slots, derived stats, hull compatibility and move metadata")
+	var goliath_touch_focus_release := false
 	for scene_path in SCENES:
 		var packed := load(scene_path) as PackedScene
 		if packed == null:
@@ -1549,6 +1891,14 @@ func _run_scene_smoke() -> void:
 				return
 			state.call("set_pilot_integrity", 100)
 		if scene_path == "res://goliath.tscn":
+			var original_touch_axis := float(instance.get("touch_axis"))
+			var original_touch_velocity: Vector2 = instance.get("velocity")
+			instance.set("touch_axis", 1.0)
+			instance.set("velocity", Vector2(120.0, 0.0))
+			instance.call("_notification", Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+			goliath_touch_focus_release = is_zero_approx(float(instance.get("touch_axis"))) and is_zero_approx((instance.get("velocity") as Vector2).x)
+			instance.set("touch_axis", original_touch_axis)
+			instance.set("velocity", original_touch_velocity)
 			var morrow_ambient_label := instance.find_child("MorrowAmbientGuidance", true, false) as Label
 			var morrow_ambient_speak := instance.find_child("MorrowAmbientSpeakButton", true, false) as Button
 			var cutaway_toggle := instance.find_child("GoliathCutawayToggle", true, false) as Button
@@ -1773,22 +2123,32 @@ func _run_scene_smoke() -> void:
 			var morrow_stop_button := instance.find_child("MorrowStopVoiceButton", true, false) as Button
 			var morrow_call_button := instance.find_child("MorrowShipwideCallButton", true, false) as Button
 			var morrow_auto_voice_button := instance.find_child("MorrowAutoVoiceToggle", true, false) as Button
+			var interior_construction_response := str(instance.call("_morrow_response", "INTERIOR CONSTRUCTION"))
+			var live_modules: Array = state.get("goliath").get("modules", [])
+			var live_compartments: Array = state.call("goliath_compartment_layout")
+			var live_furnishings: Array = state.get("goliath").get("interior_objects", [])
+			var live_installations: Array = state.get("goliath").get("installed", [])
+			var morrow_construction_context_valid := interior_construction_response.contains("%d hull modules" % live_modules.size()) and interior_construction_response.contains("%d physical compartments" % live_compartments.size()) and interior_construction_response.contains("%d furnishings" % live_furnishings.size()) and interior_construction_response.contains("%d installations" % live_installations.size())
+			if not morrow_construction_context_valid:
+				push_error("LOGIC_SMOKE_FAIL // Morrow interior construction context modules=%d compartments=%d furnishings=%d installations=%d" % [live_modules.size(), live_compartments.size(), live_furnishings.size(), live_installations.size()])
+				quit(1)
+				return
 			if morrow_speak_button == null or morrow_stop_button == null or morrow_call_button == null or morrow_auto_voice_button == null or not instance.has_method("_speak_morrow_response") or not instance.has_method("_morrow_event_state"):
 				push_error("SCENE_SMOKE_FAIL // Morrow shipwide call and native voice controls")
 				quit(1)
 				return
 			var original_breach_state := bool(state.get("breach_active"))
-			var original_hull_integrity := int(state.get("goliath_integrity"))
-			var original_pilot_integrity := int(state.get("pilot_integrity"))
+			var morrow_event_original_hull_integrity := int(state.get("goliath_integrity"))
+			var morrow_event_original_pilot_integrity := int(state.get("pilot_integrity"))
 			state.set("breach_active", true)
 			var morrow_event_breach: Dictionary = instance.call("_morrow_event_state")
 			state.set("breach_active", false)
 			state.set("goliath_integrity", 20)
 			var morrow_event_hull: Dictionary = instance.call("_morrow_event_state")
-			state.set("goliath_integrity", original_hull_integrity)
+			state.set("goliath_integrity", morrow_event_original_hull_integrity)
 			state.set("pilot_integrity", 20)
 			var morrow_event_pilot: Dictionary = instance.call("_morrow_event_state")
-			state.set("pilot_integrity", original_pilot_integrity)
+			state.set("pilot_integrity", morrow_event_original_pilot_integrity)
 			state.set("breach_active", original_breach_state)
 			if str(morrow_event_breach.get("key", "")) != "BOARDING_BREACH" or str(morrow_event_hull.get("key", "")) != "HULL_CRITICAL" or str(morrow_event_pilot.get("key", "")) != "PILOT_CRITICAL":
 				push_error("LOGIC_SMOKE_FAIL // Morrow event-triggered priority voice states")
@@ -1799,7 +2159,7 @@ func _run_scene_smoke() -> void:
 			state.set("breach_active", false)
 			state.set("goliath_integrity", 20)
 			var morrow_hull_priority := str(state.call("morrow_shipwide_status")).contains("HULL INTEGRITY CRITICAL")
-			state.set("goliath_integrity", original_hull_integrity)
+			state.set("goliath_integrity", morrow_event_original_hull_integrity)
 			state.set("breach_active", original_breach_state)
 			if not morrow_breach_priority or not morrow_hull_priority:
 				push_error("LOGIC_SMOKE_FAIL // Morrow contextual shipwide priority assessment")
@@ -1835,7 +2195,7 @@ func _run_scene_smoke() -> void:
 			var morrow_foundry_assessment := str(instance.call("_morrow_event_assessment", "World Foundry approved content entry"))
 			var morrow_joint_assessment := str(instance.call("_morrow_event_assessment", "Hull joint connector validated"))
 			var morrow_event_analysis_valid := morrow_phase_assessment.contains("new telegraph cadence") and morrow_victory_assessment.contains("command threat is neutralized") and morrow_bounty_assessment.contains("matchup performance") and morrow_region_assessment.contains("location-bound") and morrow_skill_assessment.contains("Jockey's own capabilities") and morrow_foundry_assessment.contains("owner review") and morrow_joint_assessment.contains("connector family")
-			var new_morrow_topics_valid := jockey_development_report.contains("Jockey development") and manufacturer_network_report.contains("standard products") and field_contract_report.contains("completed") and boarding_doctrine_report.contains("physical transfer points")
+			var new_morrow_topics_valid := jockey_development_report.contains("Jockey development") and manufacturer_network_report.contains("standard products") and field_contract_report.contains("completed") and boarding_doctrine_report.contains("physical transfer points") and boarding_doctrine_report.contains("sealed internal doors") and (boarding_doctrine_report.contains("dedicated security role") or boarding_doctrine_report.contains("security-assigned compartments")) and boarding_doctrine_report.contains("compartment plan")
 			if not morrow_memory_recorded or ship_report.is_empty() or pilot_report.is_empty() or deployment_report.is_empty() or priority_report.is_empty() or case_intelligence_report.is_empty() or not case_intelligence_report.contains("persistent evidence notes") or not case_intelligence_report.contains("Funded reconnaissance") or not case_intelligence_report.contains("regional operations and field contracts") or hull_joint_report.is_empty() or not hull_joint_report.contains("physical sections") or not morrow_geometry_report.contains("9 contour vertices / 3 composed components") or not approved_archive_report.contains("owner-approved entries") or not approved_archive_report.contains("mission contracts") or not approved_archive_report.contains("NPC contacts") or not new_morrow_topics_valid or not morrow_event_analysis_valid or not ship_report.contains("Operational rapport") or not deployment_report.contains("Most recent event"):
 				push_error("SCENE_SMOKE_FAIL // Morrow status dialogue ship=%s pilot=%s deployment=%s priority=%s case=%s hull=%s geometry=%s archive=%s topics=%s events=%s rapport=%s recent=%s" % [str(not ship_report.is_empty()), str(not pilot_report.is_empty()), str(not deployment_report.is_empty()), str(not priority_report.is_empty()), str(case_intelligence_report.contains("persistent evidence notes") and case_intelligence_report.contains("Funded reconnaissance") and case_intelligence_report.contains("regional operations and field contracts")), str(hull_joint_report.contains("physical sections")), str(morrow_geometry_report), str(approved_archive_report), str(new_morrow_topics_valid), str(morrow_event_analysis_valid), str(ship_report.contains("Operational rapport")), str(deployment_report.contains("Most recent event"))])
 				quit(1)
@@ -1849,6 +2209,36 @@ func _run_scene_smoke() -> void:
 			var offline_npc_active := offline_fighters_after.size() == 2 and float(offline_fighters_after[1].get("cpu_cooldown", 0.0)) < npc_cooldown_before
 			if not offline_npc_initial or not offline_npc_active:
 				push_error("SCENE_SMOKE_FAIL // Offline NPC Bounty initialization/AI initial=%s active=%s" % [str(offline_npc_initial), str(offline_npc_active)])
+				quit(1)
+				return
+			var saved_projectile_fighters: Array[Dictionary] = []
+			for saved_fighter in instance.get("fighters") as Array:
+				saved_projectile_fighters.append((saved_fighter as Dictionary).duplicate(true))
+			var projectile_fighters: Array[Dictionary] = saved_projectile_fighters.duplicate(true)
+			var projectile_owner: Dictionary = projectile_fighters[0]
+			var projectile_target: Dictionary = projectile_fighters[1]
+			projectile_owner["pos"] = Vector2(450.0, 390.0)
+			projectile_owner["invuln"] = 0.0
+			projectile_target["pos"] = Vector2(600.0, 390.0)
+			projectile_target["health"] = 100.0
+			projectile_target["invuln"] = 0.0
+			projectile_fighters[0] = projectile_owner
+			projectile_fighters[1] = projectile_target
+			instance.set("fighters", projectile_fighters)
+			var projectile_test_shot: Dictionary = {"owner":0,"x":450.0,"y":390.0,"vx":2000.0,"vy":0.0,"radius":8.0,"damage":15.0,"knockback":220.0,"life":1.0,"color":Color.WHITE}
+			var projectile_test_shots: Array[Dictionary] = [projectile_test_shot]
+			instance.set("arena_projectiles", projectile_test_shots)
+			instance.call("_update_arena_projectiles", 0.1)
+			var swept_projectile_fighters: Array = instance.get("fighters")
+			var swept_projectile_health := float(swept_projectile_fighters[1].get("health", 100.0))
+			var swept_projectile_remaining := (instance.get("arena_projectiles") as Array).size()
+			var swept_projectile_invulnerability := float(swept_projectile_fighters[1].get("invuln", -1.0))
+			var swept_projectile_position: Vector2 = swept_projectile_fighters[1].get("pos", Vector2.ZERO)
+			var swept_projectile_hit := absf(swept_projectile_health - 85.0) < 0.001 and swept_projectile_remaining == 0
+			var swept_geometry_valid := bool(instance.call("_segment_hits_circle", Vector2(0.0, 0.0), Vector2(100.0, 0.0), Vector2(50.0, 15.0), 16.0)) and not bool(instance.call("_segment_hits_circle", Vector2(0.0, 0.0), Vector2(100.0, 0.0), Vector2(50.0, 20.0), 16.0))
+			instance.set("fighters", saved_projectile_fighters)
+			if not swept_projectile_hit or not swept_geometry_valid:
+				push_error("LOGIC_SMOKE_FAIL // Swept projectile collision hit=%s geometry=%s health=%.1f remaining=%d invuln=%.1f target=%s" % [str(swept_projectile_hit), str(swept_geometry_valid), swept_projectile_health, swept_projectile_remaining, swept_projectile_invulnerability, str(swept_projectile_position)])
 				quit(1)
 				return
 			var joystick_press := InputEventScreenTouch.new()
@@ -1889,7 +2279,7 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://lane_battler.tscn":
-			var original_pilot_integrity := int(state.get("pilot_integrity"))
+			var lane_original_pilot_integrity := int(state.get("pilot_integrity"))
 			var pilot_test_towers: Array = instance.get("towers").duplicate(true)
 			var pilot_test_core: Dictionary = pilot_test_towers[0]
 			pilot_test_core["hp"] = 100.0
@@ -1917,7 +2307,7 @@ func _run_scene_smoke() -> void:
 			instance.set("pilot_respawn_timer", 0.1)
 			instance.call("_update_pilot_respawn", 5.0)
 			var core_prevents_replacement := bool(instance.get("pilot_destroyed")) and int(instance.get("pilot_integrity")) == 0
-			state.set("pilot_integrity", original_pilot_integrity)
+			state.set("pilot_integrity", lane_original_pilot_integrity)
 			if not pilot_damage_applied or not pilot_replaced or not core_prevents_replacement:
 				push_error("LOGIC_SMOKE_FAIL // damage=%s start_hp=%d after_damage=%d replaced=%s respawns_before=%d respawns_after=%d corelock=%s destroyed=%s hp=%d" % [str(pilot_damage_applied), starting_pilot_hp, int(instance.get("pilot_integrity")), str(pilot_replaced), respawns_before, int(instance.get("pilot_respawns")), str(core_prevents_replacement), str(instance.get("pilot_destroyed")), int(instance.get("pilot_integrity"))])
 				quit(1)
@@ -2030,9 +2420,21 @@ func _run_scene_smoke() -> void:
 			var saved_morrow_history: Array[String] = []
 			for prior_morrow_event in state.get("morrow_history"):
 				saved_morrow_history.append(str(prior_morrow_event))
+			var acceptance_profile_path := str(state.get("profile_save_path"))
+			state.set("mission_day", Time.get_date_string_from_system())
+			state.set("mission_used_today", false)
+			state.set("active_mission", "")
+			state.set("active_mission_variant", "")
+			state.set("profile_save_path", "user://mj_missing_mission_accept_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			var failed_acceptance_rejected := not bool(state.call("accept_mission", "kestrel_signal_intercept", "Kestrel Reach", "CONTROLLED"))
+			var failed_acceptance_rolled_back := str(state.get("active_mission")).is_empty() and str(state.get("active_mission_variant")).is_empty() and not bool(state.get("mission_used_today"))
+			state.set("profile_save_path", acceptance_profile_path)
+			var acceptance_transaction_valid := failed_acceptance_rejected and failed_acceptance_rolled_back
 			state.set("mission_day", Time.get_date_string_from_system())
 			state.set("mission_used_today", true)
 			state.set("active_mission", "")
+			var wrong_contract_region_rejected := not bool(state.call("accept_mission", "kestrel_signal_intercept", "Vanta Reach", "CONTROLLED"))
+			var invalid_contract_approach_rejected := not bool(state.call("accept_mission", "kestrel_signal_intercept", "Kestrel Reach", "UNBOUNDED"))
 			var daily_contract_restriction_removed := bool(state.call("accept_mission", "kestrel_signal_intercept", "Kestrel Reach", "CONTROLLED"))
 			state.set("mission_used_today", saved_daily_mission_flag)
 			state.set("mission_day", saved_mission_day)
@@ -2043,7 +2445,7 @@ func _run_scene_smoke() -> void:
 			state.set("morrow_arc_stage", saved_morrow_arc_stage)
 			state.set("morrow_history", saved_morrow_history)
 			state.call("save_profile")
-			var contract_catalog_valid := contracts.size() == 12 and daily_contract_restriction_removed
+			var contract_catalog_valid := contracts.size() == 12 and daily_contract_restriction_removed and wrong_contract_region_rejected and invalid_contract_approach_rejected and acceptance_transaction_valid
 			var contract_ids: Dictionary = {}
 			var mission_test_failures: Array[String] = []
 			if contracts.size() != 12:
@@ -2070,6 +2472,17 @@ func _run_scene_smoke() -> void:
 			var original_case_credits := int(state.get("credits"))
 			instance.call("_choose_investigation", "kestrel_signal_intercept", "trace_timing")
 			var investigation_saved := bool(state.call("has_investigation_note", "kestrel_signal_intercept", "trace_timing"))
+			var investigation_profile_path := str(state.get("profile_save_path"))
+			var evidence_failure_notes: Array = (state.get("investigation_notes") as Array).duplicate(true)
+			var evidence_failure_standing: Dictionary = (state.get("organization_standing") as Dictionary).duplicate(true)
+			var evidence_failure_history: Array = (state.get("morrow_history") as Array).duplicate(true)
+			var evidence_failure_rapport := int(state.get("morrow_rapport"))
+			var evidence_failure_arc := int(state.get("morrow_arc_stage"))
+			state.set("profile_save_path", "user://mj_missing_evidence_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			var evidence_failure_rejected := not bool(state.call("record_investigation_note", "kestrel_signal_intercept", "challenge_source", "kestrel_relay_authority", "This clue must roll back if storage is unavailable."))
+			var evidence_failure_rolled_back := (state.get("investigation_notes") as Array) == evidence_failure_notes and (state.get("organization_standing") as Dictionary) == evidence_failure_standing and (state.get("morrow_history") as Array) == evidence_failure_history and int(state.get("morrow_rapport")) == evidence_failure_rapport and int(state.get("morrow_arc_stage")) == evidence_failure_arc
+			state.set("profile_save_path", investigation_profile_path)
+			var evidence_transaction_valid := evidence_failure_rejected and evidence_failure_rolled_back
 			var investigation_duplicate_rejected := not bool(state.call("record_investigation_note", "kestrel_signal_intercept", "trace_timing", "kestrel_relay_authority", "Duplicate clue."))
 			var investigation_foreign_choice_rejected := not bool(state.call("record_investigation_note", "kestrel_signal_intercept", "reconcile_manifest", "kestrel_relay_authority", "Foreign regional clue."))
 			var investigation_standing_valid := int(state.call("organization_reputation", "kestrel_relay_authority")) == mini(20, int(original_organization_standing.get("kestrel_relay_authority", 0)) + 1)
@@ -2083,6 +2496,17 @@ func _run_scene_smoke() -> void:
 			var second_evidence_saved := bool(state.call("record_investigation_note", "kestrel_signal_intercept", "challenge_source", "kestrel_relay_authority", "Synthetic second evidence."))
 			var third_evidence_saved := bool(state.call("record_investigation_note", "kestrel_signal_intercept", "request_archive", "kestrel_relay_authority", "Synthetic third evidence."))
 			var case_ready_after_three := bool(state.call("investigation_case_ready", "kestrel_signal_intercept"))
+			var case_failure_resolved: Array = (state.get("resolved_investigation_cases") as Array).duplicate(true)
+			var case_failure_credits := int(state.get("credits"))
+			var case_failure_standing: Dictionary = (state.get("organization_standing") as Dictionary).duplicate(true)
+			var case_failure_history: Array = (state.get("morrow_history") as Array).duplicate(true)
+			var case_failure_rapport := int(state.get("morrow_rapport"))
+			var case_failure_arc := int(state.get("morrow_arc_stage"))
+			state.set("profile_save_path", "user://mj_missing_case_synthesis_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			var case_failure_rejected := not bool(state.call("resolve_investigation_case", "kestrel_signal_intercept"))
+			var case_failure_rolled_back := (state.get("resolved_investigation_cases") as Array) == case_failure_resolved and int(state.get("credits")) == case_failure_credits and (state.get("organization_standing") as Dictionary) == case_failure_standing and (state.get("morrow_history") as Array) == case_failure_history and int(state.get("morrow_rapport")) == case_failure_rapport and int(state.get("morrow_arc_stage")) == case_failure_arc
+			state.set("profile_save_path", investigation_profile_path)
+			var case_transaction_valid := case_failure_rejected and case_failure_rolled_back
 			instance.call("_show_contact", "kestrel_signal_intercept")
 			var synthesis_button := (instance.get("contact_choices") as HBoxContainer).get_child(3) as Button
 			var synthesis_button_ready := synthesis_button != null and not synthesis_button.disabled and synthesis_button.text.contains("SYNTHESIZE CASE")
@@ -2177,6 +2601,38 @@ func _run_scene_smoke() -> void:
 			regional_intel_scene.queue_free()
 			await process_frame
 			var regional_intel_scope_valid := bool(state.call("regional_investigation_intel_active", "Kestrel Reach")) and not bool(state.call("regional_investigation_intel_active", "Vanta Reach"))
+			var mission_completion_path := str(state.get("profile_save_path"))
+			var mission_completion_credits := int(state.get("credits"))
+			var mission_completion_count := int(state.get("mission_count"))
+			var mission_completion_list: Array = (state.get("completed_missions") as Array).duplicate(true)
+			var mission_completion_standing: Dictionary = (state.get("organization_standing") as Dictionary).duplicate(true)
+			var mission_completion_owned: Array = (state.get("owned_products") as Array).duplicate(true)
+			var mission_completion_support: Array = (state.get("location_support") as Array).duplicate(true)
+			var mission_completion_mastery: Dictionary = (state.get("manufacturer_part_mastery") as Dictionary).duplicate(true)
+			var mission_completion_jockey: Dictionary = (state.get("jockey") as Dictionary).duplicate(true)
+			var mission_completion_unlocks: Array = (state.get("jockey_skill_unlocks") as Array).duplicate(true)
+			var mission_completion_history: Array = (state.get("morrow_history") as Array).duplicate(true)
+			var mission_completion_rapport := int(state.get("morrow_rapport"))
+			var mission_completion_arc := int(state.get("morrow_arc_stage"))
+			state.set("active_mission", "kestrel_signal_intercept")
+			state.set("active_mission_variant", "CONTROLLED")
+			state.set("current_location", "Kestrel Reach")
+			state.set("profile_save_path", "user://mj_missing_mission_completion_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			state.call("complete_mission", "kestrel_signal_intercept", 145)
+			var mission_completion_rollback_valid := int(state.get("credits")) == mission_completion_credits and int(state.get("mission_count")) == mission_completion_count and (state.get("completed_missions") as Array) == mission_completion_list and str(state.get("active_mission")) == "kestrel_signal_intercept" and str(state.get("active_mission_variant")) == "CONTROLLED" and (state.get("organization_standing") as Dictionary) == mission_completion_standing and (state.get("owned_products") as Array) == mission_completion_owned and (state.get("location_support") as Array) == mission_completion_support and (state.get("manufacturer_part_mastery") as Dictionary) == mission_completion_mastery and (state.get("jockey") as Dictionary) == mission_completion_jockey and (state.get("jockey_skill_unlocks") as Array) == mission_completion_unlocks and (state.get("morrow_history") as Array) == mission_completion_history and int(state.get("morrow_rapport")) == mission_completion_rapport and int(state.get("morrow_arc_stage")) == mission_completion_arc
+			state.set("profile_save_path", mission_completion_path)
+			state.set("credits", mission_completion_credits)
+			state.set("mission_count", mission_completion_count)
+			state.set("completed_missions", mission_completion_list)
+			state.set("organization_standing", mission_completion_standing)
+			state.set("owned_products", mission_completion_owned)
+			state.set("location_support", mission_completion_support)
+			state.set("manufacturer_part_mastery", mission_completion_mastery)
+			state.set("jockey", mission_completion_jockey)
+			state.set("jockey_skill_unlocks", mission_completion_unlocks)
+			state.set("morrow_history", mission_completion_history)
+			state.set("morrow_rapport", mission_completion_rapport)
+			state.set("morrow_arc_stage", mission_completion_arc)
 			intel_cases.clear()
 			for old_case in intel_case_backup:
 				intel_cases.append(str(old_case))
@@ -2186,7 +2642,15 @@ func _run_scene_smoke() -> void:
 			var legacy_contacts_valid := str(kestrel_contact.get("name", "")) == "Mara Venn" and str(vanta_contact.get("name", "")) == "Juno Rake" and str(ashfall_contact.get("name", "")) == "Dax Orin"
 			if not legacy_contacts_valid:
 				mission_test_failures.append("legacy contacts %s / %s / %s" % [str(kestrel_contact.get("name", "")), str(vanta_contact.get("name", "")), str(ashfall_contact.get("name", ""))])
-			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid or investigation_choice_count != 4 or not investigation_saved or not investigation_duplicate_rejected or not investigation_foreign_choice_rejected or not investigation_standing_valid or investigation_notes_found.size() != 1 or not investigation_note_visible or not recorded_choice_disabled or not case_locked_before_all_evidence or not second_evidence_saved or not third_evidence_saved or not case_ready_after_three or not synthesis_button_ready or not case_resolved_once or not case_reward_valid or not duplicate_case_rejected or not case_standing_valid or not case_intel_active or not case_intel_briefing or not case_intel_reward or not regional_case_intel_active or not regional_case_intel_briefing or not regional_case_no_duplicate_reward or not regional_intel_scope_valid:
+			if not acceptance_transaction_valid:
+				mission_test_failures.append("mission acceptance persistence rollback")
+			if not evidence_transaction_valid:
+				mission_test_failures.append("investigation evidence persistence rollback")
+			if not case_transaction_valid:
+				mission_test_failures.append("investigation synthesis persistence rollback")
+			if not mission_completion_rollback_valid:
+				mission_test_failures.append("mission completion persistence rollback")
+			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid or investigation_choice_count != 4 or not investigation_saved or not investigation_duplicate_rejected or not evidence_transaction_valid or not case_transaction_valid or not investigation_foreign_choice_rejected or not investigation_standing_valid or investigation_notes_found.size() != 1 or not investigation_note_visible or not recorded_choice_disabled or not case_locked_before_all_evidence or not second_evidence_saved or not third_evidence_saved or not case_ready_after_three or not synthesis_button_ready or not case_resolved_once or not case_reward_valid or not duplicate_case_rejected or not case_standing_valid or not case_intel_active or not case_intel_briefing or not case_intel_reward or not regional_case_intel_active or not regional_case_intel_briefing or not regional_case_no_duplicate_reward or not regional_intel_scope_valid or not mission_completion_rollback_valid:
 				push_error("LOGIC_SMOKE_FAIL // Twelve regional contracts, boss hunts, evidence synthesis and campaign objective wiring // " + str(mission_test_failures))
 				quit(1)
 				return
@@ -2196,6 +2660,8 @@ func _run_scene_smoke() -> void:
 			var front_angle_control := instance.find_child("CustomHullFrontPortAngle", true, false) as SpinBox
 			var rear_angle_control := instance.find_child("CustomHullRearPortAngle", true, false) as SpinBox
 			var passage_width_control := instance.find_child("CustomHullPassageWidth", true, false) as SpinBox
+			var geometry_layer_control := instance.find_child("CustomHullInternalLayers", true, false) as SpinBox
+			var fabrication_quote := instance.find_child("CustomHullFabricationQuote", true, false) as Label
 			var contour_front_control := instance.find_child("CustomHullContourFront", true, false) as SpinBox
 			var contour_front_sixth_control := instance.find_child("CustomHullContourFrontSixth", true, false) as SpinBox
 			var contour_rear_sixth_control := instance.find_child("CustomHullContourRearSixth", true, false) as SpinBox
@@ -2211,20 +2677,27 @@ func _run_scene_smoke() -> void:
 			var last_contour_control := instance.find_child("CustomHullContourExtra64", true, false) as SpinBox
 			var lower_contour_control := instance.find_child("CustomHullLowerContour08", true, false) as SpinBox
 			var last_lower_contour_control := instance.find_child("CustomHullLowerContour64", true, false) as SpinBox
+			var lower_contour_x_control := instance.find_child("CustomHullLowerContourX08", true, false) as SpinBox
+			var last_lower_contour_x_control := instance.find_child("CustomHullLowerContourX64", true, false) as SpinBox
 			var geometry_picker_f := instance.find_child("CustomHullGeometryPartF", true, false) as OptionButton
 			var geometry_picker_count := 0
 			for component_letter in ["A", "B", "C", "D", "E", "F"]:
 				if instance.find_child("CustomHullGeometryPart" + component_letter, true, false) is OptionButton:
 					geometry_picker_count += 1
-			var connector_controls_valid := front_offset_control != null and rear_offset_control != null and front_angle_control != null and rear_angle_control != null and passage_width_control != null and contour_front_control != null and contour_front_quarter_control != null and contour_center_control != null and contour_rear_quarter_control != null and contour_front_sixth_control != null and contour_rear_sixth_control != null and contour_rear_control != null and add_contour_vertex != null and remove_contour_vertex != null and contour_count_label != null and extra_contour_control != null and contour_x_control != null and last_contour_control != null and lower_contour_control != null and last_lower_contour_control != null and geometry_picker_f != null and geometry_picker_count == 6
+			var connector_controls_valid := front_offset_control != null and rear_offset_control != null and front_angle_control != null and rear_angle_control != null and passage_width_control != null and geometry_layer_control != null and fabrication_quote != null and geometry_layer_control.min_value == 0.0 and geometry_layer_control.max_value == 8.0 and contour_front_control != null and contour_front_quarter_control != null and contour_center_control != null and contour_rear_quarter_control != null and contour_front_sixth_control != null and contour_rear_sixth_control != null and contour_rear_control != null and add_contour_vertex != null and remove_contour_vertex != null and contour_count_label != null and extra_contour_control != null and contour_x_control != null and last_contour_control != null and lower_contour_control != null and last_lower_contour_control != null and lower_contour_x_control != null and last_lower_contour_x_control != null and geometry_picker_f != null and geometry_picker_count == 6
 			if connector_controls_valid:
+				geometry_layer_control.value = 4.0
+				var reinforcement_quote_valid := fabrication_quote.text.contains("4 REINFORCEMENT LAYERS")
+				geometry_layer_control.value = 2.0
+				connector_controls_valid = connector_controls_valid and reinforcement_quote_valid
 				add_contour_vertex.emit_signal("pressed")
 				var extra_field := extra_contour_control.get_parent() as Control
-				var expanded_contour_ui := extra_field != null and extra_field.visible and contour_count_label.text == "8 / 64 TOP VERTICES"
+				var expanded_contour_ui := extra_field != null and extra_field.visible and contour_count_label.text == "8 / 64 PAIRED TOP / LOWER VERTICES"
 				var expanded_horizontal_vertex_ui := (contour_x_control.get_parent() as Control).visible
 				var expanded_lower_vertex_ui := (lower_contour_control.get_parent() as Control).visible
+				var expanded_lower_horizontal_ui := (lower_contour_x_control.get_parent() as Control).visible
 				remove_contour_vertex.emit_signal("pressed")
-				connector_controls_valid = expanded_contour_ui and expanded_horizontal_vertex_ui and expanded_lower_vertex_ui and extra_field != null and not extra_field.visible and contour_count_label.text == "7 / 64 TOP VERTICES"
+				connector_controls_valid = expanded_contour_ui and expanded_horizontal_vertex_ui and expanded_lower_vertex_ui and expanded_lower_horizontal_ui and extra_field != null and not extra_field.visible and not (lower_contour_x_control.get_parent() as Control).visible and contour_count_label.text == "7 / 64 PAIRED TOP / LOWER VERTICES"
 			if not connector_controls_valid:
 				push_error("SCENE_SMOKE_FAIL // Hull Assembly Bay dimensional connector joint editor")
 				quit(1)
@@ -2261,15 +2734,38 @@ func _run_scene_smoke() -> void:
 			var saved_marksman_player_x := float(instance.get("player_x"))
 			var saved_marksman_player_deck := int(instance.get("player_deck"))
 			var saved_marksman_integrity := int(instance.get("player_integrity"))
-			instance.set("boarding_projectiles", [])
+			var saved_marksman_hit_timer := float(instance.get("player_hit_timer"))
+			var empty_boarding_projectiles: Array[Dictionary] = []
+			instance.set("boarding_projectiles", empty_boarding_projectiles)
 			instance.set("player_x", 500.0)
 			instance.set("player_deck", 0)
 			var marksman_fired := bool(instance.call("_fire_marksman_shot", {"role":"MARKSMAN","x":760.0,"deck":0,"damage":9})) and not (instance.get("boarding_projectiles") as Array).is_empty() and bool((instance.get("boarding_projectiles") as Array)[0].get("hostile", false))
+			var swept_boarding_test_enemies: Array[Dictionary] = [{"role":"RAIDER","x":600.0,"deck":0,"hp":50.0,"max_hp":50.0,"squad_id":1}]
+			instance.set("enemies", swept_boarding_test_enemies)
+			var friendly_boarding_test_shots: Array[Dictionary] = [{"x":450.0,"y":float(instance.call("_floor_y", 0)) - 42.0,"vx":2000.0,"vy":0.0,"radius":8.0,"damage":15.0,"life":1.0,"deck":0,"hostile":false}]
+			instance.set("boarding_projectiles", friendly_boarding_test_shots)
+			instance.call("_update_boarding_projectiles", 0.1)
+			var swept_boarding_enemies: Array = instance.get("enemies")
+			var swept_boarding_projectile_hit := swept_boarding_enemies.size() == 1 and absf(float(swept_boarding_enemies[0].get("hp", 50.0)) - 35.0) < 0.001 and (instance.get("boarding_projectiles") as Array).is_empty()
+			instance.set("enemies", empty_boarding_projectiles)
+			instance.set("player_x", 600.0)
+			instance.set("player_deck", 0)
+			instance.set("player_integrity", 100)
+			instance.set("player_hit_timer", 0.0)
+			var saved_guard_active := bool(instance.get("guard_active"))
+			instance.set("guard_active", false)
+			var hostile_boarding_test_shots: Array[Dictionary] = [{"x":450.0,"y":float(instance.call("_floor_y", 0)) - 42.0,"vx":2000.0,"vy":0.0,"radius":8.0,"damage":10.0,"life":1.0,"deck":0,"hostile":true}]
+			instance.set("boarding_projectiles", hostile_boarding_test_shots)
+			instance.call("_update_boarding_projectiles", 0.1)
+			var swept_hostile_projectile_hit := int(instance.get("player_integrity")) == 90 and (instance.get("boarding_projectiles") as Array).is_empty()
 			instance.set("boarding_projectiles", saved_projectiles)
 			instance.set("enemies", saved_marksman_enemies)
 			instance.set("player_x", saved_marksman_player_x)
 			instance.set("player_deck", saved_marksman_player_deck)
 			instance.set("player_integrity", saved_marksman_integrity)
+			instance.set("player_hit_timer", saved_marksman_hit_timer)
+			instance.set("guard_active", saved_guard_active)
+			state.call("set_pilot_integrity", saved_marksman_integrity)
 			var saved_jammer_enemies: Array[Dictionary] = instance.get("enemies").duplicate(true)
 			var saved_jammer_player_x := float(instance.get("player_x"))
 			var saved_jammer_player_deck := int(instance.get("player_deck"))
@@ -2296,14 +2792,14 @@ func _run_scene_smoke() -> void:
 			var healed_boarders: Array = instance.get("enemies")
 			var medic_healing_valid := medic_heal_triggered and absf(float(healed_boarders[1].get("hp", 0.0)) - 21.0) < 0.001 and absf(float(healed_boarders[2].get("hp", 0.0)) - 39.0) < 0.001 and absf(float(healed_boarders[3].get("hp", 0.0)) - 10.0) < 0.001 and absf(float(healed_boarders[4].get("hp", 0.0)) - 10.0) < 0.001
 			instance.set("enemies", original_medic_enemies)
-			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and str(marksman_profile.get("role", "")) == "MARKSMAN" and marksman_fired and shield_coverage_valid and independent_squads_valid and medic_healing_valid and jammer_pressure_active and jammer_pressure_deck_local and squad_lift_spread_valid
+			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and str(marksman_profile.get("role", "")) == "MARKSMAN" and marksman_fired and swept_boarding_projectile_hit and swept_hostile_projectile_hit and shield_coverage_valid and independent_squads_valid and medic_healing_valid and jammer_pressure_active and jammer_pressure_deck_local and squad_lift_spread_valid
 			var saboteur_tint: Color = instance.call("_boarder_tint", "SABOTEUR")
 			var demolitionist_tint: Color = instance.call("_boarder_tint", "DEMOLITIONIST")
 			var marksman_tint: Color = instance.call("_boarder_tint", "MARKSMAN")
 			var jammer_tint: Color = instance.call("_boarder_tint", "JAMMER")
 			var specialist_visuals_valid: bool = not saboteur_tint.is_equal_approx(demolitionist_tint) and not demolitionist_tint.is_equal_approx(instance.call("_boarder_tint", "HEAVY")) and not marksman_tint.is_equal_approx(jammer_tint) and not instance.call("_boarder_tint", "SHIELD_BEARER").is_equal_approx(marksman_tint)
 			if not specialist_roles_valid or not new_specialist_roles_valid or not specialist_visuals_valid:
-				push_error("LOGIC_SMOKE_FAIL // Boarding roles base=%s new=%s visuals=%s marksman=%s medic=%s jammer=%s" % [str(specialist_roles_valid), str(new_specialist_roles_valid), str(specialist_visuals_valid), str(marksman_fired), str(medic_healing_valid), str(jammer_pressure_active and jammer_pressure_deck_local)] + " notice=" + str(instance.get("notice")) + " proj=" + str((instance.get("boarding_projectiles") as Array).size()))
+				push_error("LOGIC_SMOKE_FAIL // Boarding roles base=%s new=%s visuals=%s marksman=%s swept=%s hostile_swept=%s medic=%s jammer=%s" % [str(specialist_roles_valid), str(new_specialist_roles_valid), str(specialist_visuals_valid), str(marksman_fired), str(swept_boarding_projectile_hit), str(swept_hostile_projectile_hit), str(medic_healing_valid), str(jammer_pressure_active and jammer_pressure_deck_local)] + " notice=" + str(instance.get("notice")) + " proj=" + str((instance.get("boarding_projectiles") as Array).size()))
 				quit(1)
 				return
 			var boarding_touch := InputEventScreenTouch.new()
@@ -2521,6 +3017,27 @@ func _run_scene_smoke() -> void:
 			var rotated_rect: Rect2 = rotated_items[0]["rect"]
 			var rotation_state: Dictionary = state.get("goliath").get("rotations_90", {})
 			var furnishing_rotation_valid := int(rotated_rect.size.x) == 120 and int(rotated_rect.size.y) == 80 and bool(rotation_state.get("ROTATION TEST", false))
+			state.set("goliath", rotation_original_goliath.duplicate(true))
+			var rotation_failure_path := str(state.get("profile_save_path"))
+			state.set("profile_save_path", "user://mj_missing_rotation_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			arrange_test_instance.set("interactables", [{"name":"ROTATION TEST","rect":Rect2(600.0, 340.0, 80.0, 120.0),"interior_object":true,"mounting":"FLOOR"}])
+			arrange_test_instance.set("selected_index", 0)
+			arrange_test_instance.call("_rotate_selected_interactable")
+			var failed_rotation_items: Array = arrange_test_instance.get("interactables")
+			var failed_rotation_rect: Rect2 = failed_rotation_items[0]["rect"]
+			var failed_rotation_state: Dictionary = state.get("goliath").get("rotations_90", {})
+			var rotation_failure_rolled_back: bool = int(failed_rotation_rect.size.x) == 80 and int(failed_rotation_rect.size.y) == 120 and failed_rotation_state == rotation_original_goliath.get("rotations_90", {}) and state.get("goliath").get("placements_2d", {}) == rotation_original_goliath.get("placements_2d", {})
+			state.set("profile_save_path", rotation_failure_path)
+			state.set("goliath", rotation_original_goliath.duplicate(true))
+			state.set("profile_save_path", "user://mj_missing_placement_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			arrange_test_instance.set("interactables", [{"name":"PLACEMENT TEST","rect":Rect2(720.0, 340.0, 80.0, 120.0),"interior_object":true,"mounting":"FLOOR"}])
+			arrange_test_instance.set("drag_start_position", Vector2(600.0, 340.0))
+			arrange_test_instance.call("_commit_installation_position", 0)
+			var failed_placement_items: Array = arrange_test_instance.get("interactables")
+			var failed_placement_rect: Rect2 = failed_placement_items[0]["rect"]
+			var placement_failure_rolled_back: bool = failed_placement_rect.position.is_equal_approx(Vector2(600.0, 340.0)) and (state.get("goliath").get("placements_2d", {}) as Dictionary) == (rotation_original_goliath.get("placements_2d", {}) as Dictionary)
+			state.set("profile_save_path", rotation_failure_path)
+			state.set("goliath", rotation_original_goliath.duplicate(true))
 			arrange_test_instance.set("interactables", [{"name":"ROTATION TEST","rect":Rect2(600.0, 340.0, 80.0, 120.0),"interior_object":true,"mounting":"FLOOR"},{"name":"BLOCKING TEST","rect":Rect2(610.0, 350.0, 40.0, 40.0),"interior_object":true,"mounting":"FLOOR"}])
 			arrange_test_instance.set("selected_index", 0)
 			arrange_test_instance.call("_rotate_selected_interactable")
@@ -2582,8 +3099,8 @@ func _run_scene_smoke() -> void:
 			arrange_test_instance.set("interactables", original_arrange_items)
 			arrange_test_instance.queue_free()
 			await process_frame
-			if not extra_connector_valid or not compartment_door_boarding_valid or not deck_path_valid or not cross_deck_door_blocks_transfer or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not blocked_rotation_valid or not reloaded_rotation_valid or not interior_position_persistence_valid or not interior_removal_valid or not connector_removal_blocked or not default_furnishing_valid:
-				push_error("LOGIC_SMOKE_FAIL // Two-deck=%s lift=%s cancel=%s rotate=%s overlap_reject=%s reload=%s interior_position_save=%s interior_remove=%s connector_remove_block=%s default_place=%s door_set=%s door_route=%s door_breached=%s cross_deck_door=%s door_x=%.1f" % [str(extra_connector_valid and deck_path_valid), str(player_lift_valid), str(arrange_cancel_valid), str(furnishing_rotation_valid), str(blocked_rotation_valid), str(reloaded_rotation_valid), str(interior_position_persistence_valid), str(interior_removal_valid), str(connector_removal_blocked), str(default_furnishing_valid), str(door_closed_for_boarding), str(closed_door_detected), str(compartment_door_breached), str(cross_deck_door_blocks_transfer), door_screen_x])
+			if not goliath_touch_focus_release or not extra_connector_valid or not compartment_door_boarding_valid or not deck_path_valid or not cross_deck_door_blocks_transfer or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not rotation_failure_rolled_back or not placement_failure_rolled_back or not blocked_rotation_valid or not reloaded_rotation_valid or not interior_position_persistence_valid or not interior_removal_valid or not connector_removal_blocked or not default_furnishing_valid:
+				push_error("LOGIC_SMOKE_FAIL // Two-deck=%s lift=%s cancel=%s rotate=%s overlap_reject=%s reload=%s interior_position_save=%s interior_remove=%s connector_remove_block=%s default_place=%s door_set=%s door_route=%s door_breached=%s cross_deck_door=%s place_rollback=%s door_x=%.1f" % [str(extra_connector_valid and deck_path_valid), str(player_lift_valid), str(arrange_cancel_valid), str(furnishing_rotation_valid), str(blocked_rotation_valid), str(reloaded_rotation_valid), str(interior_position_persistence_valid), str(interior_removal_valid), str(connector_removal_blocked), str(default_furnishing_valid), str(door_closed_for_boarding), str(closed_door_detected), str(compartment_door_breached), str(cross_deck_door_blocks_transfer), str(placement_failure_rolled_back), door_screen_x])
 				quit(1)
 				return
 			var original_compartment_goliath: Dictionary = state.get("goliath").duplicate(true)
@@ -2660,7 +3177,10 @@ func _run_scene_smoke() -> void:
 			var planner_layer := planner_test_instance.get_node_or_null("CompartmentPlannerLayer")
 			var planner_layout: Array = planner_test_instance.call("_cutaway_compartment_layout")
 			var role_guide_label := planner_layer.find_child("CompartmentRoleGuide", true, false) as Label if planner_layer != null else null
-			var planner_ui_valid := planner_layer != null and planner_layout.size() > 0 and role_guide_label != null and role_guide_label.text.contains("FABRICATION") and role_guide_label.text.contains("SECURITY")
+			var add_room_control := planner_layer.find_child("CompartmentAddRoom_D1_CommandSpine", true, false) as Button if planner_layer != null else null
+			var merge_room_control := planner_layer.find_child("CompartmentMerge_D1_CommandSpine_01", true, false) as Button if planner_layer != null else null
+			var room_editor_controls_valid := add_room_control != null and merge_room_control != null and add_room_control.text == "ADD ROOM" and merge_room_control.text == "MERGE NEXT ROOM"
+			var planner_ui_valid := planner_layer != null and planner_layout.size() > 0 and role_guide_label != null and role_guide_label.text.contains("FABRICATION") and role_guide_label.text.contains("SECURITY") and room_editor_controls_valid
 			var planner_door_ui_valid := planner_ui_valid
 			var elevator_link_button := planner_layer.find_child("VerticalLink_DECKELEVATOR", true, false) as Button if planner_layer != null else null
 			var vertical_link_ui_valid := elevator_link_button != null and elevator_link_button.text == "LINK // OPEN"
@@ -2696,6 +3216,20 @@ func _run_scene_smoke() -> void:
 			var open_door_allows_pilot := is_equal_approx(float(planner_test_instance.call("_clamp_player_to_compartment_doors", command_boundary_x - 80.0, command_boundary_x + 80.0, 0)), command_boundary_x + 80.0)
 			var reverse_closed_door_valid := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, false)) and is_equal_approx(float(planner_test_instance.call("_clamp_player_to_compartment_doors", command_boundary_x + 80.0, command_boundary_x - 80.0, 0)), command_boundary_x + 24.0)
 			var upper_deck_door_independent := is_equal_approx(float(planner_test_instance.call("_clamp_player_to_compartment_doors", command_boundary_x - 80.0, command_boundary_x + 80.0, 1)), command_boundary_x + 80.0)
+			var closed_wall_records: Array = planner_test_instance.call("_compartment_wall_render_records")
+			var closed_wall_record: Dictionary = {}
+			for wall_record in closed_wall_records:
+				if int(wall_record.get("deck", -1)) == 0 and str(wall_record.get("left_module", "")) == "Command Spine" and int(wall_record.get("left_bay", -1)) == 0 and int(wall_record.get("right_bay", -1)) == 1:
+					closed_wall_record = wall_record
+					break
+			var closed_wall_render_valid := not closed_wall_record.is_empty() and not bool(closed_wall_record.get("open", true)) and float(closed_wall_record.get("ceiling_y", 999.0)) < float(closed_wall_record.get("opening_top", -1.0)) and float(closed_wall_record.get("opening_top", -1.0)) < float(closed_wall_record.get("floor_y", -1.0)) and absf(float(closed_wall_record.get("boundary_x", -1000.0)) - command_boundary_x) < 0.001
+			var planner_wall_reopen_valid := bool(state.call("set_goliath_compartment_door", "Command Spine", 0, 0, "Command Spine", 1, true))
+			var open_wall_records: Array = planner_test_instance.call("_compartment_wall_render_records")
+			var open_wall_render_valid := false
+			for wall_record in open_wall_records:
+				if int(wall_record.get("deck", -1)) == 0 and str(wall_record.get("left_module", "")) == "Command Spine" and int(wall_record.get("left_bay", -1)) == 0 and int(wall_record.get("right_bay", -1)) == 1:
+					open_wall_render_valid = bool(wall_record.get("open", false)) and float(wall_record.get("opening_top", -1.0)) < float(wall_record.get("floor_y", -1.0))
+					break
 			planner_test_instance.set("player_deck", 0)
 			planner_test_instance.set("player", Vector2(command_boundary_x, 500.0))
 			var occupied_threshold_blocks_closure := bool(planner_test_instance.call("_player_blocks_door_closure", 0, "Command Spine", 1))
@@ -2704,11 +3238,38 @@ func _run_scene_smoke() -> void:
 			planner_test_instance.set("player_deck", 1)
 			planner_test_instance.set("player", Vector2(command_boundary_x, 320.0))
 			var other_deck_does_not_block_closure := not bool(planner_test_instance.call("_player_blocks_door_closure", 0, "Command Spine", 1))
+			var room_probe_module_start := float(state.call("goliath_ship_length"))
+			var room_probe_goliath: Dictionary = original_planner_goliath.duplicate(true)
+			var room_probe_modules: Array = room_probe_goliath.get("modules", []).duplicate()
+			room_probe_modules.append("Room Split Probe")
+			room_probe_goliath["modules"] = room_probe_modules
+			var room_probe_specs: Dictionary = room_probe_goliath.get("module_specs", {}).duplicate(true)
+			room_probe_specs["Room Split Probe"] = {"length":1000.0,"width":1000.0,"height":300.0,"deck_clearance":2.8,"hardpoints":2,"install_tags":["GENERAL"]}
+			room_probe_goliath["module_specs"] = room_probe_specs
+			state.set("goliath", room_probe_goliath)
+			var room_probe_save_path := str(state.get("profile_save_path"))
+			state.set("profile_save_path", "user://mj_room_split_probe_%d.cfg" % Time.get_ticks_usec())
+			var room_probe_role_set := bool(state.call("set_goliath_compartment_role", "Room Split Probe", 0, 1, "CARGO"))
+			var room_probe_initial_count := int(state.call("goliath_module_bay_count", "Room Split Probe", 0))
+			var room_probe_added := bool(state.call("add_goliath_compartment_partition", "Room Split Probe", 0, 250.0))
+			var room_probe_after_add := int(state.call("goliath_module_bay_count", "Room Split Probe", 0))
+			var room_probe_role_shifted := str(state.call("goliath_compartment_role", "Room Split Probe", 0, 2)) == "CARGO" and str(state.call("goliath_compartment_role", "Room Split Probe", 0, 1)) == "UNASSIGNED"
+			var room_probe_objects: Array = (state.get("goliath") as Dictionary).get("interior_objects", []).duplicate()
+			room_probe_objects.append("Modular Storage Locker")
+			(state.get("goliath") as Dictionary)["interior_objects"] = room_probe_objects
+			var room_probe_placements: Dictionary = (state.get("goliath") as Dictionary).get("placements_2d", {}).duplicate(true)
+			room_probe_placements["Modular Storage Locker"] = Vector2(room_probe_module_start + 270.0, 500.0)
+			(state.get("goliath") as Dictionary)["placements_2d"] = room_probe_placements
+			var room_probe_wall_move_blocked := not bool(state.call("set_goliath_compartment_partition", "Room Split Probe", 0, 0, 300.0))
+			var room_probe_removed := bool(state.call("remove_goliath_compartment_partition", "Room Split Probe", 0, 0))
+			var room_probe_after_remove := int(state.call("goliath_module_bay_count", "Room Split Probe", 0))
+			var room_editor_lifecycle_valid := room_probe_role_set and room_probe_initial_count == 2 and room_probe_added and room_probe_after_add == 3 and room_probe_role_shifted and room_probe_wall_move_blocked and room_probe_removed and room_probe_after_remove == 2
+			state.set("profile_save_path", room_probe_save_path)
 			state.set("goliath", original_planner_goliath)
 			planner_test_instance.queue_free()
 			await process_frame
-			if not planner_ui_valid or not planner_door_ui_valid or not vertical_link_ui_valid or not editable_partition_ui_valid or not partition_restored or not initial_connectivity_ui_valid or not planner_door_close_valid or not closed_connectivity_ui_valid or not planner_door_reopen_valid or not reopened_connectivity_ui_valid or not morrow_compartment_valid or not planner_door_close_for_walk or not closed_door_blocks_pilot or not planner_door_reopen_for_walk or not open_door_allows_pilot or not reverse_closed_door_valid or not upper_deck_door_independent or not occupied_threshold_blocks_closure or not clear_threshold_allows_closure or not other_deck_does_not_block_closure:
-				push_error("LOGIC_SMOKE_FAIL // planner=%s doorui=%s initial=%s close=%s closed=%s reopen=%s reopened=%s morrow=%s walk_block=%s walk_open=%s reverse=%s upper=%s label=%s report=%s" % [str(planner_ui_valid), str(planner_door_ui_valid), str(initial_connectivity_ui_valid), str(planner_door_close_valid), str(closed_connectivity_ui_valid), str(planner_door_reopen_valid), str(reopened_connectivity_ui_valid), str(morrow_compartment_valid), str(planner_door_close_for_walk and closed_door_blocks_pilot), str(open_door_allows_pilot), str(reverse_closed_door_valid), str(upper_deck_door_independent), str(connectivity_label.text if connectivity_label != null else "MISSING"), morrow_compartment_report])
+			if not planner_ui_valid or not room_editor_lifecycle_valid or not planner_door_ui_valid or not vertical_link_ui_valid or not editable_partition_ui_valid or not partition_restored or not initial_connectivity_ui_valid or not planner_door_close_valid or not closed_connectivity_ui_valid or not planner_door_reopen_valid or not reopened_connectivity_ui_valid or not morrow_compartment_valid or not planner_door_close_for_walk or not closed_door_blocks_pilot or not planner_door_reopen_for_walk or not open_door_allows_pilot or not reverse_closed_door_valid or not upper_deck_door_independent or not closed_wall_render_valid or not planner_wall_reopen_valid or not open_wall_render_valid or not occupied_threshold_blocks_closure or not clear_threshold_allows_closure or not other_deck_does_not_block_closure:
+				push_error("LOGIC_SMOKE_FAIL // planner=%s room_editor=%s doorui=%s initial=%s close=%s closed=%s reopen=%s reopened=%s morrow=%s walk_block=%s walk_open=%s reverse=%s upper=%s walls=%s label=%s report=%s" % [str(planner_ui_valid), str(room_editor_lifecycle_valid), str(planner_door_ui_valid), str(initial_connectivity_ui_valid), str(planner_door_close_valid), str(closed_connectivity_ui_valid), str(planner_door_reopen_valid), str(reopened_connectivity_ui_valid), str(morrow_compartment_valid), str(planner_door_close_for_walk and closed_door_blocks_pilot), str(open_door_allows_pilot), str(reverse_closed_door_valid), str(upper_deck_door_independent), str(closed_wall_render_valid and planner_wall_reopen_valid and open_wall_render_valid), str(connectivity_label.text if connectivity_label != null else "MISSING"), morrow_compartment_report])
 				quit(1)
 				return
 			var original_door_goliath: Dictionary = state.get("goliath").duplicate(true)
@@ -2760,13 +3321,14 @@ func _run_scene_smoke() -> void:
 			var specialist_damage_valid := is_equal_approx(demolitionist_bulkhead_integrity, 84.0) and saboteur_installation_integrity == 78
 			var fallback_target := str(instance.call("_preferred_installation_target", "BREACHER"))
 			var squad_retarget_probe: Array[Dictionary] = [
-				{"x":520.0,"deck":0,"hp":34.0,"max_hp":34.0,"speed":80.0,"damage":7,"name":"RAIDER","role":"RAIDER","attack":0.0,"target_x":500.0,"target_deck":0,"target_installation":"Bulkhead Grid","coordinator":false,"squad_id":44},
-				{"x":650.0,"deck":0,"hp":86.0,"max_hp":86.0,"speed":46.0,"damage":10,"name":"BREACH COORDINATOR","role":"COORDINATOR","attack":0.0,"target_x":500.0,"target_deck":0,"target_installation":"Bulkhead Grid","coordinator":true,"squad_id":44}
+				{"x":520.0,"deck":0,"hp":34.0,"max_hp":34.0,"speed":80.0,"damage":7,"name":"RAIDER","role":"RAIDER","attack":0.0,"target_x":500.0,"target_deck":0,"target_installation":"Bulkhead Grid","coordinator":false,"squad_id":44,"squad_slot":1},
+				{"x":650.0,"deck":0,"hp":86.0,"max_hp":86.0,"speed":46.0,"damage":10,"name":"BREACH COORDINATOR","role":"COORDINATOR","attack":0.0,"target_x":500.0,"target_deck":0,"target_installation":"Bulkhead Grid","coordinator":true,"squad_id":44,"squad_slot":0}
 			]
 			instance.set("enemies", squad_retarget_probe)
 			instance.call("_update_boarders", 0.1)
 			var retargeted_squad: Array = instance.get("enemies")
-			var squad_retarget_valid := retargeted_squad.size() == 2 and str(retargeted_squad[0].get("target_installation", "")) == "Command Uplink" and str(retargeted_squad[1].get("target_installation", "")) == "Command Uplink" and is_equal_approx(float(retargeted_squad[0].get("target_x", 0.0)), float(retargeted_squad[1].get("target_x", -1.0))) and int(retargeted_squad[0].get("target_deck", -1)) == int(retargeted_squad[1].get("target_deck", -2))
+			var expected_retarget_offset := float(instance.call("_squad_formation_offset", 44, 1))
+			var squad_retarget_valid := retargeted_squad.size() == 2 and str(retargeted_squad[0].get("target_installation", "")) == "Command Uplink" and str(retargeted_squad[1].get("target_installation", "")) == "Command Uplink" and is_equal_approx(float(retargeted_squad[0].get("target_x", 0.0)) - float(retargeted_squad[1].get("target_x", 0.0)), expected_retarget_offset) and int(retargeted_squad[0].get("target_deck", -1)) == int(retargeted_squad[1].get("target_deck", -2))
 			instance.set("enemies", [])
 			state.set("goliath", original_defense_goliath)
 			if raider_target != "Recon Array" or breacher_target != "Bulkhead Grid" or demolitionist_target != "Bulkhead Grid" or reinforcement_interval <= 1.23 or absf(defense_damage - 1.488) > 0.001 or absf(core_damage_multiplier - 0.525) > 0.001 or damaged_bulkhead != 78 or disabled_bulkhead != 0 or fallback_target != "Shield Projector" or not specialist_damage_valid or not squad_retarget_valid:

@@ -598,7 +598,7 @@ func _broadcast_network_snapshot() -> void:
 	rpc("_receive_network_snapshot", _build_network_snapshot())
 
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
-	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_elapsed": 0.0, "attack_startup": 0.08, "attack_active": 0.06, "attack_cooldown": 0.0, "attack_fired": false, "strike_part":"ARM", "counter_timer": 0.0, "counter_damage": 18.0, "counter_knockback": 470.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6, "arm_power":_fighter_equipment_stat(id, "arm_power", 1.0 + float(bounty_round - 1) * 0.12), "arm_reach":_fighter_equipment_stat(id, "arm_reach", minf(1.06, 1.0 + float(bounty_round - 1) * 0.015)), "arm_width":_fighter_equipment_stat(id, "arm_width", minf(1.08, 1.0 + float(bounty_round - 1) * 0.02)), "leg_stride":_fighter_equipment_stat(id, "leg_stride", minf(1.08, 1.0 + float(bounty_round - 1) * 0.02)), "leg_stance":_fighter_equipment_stat(id, "leg_stance", 1.0), "speed_mult":_fighter_equipment_stat(id, "speed", 1.0), "jump_mult":_fighter_equipment_stat(id, "jump", 1.0), "weight_mult":_fighter_equipment_stat(id, "weight", 1.0)}
+	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_elapsed": 0.0, "attack_startup": 0.08, "attack_active": 0.06, "attack_cooldown": 0.0, "attack_fired": false, "strike_part":"ARM", "counter_timer": 0.0, "counter_damage": 18.0, "counter_knockback": 470.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "jump_latched": false, "cpu_cooldown": 0.6, "arm_power":_fighter_equipment_stat(id, "arm_power", 1.0 + float(bounty_round - 1) * 0.12), "arm_reach":_fighter_equipment_stat(id, "arm_reach", minf(1.06, 1.0 + float(bounty_round - 1) * 0.015)), "arm_width":_fighter_equipment_stat(id, "arm_width", minf(1.08, 1.0 + float(bounty_round - 1) * 0.02)), "leg_stride":_fighter_equipment_stat(id, "leg_stride", minf(1.08, 1.0 + float(bounty_round - 1) * 0.02)), "leg_stance":_fighter_equipment_stat(id, "leg_stance", 1.0), "speed_mult":_fighter_equipment_stat(id, "speed", 1.0), "jump_mult":_fighter_equipment_stat(id, "jump", 1.0), "weight_mult":_fighter_equipment_stat(id, "weight", 1.0)}
 
 func _fighter_equipment_stat(fighter_id: int, stat: String, default_value: float) -> float:
 	if fighter_id == 0:
@@ -703,6 +703,8 @@ func _update_fighter(i: int, delta: float) -> void:
 	var left: bool = (Input.is_key_pressed(KEY_A) or touch_axis < 0.0) if i == 0 else (remote_axis < -0.1 if remote_controlled else Input.is_key_pressed(KEY_LEFT))
 	var right: bool = (Input.is_key_pressed(KEY_D) or touch_axis > 0.0) if i == 0 else (remote_axis > 0.1 if remote_controlled else Input.is_key_pressed(KEY_RIGHT))
 	var jump: bool = (Input.is_key_pressed(KEY_W) or touch_jump) if i == 0 else (bool(remote_input.get("jump", false)) if remote_controlled else Input.is_key_pressed(KEY_UP))
+	var jump_pressed := jump and not bool(f.get("jump_latched", false))
+	f["jump_latched"] = jump
 	var attack: bool = (Input.is_key_pressed(KEY_F) or Input.is_key_pressed(KEY_H) or Input.is_key_pressed(KEY_T) or Input.is_key_pressed(KEY_V) or touch_attack_button >= 0 or touch_attack) if i == 0 else (bool(remote_input.get("attack", false)) if remote_controlled else Input.is_key_pressed(KEY_SLASH))
 	var move_slot := int(remote_input.get("move_slot", 0)) if remote_controlled else 0
 	if i == 0:
@@ -788,11 +790,11 @@ func _update_fighter(i: int, delta: float) -> void:
 			f["facing"] = int(signf(axis))
 		else:
 			v.x = move_toward(v.x, 0.0, (1800.0 if f["grounded"] else 350.0) * delta)
-		if jump and f["grounded"]:
+		if jump_pressed and f["grounded"]:
 			v.y = JUMP_SPEED * (float(f.get("jump_mult", 1.0)) if i == 0 or remote_controlled else 1.0 + float(bounty_round - 1) * 0.07)
 			f["grounded"] = false
 			f["air_jumps"] = 1
-		elif jump and i == 0 and Input.is_key_pressed(KEY_W) and int(f["air_jumps"]) > 0 and v.y > -100.0:
+		elif jump_pressed and (i == 0 or remote_controlled) and int(f["air_jumps"]) > 0 and v.y > -100.0:
 			v.y = JUMP_SPEED * 0.86 * float(f.get("jump_mult", 1.0))
 			f["air_jumps"] = 0
 		if attack and float(f["attack_cooldown"]) <= 0.0:
@@ -924,8 +926,20 @@ func _record_authoritative_target_state() -> void:
 	authoritative_target_history.append({
 		"time_ms":Time.get_ticks_msec(),
 		"pos":target.get("pos", Vector2.ZERO),
+		"vel":target.get("vel", Vector2.ZERO),
+		"facing":float(target.get("facing", 1.0)),
+		"grounded":bool(target.get("grounded", false)),
 		"crouching":bool(target.get("crouching", false)),
-		"guarding":bool(target.get("guarding", false))
+		"guarding":bool(target.get("guarding", false)),
+		"strike_part":str(target.get("strike_part", "ARM")),
+		"attack":float(target.get("attack", 0.0)),
+		"attack_elapsed":float(target.get("attack_elapsed", 0.0)),
+		"attack_startup":float(target.get("attack_startup", 0.08)),
+		"attack_active":float(target.get("attack_active", 0.06)),
+		"arm_reach":float(target.get("arm_reach", 1.0)),
+		"arm_width":float(target.get("arm_width", 1.0)),
+		"leg_stride":float(target.get("leg_stride", 1.0)),
+		"leg_stance":float(target.get("leg_stance", 1.0))
 	})
 	while authoritative_target_history.size() > NETWORK_TARGET_HISTORY_LIMIT:
 		authoritative_target_history.remove_at(0)
@@ -1057,19 +1071,30 @@ func _resolve_attacks() -> void:
 				a["attack_fired"] = true
 				fighters[i] = a
 
+func _segment_hits_circle(segment_start: Vector2, segment_end: Vector2, circle_center: Vector2, circle_radius: float) -> bool:
+	var segment := segment_end - segment_start
+	var segment_length_squared := segment.length_squared()
+	if segment_length_squared <= 0.0001:
+		return segment_start.distance_squared_to(circle_center) <= circle_radius * circle_radius
+	var projection := clampf((circle_center - segment_start).dot(segment) / segment_length_squared, 0.0, 1.0)
+	var closest_point := segment_start + segment * projection
+	return closest_point.distance_squared_to(circle_center) <= circle_radius * circle_radius
+
 func _update_arena_projectiles(delta: float) -> void:
 	for index in range(arena_projectiles.size() - 1, -1, -1):
 		var shot: Dictionary = arena_projectiles[index]
-		shot["x"] = float(shot["x"]) + float(shot["vx"]) * delta
-		shot["y"] = float(shot["y"]) + float(shot["vy"]) * delta
+		var previous_position := Vector2(float(shot["x"]), float(shot["y"]))
+		var next_position := previous_position + Vector2(float(shot["vx"]), float(shot["vy"])) * delta
+		shot["x"] = next_position.x
+		shot["y"] = next_position.y
 		shot["life"] = float(shot["life"]) - delta
 		var target_index := 1 - int(shot["owner"])
 		var target: Dictionary = fighters[target_index]
-		if float(shot["life"]) <= 0.0 or float(shot["x"]) < 80.0 or float(shot["x"]) > 1200.0 or float(shot["y"]) < 80.0 or float(shot["y"]) > 650.0:
+		if _segment_hits_circle(previous_position, next_position, target["pos"], float(shot["radius"]) + 22.0) and float(target["invuln"]) <= 0.0:
+			_apply_arena_hit(target_index, float(shot["damage"]), float(shot["knockback"]), signf(float(shot["vx"])), int(shot["owner"]))
 			arena_projectiles.remove_at(index)
 			continue
-		if Vector2(float(shot["x"]), float(shot["y"])).distance_to(target["pos"]) < float(shot["radius"]) + 22.0 and float(target["invuln"]) <= 0.0:
-			_apply_arena_hit(target_index, float(shot["damage"]), float(shot["knockback"]), signf(float(shot["vx"])), int(shot["owner"]))
+		if float(shot["life"]) <= 0.0 or next_position.x < 80.0 or next_position.x > 1200.0 or next_position.y < 80.0 or next_position.y > 650.0:
 			arena_projectiles.remove_at(index)
 			continue
 		arena_projectiles[index] = shot
@@ -1223,22 +1248,75 @@ func _fighter_attack_hitbox_basis(f: Dictionary, move: Dictionary) -> Dictionary
 
 func _fighter_attack_hits_target(f: Dictionary, move: Dictionary, target: Dictionary) -> bool:
 	var hitbox: Dictionary = move.get("hitbox", {})
-	if hitbox.is_empty() or not target.has("pos"):
+	if hitbox.is_empty() or not target.has("pos") or typeof(target.get("pos")) != TYPE_VECTOR2:
 		return false
 	var basis := _fighter_attack_hitbox_basis(f, move)
 	var axis: Vector2 = basis["axis"]
 	var normal: Vector2 = basis["normal"]
-	var target_height := 48.0 if bool(target.get("crouching", false)) else 64.0
-	var target_center: Vector2 = target["pos"] + Vector2(0.0, -target_height * 0.5)
-	var delta_pos: Vector2 = target_center - Vector2(basis["center"])
 	var strike_part := str(move.get("strike_part", "ARM"))
 	var width_scale := clampf(float(f.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(f.get("leg_stride", 1.0)), 0.85, 1.2)
 	var height_scale := clampf(float(f.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(f.get("leg_stance", 1.0)), 0.85, 1.3)
-	var target_half_along := absf(axis.x) * 18.0 + absf(axis.y) * target_height * 0.5
-	var target_half_across := absf(normal.x) * 18.0 + absf(normal.y) * target_height * 0.5
-	var along_distance := absf(delta_pos.dot(axis))
-	var across_distance := absf(delta_pos.dot(normal))
-	return along_distance <= float(hitbox.get("width", 0.0)) * width_scale * 0.5 + target_half_along and across_distance <= float(hitbox.get("height", 0.0)) * height_scale * 0.5 + target_half_across
+	var half_along := maxf(1.0, float(hitbox.get("width", 0.0)) * width_scale * 0.5)
+	var half_across := maxf(1.0, float(hitbox.get("height", 0.0)) * height_scale * 0.5)
+	var center: Vector2 = basis["center"]
+	var target_position: Vector2 = target["pos"]
+	var target_height := 48.0 if bool(target.get("crouching", false)) else 64.0
+	# Head, torso and pelvis are independent contact regions rather than one
+	# oversized body rectangle. Limb segments below use the target's live pose.
+	var body_joints: Array[Dictionary] = [
+		{"point":target_position + Vector2(0.0, -target_height + 12.0),"radius":12.0},
+		{"point":target_position + Vector2(0.0, -target_height * 0.52),"radius":17.0},
+		{"point":target_position + Vector2(0.0, -12.0),"radius":13.0}
+	]
+	for joint in body_joints:
+		if _attack_box_contains_point(Vector2(joint["point"]), center, axis, normal, half_along, half_across, float(joint["radius"])):
+			return true
+	var arm_pose := _fighter_front_arm_pose(target)
+	var leg_pose := _fighter_leg_pose(target)
+	var target_segments: Array[Array] = [
+		[arm_pose["shoulder"], arm_pose["elbow"]],
+		[arm_pose["elbow"], arm_pose["wrist"]],
+		[leg_pose["front_hip"], leg_pose["front_knee"]],
+		[leg_pose["front_knee"], leg_pose["front_foot"]],
+		[leg_pose["rear_hip"], leg_pose["rear_knee"]],
+		[leg_pose["rear_knee"], leg_pose["rear_foot"]]
+	]
+	for segment in target_segments:
+		if _segment_intersects_attack_box(Vector2(segment[0]), Vector2(segment[1]), center, axis, normal, half_along, half_across, 7.0):
+			return true
+	return false
+
+func _attack_box_contains_point(point: Vector2, center: Vector2, axis: Vector2, normal: Vector2, half_along: float, half_across: float, radius: float = 0.0) -> bool:
+	var relative := point - center
+	return absf(relative.dot(axis)) <= half_along + radius and absf(relative.dot(normal)) <= half_across + radius
+
+func _segment_intersects_attack_box(start_point: Vector2, end_point: Vector2, center: Vector2, axis: Vector2, normal: Vector2, half_along: float, half_across: float, padding: float = 0.0) -> bool:
+	var start_delta := start_point - center
+	var end_delta := end_point - center
+	var local_start := Vector2(start_delta.dot(axis), start_delta.dot(normal))
+	var local_end := Vector2(end_delta.dot(axis), end_delta.dot(normal))
+	var half_x := half_along + padding
+	var half_y := half_across + padding
+	var delta := local_end - local_start
+	var p_values: Array[float] = [-delta.x, delta.x, -delta.y, delta.y]
+	var q_values: Array[float] = [local_start.x + half_x, half_x - local_start.x, local_start.y + half_y, half_y - local_start.y]
+	var minimum_t := 0.0
+	var maximum_t := 1.0
+	for index in range(4):
+		var p_value := p_values[index]
+		var q_value := q_values[index]
+		if absf(p_value) < 0.000001:
+			if q_value < 0.0:
+				return false
+			continue
+		var ratio := q_value / p_value
+		if p_value < 0.0:
+			minimum_t = maxf(minimum_t, ratio)
+		else:
+			maximum_t = minf(maximum_t, ratio)
+		if minimum_t > maximum_t:
+			return false
+	return true
 
 func _fighter_attack_hitbox_center(f: Dictionary, move: Dictionary) -> Vector2:
 	var facing := -1.0 if float(f.get("facing", 1.0)) < 0.0 else 1.0

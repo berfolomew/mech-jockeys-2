@@ -49,6 +49,13 @@ func _ready() -> void:
 	morrow_last_event_key = str(_morrow_event_state().get("key", "STABLE"))
 	queue_redraw()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		touch_axis = 0.0
+		velocity.x = 0.0
+		if dragging_index >= 0:
+			_cancel_drag()
+
 func _sync_installation_positions() -> void:
 	for item in interactables:
 		var key := str(item["name"])
@@ -470,7 +477,7 @@ func _open_compartment_planner() -> void:
 	heading.add_theme_font_size_override("font_size", 18)
 	box.add_child(heading)
 	var guidance := Label.new()
-	guidance.text = "Assign an operational purpose to each authored bay. Assignments stay with their hull section when modules are reordered. Physical vertical links are listed below; connector placement remains governed by the construction catalogue."
+	guidance.text = "Create or merge physical bays with ADD ROOM / MERGE NEXT ROOM, adjust wall positions, assign operational roles and control doors. Walls require 180 units of clearance and cannot cross existing fit-out; affected door states reset open after a topology edit. Bay roles follow rooms when boundaries move, split or merge. Physical vertical links remain governed by the construction catalogue."
 	guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(guidance)
 	var role_guide := Label.new()
@@ -566,6 +573,28 @@ func _open_compartment_planner() -> void:
 				partition_control.custom_minimum_size = Vector2(155.0, 38.0)
 				partition_control.value_changed.connect(_set_compartment_partition.bind(partition_module, partition_deck, boundary_index, partition_control))
 				partition_row.add_child(partition_control)
+				var merge_button := Button.new()
+				merge_button.name = "CompartmentMerge_D%d_%s_%02d" % [partition_deck + 1, partition_module.replace(" ", ""), boundary_index + 1]
+				merge_button.text = "MERGE NEXT ROOM"
+				merge_button.custom_minimum_size = Vector2(145.0, 38.0)
+				merge_button.pressed.connect(_remove_compartment_partition.bind(partition_module, partition_deck, boundary_index))
+				partition_row.add_child(merge_button)
+			var add_room_row := HBoxContainer.new()
+			add_room_row.add_theme_constant_override("separation", 8)
+			box.add_child(add_room_row)
+			var room_count_label := Label.new()
+			room_count_label.text = "DECK %d // %s // %d BAYS" % [partition_deck + 1, partition_module.to_upper(), partition_positions.size() + 1]
+			room_count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			room_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			add_room_row.add_child(room_count_label)
+			var add_room_button := Button.new()
+			add_room_button.name = "CompartmentAddRoom_D%d_%s" % [partition_deck + 1, partition_module.replace(" ", "")]
+			add_room_button.text = "ADD ROOM"
+			add_room_button.custom_minimum_size = Vector2(145.0, 38.0)
+			var maximum_boundaries := mini(4, maxi(0, int(floor(partition_length / 180.0)) - 1))
+			add_room_button.disabled = partition_positions.size() >= maximum_boundaries
+			add_room_button.pressed.connect(_add_compartment_partition.bind(partition_module, partition_deck))
+			add_room_row.add_child(add_room_button)
 	var connector_records: Array[Dictionary] = GameState.goliath_deck_connector_records()
 	var connector_heading := Label.new()
 	connector_heading.text = "PHYSICAL VERTICAL LINKS // SELECTIVELY OPEN OR SEAL EACH INSTALLED CONNECTOR"
@@ -597,6 +626,47 @@ func _open_compartment_planner() -> void:
 	close.text = "CLOSE COMPARTMENT PLAN"
 	close.pressed.connect(func(): layer.queue_free())
 	box.add_child(close)
+
+func _add_compartment_partition(module_name: String, deck: int) -> void:
+	var module_index := (GameState.goliath.get("modules", []) as Array).find(module_name)
+	if module_index < 0:
+		return
+	var module_length := 1000.0 if module_index < 3 else float(GameState.goliath_module_spec(module_name).get("length", 420.0))
+	var boundaries: Array[float] = GameState.goliath_compartment_partition_positions(module_name, deck)
+	var positions: Array[float] = [0.0]
+	positions.append_array(boundaries)
+	positions.append(module_length)
+	var widest_start := 0.0
+	var widest_width := 0.0
+	for index in range(positions.size() - 1):
+		var width := positions[index + 1] - positions[index]
+		if width > widest_width:
+			widest_width = width
+			widest_start = positions[index]
+	if widest_width < 360.0:
+		notice = "ROOM EXPANSION BLOCKED // EACH NEW BAY REQUIRES 180 UNITS OF STRUCTURAL CLEARANCE"
+		queue_redraw()
+		return
+	var split_position := widest_start + widest_width * 0.5
+	if GameState.add_goliath_compartment_partition(module_name, deck, split_position):
+		notice = "%s // DECK %d ROOM SPLIT CREATED" % [module_name.to_upper(), deck + 1]
+		var layer := get_node_or_null("CompartmentPlannerLayer")
+		if layer != null:
+			layer.queue_free()
+		_open_compartment_planner()
+		queue_redraw()
+	else:
+		notice = "ROOM EXPANSION BLOCKED // MOVE FIT-OUT CLEAR OF THE PROPOSED WALL"
+		queue_redraw()
+
+func _remove_compartment_partition(module_name: String, deck: int, boundary_index: int) -> void:
+	if GameState.remove_goliath_compartment_partition(module_name, deck, boundary_index):
+		notice = "%s // DECK %d ADJACENT ROOMS MERGED" % [module_name.to_upper(), deck + 1]
+		var layer := get_node_or_null("CompartmentPlannerLayer")
+		if layer != null:
+			layer.queue_free()
+		_open_compartment_planner()
+		queue_redraw()
 
 func _toggle_deck_connector(connector_name: String, button: Button) -> void:
 	var next_open := not GameState.goliath_deck_connector_is_open(connector_name)
@@ -689,6 +759,77 @@ func _compartment_label_at_x(world_x: float) -> String:
 		if world_x >= bay_start and world_x <= bay_end:
 			return "%s BAY %02d" % [str(compartment["module"]).to_upper(), int(compartment["bay"]) + 1]
 	return "UNMAPPED HULL SECTION"
+
+
+func _compartment_wall_render_records() -> Array[Dictionary]:
+	var layout: Array[Dictionary] = GameState.goliath_compartment_layout()
+	var records: Array[Dictionary] = []
+	for deck in range(2):
+		var deck_layout: Array[Dictionary] = []
+		for compartment in layout:
+			if int(compartment.get("deck", -1)) == deck:
+				deck_layout.append(compartment)
+		for index in range(deck_layout.size() - 1):
+			var left: Dictionary = deck_layout[index]
+			var right: Dictionary = deck_layout[index + 1]
+			var left_module := str(left.get("module", ""))
+			var right_module := str(right.get("module", ""))
+			var left_bay := int(left.get("bay", -1))
+			var right_bay := int(right.get("bay", -1))
+			var floor_y := 320.0 if deck == 1 else 505.0
+			var ceiling_y := 115.0 if deck == 1 else 320.0
+			var opening_height := minf(112.0, floor_y - ceiling_y - 24.0)
+			var door_open := GameState.goliath_compartment_door_open(left_module, deck, left_bay, right_module, right_bay)
+			records.append({
+				"deck":deck,
+				"boundary_x":float(right.get("x", 0.0)),
+				"ceiling_y":ceiling_y,
+				"floor_y":floor_y,
+				"opening_top":floor_y - opening_height,
+				"open":door_open,
+				"left_module":left_module,
+				"left_bay":left_bay,
+				"right_module":right_module,
+				"right_bay":right_bay
+			})
+	return records
+
+func _module_contour_offset_at(spec: Dictionary, contour_key: String, normalized_x: float) -> float:
+	var contour: Array = spec.get(contour_key, [])
+	if contour.size() < 2:
+		return 0.0
+	var x_key := "geometry_lower_contour_x" if contour_key == "geometry_lower_contour" else "geometry_contour_x"
+	var x_positions: Array = spec.get(x_key, spec.get("geometry_contour_x", []))
+	var sample_x := clampf(normalized_x, 0.0, 100.0)
+	for index in range(contour.size() - 1):
+		var left_x := float(x_positions[index]) if x_positions.size() == contour.size() else 100.0 * float(index) / float(contour.size() - 1)
+		var right_x := float(x_positions[index + 1]) if x_positions.size() == contour.size() else 100.0 * float(index + 1) / float(contour.size() - 1)
+		if sample_x <= right_x:
+			var amount := clampf((sample_x - left_x) / maxf(0.001, right_x - left_x), 0.0, 1.0)
+			return lerpf(float(contour[index]), float(contour[index + 1]), amount)
+	return float(contour[contour.size() - 1])
+
+func _draw_compartment_architecture() -> void:
+	for record in _compartment_wall_render_records():
+		var boundary_x := float(record.get("boundary_x", 0.0)) - camera_x
+		if boundary_x < -24.0 or boundary_x > 1304.0:
+			continue
+		var ceiling_y := float(record.get("ceiling_y", 0.0))
+		var floor_y := float(record.get("floor_y", 0.0))
+		var opening_top := float(record.get("opening_top", floor_y - 112.0))
+		if bool(record.get("open", true)):
+			draw_rect(Rect2(boundary_x - 7.0, ceiling_y, 14.0, opening_top - ceiling_y), Color("#29475b"))
+			draw_rect(Rect2(boundary_x - 10.0, ceiling_y, 20.0, opening_top - ceiling_y), Color("#76a8b8"), false, 2.0)
+			draw_line(Vector2(boundary_x - 18.0, opening_top), Vector2(boundary_x + 18.0, opening_top), Color("#69d9a7"), 3.0)
+			draw_line(Vector2(boundary_x - 18.0, floor_y - 4.0), Vector2(boundary_x + 18.0, floor_y - 4.0), Color("#69d9a7"), 3.0)
+			draw_string(ThemeDB.fallback_font, Vector2(boundary_x + 13.0, opening_top + 22.0), "OPEN", HORIZONTAL_ALIGNMENT_LEFT, 48.0, 8, Color("#69d9a7"))
+		else:
+			draw_rect(Rect2(boundary_x - 9.0, ceiling_y, 18.0, floor_y - ceiling_y), Color("#472d38"))
+			draw_rect(Rect2(boundary_x - 9.0, ceiling_y, 18.0, floor_y - ceiling_y), Color("#f07872"), false, 2.0)
+			for slash_index in range(3):
+				var slash_y := ceiling_y + 24.0 + float(slash_index) * (floor_y - ceiling_y - 48.0) / 2.0
+				draw_line(Vector2(boundary_x - 7.0, slash_y + 7.0), Vector2(boundary_x + 7.0, slash_y - 7.0), Color("#f5b0a8"), 2.0)
+			draw_string(ThemeDB.fallback_font, Vector2(boundary_x + 14.0, floor_y - 18.0), "SEALED", HORIZONTAL_ALIGNMENT_LEFT, 54.0, 8, Color("#f07872"))
 
 func _draw_cutaway_overlay() -> void:
 	var layout := _cutaway_compartment_layout()
@@ -938,7 +1079,7 @@ func _open_morrow_dialogue() -> void:
 	dialogue.custom_minimum_size = Vector2(0, 115)
 	dialogue.add_theme_font_size_override("font_size", 17)
 	box.add_child(dialogue)
-	for topic in ["SHIP STATUS", "PILOT STATUS", "JOCKEY DEVELOPMENT", "MANUFACTURER NETWORK", "DEPLOYMENT ASSESSMENT", "FIELD CONTRACT", "BOARDING DOCTRINE", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG", "VERIFIED CASE INTELLIGENCE", "HULL JOINT DIAGNOSTICS", "COMPARTMENT PLAN", "APPROVED CONTENT ARCHIVE"]:
+	for topic in ["SHIP STATUS", "INTERIOR CONSTRUCTION", "PILOT STATUS", "JOCKEY DEVELOPMENT", "MANUFACTURER NETWORK", "DEPLOYMENT ASSESSMENT", "FIELD CONTRACT", "BOARDING DOCTRINE", "SYSTEM PRIORITY", "MORROW // OPERATIONAL LOG", "VERIFIED CASE INTELLIGENCE", "HULL JOINT DIAGNOSTICS", "COMPARTMENT PLAN", "APPROVED CONTENT ARCHIVE"]:
 		var topic_button := Button.new()
 		topic_button.text = topic
 		topic_button.custom_minimum_size = Vector2(0, 48)
@@ -1062,6 +1203,28 @@ func _morrow_response(topic: String) -> String:
 			var repair_report := "All installed systems report nominal integrity." if damaged_systems.is_empty() else "Systems requiring repair: " + ", ".join(damaged_systems) + "."
 			var response := "Hull integrity is %d percent. %d of %d installations are online. %s %s" % [GameState.goliath_integrity, online_count, GameState.goliath.get("installed", []).size(), repair_report, ("Boarders are inside the ship. I need you at the security console." if GameState.breach_active else "No hostile boarding signatures detected.")]
 			return "MORROW: %s I am maintaining deck telemetry and routing power around damaged systems. %s" % [response, rapport_line]
+		"INTERIOR CONSTRUCTION":
+			var modules: Array = GameState.goliath.get("modules", [])
+			var compartments: Array[Dictionary] = GameState.goliath_compartment_layout()
+			var furnishings: Array = GameState.goliath.get("interior_objects", [])
+			var installations: Array = GameState.goliath.get("installed", [])
+			var unassigned_bays := 0
+			var security_bays := 0
+			for compartment in compartments:
+				var role := GameState.goliath_compartment_role(str(compartment.get("module", "")), int(compartment.get("deck", 0)), int(compartment.get("bay", 0)))
+				if role == "UNASSIGNED":
+					unassigned_bays += 1
+				elif role == "SECURITY":
+					security_bays += 1
+			var connector_records: Array[Dictionary] = GameState.goliath_deck_connector_records()
+			var open_connectors := 0
+			for connector in connector_records:
+				if GameState.goliath_deck_connector_is_open(str(connector.get("name", ""))):
+					open_connectors += 1
+			var layout_state := "connected" if GameState.goliath_compartment_plan_connected() else "has isolated bays"
+			var assignment_advice := "All bays have an assigned operational role." if unassigned_bays == 0 else "%d bays still need an operational role; assign them according to the work planned there." % unassigned_bays
+			var connector_advice := "All installed vertical connectors are open." if open_connectors == connector_records.size() else "%d of %d vertical connectors are open; sealed links can isolate the decks." % [open_connectors, connector_records.size()]
+			return "MORROW: The Goliath currently has %d hull modules, %d physical compartments across both decks, %d furnishings and %d installations; its installation capacity is %d. The compartment plan is %s. %s %d bays are assigned to security, and %s I recommend checking each furnishing footprint and each vertical connection after a hull change. Room roles influence ship operations; they do not replace the physical fit and access checks. %s" % [modules.size(), compartments.size(), furnishings.size(), installations.size(), GameState.goliath_installation_capacity(), layout_state, assignment_advice, security_bays, connector_advice, rapport_line]
 		"PILOT STATUS":
 			var recommendation := "Your chassis is stable. No repair is currently required." if GameState.pilot_integrity >= 85 else ("I recommend the Repair Gantry before another deployment." if GameState.pilot_integrity < 55 else "Repairs are advisable before an extended operation.")
 			return "MORROW: Your Pilot Mech is at %d percent integrity. Current frame: %s, head: %s, legs: %s, arms: %s, core: %s. Actuator output: %.2f. Speed %.2f, weight %.2f, jump %.2f, sensor range %.2fx. Jockey attributes: Body %d, Mind %d, Perception %d. Your configured moves are %s. %s %s" % [GameState.pilot_integrity, str(GameState.mech.get("frame", "NOVA")), str(GameState.mech.get("head", "VISOR")), str(GameState.mech.get("legs", "STANDARD")), str(GameState.mech.get("arms", "MK-1")), str(GameState.mech.get("core", "MK-1")), float(GameState.mech.get("arm_power", 1.0)), float(GameState.mech.get("speed", 1.0)), float(GameState.mech.get("weight", 1.0)), float(GameState.mech.get("jump", 1.0)), float(GameState.mech.get("sensor_range", 1.0)), GameState.jockey_level("body"), GameState.jockey_level("mind"), GameState.jockey_level("perception"), ", ".join(GameState.get_mech_moves()), recommendation, rapport_line]
@@ -1127,11 +1290,31 @@ func _morrow_response(topic: String) -> String:
 		"BOARDING DOCTRINE":
 			var connector_count := GameState.goliath_deck_connector_positions().size()
 			var online_defenses: Array[String] = []
+			var damaged_defenses: Array[String] = []
 			for defense_name in ["Automated Sentry", "Bulkhead Grid", "Shield Projector", "Signal Scrambler"]:
 				if GameState.has_goliath_installation(defense_name):
 					online_defenses.append(defense_name.to_upper())
+					var defense_integrity := GameState.goliath_installation_integrity(defense_name)
+					if defense_integrity < 100:
+						damaged_defenses.append("%s %d%%" % [defense_name.to_upper(), defense_integrity])
 			var defense_summary := "No optional defensive systems are currently online." if online_defenses.is_empty() else "Online defenses: " + ", ".join(online_defenses) + "."
-			return "MORROW: Your two service decks have %d physical transfer points, including the built-in elevator. %s Keep the Pilot Mech mobile between the core and vulnerable installations. Bulkheads buy time, sentries pressure attackers, shields protect the core, and signal disruption delays reinforcement. A defense is only useful while its installation remains operational. %s" % [connector_count, defense_summary, rapport_line]
+			var damage_summary := "All installed defensive systems are at full integrity." if damaged_defenses.is_empty() else "Repair priority: " + ", ".join(damaged_defenses) + "."
+			var layout := GameState.goliath_compartment_layout()
+			var sealed_door_count := 0
+			for deck in range(2):
+				var deck_layout: Array[Dictionary] = []
+				for compartment in layout:
+					if int(compartment.get("deck", -1)) == deck:
+						deck_layout.append(compartment)
+				for index in range(deck_layout.size() - 1):
+					var left: Dictionary = deck_layout[index]
+					var right: Dictionary = deck_layout[index + 1]
+					if not GameState.goliath_compartment_door_open(str(left["module"]), deck, int(left["bay"]), str(right["module"]), int(right["bay"])):
+						sealed_door_count += 1
+			var security_bays := GameState.goliath_compartment_role_count("SECURITY")
+			var security_summary := "No compartment has a dedicated security role." if security_bays == 0 else "%d security-assigned compartments provide %.0f%% defensive mitigation." % [security_bays, GameState.goliath_compartment_role_bonus("SECURITY") * 100.0]
+			var route_summary := "The compartment plan is connected." if GameState.goliath_compartment_plan_connected() else "At least one compartment is isolated; check sealed doors and vertical links."
+			return "MORROW: Your two service decks have %d physical transfer points, including the built-in elevator. %s %s I count %d sealed internal doors and %s %s Keep the Pilot Mech mobile between the core and vulnerable installations. Bulkheads buy time, sentries pressure attackers, shields protect the core, and signal disruption delays reinforcement. A defense is only useful while its installation remains operational. %s" % [connector_count, defense_summary, damage_summary, sealed_door_count, security_summary, route_summary, rapport_line]
 		"DEPLOYMENT ASSESSMENT":
 			var assignment := "No active field contract."
 			if GameState.active_mission != "":
@@ -1177,8 +1360,8 @@ func _morrow_response(topic: String) -> String:
 				var contour: Array = module_spec.get("geometry_contour", [])
 				var components: Array = module_spec.get("geometry_parts", [])
 				if contour.size() >= 3 or not components.is_empty():
-					geometry_reports.append("%s: %d contour vertices / %d composed components" % [str(module_name), contour.size(), components.size()])
-			var geometry_summary := "No owner-authored contour profiles or composed subassemblies are installed." if geometry_reports.is_empty() else "Owner-authored geometry: " + "; ".join(geometry_reports) + "."
+					geometry_reports.append("%s: %d contour vertices / %d composed components / %d internal reinforcement layers" % [str(module_name), contour.size(), components.size(), clampi(int(module_spec.get("geometry_layers", 0)), 0, 8)])
+			var geometry_summary := "No owner-authored contour profiles, composed subassemblies or internal reinforcement layers are installed." if geometry_reports.is_empty() else "Owner-authored geometry: " + "; ".join(geometry_reports) + "."
 			return "MORROW: Hull connection integrity is %s across %d physical sections. %s %s Universal tolerance: offset ≤0.5 deck units, angle ≤10 degrees and passage-width difference ≤0.5. I have retained the manufacturer connector-family checks. %s" % ["NOMINAL" if structural_valid else "OUT OF SPECIFICATION", modules.size(), joint_summary, geometry_summary, rapport_line]
 		"VERIFIED CASE INTELLIGENCE":
 			var resolved_cases: Array = GameState.get("resolved_investigation_cases")
@@ -1452,13 +1635,19 @@ func _rotate_selected_interactable() -> void:
 	if not _is_interactable_placement_valid(selected_index, candidate):
 		notice = "ROTATION REJECTED // FOOTPRINT MUST FIT THE HULL, CLEAR NEIGHBOURS AND PRESERVE PILOT ACCESS"
 		return
+	var previous_rotations: Dictionary = GameState.goliath.get("rotations_90", {}).duplicate(true)
+	var next_rotations := previous_rotations.duplicate(true)
+	next_rotations[str(item["name"])] = not bool(next_rotations.get(str(item["name"]), false))
+	GameState.goliath["rotations_90"] = next_rotations
 	item["rect"] = candidate
 	interactables[selected_index] = item
-	var rotations: Dictionary = GameState.goliath.get("rotations_90", {}).duplicate(true)
-	rotations[str(item["name"])] = not bool(rotations.get(str(item["name"]), false))
-	GameState.goliath["rotations_90"] = rotations
-	GameState.set_goliath_placement_2d(str(item["name"]), candidate.position)
-	GameState.save_profile()
+	if not GameState.set_goliath_placement_2d(str(item["name"]), candidate.position):
+		GameState.goliath["rotations_90"] = previous_rotations
+		item["rect"] = old_rect
+		interactables[selected_index] = item
+		notice = "ROTATION NOT SAVED // ORIGINAL FOOTPRINT AND ORIENTATION RESTORED"
+		queue_redraw()
+		return
 	notice = str(item["name"]).to_upper() + " ROTATED 90° // FOOTPRINT AND ORIENTATION SAVED"
 	queue_redraw()
 
@@ -1552,8 +1741,13 @@ func _commit_installation_position(index: int) -> void:
 		r.position = Vector2(snapped_x, snapped_y)
 		item["rect"] = r
 		interactables[index] = item
-		GameState.set_goliath_placement_2d(str(item["name"]), r.position)
-		notice = str(item["name"]) + " RELOCATED // POSITION AND WALL HEIGHT SAVED"
+		if GameState.set_goliath_placement_2d(str(item["name"]), r.position):
+			notice = str(item["name"]) + " RELOCATED // POSITION AND WALL HEIGHT SAVED"
+		else:
+			r.position = drag_start_position
+			item["rect"] = r
+			interactables[index] = item
+			notice = "PLACEMENT NOT SAVED // ORIGINAL POSITION RESTORED"
 	else:
 		r.position = drag_start_position
 		item["rect"] = r
@@ -1752,6 +1946,7 @@ func _draw() -> void:
 		var contour: Array = module_spec.get("geometry_contour", [])
 		var contour_x_positions: Array = module_spec.get("geometry_contour_x", [])
 		var lower_contour: Array = module_spec.get("geometry_lower_contour", [])
+		var lower_contour_x_positions: Array = module_spec.get("geometry_lower_contour_x", contour_x_positions)
 		if contour.size() >= 3 and contour.size() <= 64:
 			var contour_points := PackedVector2Array()
 			for contour_index in range(contour.size()):
@@ -1763,8 +1958,8 @@ func _draw() -> void:
 			if lower_contour.size() == contour.size():
 				for lower_index in range(lower_contour.size() - 1, -1, -1):
 					var lower_normalized_x := float(lower_index) / float(lower_contour.size() - 1)
-					if contour_x_positions.size() == lower_contour.size():
-						lower_normalized_x = clampf(float(contour_x_positions[lower_index]) / 100.0, 0.0, 1.0)
+					if lower_contour_x_positions.size() == lower_contour.size():
+						lower_normalized_x = clampf(float(lower_contour_x_positions[lower_index]) / 100.0, 0.0, 1.0)
 					var lower_x := section_x + module_length * lower_normalized_x
 					contour_points.append(Vector2(lower_x, 505.0 + float(lower_contour[lower_index])))
 			else:
@@ -1772,6 +1967,19 @@ func _draw() -> void:
 				contour_points.append(Vector2(section_x, 505.0))
 			draw_colored_polygon(contour_points, Color(module_color.r, module_color.g, module_color.b, 0.18))
 			draw_polyline(contour_points, module_color.lightened(0.15), 4.0, true)
+			var internal_layer_count := clampi(int(module_spec.get("geometry_layers", 0)), 0, 8)
+			for layer_index in range(internal_layer_count):
+				var layer_ratio := float(layer_index + 1) / float(internal_layer_count + 1)
+				var reinforcement_points := PackedVector2Array()
+				for reinforcement_index in range(contour.size()):
+					var reinforcement_x_ratio := float(reinforcement_index) / float(contour.size() - 1)
+					if contour_x_positions.size() == contour.size():
+						reinforcement_x_ratio = clampf(float(contour_x_positions[reinforcement_index]) / 100.0, 0.0, 1.0)
+					var reinforcement_x := section_x + module_length * reinforcement_x_ratio
+					var upper_y := 425.0 + float(contour[reinforcement_index])
+					var lower_y := 505.0 + _module_contour_offset_at(module_spec, "geometry_lower_contour", reinforcement_x_ratio * 100.0) if lower_contour.size() == contour.size() else 505.0
+					reinforcement_points.append(Vector2(reinforcement_x, lerpf(upper_y, lower_y, layer_ratio)))
+				draw_polyline(reinforcement_points, module_color.lightened(0.35), 2.0, false)
 		var geometry_parts: Array = module_spec.get("geometry_parts", [])
 		for geometry_index in range(geometry_parts.size()):
 			var component_fraction := 0.5 if geometry_parts.size() == 1 else 0.1 + float(geometry_index) * 0.8 / float(geometry_parts.size() - 1)
@@ -1833,6 +2041,7 @@ func _draw() -> void:
 	for i in range(9):
 		var x := float(i * 210) - fposmod(camera_x, 210.0)
 		draw_rect(Rect2(x, 535, 120, 7), Color("#35546b"))
+	_draw_compartment_architecture()
 	if cutaway_enabled:
 		_draw_cutaway_overlay()
 	for i in range(interactables.size()):

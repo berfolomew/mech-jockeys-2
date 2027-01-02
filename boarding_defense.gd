@@ -365,6 +365,7 @@ func _preferred_installation_target(role: String, squad_id: int = 0) -> String:
 			return candidate
 	return ""
 
+
 func _squad_coordinator_target(squad_id: int) -> Dictionary:
 	for squadmate in enemies:
 		if bool(squadmate.get("coordinator", false)) and int(squadmate.get("squad_id", -1)) == squad_id:
@@ -398,6 +399,7 @@ func _retarget_boarding_squad(squad_id: int) -> void:
 		squadmate["target_installation"] = target_name
 		squadmate["target_x"] = clampf(target_x + _squad_formation_offset(squad_id, int(squadmate.get("squad_slot", 0))), 250.0, 1030.0)
 		squadmate["target_deck"] = target_deck
+		squadmate["attack"] = 0.0
 		enemies[index] = squadmate
 
 func _reinforcement_interval() -> float:
@@ -807,14 +809,30 @@ func _strike(move_slot: int = 0) -> void:
 	player_pending_strike = true
 	notice = "%s // %s" % [pending_move_name.to_upper(), "POGO ANTICIPATION" if pending_pogo else "STARTUP"]
 
+func _projectile_segment_hits_target(start_position: Vector2, end_position: Vector2, target_position: Vector2, horizontal_radius: float, vertical_radius: float) -> bool:
+	var safe_vertical_radius := maxf(0.001, vertical_radius)
+	var scale_y := horizontal_radius / safe_vertical_radius
+	var scaled_start := Vector2(start_position.x, start_position.y * scale_y)
+	var scaled_end := Vector2(end_position.x, end_position.y * scale_y)
+	var scaled_target := Vector2(target_position.x, target_position.y * scale_y)
+	var segment := scaled_end - scaled_start
+	var length_squared := segment.length_squared()
+	var projection := 0.0 if length_squared <= 0.0001 else clampf((scaled_target - scaled_start).dot(segment) / length_squared, 0.0, 1.0)
+	return (scaled_start + segment * projection).distance_squared_to(scaled_target) <= horizontal_radius * horizontal_radius
+
 func _update_boarding_projectiles(delta: float) -> void:
 	for i in range(boarding_projectiles.size() - 1, -1, -1):
 		var shot: Dictionary = boarding_projectiles[i]
-		shot["x"] = float(shot.get("x", 0.0)) + float(shot.get("vx", 0.0)) * delta
-		shot["y"] = float(shot.get("y", _floor_y(int(shot.get("deck", 0))) - 42.0)) + float(shot.get("vy", 0.0)) * delta
+		var start_position := Vector2(float(shot.get("x", 0.0)), float(shot.get("y", _floor_y(int(shot.get("deck", 0))) - 42.0)))
+		var end_position := start_position + Vector2(float(shot.get("vx", 0.0)), float(shot.get("vy", 0.0))) * delta
+		shot["x"] = end_position.x
+		shot["y"] = end_position.y
 		shot["life"] = float(shot.get("life", 0.0)) - delta
+		var shot_deck := int(shot.get("deck", 0))
+		var shot_radius := float(shot.get("radius", 8.0))
 		if bool(shot.get("hostile", false)):
-			if int(shot.get("deck", -1)) == player_deck and absf(player_x - float(shot["x"])) < float(shot.get("radius", 8.0)) + 20.0 and player_hit_timer <= 0.0:
+			var player_center := Vector2(player_x, _floor_y(player_deck) - 42.0)
+			if shot_deck == player_deck and player_hit_timer <= 0.0 and _projectile_segment_hits_target(start_position, end_position, player_center, shot_radius + 20.0, 34.0):
 				var ranged_damage := maxi(1, roundi(float(shot.get("damage", 8.0)) * GameState.jockey_damage_multiplier() * (0.35 if guard_active else 1.0)))
 				player_integrity = maxi(0, player_integrity - ranged_damage)
 				GameState.set_pilot_integrity(player_integrity)
@@ -823,14 +841,18 @@ func _update_boarding_projectiles(delta: float) -> void:
 				boarding_projectiles.remove_at(i)
 				if player_integrity <= 0:
 					_fail_defense("PILOT MECH DISABLED // BOARDERS STILL ACTIVE")
-			elif float(shot["life"]) <= 0.0 or float(shot["x"]) < 120.0 or float(shot["x"]) > 1240.0:
+			elif float(shot["life"]) <= 0.0 or end_position.x < 120.0 or end_position.x > 1240.0:
 				boarding_projectiles.remove_at(i)
 			else:
 				boarding_projectiles[i] = shot
 			continue
 		var hit_index := -1
+		var target_center_y := _floor_y(shot_deck) - 42.0
 		for enemy_index in range(enemies.size()):
-			if int(enemies[enemy_index].get("deck", 0)) == int(shot.get("deck", 0)) and absf(float(enemies[enemy_index].get("x", 0.0)) - float(shot["x"])) < float(shot.get("radius", 10.0)) + 18.0 and absf(_floor_y(int(shot.get("deck", 0))) - 42.0 - float(shot["y"])) < 38.0:
+			if int(enemies[enemy_index].get("deck", 0)) != shot_deck:
+				continue
+			var enemy_center := Vector2(float(enemies[enemy_index].get("x", 0.0)), target_center_y)
+			if _projectile_segment_hits_target(start_position, end_position, enemy_center, shot_radius + 18.0, 38.0):
 				hit_index = enemy_index
 				break
 		if hit_index >= 0:
@@ -841,7 +863,7 @@ func _update_boarding_projectiles(delta: float) -> void:
 			else:
 				enemies[hit_index] = target
 			boarding_projectiles.remove_at(i)
-		elif float(shot["life"]) <= 0.0 or float(shot["x"]) < 120.0 or float(shot["x"]) > 1240.0:
+		elif float(shot["life"]) <= 0.0 or end_position.x < 120.0 or end_position.x > 1240.0:
 			boarding_projectiles.remove_at(i)
 		else:
 			boarding_projectiles[i] = shot

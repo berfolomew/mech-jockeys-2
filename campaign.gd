@@ -27,6 +27,8 @@ var touch_guarding := false
 var player_grounded := false
 const TOUCH_CONTEXT_HOLD_SECONDS := 0.28
 var jump_requested := false
+var jump_key_latched := false
+var air_jumps_remaining := 1
 var enemies: Array[Dictionary] = []
 var projectiles: Array[Dictionary] = []
 var player_traps: Array[Dictionary] = []
@@ -100,7 +102,7 @@ func _spawn_approved_boss(approved_boss: Dictionary, high_risk: bool) -> bool:
 	var approved_boss_name := str(approved_boss.get("boss_name", approved_boss.get("boss", "APPROVED REGIONAL BOSS")))
 	var approved_boss_phases := clampi(int(approved_boss.get("phase_count", 2)), 1, 3)
 	var approved_boss_hp := 240.0 + float(approved_boss_phases - 1) * 65.0 + (45.0 if high_risk else 0.0)
-	enemies.append({"x":3070.0,"y":478.0,"hp":approved_boss_hp,"max_hp":approved_boss_hp,"dir":-1.0,"boss":true,"name":approved_boss_name,"damage":(24 if not high_risk else 28),"approved_patterns":(approved_boss.get("attack_patterns", []) as Array).duplicate(true),"phase_count":approved_boss_phases,"pattern_cycle":0})
+	enemies.append({"x":3070.0,"y":478.0,"hp":approved_boss_hp,"max_hp":approved_boss_hp,"dir":-1.0,"boss":true,"owner_approved":true,"name":approved_boss_name,"damage":(24 if not high_risk else 28),"approved_patterns":(approved_boss.get("attack_patterns", []) as Array).duplicate(true),"phase_count":approved_boss_phases,"pattern_cycle":0})
 	return true
 
 func _spawn_approved_boss_pattern(enemy: Dictionary, phase: int, direction: float, boss_y: float) -> void:
@@ -311,9 +313,7 @@ func _build_stage() -> void:
 			operation_brief += " Controlled route: fewer patrols, lower exposure."
 			if enemies.size() > 2:
 				enemies.remove_at(1)
-		for i in range(enemies.size() - 1, -1, -1):
-			if bool(enemies[i].get("boss", false)):
-				enemies.remove_at(i)
+		_remove_default_stage_bosses()
 		match GameState.active_mission:
 			"kestrel_warden_hunt":
 				mission_boss_required = true
@@ -336,6 +336,11 @@ func _build_stage() -> void:
 			enemy["type"] = ["SCOUT", "SENTINEL", "SKIRMISHER"][i % 3]
 		enemies[i] = enemy
 	_initialize_dynamic_hazards()
+
+func _remove_default_stage_bosses() -> void:
+	for index in range(enemies.size() - 1, -1, -1):
+		if bool(enemies[index].get("boss", false)) and not bool(enemies[index].get("owner_approved", false)):
+			enemies.remove_at(index)
 
 func _initialize_dynamic_hazards() -> void:
 	dynamic_hazards.clear()
@@ -820,8 +825,18 @@ func _physics_process(delta: float) -> void:
 			player.y = platform.position.y - 20
 			velocity.y = 0
 			grounded = true
-	if (jump_requested or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W)) and grounded:
-		velocity.y = JUMP_SPEED * float(GameState.mech.get("jump", 1.0))
+	var jump_key_down := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W)
+	var jump_pressed := jump_requested or (jump_key_down and not jump_key_latched)
+	jump_key_latched = jump_key_down
+	if grounded:
+		air_jumps_remaining = 1
+	if jump_pressed:
+		if grounded:
+			velocity.y = JUMP_SPEED * float(GameState.mech.get("jump", 1.0))
+			air_jumps_remaining = 1
+		elif air_jumps_remaining > 0:
+			velocity.y = JUMP_SPEED * 0.86 * float(GameState.mech.get("jump", 1.0))
+			air_jumps_remaining = 0
 	jump_requested = false
 	player_grounded = grounded
 	if Input.is_key_pressed(KEY_F) and strike_cooldown_timer <= 0.0:
