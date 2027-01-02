@@ -834,6 +834,41 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Manufacturer purchase, head unlock and sensor stat equip")
 		quit(1)
 		return
+	var purchase_failure_fixture_products: Array = state.call("manufacturer_products")
+	var purchase_failure_product_id := ""
+	for candidate_product in purchase_failure_fixture_products:
+		var candidate_id := str(candidate_product.get("id", ""))
+		if not candidate_id.is_empty() and not original_owned_parts.has(candidate_id):
+			purchase_failure_product_id = candidate_id
+			break
+	var original_purchase_failure_path := str(state.get("profile_save_path"))
+	var purchase_failure_credits := 10000
+	state.set("credits", purchase_failure_credits)
+	state.set("profile_save_path", "user://mj_missing_purchase_directory_%d/profile.cfg" % Time.get_ticks_usec())
+	var purchase_failure_owned_before: Array = state.get("owned_products").duplicate()
+	var purchase_failure_mech_before: Dictionary = state.get("mech").duplicate(true)
+	var failed_purchase_rejected := not purchase_failure_product_id.is_empty() and not bool(state.call("purchase_manufacturer_product", purchase_failure_product_id))
+	var failed_purchase_rolled_back := int(state.get("credits")) == purchase_failure_credits and (state.get("owned_products") as Array) == purchase_failure_owned_before and (state.get("mech") as Dictionary) == purchase_failure_mech_before
+	var equip_failure_owned := purchase_failure_owned_before.duplicate()
+	if not purchase_failure_product_id.is_empty() and not equip_failure_owned.has(purchase_failure_product_id):
+		equip_failure_owned.append(purchase_failure_product_id)
+	state.set("owned_products", equip_failure_owned)
+	var equip_failure_mech_before: Dictionary = state.get("mech").duplicate(true)
+	var failed_equip_rejected := not purchase_failure_product_id.is_empty() and not bool(state.call("equip_manufacturer_product", purchase_failure_product_id))
+	var failed_equip_rolled_back := (state.get("mech") as Dictionary) == equip_failure_mech_before
+	var loadout_failure_mech_before: Dictionary = state.get("mech").duplicate(true)
+	state.call("set_mech_loadout", {"frame":"RANGER","legs":"AERO","core":"MK-1","arms":"MK-1","head":"VISOR"})
+	var failed_loadout_rolled_back := (state.get("mech") as Dictionary) == loadout_failure_mech_before
+	state.set("profile_save_path", original_purchase_failure_path)
+	state.set("credits", original_part_credits)
+	state.set("owned_products", original_owned_parts)
+	state.set("manufacturer_part_mastery", original_part_mastery)
+	state.set("mech", original_mech_loadout)
+	state.call("recalculate_mech_stats")
+	if not failed_purchase_rejected or not failed_purchase_rolled_back or not failed_equip_rejected or not failed_equip_rolled_back or not failed_loadout_rolled_back:
+		push_error("LOGIC_SMOKE_FAIL // Manufacturer purchase/equip/loadout persistence rollback // product=%s purchase=%s/%s equip=%s/%s loadout=%s" % [purchase_failure_product_id, str(failed_purchase_rejected), str(failed_purchase_rolled_back), str(failed_equip_rejected), str(failed_equip_rolled_back), str(failed_loadout_rolled_back)])
+		quit(1)
+		return
 	var advanced_product_ids: Array[String] = ["kestrel_skyweave_frame","vanta_patchwork_frame","ashfall_breachbreaker_frame","kestrel_vectorlight_core","vanta_fieldweave_arms","ashfall_rampart_legs","kestrel_strider_frame","kestrel_aero_legs","vanta_mosaic_optic","vanta_reclaimer_core","ashfall_siege_frame","ashfall_mk5_arms","kestrel_echo_optic","vanta_mag_anchor_legs","ashfall_mk6_core","ashfall_mk6_arms"]
 	state.set("credits", 7000)
 	var all_advanced_parts_purchased := true
