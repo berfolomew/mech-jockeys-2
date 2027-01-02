@@ -68,6 +68,15 @@ const GOLIATH_INSTALLATION_CLEARANCE := {
 	"Signal Scrambler":3.25
 }
 
+const GOLIATH_INSTALLATION_COSTS := {
+	"Shield Projector":180,
+	"Command Uplink":220,
+	"Salvage Processor":200,
+	"Bulkhead Grid":220,
+	"Automated Sentry":280,
+	"Signal Scrambler":240
+}
+
 const GOLIATH_INTERIOR_OBJECT_CATALOG := {
 	"Modular Storage Locker":{"cost":60,"manufacturer":"Kestrel Dynamics","material":"Lattice Alloy","size":Vector2(82,104),"function":"A compact lockable locker for field equipment and mission supplies.","color":"#72b8c6","model":"KD-MSL/01","category":"LOGISTICS","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.2},
 	"Telemetry Workstation":{"cost":110,"manufacturer":"Kestrel Dynamics","material":"Sensor Composite","size":Vector2(132,96),"function":"A physical console for reviewing relay, navigation and deployment telemetry.","color":"#62d9d1","model":"KD-TW/02","category":"COMMAND","mounting":"FLOOR","occupancy":"BLOCKING","clearance":2.4},
@@ -3163,21 +3172,31 @@ func dismantle_goliath_installation(installation: String) -> bool:
 	if protected.has(installation) or not installed.has(installation):
 		return false
 	var refunds := {"Shield Projector":90, "Command Uplink":110, "Salvage Processor":100, "Bulkhead Grid":110, "Automated Sentry":140, "Signal Scrambler":120}
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
 	installed.erase(installation)
 	goliath["installed"] = installed
 	var integrity: Dictionary = goliath.get("installation_integrity", {})
 	integrity.erase(installation)
 	goliath["installation_integrity"] = integrity
 	credits += int(refunds.get(installation, 0))
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		return false
 	return true
 
 func build_goliath_installation(installation: String, cost: int) -> bool:
-	if not ["Shield Projector", "Command Uplink", "Salvage Processor", "Bulkhead Grid", "Automated Sentry", "Signal Scrambler"].has(installation) or not can_install_goliath_system(installation):
+	if not GOLIATH_INSTALLATION_COSTS.has(installation) or cost != int(GOLIATH_INSTALLATION_COSTS[installation]) or not can_install_goliath_system(installation):
 		return false
 	var installed: Array = goliath.get("installed", [])
 	if installed.has(installation) or installed.size() >= goliath_installation_capacity() or credits < cost:
 		return false
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
+	var previous_morrow_history := morrow_history.duplicate()
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
 	installed.append(installation)
 	goliath["installed"] = installed
 	var integrity: Dictionary = goliath.get("installation_integrity", {})
@@ -3185,5 +3204,11 @@ func build_goliath_installation(installation: String, cost: int) -> bool:
 	goliath["installation_integrity"] = integrity
 	credits -= cost
 	record_morrow_event("Goliath installation commissioned: " + installation, 1)
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
+		return false
 	return true
