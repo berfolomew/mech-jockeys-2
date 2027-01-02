@@ -195,6 +195,8 @@ func _find_default_object_position(object_size: Vector2, mounting: String = "FLO
 			for item in interactables:
 				if blocked:
 					break
+				if bool(item.get("placement_pending", false)):
+					continue
 				if str(item.get("mounting", "FLOOR")) != mounting:
 					continue
 				var existing_rect: Rect2 = item["rect"]
@@ -1760,7 +1762,7 @@ func _is_interactable_placement_valid(index: int, candidate: Rect2) -> bool:
 	if absf(candidate.get_center().x - player.x) < 110.0:
 		return false
 	for i in range(interactables.size()):
-		if i == index or str(interactables[i].get("mounting", "FLOOR")) != mounting:
+		if i == index or bool(interactables[i].get("placement_pending", false)) or str(interactables[i].get("mounting", "FLOOR")) != mounting:
 			continue
 		var other: Rect2 = interactables[i]["rect"]
 		if candidate.grow(18.0).intersects(other.grow(18.0)):
@@ -1771,6 +1773,8 @@ func _is_interactable_placement_valid(index: int, candidate: Rect2) -> bool:
 
 func _commit_installation_position(index: int) -> void:
 	var item: Dictionary = interactables[index]
+	var was_pending := bool(item.get("placement_pending", false))
+	var previous_blocks_floor := bool(item.get("blocks_floor", false))
 	var r: Rect2 = item["rect"]
 	var snapped_x: float = round(r.position.x / 30.0) * 30.0
 	var snapped_y: float = round(r.position.y / 20.0) * 20.0
@@ -1791,6 +1795,8 @@ func _commit_installation_position(index: int) -> void:
 		else:
 			r.position = drag_start_position
 			item["rect"] = r
+			item["placement_pending"] = was_pending
+			item["blocks_floor"] = previous_blocks_floor
 			interactables[index] = item
 			notice = "PLACEMENT NOT SAVED // ORIGINAL POSITION RESTORED"
 	else:
@@ -2094,10 +2100,6 @@ func _draw() -> void:
 		var r: Rect2 = item["rect"]
 		var screen := Rect2(r.position.x - camera_x, r.position.y, r.size.x, r.size.y)
 		if bool(item.get("interior_object", false)):
-			if bool(item.get("placement_pending", false)):
-				draw_rect(screen, Color("#f2c66d", 0.14), true)
-				draw_rect(screen, Color("#f2c66d"), false, 3.0)
-				draw_string(ThemeDB.fallback_font, screen.position + Vector2(4.0, 16.0), "UNPLACED // DRAG INTO HULL", HORIZONTAL_ALIGNMENT_LEFT, maxf(90.0, screen.size.x - 8.0), 10, Color("#ffe0a1"))
 			var object_spec := GameState.goliath_interior_object_spec(str(item["name"]))
 			var object_color := Color(str(object_spec.get("color", "#8ca9bd")))
 			draw_rect(screen, object_color.darkened(0.45))
@@ -2172,6 +2174,10 @@ func _draw() -> void:
 						draw_line(screen.position + Vector2(14, 22), screen.position + Vector2(14, screen.size.y - 18), Color("#e8c5a7"), 5.0)
 						for vent in range(3):
 							draw_line(screen.position + Vector2(26 + vent * 24, screen.size.y - 18), screen.position + Vector2(26 + vent * 24, screen.size.y - 34), Color("#c4e9e9"), 3.0)
+			if bool(item.get("placement_pending", false)):
+				draw_rect(screen, Color("#f2c66d", 0.14), true)
+				draw_rect(screen, Color("#f2c66d"), false, 3.0)
+				draw_string(ThemeDB.fallback_font, screen.position + Vector2(4.0, 16.0), "UNPLACED // DRAG INTO HULL", HORIZONTAL_ALIGNMENT_LEFT, maxf(90.0, screen.size.x - 8.0), 10, Color("#ffe0a1"))
 		else:
 			if str(item["name"]) == "MORROW // SHIP INTELLIGENCE":
 				draw_circle(screen.get_center(), 50, Color(0.28, 0.85, 0.85, 0.13))
