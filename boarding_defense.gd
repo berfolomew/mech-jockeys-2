@@ -28,7 +28,9 @@ var pending_strike_timer := 0.0
 var pending_strike_duration := 0.1
 var player_active_hitbox_timer := 0.0
 var player_active_hitbox_width := 84.0
+var player_active_hitbox_height := 68.0
 var player_active_hitbox_offset := 38.0
+var player_active_hitbox_vertical_offset := -8.0
 var pending_move_name := "Driving Palm"
 var pending_pogo := false
 var player_integrity := 100
@@ -895,8 +897,11 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * _defense_strike_damage() * (1.5 if pogo else 1.0)
 	var kind := str(move.get("kind", "MELEE"))
 	var hitbox: Dictionary = move.get("hitbox", {})
-	player_active_hitbox_width = float(hitbox.get("width", float(move.get("reach", 80.0)) * 1.2))
-	player_active_hitbox_offset = float(hitbox.get("offset", Vector2(float(move.get("reach", 80.0)) * 0.55, -8.0)).x)
+	var move_offset: Vector2 = hitbox.get("offset", Vector2(float(move.get("reach", 80.0)) * 0.55, -8.0))
+	player_active_hitbox_width = maxf(1.0, float(hitbox.get("width", float(move.get("reach", 80.0)) * 1.2)))
+	player_active_hitbox_height = maxf(1.0, float(hitbox.get("height", 68.0)))
+	player_active_hitbox_offset = move_offset.x
+	player_active_hitbox_vertical_offset = move_offset.y
 	player_active_hitbox_timer = maxf(1.0 / 60.0, float(move.get("active_frames", 4)) / 60.0) if kind in ["MELEE", "DASH"] else 0.0
 	if kind == "PROJECTILE" or kind == "BARRAGE":
 		var spreads: Array = [-1.0, 0.0, 1.0] if kind == "BARRAGE" else [0.0]
@@ -937,20 +942,17 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 	var target_index := -1
 	var nearest := INF
 	for i in range(enemies.size()):
-		if int(enemies[i].get("deck", 0)) != player_deck:
+		if not _boarding_attack_hits_enemy(enemies[i]):
 			continue
-		var distance := float(enemies[i]["x"]) - player_x
-		var hitbox_distance := absf(float(enemies[i]["x"]) - (player_x + player_facing * player_active_hitbox_offset))
-		if distance * player_facing >= -12.0 and hitbox_distance <= player_active_hitbox_width * 0.5 and absf(distance) < nearest:
-			nearest = absf(distance)
+		var distance := absf(float(enemies[i].get("x", 0.0)) - player_x)
+		if distance < nearest:
+			nearest = distance
 			target_index = i
 	if target_index < 0:
 		for barrier_index in range(bulkheads.size()):
 			var barrier: Dictionary = bulkheads[barrier_index]
-			if int(barrier.get("deck", -1)) != player_deck or bool(barrier.get("open", false)):
+			if not _boarding_attack_hits_bulkhead(barrier):
 				continue
-			var barrier_distance := float(barrier.get("x", 0.0)) - (player_x + player_facing * player_active_hitbox_offset)
-			if barrier_distance * player_facing >= -12.0 and absf(barrier_distance) <= player_active_hitbox_width * 0.5:
 				barrier["hp"] = maxf(0.0, float(barrier.get("hp", 0.0)) - damage)
 				if float(barrier["hp"]) <= 0.0:
 					barrier["open"] = true
@@ -969,6 +971,32 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 	else:
 		enemies[target_index] = enemy
 		notice = "%s // %.0f DAMAGE" % [move_name.to_upper(), damage]
+
+
+func _boarding_attack_rect() -> Rect2:
+	var center := Vector2(player_x + player_facing * player_active_hitbox_offset, _floor_y(player_deck) - 40.0 + player_active_hitbox_vertical_offset)
+	return Rect2(center - Vector2(player_active_hitbox_width * 0.5, player_active_hitbox_height * 0.5), Vector2(player_active_hitbox_width, player_active_hitbox_height))
+
+func _boarding_enemy_rect(enemy: Dictionary) -> Rect2:
+	var floor_position := _floor_y(int(enemy.get("deck", 0)))
+	return Rect2(Vector2(float(enemy.get("x", 0.0)) - 18.0, floor_position - 62.0), Vector2(36.0, 62.0))
+
+func _boarding_attack_hits_enemy(enemy: Dictionary) -> bool:
+	if int(enemy.get("deck", 0)) != player_deck:
+		return false
+	var relative_direction := (float(enemy.get("x", 0.0)) - player_x) * player_facing
+	return relative_direction >= -12.0 and _boarding_attack_rect().intersects(_boarding_enemy_rect(enemy))
+
+func _boarding_attack_hits_bulkhead(barrier: Dictionary) -> bool:
+	if int(barrier.get("deck", -1)) != player_deck or bool(barrier.get("open", false)):
+		return false
+	var barrier_x := float(barrier.get("x", 0.0))
+	var relative_direction := (barrier_x - player_x) * player_facing
+	if relative_direction < -12.0:
+		return false
+	var floor_position := _floor_y(player_deck)
+	var barrier_rect := Rect2(Vector2(barrier_x - 13.0, floor_position - 108.0), Vector2(26.0, 108.0))
+	return _boarding_attack_rect().intersects(barrier_rect)
 
 func _win_defense() -> void:
 	result = "BOARDING REPELLED // GOLIATH SECURE"
@@ -1034,9 +1062,9 @@ func _draw() -> void:
 		var startup_progress := 1.0 - clampf(pending_strike_timer / maxf(0.01, pending_strike_duration), 0.0, 1.0)
 		draw_arc(Vector2(player_x + player_facing * 70.0, player_floor - 40), 24.0 + startup_progress * 14.0, -1.5, 1.5, 24, Color(GameState.move_element_color(GameState.get_mech_move_elements()[0]), 0.35 + startup_progress * 0.5), 4.0)
 	elif player_active_hitbox_timer > 0.0:
-		var active_center := Vector2(player_x + player_facing * player_active_hitbox_offset, player_floor - 40)
-		draw_rect(Rect2(active_center - Vector2(player_active_hitbox_width * 0.5, 34.0), Vector2(player_active_hitbox_width, 68.0)), Color("#6de4db", 0.12), true)
-		draw_rect(Rect2(active_center - Vector2(player_active_hitbox_width * 0.5, 34.0), Vector2(player_active_hitbox_width, 68.0)), Color("#6de4db"), false, 2.0)
+		var active_rect := _boarding_attack_rect()
+		draw_rect(active_rect, Color("#6de4db", 0.12), true)
+		draw_rect(active_rect, Color("#6de4db"), false, 2.0)
 	for shot in boarding_projectiles:
 		var shot_color := Color("#f28fda") if bool(shot.get("hostile", false)) else Color("#70e7f0")
 		draw_circle(Vector2(float(shot.get("x", 0.0)), float(shot.get("y", _floor_y(int(shot.get("deck", 0))) - 42.0))), float(shot.get("radius", 10.0)), shot_color)
