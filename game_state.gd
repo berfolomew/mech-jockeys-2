@@ -2428,9 +2428,25 @@ func remove_goliath_module(module_name: String) -> bool:
 	goliath["modules"] = modules
 	goliath["placements"] = placements
 	goliath["placements_2d"] = placements_2d
-	var saved_specs: Dictionary = goliath.get("module_specs", {})
+	var saved_specs: Dictionary = goliath.get("module_specs", {}).duplicate(true)
 	saved_specs.erase(module_name)
 	goliath["module_specs"] = saved_specs
+	var partition_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
+	var compartment_roles: Dictionary = goliath.get("compartment_roles", {}).duplicate(true)
+	var compartment_doors: Dictionary = goliath.get("compartment_doors", {}).duplicate(true)
+	var module_compartment_prefix := module_name + "::D"
+	for partition_key in partition_positions.keys():
+		if str(partition_key).begins_with(module_compartment_prefix):
+			partition_positions.erase(partition_key)
+	for role_key in compartment_roles.keys():
+		if str(role_key).begins_with(module_compartment_prefix):
+			compartment_roles.erase(role_key)
+	for door_key in compartment_doors.keys():
+		if str(door_key).contains(module_compartment_prefix):
+			compartment_doors.erase(door_key)
+	goliath["compartment_partition_positions"] = partition_positions
+	goliath["compartment_roles"] = compartment_roles
+	goliath["compartment_doors"] = compartment_doors
 	credits += int(floor(float(module_spec.get("cost", 0)) * 0.5))
 	if not save_profile():
 		goliath = previous_goliath
