@@ -2248,6 +2248,8 @@ func _run_scene_smoke() -> void:
 			var front_angle_control := instance.find_child("CustomHullFrontPortAngle", true, false) as SpinBox
 			var rear_angle_control := instance.find_child("CustomHullRearPortAngle", true, false) as SpinBox
 			var passage_width_control := instance.find_child("CustomHullPassageWidth", true, false) as SpinBox
+			var geometry_layer_control := instance.find_child("CustomHullInternalLayers", true, false) as SpinBox
+			var fabrication_quote := instance.find_child("CustomHullFabricationQuote", true, false) as Label
 			var contour_front_control := instance.find_child("CustomHullContourFront", true, false) as SpinBox
 			var contour_front_sixth_control := instance.find_child("CustomHullContourFrontSixth", true, false) as SpinBox
 			var contour_rear_sixth_control := instance.find_child("CustomHullContourRearSixth", true, false) as SpinBox
@@ -2268,8 +2270,12 @@ func _run_scene_smoke() -> void:
 			for component_letter in ["A", "B", "C", "D", "E", "F"]:
 				if instance.find_child("CustomHullGeometryPart" + component_letter, true, false) is OptionButton:
 					geometry_picker_count += 1
-			var connector_controls_valid := front_offset_control != null and rear_offset_control != null and front_angle_control != null and rear_angle_control != null and passage_width_control != null and contour_front_control != null and contour_front_quarter_control != null and contour_center_control != null and contour_rear_quarter_control != null and contour_front_sixth_control != null and contour_rear_sixth_control != null and contour_rear_control != null and add_contour_vertex != null and remove_contour_vertex != null and contour_count_label != null and extra_contour_control != null and contour_x_control != null and last_contour_control != null and lower_contour_control != null and last_lower_contour_control != null and geometry_picker_f != null and geometry_picker_count == 6
+			var connector_controls_valid := front_offset_control != null and rear_offset_control != null and front_angle_control != null and rear_angle_control != null and passage_width_control != null and geometry_layer_control != null and fabrication_quote != null and geometry_layer_control.min_value == 0.0 and geometry_layer_control.max_value == 8.0 and contour_front_control != null and contour_front_quarter_control != null and contour_center_control != null and contour_rear_quarter_control != null and contour_front_sixth_control != null and contour_rear_sixth_control != null and contour_rear_control != null and add_contour_vertex != null and remove_contour_vertex != null and contour_count_label != null and extra_contour_control != null and contour_x_control != null and last_contour_control != null and lower_contour_control != null and last_lower_contour_control != null and geometry_picker_f != null and geometry_picker_count == 6
 			if connector_controls_valid:
+				geometry_layer_control.value = 4.0
+				var reinforcement_quote_valid := fabrication_quote.text.contains("4 REINFORCEMENT LAYERS")
+				geometry_layer_control.value = 2.0
+				connector_controls_valid = connector_controls_valid and reinforcement_quote_valid
 				add_contour_vertex.emit_signal("pressed")
 				var extra_field := extra_contour_control.get_parent() as Control
 				var expanded_contour_ui := extra_field != null and extra_field.visible and contour_count_label.text == "8 / 64 TOP VERTICES"
