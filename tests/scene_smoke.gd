@@ -864,6 +864,14 @@ func _run_scene_smoke() -> void:
 	campaign_probe.call("_apply_regional_patrol_intelligence")
 	var regional_recon_applies_to_campaign := bool(campaign_probe.get("investigation_intel_active")) and is_equal_approx(float((campaign_probe.get("enemies") as Array)[0].get("hp", 0.0)), 88.0) and is_equal_approx(float((campaign_probe.get("enemies") as Array)[0].get("damage", 0.0)), 18.0) and int(campaign_probe.get("operation_reward")) == 100 and str(campaign_probe.get("operation_brief")).contains("FUNDED REGIONAL RECON")
 	state.set("current_location", prior_campaign_test_location)
+	var boss_cleanup_fixture: Array[Dictionary] = [{"boss":true,"name":"AUTHORED DEFAULT"},{"boss":true,"owner_approved":true,"name":"OWNER APPROVED"}]
+	campaign_probe.set("enemies", boss_cleanup_fixture)
+	campaign_probe.call("_remove_default_stage_bosses")
+	var approved_boss_survives_campaign_cleanup := (campaign_probe.get("enemies") as Array).size() == 1 and str(((campaign_probe.get("enemies") as Array)[0] as Dictionary).get("name", "")) == "OWNER APPROVED"
+	if not approved_boss_survives_campaign_cleanup:
+		push_error("LOGIC_SMOKE_FAIL // Campaign cleanup must preserve owner-approved generated bosses")
+		quit(1)
+		return
 	(campaign_probe.get("enemies") as Array).clear()
 	var generated_boss_flag := bool(campaign_probe.call("_spawn_approved_boss", approved_boss_payload, false))
 	var generated_stage_boss_flag := bool(campaign_probe.call("_spawn_approved_boss", approved_stage_payload, false))
