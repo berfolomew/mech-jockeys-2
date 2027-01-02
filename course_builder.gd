@@ -190,15 +190,18 @@ func _refresh_saved_courses() -> void:
 	course_status_label.text = "%d / 12 SAVED COURSES" % courses.size()
 
 func _save_course() -> void:
-	var result := GameState.custom_course_validate(cells)
+	var conditions := _current_course_conditions()
+	var result := GameState.custom_course_validate(cells, conditions)
 	if not bool(result.get("valid", false)):
 		course_status_label.text = "SAVE BLOCKED // " + str(result.get("reason", "INVALID COURSE"))
+		play_message = course_status_label.text
 		return
-	if GameState.save_custom_course(course_name_input.text, cells, _current_course_conditions()):
+	if GameState.save_custom_course(course_name_input.text, cells, conditions):
 		course_status_label.text = "COURSE SAVED // " + course_name_input.text.strip_edges()
 		_refresh_saved_courses()
 	else:
-		course_status_label.text = "SAVE BLOCKED // CHECK NAME OR 12-COURSE LIMIT"
+		course_status_label.text = "SAVE BLOCKED // CHECK NAME, LIBRARY LIMIT OR PROFILE STORAGE"
+		play_message = course_status_label.text
 
 func _export_course_code() -> void:
 	var code := GameState.export_custom_course_code(course_name_input.text, cells, _current_course_conditions())
