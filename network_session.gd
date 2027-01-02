@@ -348,6 +348,7 @@ func _parse_lan_beacon(packet_text: String, sender_ip: String) -> Dictionary:
 		return {}
 	return {"address":sender_ip,"port":advertised_port,"host":str(beacon.get("host", "LOCAL HOST"))}
 
+@rpc("any_peer", "call_remote", "unreliable")
 func _ping_server(client_sent_ms: int) -> void:
 	if not is_online or not is_host:
 		return
