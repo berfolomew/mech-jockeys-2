@@ -1057,18 +1057,29 @@ func _resolve_attacks() -> void:
 				a["attack_fired"] = true
 				fighters[i] = a
 
+func _segment_hits_circle(segment_start: Vector2, segment_end: Vector2, circle_center: Vector2, circle_radius: float) -> bool:
+	var segment := segment_end - segment_start
+	var segment_length_squared := segment.length_squared()
+	if segment_length_squared <= 0.0001:
+		return segment_start.distance_squared_to(circle_center) <= circle_radius * circle_radius
+	var projection := clampf((circle_center - segment_start).dot(segment) / segment_length_squared, 0.0, 1.0)
+	var closest_point := segment_start + segment * projection
+	return closest_point.distance_squared_to(circle_center) <= circle_radius * circle_radius
+
 func _update_arena_projectiles(delta: float) -> void:
 	for index in range(arena_projectiles.size() - 1, -1, -1):
 		var shot: Dictionary = arena_projectiles[index]
-		shot["x"] = float(shot["x"]) + float(shot["vx"]) * delta
-		shot["y"] = float(shot["y"]) + float(shot["vy"]) * delta
+		var previous_position := Vector2(float(shot["x"]), float(shot["y"]))
+		var next_position := previous_position + Vector2(float(shot["vx"]), float(shot["vy"])) * delta
+		shot["x"] = next_position.x
+		shot["y"] = next_position.y
 		shot["life"] = float(shot["life"]) - delta
 		var target_index := 1 - int(shot["owner"])
 		var target: Dictionary = fighters[target_index]
-		if float(shot["life"]) <= 0.0 or float(shot["x"]) < 80.0 or float(shot["x"]) > 1200.0 or float(shot["y"]) < 80.0 or float(shot["y"]) > 650.0:
+		if float(shot["life"]) <= 0.0 or next_position.x < 80.0 or next_position.x > 1200.0 or next_position.y < 80.0 or next_position.y > 650.0:
 			arena_projectiles.remove_at(index)
 			continue
-		if Vector2(float(shot["x"]), float(shot["y"])).distance_to(target["pos"]) < float(shot["radius"]) + 22.0 and float(target["invuln"]) <= 0.0:
+		if _segment_hits_circle(previous_position, next_position, target["pos"], float(shot["radius"]) + 22.0) and float(target["invuln"]) <= 0.0:
 			_apply_arena_hit(target_index, float(shot["damage"]), float(shot["knockback"]), signf(float(shot["vx"])), int(shot["owner"]))
 			arena_projectiles.remove_at(index)
 			continue
