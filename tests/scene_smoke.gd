@@ -2168,7 +2168,6 @@ func _run_scene_smoke() -> void:
 			projectile_fighters[0] = projectile_owner
 			projectile_fighters[1] = projectile_target
 			instance.set("fighters", projectile_fighters)
-			])
 			instance.set("arena_projectiles", [{"owner":0,"x":450.0,"y":390.0,"vx":2000.0,"vy":0.0,"radius":8.0,"damage":15.0,"knockback":220.0,"life":1.0,"color":Color.WHITE}])
 			instance.call("_update_arena_projectiles", 0.1)
 			var swept_projectile_fighters: Array = instance.get("fighters")
