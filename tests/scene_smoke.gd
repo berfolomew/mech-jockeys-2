@@ -116,6 +116,8 @@ func _run_scene_smoke() -> void:
 	var invalid_tile_rejected := not bool(state.call("custom_course_validate", {Vector2i(0,9):0,Vector2i(1,9):0,Vector2i(25,8):1.5,Vector2i(26,8):3}).get("valid", false))
 	var corrupt_course_data_rejected := (state.call("_sanitize_saved_custom_courses", {"broken":{"name":"Broken Course","cells":[{"x":99,"y":99,"tile":3}]}}) as Dictionary).is_empty()
 	var custom_course_saved := bool(state.call("save_custom_course", "Smoke Test Course", course_cells, all_boost_conditions))
+	state.call("save_profile")
+	state.call("load_profile")
 	var custom_course_loaded: Dictionary = state.call("load_custom_course", "smoke_test_course")
 	var course_roundtrip_valid := custom_course_saved and str(custom_course_loaded.get("name", "")) == "Smoke Test Course" and (custom_course_loaded.get("cells", {}) as Dictionary).size() == course_cells.size() and bool(custom_course_loaded.get("conditions", {}).get("require_all_boosts", false))
 	var course_share_code := str(state.call("export_custom_course_code", "Smoke Test Course", course_cells, all_boost_conditions))
