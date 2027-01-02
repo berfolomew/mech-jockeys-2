@@ -1921,6 +1921,27 @@ func _run_scene_smoke() -> void:
 				return
 			state.call("set_pilot_integrity", 100)
 		if scene_path == "res://goliath.tscn":
+			var saved_pending_probe_interactables: Array = (instance.get("interactables") as Array).duplicate(true)
+			var saved_pending_probe_camera := float(instance.get("camera_x"))
+			var pending_probe_size := Vector2(40.0, 40.0)
+			var pending_probe_position: Vector2 = instance.call("_find_default_object_position", pending_probe_size, "FLOOR", 2.1)
+			var pending_probe_item := {"rect":Rect2(Vector2.ZERO, pending_probe_size),"name":"Pending Placement Probe","detail":"Smoke test staging item","interior_object":true,"mounting":"FLOOR","blocks_floor":true}
+			instance.call("_append_pending_interior_object", pending_probe_item, pending_probe_size)
+			var pending_probe_items: Array = instance.get("interactables")
+			var pending_probe_index := pending_probe_items.size() - 1
+			var pending_probe_before: Dictionary = pending_probe_items[pending_probe_index]
+			instance.set("camera_x", 420.0)
+			instance.call("_refresh_pending_interior_shelf")
+			pending_probe_items = instance.get("interactables")
+			var pending_probe_after: Dictionary = pending_probe_items[pending_probe_index]
+			var pending_probe_staged := bool(pending_probe_before.get("placement_pending", false)) and not bool(pending_probe_before.get("blocks_floor", true)) and bool(pending_probe_after.get("placement_pending", false)) and is_equal_approx(float((pending_probe_after.get("rect", Rect2()) as Rect2).position.x), 455.0)
+			var pending_probe_clearance_valid := pending_probe_position.x >= 220.0 and bool(instance.call("_is_interactable_placement_valid", pending_probe_index, Rect2(pending_probe_position, pending_probe_size)))
+			instance.set("interactables", saved_pending_probe_interactables)
+			instance.set("camera_x", saved_pending_probe_camera)
+			if not pending_probe_staged or not pending_probe_clearance_valid:
+				push_error("LOGIC_SMOKE_FAIL // Goliath pending furnishing staging=%s clearance=%s position=%s" % [str(pending_probe_staged), str(pending_probe_clearance_valid), str(pending_probe_position)])
+				quit(1)
+				return
 			var original_touch_axis := float(instance.get("touch_axis"))
 			var original_touch_velocity: Vector2 = instance.get("velocity")
 			instance.set("touch_axis", 1.0)
