@@ -131,7 +131,7 @@ func _run_scene_smoke() -> void:
 		get_root().add_child(market_probe)
 		await process_frame
 		var market_credits_label := market_probe.find_child("CreditsLabel", true, false) as Label
-		var market_credits_valid := market_credits_label != null and market_credits_label.text == "CREDITS %d" % int(state.get("credits"))
+		market_credits_valid = market_credits_label != null and market_credits_label.text == "CREDITS %d" % int(state.get("credits"))
 		var market_picker := market_probe.find_child("CommissionCategory_" + market_test_concept_id.replace("-", "_"), true, false) as OptionButton
 		var market_button := market_probe.find_child("CommissionButton_" + market_test_concept_id.replace("-", "_"), true, false) as Button
 		if market_picker != null and market_button != null and market_picker.item_count == 5 and market_picker.get_item_text(2) == "ARMS":
