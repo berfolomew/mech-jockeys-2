@@ -955,14 +955,14 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 			var barrier: Dictionary = bulkheads[barrier_index]
 			if not _boarding_attack_hits_bulkhead(barrier):
 				continue
-				barrier["hp"] = maxf(0.0, float(barrier.get("hp", 0.0)) - damage)
-				if float(barrier["hp"]) <= 0.0:
-					barrier["open"] = true
-					notice = "REINFORCED BULKHEAD DESTROYED // ROUTE OPEN"
-				else:
-					notice = "BULKHEAD DAMAGED // %.0f%% INTEGRITY" % (float(barrier["hp"]) / float(barrier["max_hp"]) * 100.0)
-				bulkheads[barrier_index] = barrier
-				return
+			barrier["hp"] = maxf(0.0, float(barrier.get("hp", 0.0)) - damage)
+			if float(barrier["hp"]) <= 0.0:
+				barrier["open"] = true
+				notice = "REINFORCED BULKHEAD DESTROYED // ROUTE OPEN"
+			else:
+				notice = "BULKHEAD DAMAGED // %.0f%% INTEGRITY" % (float(barrier["hp"]) / float(barrier["max_hp"]) * 100.0)
+			bulkheads[barrier_index] = barrier
+			return
 		notice = "STRIKE MISSED // %s" % move_name.to_upper()
 		return
 	var enemy: Dictionary = enemies[target_index]
