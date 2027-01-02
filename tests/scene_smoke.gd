@@ -2196,8 +2196,10 @@ func _run_scene_smoke() -> void:
 				push_error("SCENE_SMOKE_FAIL // Offline NPC Bounty initialization/AI initial=%s active=%s" % [str(offline_npc_initial), str(offline_npc_active)])
 				quit(1)
 				return
-			var saved_projectile_fighters: Array = instance.get("fighters").duplicate(true)
-			var projectile_fighters: Array = saved_projectile_fighters.duplicate(true)
+			var saved_projectile_fighters: Array[Dictionary] = []
+			for saved_fighter in instance.get("fighters") as Array:
+				saved_projectile_fighters.append((saved_fighter as Dictionary).duplicate(true))
+			var projectile_fighters: Array[Dictionary] = saved_projectile_fighters.duplicate(true)
 			var projectile_owner: Dictionary = projectile_fighters[0]
 			var projectile_target: Dictionary = projectile_fighters[1]
 			projectile_owner["pos"] = Vector2(450.0, 390.0)
@@ -2209,7 +2211,7 @@ func _run_scene_smoke() -> void:
 			projectile_fighters[1] = projectile_target
 			instance.set("fighters", projectile_fighters)
 			var projectile_test_shot: Dictionary = {"owner":0,"x":450.0,"y":390.0,"vx":2000.0,"vy":0.0,"radius":8.0,"damage":15.0,"knockback":220.0,"life":1.0,"color":Color.WHITE}
-			var projectile_test_shots: Array = [projectile_test_shot]
+			var projectile_test_shots: Array[Dictionary] = [projectile_test_shot]
 			instance.set("arena_projectiles", projectile_test_shots)
 			instance.call("_update_arena_projectiles", 0.1)
 			var swept_projectile_fighters: Array = instance.get("fighters")
