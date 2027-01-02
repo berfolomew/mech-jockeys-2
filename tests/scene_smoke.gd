@@ -270,6 +270,12 @@ func _run_scene_smoke() -> void:
 	get_root().add_child(course_physics_a)
 	get_root().add_child(course_physics_b)
 	await process_frame
+	course_physics_a.set("touch_left", true)
+	course_physics_a.set("touch_right", true)
+	course_physics_a.set("touch_jump", true)
+	course_physics_a.set("physics_accumulator", 0.04)
+	course_physics_a.call("_notification", 1002)
+	var course_touch_focus_release := not bool(course_physics_a.get("touch_left")) and not bool(course_physics_a.get("touch_right")) and not bool(course_physics_a.get("touch_jump")) and is_zero_approx(float(course_physics_a.get("physics_accumulator")))
 	for physics_probe in [course_physics_a, course_physics_b]:
 		physics_probe.set("cells", {})
 		physics_probe.set("playing", true)
@@ -299,7 +305,7 @@ func _run_scene_smoke() -> void:
 	var boost_retriggers_on_reentry := float((course_physics_a.get("runner_v") as Vector2).y) < -700.0 and (course_physics_a.get("activated_boosts") as Dictionary).size() == 1
 	course_physics_a.queue_free()
 	course_physics_b.queue_free()
-	var course_physics_valid := course_frame_independent and boost_first_contact and boost_does_not_repeat_while_contacting and boost_retriggers_on_reentry
+	var course_physics_valid := course_touch_focus_release and course_frame_independent and boost_first_contact and boost_does_not_repeat_while_contacting and boost_retriggers_on_reentry
 	var original_courses_for_failure: Dictionary = state.get("custom_courses").duplicate(true)
 	var original_profile_save_path := str(state.get("profile_save_path"))
 	state.set("profile_save_path", "user://mj_missing_save_directory_%d/profile.cfg" % Time.get_ticks_usec())
