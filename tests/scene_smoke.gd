@@ -874,6 +874,13 @@ func _run_scene_smoke() -> void:
 		quit(1)
 		return
 	var original_goliath: Dictionary = state.get("goliath").duplicate(true)
+	var room_contents_probe: Dictionary = original_goliath.duplicate(true)
+	room_contents_probe["interior_objects"] = ["Modular Storage Locker"]
+	room_contents_probe["placements_2d"] = {"Modular Storage Locker":Vector2(200.0, 450.0)}
+	state.set("goliath", room_contents_probe)
+	var command_bay_contents: Dictionary = state.call("goliath_compartment_contents", "Command Spine", 0, 0)
+	var room_object_assignment_valid := (command_bay_contents.get("furnishings", []) as Array).has("Modular Storage Locker")
+	state.set("goliath", original_goliath)
 	var original_goliath_credits := int(state.get("credits"))
 	var persistence_probe: Dictionary = original_goliath.duplicate(true)
 	persistence_probe["modules"] = (persistence_probe.get("modules", []) as Array).duplicate()
@@ -894,8 +901,8 @@ func _run_scene_smoke() -> void:
 	state.set("goliath", original_goliath)
 	state.set("credits", original_goliath_credits)
 	state.call("save_profile")
-	if not goliath_persistence_valid:
-		push_error("LOGIC_SMOKE_FAIL // Goliath module specs, furnishing placements, rotations, integrity and compartment plans survive profile reload")
+	if not goliath_persistence_valid or not room_object_assignment_valid:
+		push_error("LOGIC_SMOKE_FAIL // Goliath module specs, furnishing placements, rotations, integrity, compartment plans and room contents survive profile reload")
 		quit(1)
 		return
 	var test_goliath: Dictionary = original_goliath.duplicate(true)
