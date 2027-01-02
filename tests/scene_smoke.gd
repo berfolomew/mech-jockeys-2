@@ -1904,9 +1904,17 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 			var saved_projectile_fighters: Array = instance.get("fighters").duplicate(true)
-			instance.set("fighters", [
-				{"id":0,"pos":Vector2(450.0,390.0),"vel":Vector2.ZERO,"spawn":Vector2(450.0,390.0),"color":Color.WHITE,"label":"P1","health":100.0,"stocks":3,"facing":1,"grounded":false,"attack":0.0,"attack_elapsed":0.0,"attack_startup":0.08,"attack_active":0.06,"attack_cooldown":0.0,"attack_fired":false,"strike_part":"ARM","counter_timer":0.0,"counter_damage":18.0,"counter_knockback":470.0,"move_slot":0,"attack_pogo":false,"grab_timer":0.0,"grab_cooldown":0.0,"grab_direction":0,"grab_move_slot":15,"crouching":false,"guarding":false,"dodge_timer":0.0,"dodge_cooldown":0.0,"hitstun":0.0,"invuln":0.0,"air_jumps":1,"cpu_cooldown":0.0,"arm_power":1.0,"arm_reach":1.0,"arm_width":1.0,"leg_stride":1.0,"leg_stance":1.0,"speed_mult":1.0,"jump_mult":1.0,"weight_mult":1.0},
-				{"id":1,"pos":Vector2(600.0,390.0),"vel":Vector2.ZERO,"spawn":Vector2(600.0,390.0),"color":Color.WHITE,"label":"P2","health":100.0,"stocks":3,"facing":-1,"grounded":false,"attack":0.0,"attack_elapsed":0.0,"attack_startup":0.08,"attack_active":0.06,"attack_cooldown":0.0,"attack_fired":false,"strike_part":"ARM","counter_timer":0.0,"counter_damage":18.0,"counter_knockback":470.0,"move_slot":0,"attack_pogo":false,"grab_timer":0.0,"grab_cooldown":0.0,"grab_direction":0,"grab_move_slot":15,"crouching":false,"guarding":false,"dodge_timer":0.0,"dodge_cooldown":0.0,"hitstun":0.0,"invuln":0.0,"air_jumps":1,"cpu_cooldown":0.0,"arm_power":1.0,"arm_reach":1.0,"arm_width":1.0,"leg_stride":1.0,"leg_stance":1.0,"speed_mult":1.0,"jump_mult":1.0,"weight_mult":1.0}
+			var projectile_fighters: Array = saved_projectile_fighters.duplicate(true)
+			var projectile_owner: Dictionary = projectile_fighters[0]
+			var projectile_target: Dictionary = projectile_fighters[1]
+			projectile_owner["pos"] = Vector2(450.0, 390.0)
+			projectile_owner["invuln"] = 0.0
+			projectile_target["pos"] = Vector2(600.0, 390.0)
+			projectile_target["health"] = 100.0
+			projectile_target["invuln"] = 0.0
+			projectile_fighters[0] = projectile_owner
+			projectile_fighters[1] = projectile_target
+			instance.set("fighters", projectile_fighters)
 			])
 			instance.set("arena_projectiles", [{"owner":0,"x":450.0,"y":390.0,"vx":2000.0,"vy":0.0,"radius":8.0,"damage":15.0,"knockback":220.0,"life":1.0,"color":Color.WHITE}])
 			instance.call("_update_arena_projectiles", 0.1)
