@@ -776,12 +776,18 @@ func _run_scene_smoke() -> void:
 	unknown_direct_queue_payload["new_player_ability"] = "Teleport"
 	var protected_direct_queue_payload: Dictionary = pending_payload.duplicate(true)
 	protected_direct_queue_payload["organization"] = "Ashfall Freehold"
+	var forged_stats_queue_payload: Dictionary = pending_payload.duplicate(true)
+	forged_stats_queue_payload["new_stats"] = ["Speed"]
+	var forged_movement_queue_payload: Dictionary = pending_payload.duplicate(true)
+	forged_movement_queue_payload["new_movement_verbs"] = ["Wall Jump"]
 	var forged_review_status_payload: Dictionary = pending_payload.duplicate(true)
 	forged_review_status_payload["review_status"] = "OWNER APPROVED"
 	var unknown_direct_queue_rejected := not bool(state.call("queue_generated_content", unknown_direct_queue_payload))
 	var protected_direct_queue_rejected := not bool(state.call("queue_generated_content", protected_direct_queue_payload))
 	var forged_review_status_rejected := not bool(state.call("queue_generated_content", forged_review_status_payload))
-	var pending_queue_ok := unknown_direct_queue_rejected and protected_direct_queue_rejected and forged_review_status_rejected and bool(state.call("queue_generated_content", pending_payload)) and int(state.get("pending_generated_content").size()) == original_pending_content.size() + 1
+	var forged_stats_queue_rejected := not bool(state.call("queue_generated_content", forged_stats_queue_payload))
+	var forged_movement_queue_rejected := not bool(state.call("queue_generated_content", forged_movement_queue_payload))
+	var pending_queue_ok := unknown_direct_queue_rejected and protected_direct_queue_rejected and forged_review_status_rejected and forged_stats_queue_rejected and forged_movement_queue_rejected and bool(state.call("queue_generated_content", pending_payload)) and int(state.get("pending_generated_content").size()) == original_pending_content.size() + 1
 	var duplicate_queue_rejected := not bool(state.call("queue_generated_content", pending_payload))
 	var approval_ok := bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
 	var approved_after_review: Array = state.get("approved_generated_content")
