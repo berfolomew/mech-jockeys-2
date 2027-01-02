@@ -923,6 +923,10 @@ func _record_authoritative_target_state() -> void:
 	if fighters.is_empty():
 		return
 	var target: Dictionary = fighters[0]
+	var target_move := _fighter_current_move_data(target)
+	# Store the exact articulated collision pose at sample time. Rebuilding it
+	# later from the current clock makes lag-compensated contacts disagree with
+	# the pose the defender actually occupied when the attack became active.
 	authoritative_target_history.append({
 		"time_ms":Time.get_ticks_msec(),
 		"pos":target.get("pos", Vector2.ZERO),
@@ -939,7 +943,9 @@ func _record_authoritative_target_state() -> void:
 		"arm_reach":float(target.get("arm_reach", 1.0)),
 		"arm_width":float(target.get("arm_width", 1.0)),
 		"leg_stride":float(target.get("leg_stride", 1.0)),
-		"leg_stance":float(target.get("leg_stance", 1.0))
+		"leg_stance":float(target.get("leg_stance", 1.0)),
+		"body_regions":_fighter_body_joint_regions(target),
+		"collision_segments":_fighter_target_collision_segments(target, target_move)
 	})
 	while authoritative_target_history.size() > NETWORK_TARGET_HISTORY_LIMIT:
 		authoritative_target_history.remove_at(0)
@@ -1204,6 +1210,74 @@ func _fighter_front_arm_pose(f: Dictionary) -> Dictionary:
 		wrist = elbow + Vector2(facing * 8.0, -12.0)
 	return {"shoulder":shoulder,"elbow":elbow,"wrist":wrist}
 
+
+func _fighter_current_move_data(f: Dictionary) -> Dictionary:
+	var move_name := "Driving Palm"
+	var slot := int(f.get("move_slot", 0))
+	if int(f.get("id", 0)) == 0:
+		var local_moves: Array = GameState.get_full_mech_moves()
+		if not local_moves.is_empty():
+			move_name = str(local_moves[clampi(slot, 0, local_moves.size() - 1)])
+	elif NetworkSession.has_remote_peer() or network_client_mode:
+		var remote_moves: Variant = remote_loadout.get("moves", [])
+		if remote_moves is Array and not remote_moves.is_empty():
+			move_name = str(remote_moves[clampi(slot, 0, remote_moves.size() - 1)])
+	return GameState.move_data(move_name)
+
+func _fighter_back_arm_pose(f: Dictionary) -> Dictionary:
+	var p: Vector2 = f.get("pos", Vector2.ZERO)
+	var facing := -1.0 if float(f.get("facing", 1.0)) < 0.0 else 1.0
+	var crouching := bool(f.get("crouching", false))
+	var torso_height := 29.0 if crouching else 38.0
+	var arm_reach_scale := clampf(float(f.get("arm_reach", 1.0)), 0.9, 1.16)
+	var arm_strike := 0.0
+	if str(f.get("strike_part", "ARM")) == "ARM" and float(f.get("attack", 0.0)) > 0.0:
+		var duration := maxf(0.05, float(f.get("attack_startup", 0.08)) + float(f.get("attack_active", 0.06)))
+		var progress := clampf(float(f.get("attack_elapsed", 0.0)) / duration, 0.0, 1.0)
+		arm_strike = sin(progress * PI)
+	var dodge_lean := 13.0 if float(f.get("dodge_timer", 0.0)) > 0.0 else 0.0
+	var dodge_shift := Vector2(-facing * dodge_lean * 0.35, 0.0)
+	var shoulder := p + dodge_shift + Vector2(-facing * 11.0, -torso_height + 8.0)
+	var elbow := shoulder + Vector2(-facing * 11.0 * arm_reach_scale, 12.0 + arm_strike * 3.0)
+	var wrist := elbow + Vector2(-facing * 8.0 * arm_reach_scale, 5.0)
+	return {"shoulder":shoulder,"elbow":elbow,"wrist":wrist}
+
+func _fighter_body_joint_regions(f: Dictionary) -> Array[Dictionary]:
+	var p: Vector2 = f.get("pos", Vector2.ZERO)
+	var facing := -1.0 if float(f.get("facing", 1.0)) < 0.0 else 1.0
+	var torso_height := 29.0 if bool(f.get("crouching", false)) else 38.0
+	var dodge_lean := 13.0 if float(f.get("dodge_timer", 0.0)) > 0.0 else 0.0
+	var dodge_shift := Vector2(-facing * dodge_lean * 0.35, 0.0)
+	var torso_top := p + dodge_shift + Vector2(0.0, -torso_height)
+	var torso_bottom := p + dodge_shift + Vector2(0.0, -7.0)
+	var head_center := p + dodge_shift + Vector2(0.0, -torso_height - 15.0)
+	var chest_center := (torso_top + torso_bottom) * 0.5
+	var pelvis_center := torso_bottom + Vector2(0.0, 4.0)
+	return [
+		{"point":head_center,"radius":12.0},
+		{"point":chest_center,"radius":15.0},
+		{"point":pelvis_center,"radius":13.0}
+	]
+
+func _fighter_target_collision_segments(f: Dictionary, move: Dictionary) -> Array[Dictionary]:
+	var arm_width_scale := clampf(float(f.get("arm_width", 1.0)), 0.9, 1.18)
+	var leg_stance_scale := clampf(float(f.get("leg_stance", 1.0)), 0.85, 1.3)
+	var front_arm := _fighter_front_arm_pose(f)
+	var back_arm := _fighter_back_arm_pose(f)
+	var legs := _fighter_leg_pose(f, move)
+	var arm_radius := 5.0 * arm_width_scale
+	var leg_radius := 6.0 * leg_stance_scale
+	return [
+		{"start":back_arm["shoulder"],"end":back_arm["elbow"],"radius":arm_radius},
+		{"start":back_arm["elbow"],"end":back_arm["wrist"],"radius":arm_radius * 0.85},
+		{"start":front_arm["shoulder"],"end":front_arm["elbow"],"radius":arm_radius * 1.15},
+		{"start":front_arm["elbow"],"end":front_arm["wrist"],"radius":arm_radius},
+		{"start":legs["rear_hip"],"end":legs["rear_knee"],"radius":leg_radius * 1.15},
+		{"start":legs["rear_knee"],"end":legs["rear_foot"],"radius":leg_radius},
+		{"start":legs["front_hip"],"end":legs["front_knee"],"radius":leg_radius * 1.15},
+		{"start":legs["front_knee"],"end":legs["front_foot"],"radius":leg_radius}
+	]
+
 func _fighter_leg_pose(f: Dictionary, move: Dictionary = {}) -> Dictionary:
 	var p: Vector2 = f.get("pos", Vector2.ZERO)
 	var facing := -1.0 if float(f.get("facing", 1.0)) < 0.0 else 1.0
@@ -1260,29 +1334,22 @@ func _fighter_attack_hits_target(f: Dictionary, move: Dictionary, target: Dictio
 	var half_across := maxf(1.0, float(hitbox.get("height", 0.0)) * height_scale * 0.5)
 	var center: Vector2 = basis["center"]
 	var target_position: Vector2 = target["pos"]
-	var target_height := 48.0 if bool(target.get("crouching", false)) else 64.0
-	# Head, torso and pelvis are independent contact regions rather than one
-	# oversized body rectangle. Limb segments below use the target's live pose.
-	var body_joints: Array[Dictionary] = [
-		{"point":target_position + Vector2(0.0, -target_height + 12.0),"radius":12.0},
-		{"point":target_position + Vector2(0.0, -target_height * 0.52),"radius":17.0},
-		{"point":target_position + Vector2(0.0, -12.0),"radius":13.0}
-	]
+	# Prefer the exact sample-time pose during lag compensation. Local/offline
+	# contacts derive the same geometry from the target's current rendered pose.
+	var body_joints: Variant = target.get("body_regions", [])
+	if not body_joints is Array or body_joints.is_empty():
+		body_joints = _fighter_body_joint_regions(target)
 	for joint in body_joints:
-		if _attack_box_contains_point(Vector2(joint["point"]), center, axis, normal, half_along, half_across, float(joint["radius"])):
-			return true
-	var arm_pose := _fighter_front_arm_pose(target)
-	var leg_pose := _fighter_leg_pose(target)
-	var target_segments: Array[Array] = [
-		[arm_pose["shoulder"], arm_pose["elbow"]],
-		[arm_pose["elbow"], arm_pose["wrist"]],
-		[leg_pose["front_hip"], leg_pose["front_knee"]],
-		[leg_pose["front_knee"], leg_pose["front_foot"]],
-		[leg_pose["rear_hip"], leg_pose["rear_knee"]],
-		[leg_pose["rear_knee"], leg_pose["rear_foot"]]
-	]
+		if joint is Dictionary and joint.get("point") is Vector2:
+			if _attack_box_contains_point(joint["point"], center, axis, normal, half_along, half_across, float(joint.get("radius", 0.0))):
+				return true
+	var target_segments: Variant = target.get("collision_segments", [])
+	if not target_segments is Array or target_segments.is_empty():
+		target_segments = _fighter_target_collision_segments(target, _fighter_current_move_data(target))
 	for segment in target_segments:
-		if _segment_intersects_attack_box(Vector2(segment[0]), Vector2(segment[1]), center, axis, normal, half_along, half_across, 7.0):
+		if not segment is Dictionary:
+			continue
+		if _segment_intersects_attack_box(Vector2(segment.get("start", Vector2.ZERO)), Vector2(segment.get("end", Vector2.ZERO)), center, axis, normal, half_along, half_across, float(segment.get("radius", 7.0))):
 			return true
 	return false
 
@@ -1374,9 +1441,10 @@ func _draw_fighter(f: Dictionary) -> void:
 	var shoulder_front: Vector2 = front_arm_pose["shoulder"]
 	var elbow_front: Vector2 = front_arm_pose["elbow"]
 	var wrist_front: Vector2 = front_arm_pose["wrist"]
-	var shoulder_back := p + dodge_shift + Vector2(-facing * 11.0, -torso_height + 8.0)
-	var elbow_back := shoulder_back + Vector2(-facing * 11.0 * arm_reach_scale, 12.0 + strike * 3.0)
-	var wrist_back := elbow_back + Vector2(-facing * 8.0 * arm_reach_scale, 5.0)
+	var back_arm_pose := _fighter_back_arm_pose(f)
+	var shoulder_back: Vector2 = back_arm_pose["shoulder"]
+	var elbow_back: Vector2 = back_arm_pose["elbow"]
+	var wrist_back: Vector2 = back_arm_pose["wrist"]
 	_draw_mech_segment(shoulder_back, elbow_back, tint, accent, 8.0 * arm_width_scale)
 	_draw_mech_segment(elbow_back, wrist_back, tint, accent, 7.0 * arm_width_scale)
 	_draw_mech_segment(shoulder_front, elbow_front, tint, accent, 10.0 * arm_width_scale)
