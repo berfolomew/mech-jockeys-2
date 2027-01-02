@@ -141,12 +141,21 @@ func _run_scene_smoke() -> void:
 		market_credits_valid = market_credits_label != null and market_credits_label.text == "CREDITS %d" % int(state.get("credits"))
 		var market_picker := market_probe.find_child("CommissionCategory_" + market_test_concept_id.replace("-", "_"), true, false) as OptionButton
 		var market_button := market_probe.find_child("CommissionButton_" + market_test_concept_id.replace("-", "_"), true, false) as Button
-		if market_picker != null and market_button != null and market_picker.item_count == 5 and market_picker.get_item_text(2) == "ARMS":
+		var market_stats_input := market_probe.find_child("CommissionStats_" + market_test_concept_id.replace("-", "_"), true, false) as TextEdit
+		var category_specs := {
+			"FRAME":{"speed":1.10,"weight":1.00,"jump":1.05},
+			"HEAD":{"sensor_range":1.08},
+			"ARMS":{"weight":1.22,"power":1.68,"reach":1.16,"width":1.20},
+			"LEGS":{"speed":1.10,"weight":0.96,"jump":1.12,"stride":1.12,"stance":0.94},
+			"CORE":{"weight":0.92,"power":1.30}
+		}
+		if market_picker != null and market_button != null and market_stats_input != null and market_picker.item_count == 5 and market_picker.get_item_text(2) == "ARMS":
 			market_picker.select(2)
 			market_probe.call("_update_commission_button", 2, market_test_concept_id, market_picker, market_button)
 			market_picker_valid = market_button.text == "COMMISSION ARMS // 260 CR" and not market_button.disabled
 			market_approved_count = (state.call("approved_generated_manufacturers") as Array).size()
-			market_probe.call("_commission_concept", market_test_concept_id, market_picker)
+			market_stats_input.text = "weight=1.22;power=1.68;reach=1.16;width=1.20"
+			market_probe.call("_commission_concept", market_test_concept_id, market_picker, market_stats_input)
 			await process_frame
 			var commissioned_id := "commissioned_" + market_test_concept_id.to_lower().replace("-", "_").replace(" ", "_") + "_arms"
 			var commissioned_spec: Dictionary = state.call("manufacturer_product_spec", commissioned_id)
@@ -160,7 +169,7 @@ func _run_scene_smoke() -> void:
 				var failure_arc_before := int(state.get("morrow_arc_stage"))
 				var failure_save_path := str(state.get("profile_save_path"))
 				state.set("profile_save_path", "user://mj_missing_commission_directory_%d/profile.cfg" % Time.get_ticks_usec())
-				market_commission_failure_rejected = not bool(state.call("commission_generated_manufacturer_product", market_test_concept_id, "FRAME"))
+				market_commission_failure_rejected = not bool(state.call("commission_generated_manufacturer_product", market_test_concept_id, "FRAME", category_specs["FRAME"]))
 				market_commission_failure_rollback = (state.get("commissioned_products") as Array) == failure_products_before and (state.get("morrow_history") as Array) == failure_history_before and int(state.get("morrow_rapport")) == failure_rapport_before and int(state.get("morrow_arc_stage")) == failure_arc_before
 				state.set("profile_save_path", failure_save_path)
 			var market_saved_credits := int(state.get("credits"))
@@ -168,7 +177,7 @@ func _run_scene_smoke() -> void:
 			var market_saved_mech: Dictionary = state.get("mech").duplicate(true)
 			var category_commission_results: Dictionary = {"ARMS":market_commission_valid}
 			for category in ["FRAME", "HEAD", "LEGS", "CORE"]:
-				category_commission_results[category] = bool(state.call("commission_generated_manufacturer_product", market_test_concept_id, category))
+				category_commission_results[category] = bool(state.call("commission_generated_manufacturer_product", market_test_concept_id, category, category_specs[category]))
 			market_all_categories_commissioned = true
 			var category_product_ids: Dictionary = {}
 			for category in ["FRAME", "HEAD", "ARMS", "LEGS", "CORE"]:
@@ -543,11 +552,18 @@ func _run_scene_smoke() -> void:
 	for approved_manufacturer in approved_manufacturers:
 		if str(approved_manufacturer.get("id", "")) == str(approved_manufacturer_payload.get("id", "")):
 			approved_manufacturer_found = true
-	var commissioned_manufacturer_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", ""))))
-	var commissioned_frame_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "FRAME"))
-	var commissioned_legs_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "LEGS"))
-	var commissioned_core_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "CORE"))
-	var commissioned_arms_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "ARMS"))
+	var manufacturer_test_specs := {
+		"HEAD":{"sensor_range":1.08},
+		"FRAME":{"speed":1.10,"weight":1.00,"jump":1.05},
+		"LEGS":{"speed":1.10,"weight":0.96,"jump":1.12,"stride":1.12,"stance":0.94},
+		"CORE":{"weight":0.92,"power":1.30},
+		"ARMS":{"weight":1.22,"power":1.68,"reach":1.16,"width":1.20}
+	}
+	var commissioned_manufacturer_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "HEAD", manufacturer_test_specs["HEAD"]))
+	var commissioned_frame_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "FRAME", manufacturer_test_specs["FRAME"]))
+	var commissioned_legs_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "LEGS", manufacturer_test_specs["LEGS"]))
+	var commissioned_core_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "CORE", manufacturer_test_specs["CORE"]))
+	var commissioned_arms_ok := bool(state.call("commission_generated_manufacturer_product", str(approved_manufacturer_payload.get("id", "")), "ARMS", manufacturer_test_specs["ARMS"]))
 	var commissioned_category_count := 0
 	for commissioned_entry in state.get("commissioned_products"):
 		if str(commissioned_entry.get("source_concept_id", "")) == str(approved_manufacturer_payload.get("id", "")):
