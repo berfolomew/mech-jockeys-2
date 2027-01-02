@@ -2434,6 +2434,9 @@ func remove_goliath_module(module_name: String) -> bool:
 		var object_name := str(interior_objects[i])
 		var object_spec := goliath_interior_object_spec(object_name)
 		var object_size: Vector2 = object_spec.get("size", Vector2(120.0, 100.0))
+		var saved_rotations: Dictionary = goliath.get("rotations_90", {})
+		if bool(saved_rotations.get(object_name, false)):
+			object_size = Vector2(object_size.y, object_size.x)
 		var fallback_position := Vector2(1600.0 + float(i) * 190.0, 500.0)
 		var object_position: Vector2 = placements_2d.get(object_name, Vector2(placements.get(object_name, fallback_position.x), fallback_position.y))
 		if object_position.x < removed_end and object_position.x + object_size.x > removed_start:
@@ -2567,6 +2570,9 @@ func reorder_goliath_module(module_name: String, direction: int) -> bool:
 		var object_name := str(interior_objects[object_index])
 		var object_spec := goliath_interior_object_spec(object_name)
 		var object_size: Vector2 = object_spec.get("size", Vector2(120.0, 100.0))
+		var saved_rotations: Dictionary = goliath.get("rotations_90", {})
+		if bool(saved_rotations.get(object_name, false)):
+			object_size = Vector2(object_size.y, object_size.x)
 		var fallback_position := Vector2(1600.0 + float(object_index) * 190.0, 500.0)
 		var object_position := goliath_placement_2d(object_name, Vector2(goliath_placement(object_name, fallback_position.x), fallback_position.y))
 		if object_position.x < 220.0 or object_position.x + object_size.x > next_length - 40.0:
