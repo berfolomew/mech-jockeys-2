@@ -313,9 +313,7 @@ func _build_stage() -> void:
 			operation_brief += " Controlled route: fewer patrols, lower exposure."
 			if enemies.size() > 2:
 				enemies.remove_at(1)
-		for i in range(enemies.size() - 1, -1, -1):
-			if bool(enemies[i].get("boss", false)) and not bool(enemies[i].get("owner_approved", false)):
-				enemies.remove_at(i)
+		_remove_default_stage_bosses()
 		match GameState.active_mission:
 			"kestrel_warden_hunt":
 				mission_boss_required = true
@@ -338,6 +336,11 @@ func _build_stage() -> void:
 			enemy["type"] = ["SCOUT", "SENTINEL", "SKIRMISHER"][i % 3]
 		enemies[i] = enemy
 	_initialize_dynamic_hazards()
+
+func _remove_default_stage_bosses() -> void:
+	for index in range(enemies.size() - 1, -1, -1):
+		if bool(enemies[index].get("boss", false)) and not bool(enemies[index].get("owner_approved", false)):
+			enemies.remove_at(index)
 
 func _initialize_dynamic_hazards() -> void:
 	dynamic_hazards.clear()
