@@ -2089,6 +2089,16 @@ func _run_scene_smoke() -> void:
 			var morrow_stop_button := instance.find_child("MorrowStopVoiceButton", true, false) as Button
 			var morrow_call_button := instance.find_child("MorrowShipwideCallButton", true, false) as Button
 			var morrow_auto_voice_button := instance.find_child("MorrowAutoVoiceToggle", true, false) as Button
+			var interior_construction_response := str(instance.call("_morrow_response", "INTERIOR CONSTRUCTION"))
+			var live_modules: Array = state.get("goliath").get("modules", [])
+			var live_compartments: Array = state.call("goliath_compartment_layout")
+			var live_furnishings: Array = state.get("goliath").get("interior_objects", [])
+			var live_installations: Array = state.get("goliath").get("installed", [])
+			var morrow_construction_context_valid := interior_construction_response.contains("%d hull modules" % live_modules.size()) and interior_construction_response.contains("%d physical compartments" % live_compartments.size()) and interior_construction_response.contains("%d furnishings" % live_furnishings.size()) and interior_construction_response.contains("%d installations" % live_installations.size())
+			if not morrow_construction_context_valid:
+				push_error("LOGIC_SMOKE_FAIL // Morrow interior construction context modules=%d compartments=%d furnishings=%d installations=%d" % [live_modules.size(), live_compartments.size(), live_furnishings.size(), live_installations.size()])
+				quit(1)
+				return
 			if morrow_speak_button == null or morrow_stop_button == null or morrow_call_button == null or morrow_auto_voice_button == null or not instance.has_method("_speak_morrow_response") or not instance.has_method("_morrow_event_state"):
 				push_error("SCENE_SMOKE_FAIL // Morrow shipwide call and native voice controls")
 				quit(1)
