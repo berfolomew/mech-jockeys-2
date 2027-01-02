@@ -1339,11 +1339,12 @@ func _run_scene_smoke() -> void:
 	interior_remove_fixture["interior_objects"] = interior_remove_objects
 	interior_remove_fixture["placements_2d"] = {"Telemetry Workstation":Vector2(500.0, 420.0)}
 	interior_remove_fixture["rotations_90"] = {"Telemetry Workstation":true}
+	var expected_interior_remove_fixture: Dictionary = interior_remove_fixture.duplicate(true)
 	state.set("goliath", interior_remove_fixture)
 	var interior_remove_credits := int(state.get("credits"))
 	state.set("profile_save_path", "user://mj_missing_interior_remove_directory_%d/profile.cfg" % Time.get_ticks_usec())
 	var interior_remove_failure_rejected := not bool(state.call("remove_goliath_interior_object", "Telemetry Workstation"))
-	var interior_remove_failure_rolled_back := (state.get("goliath") as Dictionary) == interior_remove_fixture and int(state.get("credits")) == interior_remove_credits
+	var interior_remove_failure_rolled_back := (state.get("goliath") as Dictionary) == expected_interior_remove_fixture and int(state.get("credits")) == interior_remove_credits
 	state.set("profile_save_path", interior_rollback_path)
 	state.set("goliath", interior_failed_build_goliath)
 	state.set("credits", original_object_credits)
