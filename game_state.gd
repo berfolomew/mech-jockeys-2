@@ -3045,7 +3045,7 @@ func goliath_interior_object_blocks_floor(object_name: String) -> bool:
 func build_goliath_interior_object(object_name: String, cost: int, assigned_position: Variant = null) -> bool:
 	if not GOLIATH_INTERIOR_OBJECT_CATALOG.has(object_name):
 		return false
-	if assigned_position != null and (not assigned_position is Vector2 or not is_finite(assigned_position.x) or not is_finite(assigned_position.y)):
+	if assigned_position != null and (not (assigned_position is Vector2) or not is_finite(assigned_position.x) or not is_finite(assigned_position.y)):
 		return false
 	var objects: Array = goliath.get("interior_objects", []).duplicate()
 	if objects.has(object_name) or credits < cost or cost != int(GOLIATH_INTERIOR_OBJECT_CATALOG[object_name]["cost"]):
