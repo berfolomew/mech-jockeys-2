@@ -2435,10 +2435,13 @@ func set_goliath_compartment_partition(module_name: String, deck: int, boundary_
 	if local_position < minimum or local_position > maximum:
 		return false
 	boundaries[boundary_index] = local_position
-	var all_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
+	var previous_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
+	var all_positions: Dictionary = previous_positions.duplicate(true)
 	all_positions["%s::D%d" % [module_name, deck + 1]] = boundaries.duplicate()
 	goliath["compartment_partition_positions"] = all_positions
-	save_profile()
+	if not save_profile():
+		goliath["compartment_partition_positions"] = previous_positions
+		return false
 	return true
 
 func goliath_compartment_layout() -> Array[Dictionary]:
