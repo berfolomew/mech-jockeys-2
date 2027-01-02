@@ -2995,7 +2995,7 @@ func install_goliath_module(module_name: String, cost: int) -> bool:
 	save_profile()
 	return true
 
-func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL", geometry_parts: Array = [], connector_geometry: Dictionary = {}, geometry_contour: Array = [], geometry_contour_x: Array = [], geometry_lower_contour: Array = []) -> bool:
+func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL", geometry_parts: Array = [], connector_geometry: Dictionary = {}, geometry_contour: Array = [], geometry_contour_x: Array = [], geometry_lower_contour: Array = [], geometry_layers: int = 2) -> bool:
 	var clean_name := section_name.strip_edges()
 	if clean_name.length() < 4 or clean_name.length() > 28 or not clean_name.replace(" ", "").replace("-", "").replace("_", "").is_valid_identifier():
 		return false
@@ -3003,7 +3003,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		return false
 	if not ["Lattice Alloy", "Sensor Composite", "Recovered Rail Alloy", "Reinforced Foundry Steel", "Layered Foundry Plate"].has(material):
 		return false
-	if not is_finite(length) or not is_finite(height) or not is_finite(clearance) or length < 240.0 or length > 900.0 or height < 220.0 or height > 480.0 or clearance < 2.0 or clearance > 4.0 or hardpoints < 1 or hardpoints > 3:
+	if not is_finite(length) or not is_finite(height) or not is_finite(clearance) or length < 240.0 or length > 900.0 or height < 220.0 or height > 480.0 or clearance < 2.0 or clearance > 4.0 or hardpoints < 1 or hardpoints > 3 or geometry_layers < 0 or geometry_layers > 8:
 		return false
 	if not ["LATTICE", "INDUSTRIAL", "COMMAND", "SENSOR", "HANGAR", "CARGO", "BASTION", "RELAY"].has(profile):
 		return false
@@ -3072,7 +3072,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		"SENSOR":["SENSOR","COMMAND"], "HANGAR":["SALVAGE","LAUNCH"], "CARGO":["SALVAGE","LOGISTICS"],
 		"BASTION":["DEFENSE","FABRICATION"], "RELAY":["COMMAND","SENSOR"]
 	}
-	var base_cost := int(180 + length * 0.28 + height * 0.12 + hardpoints * 65 + clean_geometry_parts.size() * 45)
+	var base_cost := int(180 + length * 0.28 + height * 0.12 + hardpoints * 65 + clean_geometry_parts.size() * 45 + geometry_layers * 25)
 	var cost := goliath_fabrication_cost(base_cost)
 	var slots := 2 if hardpoints >= 3 else 1
 	if credits < cost or goliath_installation_capacity() + slots > 10:
@@ -3085,7 +3085,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		"model":model_prefix + "-CUSTOM/" + str(modules.size() + 1).pad_zeros(2),
 		"geometry":"Owner-authored modular section: " + profile + " structural profile with " + ", ".join(clean_geometry_parts) + ".",
 		"geometry_parts":clean_geometry_parts.duplicate(),
-		"geometry_contour":clean_contour.duplicate(), "geometry_contour_x":clean_contour_x.duplicate(), "geometry_lower_contour":clean_lower_contour.duplicate(),
+		"geometry_contour":clean_contour.duplicate(), "geometry_contour_x":clean_contour_x.duplicate(), "geometry_lower_contour":clean_lower_contour.duplicate(), "geometry_layers":geometry_layers,
 		"front_port_offset":front_offset, "rear_port_offset":rear_offset,
 		"front_port_angle":front_angle, "rear_port_angle":rear_angle,
 		"front_port_width":passage_width, "rear_port_width":passage_width,
