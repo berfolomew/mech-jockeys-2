@@ -751,26 +751,22 @@ func _elevator_x_for_squad(from_x: float, target_x: float, squad_id: int, suppli
 	if connectors.size() == 1 or squad_id < 0:
 		return float(connectors[nearest_index])
 	var flank_direction := 1.0 if posmod(squad_id, 2) == 0 else -1.0
-	var maneuver_index := nearest_index
-	var maneuver_score := INF
+	var flank_index := -1
+	var flank_route_score := INF
 	for index in range(connectors.size()):
 		var connector_x := float(connectors[index])
+		if (connector_x - target_x) * flank_direction < 0.0:
+			continue
 		var route_score := absf(connector_x - from_x) + absf(connector_x - target_x)
-		var wrong_flank_distance := maxf(0.0, -(connector_x - target_x) * flank_direction)
-		# A modestly longer connector route is preferred when it lets the squad
-		# arrive on its assigned flank instead of every squad stacking on one axis.
-		var score := route_score + wrong_flank_distance * 0.35
-		if score < maneuver_score:
-			maneuver_score = score
-			maneuver_index = index
-	var maneuver_x := float(connectors[maneuver_index])
-	var maneuver_route_cost := absf(maneuver_x - from_x) + absf(maneuver_x - target_x)
-	# Preserve the nearest viable route when a flank-oriented approach would
-	# create an excessive detour or the desired side has no useful connector.
-	if maneuver_route_cost <= nearest_score + 140.0:
-		return maneuver_x
+		if route_score < flank_route_score:
+			flank_route_score = route_score
+			flank_index = index
+	# Squad parity assigns opposite horizontal approach flanks. Prefer a connector
+	# on that side only when the extra travel remains bounded, preserving the
+	# nearest route when the ship layout cannot support a practical flank approach.
+	if flank_index >= 0 and flank_route_score <= nearest_score + 140.0:
+		return float(connectors[flank_index])
 	return float(connectors[nearest_index])
-
 func _boarder_waypoint(enemy: Dictionary) -> Vector2:
 	var current_deck := int(enemy.get("deck", 0))
 	var target_deck := int(enemy.get("target_deck", 0))
