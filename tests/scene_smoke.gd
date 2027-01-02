@@ -2358,6 +2358,16 @@ func _run_scene_smoke() -> void:
 			var saved_morrow_history: Array[String] = []
 			for prior_morrow_event in state.get("morrow_history"):
 				saved_morrow_history.append(str(prior_morrow_event))
+			var acceptance_profile_path := str(state.get("profile_save_path"))
+			state.set("mission_day", Time.get_date_string_from_system())
+			state.set("mission_used_today", false)
+			state.set("active_mission", "")
+			state.set("active_mission_variant", "")
+			state.set("profile_save_path", "user://mj_missing_mission_accept_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			var failed_acceptance_rejected := not bool(state.call("accept_mission", "kestrel_signal_intercept", "Kestrel Reach", "CONTROLLED"))
+			var failed_acceptance_rolled_back := str(state.get("active_mission")).is_empty() and str(state.get("active_mission_variant")).is_empty() and not bool(state.get("mission_used_today"))
+			state.set("profile_save_path", acceptance_profile_path)
+			var acceptance_transaction_valid := failed_acceptance_rejected and failed_acceptance_rolled_back
 			state.set("mission_day", Time.get_date_string_from_system())
 			state.set("mission_used_today", true)
 			state.set("active_mission", "")
@@ -2373,7 +2383,7 @@ func _run_scene_smoke() -> void:
 			state.set("morrow_arc_stage", saved_morrow_arc_stage)
 			state.set("morrow_history", saved_morrow_history)
 			state.call("save_profile")
-			var contract_catalog_valid := contracts.size() == 12 and daily_contract_restriction_removed and wrong_contract_region_rejected and invalid_contract_approach_rejected
+			var contract_catalog_valid := contracts.size() == 12 and daily_contract_restriction_removed and wrong_contract_region_rejected and invalid_contract_approach_rejected and acceptance_transaction_valid
 			var contract_ids: Dictionary = {}
 			var mission_test_failures: Array[String] = []
 			if contracts.size() != 12:
