@@ -108,12 +108,26 @@ func _sync_installation_positions() -> void:
 				notice = "MANUAL PLACEMENT REQUIRED // %s HAS NO AUTOMATICALLY VALID HULL POSITION" % object_name.to_upper()
 		interactables.append({"rect":Rect2(object_position, object_size),"name":object_name,"detail":str(object_spec.get("function", "")),"interior_object":true,"mounting":object_mounting,"occupancy":str(object_spec.get("occupancy", "BLOCKING")),"blocks_floor":GameState.goliath_interior_object_blocks_floor(object_name),"deck_connector":object_spec.has("connector_type"),"connector_type":str(object_spec.get("connector_type", ""))})
 
-func _find_default_object_position(object_size: Vector2, mounting: String = "FLOOR", minimum_clearance: float = GOLIATH_MIN_WALKABLE_CLEARANCE) -> Vector2:
+func _find_default_object_position(object_size: Vector2, mounting: String = "FLOOR", minimum_clearance: float = GOLIATH_MIN_WALKABLE_CLEARANCE, preferred_room: Dictionary = {}) -> Vector2:
 	if not is_finite(object_size.x) or not is_finite(object_size.y) or object_size.x <= 0.0 or object_size.y <= 0.0 or not is_finite(minimum_clearance):
 		return Vector2(-1.0, -1.0)
 	var min_x := 220.0
 	var max_x := GameState.goliath_ship_length() - object_size.x - 220.0
-	for floor_y in [320.0, 505.0]:
+	var floor_levels: Array[float] = [320.0, 505.0]
+	if not preferred_room.is_empty():
+		var target_room: Dictionary = {}
+		for compartment in GameState.goliath_compartment_layout():
+			if str(compartment.get("module", "")) == str(preferred_room.get("module", "")) and int(compartment.get("deck", -1)) == int(preferred_room.get("deck", -2)) and int(compartment.get("bay", -1)) == int(preferred_room.get("bay", -2)):
+				target_room = compartment
+				break
+		if target_room.is_empty():
+			return Vector2(-1.0, -1.0)
+		min_x = maxf(min_x, float(target_room.get("x", 0.0)) + 20.0)
+		max_x = minf(max_x, float(target_room.get("x", 0.0)) + float(target_room.get("width", 0.0)) - object_size.x - 20.0)
+		if max_x < min_x:
+			return Vector2(-1.0, -1.0)
+		floor_levels = [320.0 if int(preferred_room.get("deck", 0)) == 1 else 505.0]
+	for floor_y in floor_levels:
 		var deck := 1 if float(floor_y) < 400.0 else 0
 		var x := min_x
 		while x <= max_x:
@@ -133,7 +147,9 @@ func _find_default_object_position(object_size: Vector2, mounting: String = "FLO
 					break
 			if not blocked:
 				return candidate.position
-			x += 40.0
+			x += 20.0
+	if not preferred_room.is_empty():
+		return Vector2(-1.0, -1.0)
 	var fallback_x := clampf(min_x, 220.0, maxf(220.0, max_x))
 	return Vector2(fallback_x, 320.0 - object_size.y - (10.0 if mounting == "WALL" else 0.0))
 
@@ -1566,8 +1582,21 @@ func _reorder_module(module_name: String, direction: int) -> void:
 		queue_redraw()
 
 func _build_interior_object(object_name: String, cost: int) -> void:
+	var target_position := Vector2(-1.0, -1.0)
+	if not preferred_build_compartment.is_empty():
+		var object_spec := GameState.goliath_interior_object_spec(object_name)
+		var object_size: Vector2 = object_spec.get("size", Vector2(120.0, 100.0))
+		var object_mounting := str(object_spec.get("mounting", "FLOOR"))
+		var object_clearance := float(object_spec.get("clearance", GOLIATH_MIN_WALKABLE_CLEARANCE))
+		target_position = _find_default_object_position(object_size, object_mounting, object_clearance, preferred_build_compartment)
+		if target_position.x < 0.0:
+			notice = "ROOM FIT-OUT REJECTED // NO VALID FOOTPRINT IN THE SELECTED COMPARTMENT"
+			return
 	if GameState.build_goliath_interior_object(object_name, cost):
-		notice = "INTERIOR OBJECT BUILT // %s // ARRANGE DECK TO POSITION" % object_name.to_upper()
+			if not preferred_build_compartment.is_empty():
+				GameState.set_goliath_placement_2d(object_name, target_position)
+				preferred_build_compartment.clear()
+			notice = "INTERIOR OBJECT BUILT // %s // ROOM ASSIGNMENT SAVED" % object_name.to_upper()
 		var menu := get_node_or_null("BuildMenuLayer")
 		if menu != null:
 			menu.queue_free()
