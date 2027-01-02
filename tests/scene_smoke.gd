@@ -880,6 +880,7 @@ func _run_scene_smoke() -> void:
 	state.set("goliath", room_contents_probe)
 	var command_bay_contents: Dictionary = state.call("goliath_compartment_contents", "Command Spine", 0, 0)
 	var room_object_assignment_valid := (command_bay_contents.get("furnishings", []) as Array).has("Modular Storage Locker")
+	var room_footprint_validation_valid := bool(state.call("goliath_compartment_contains_footprint", 0, 200.0, 82.0)) and not bool(state.call("goliath_compartment_contains_footprint", 0, 460.0, 82.0))
 	state.set("goliath", original_goliath)
 	var original_goliath_credits := int(state.get("credits"))
 	var persistence_probe: Dictionary = original_goliath.duplicate(true)
@@ -901,7 +902,7 @@ func _run_scene_smoke() -> void:
 	state.set("goliath", original_goliath)
 	state.set("credits", original_goliath_credits)
 	state.call("save_profile")
-	if not goliath_persistence_valid or not room_object_assignment_valid:
+	if not goliath_persistence_valid or not room_object_assignment_valid or not room_footprint_validation_valid:
 		push_error("LOGIC_SMOKE_FAIL // Goliath module specs, furnishing placements, rotations, integrity, compartment plans and room contents survive profile reload")
 		quit(1)
 		return
