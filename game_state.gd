@@ -2555,6 +2555,9 @@ func reorder_goliath_module(module_name: String, direction: int) -> bool:
 			return false
 	var previous_goliath := goliath.duplicate(true)
 	goliath["modules"] = modules
+	if not goliath_compartment_plan_connected():
+		goliath = previous_goliath
+		return false
 	if not save_profile():
 		goliath = previous_goliath
 		return false
