@@ -2554,6 +2554,7 @@ func _run_scene_smoke() -> void:
 			var mission_completion_arc := int(state.get("morrow_arc_stage"))
 			state.set("active_mission", "kestrel_signal_intercept")
 			state.set("active_mission_variant", "CONTROLLED")
+			state.set("current_location", "Kestrel Reach")
 			state.set("profile_save_path", "user://mj_missing_mission_completion_directory_%d/profile.cfg" % Time.get_ticks_usec())
 			state.call("complete_mission", "kestrel_signal_intercept", 145)
 			var mission_completion_rollback_valid := int(state.get("credits")) == mission_completion_credits and int(state.get("mission_count")) == mission_completion_count and (state.get("completed_missions") as Array) == mission_completion_list and str(state.get("active_mission")) == "kestrel_signal_intercept" and str(state.get("active_mission_variant")) == "CONTROLLED" and (state.get("organization_standing") as Dictionary) == mission_completion_standing and (state.get("owned_products") as Array) == mission_completion_owned and (state.get("location_support") as Array) == mission_completion_support and (state.get("manufacturer_part_mastery") as Dictionary) == mission_completion_mastery and (state.get("jockey") as Dictionary) == mission_completion_jockey and (state.get("jockey_skill_unlocks") as Array) == mission_completion_unlocks and (state.get("morrow_history") as Array) == mission_completion_history and int(state.get("morrow_rapport")) == mission_completion_rapport and int(state.get("morrow_arc_stage")) == mission_completion_arc
