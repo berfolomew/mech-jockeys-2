@@ -2856,10 +2856,15 @@ func build_goliath_interior_object(object_name: String, cost: int) -> bool:
 	var objects: Array = goliath.get("interior_objects", []).duplicate()
 	if objects.has(object_name) or credits < cost or cost != int(GOLIATH_INTERIOR_OBJECT_CATALOG[object_name]["cost"]):
 		return false
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
 	credits -= cost
 	objects.append(object_name)
 	goliath["interior_objects"] = objects
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		return false
 	return true
 
 func remove_goliath_interior_object(object_name: String) -> bool:
@@ -2870,6 +2875,7 @@ func remove_goliath_interior_object(object_name: String) -> bool:
 	if object_index < 0:
 		return false
 	var original_goliath: Dictionary = goliath.duplicate(true)
+	var previous_credits := credits
 	objects.remove_at(object_index)
 	goliath["interior_objects"] = objects
 	var object_spec: Dictionary = GOLIATH_INTERIOR_OBJECT_CATALOG[object_name]
@@ -2886,7 +2892,10 @@ func remove_goliath_interior_object(object_name: String) -> bool:
 	vertical_links.erase(object_name)
 	goliath["compartment_vertical_links"] = vertical_links
 	credits += int(floor(float(object_spec.get("cost", 0)) * 0.5))
-	save_profile()
+	if not save_profile():
+		goliath = original_goliath
+		credits = previous_credits
+		return false
 	return true
 
 func goliath_module_connections_valid(module_names: Array, override_specs: Dictionary = {}) -> bool:
