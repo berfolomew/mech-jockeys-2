@@ -1305,6 +1305,33 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Interior object purchase, ownership and duplicate protection")
 		quit(1)
 		return
+	var interior_rollback_path := str(state.get("profile_save_path"))
+	var interior_failed_build_goliath: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+	var interior_failed_build_credits := 500
+	state.set("credits", interior_failed_build_credits)
+	state.set("profile_save_path", "user://mj_missing_interior_build_directory_%d/profile.cfg" % Time.get_ticks_usec())
+	var interior_build_failure_rejected := not bool(state.call("build_goliath_interior_object", "Emergency Supply Locker", 95))
+	var interior_build_failure_rolled_back := (state.get("goliath") as Dictionary) == interior_failed_build_goliath and int(state.get("credits")) == interior_failed_build_credits
+	var interior_remove_fixture: Dictionary = interior_failed_build_goliath.duplicate(true)
+	var interior_remove_objects: Array = (interior_remove_fixture.get("interior_objects", []) as Array).duplicate()
+	if not interior_remove_objects.has("Telemetry Workstation"):
+		interior_remove_objects.append("Telemetry Workstation")
+	interior_remove_fixture["interior_objects"] = interior_remove_objects
+	interior_remove_fixture["placements_2d"] = {"Telemetry Workstation":Vector2(500.0, 420.0)}
+	interior_remove_fixture["rotations_90"] = {"Telemetry Workstation":true}
+	state.set("goliath", interior_remove_fixture)
+	var interior_remove_credits := int(state.get("credits"))
+	state.set("profile_save_path", "user://mj_missing_interior_remove_directory_%d/profile.cfg" % Time.get_ticks_usec())
+	var interior_remove_failure_rejected := not bool(state.call("remove_goliath_interior_object", "Telemetry Workstation"))
+	var interior_remove_failure_rolled_back := (state.get("goliath") as Dictionary) == interior_remove_fixture and int(state.get("credits")) == interior_remove_credits
+	state.set("profile_save_path", interior_rollback_path)
+	state.set("goliath", interior_failed_build_goliath)
+	state.set("credits", original_object_credits)
+	var interior_transaction_valid := interior_build_failure_rejected and interior_build_failure_rolled_back and interior_remove_failure_rejected and interior_remove_failure_rolled_back
+	if not interior_transaction_valid:
+		push_error("LOGIC_SMOKE_FAIL // Interior object save rollback build=%s build_rollback=%s remove=%s remove_rollback=%s" % [str(interior_build_failure_rejected), str(interior_build_failure_rolled_back), str(interior_remove_failure_rejected), str(interior_remove_failure_rolled_back)])
+		quit(1)
+		return
 	var sensor_spine_spec: Dictionary = state.call("goliath_module_spec", "Sensor Spine")
 	var armored_bastion_spec: Dictionary = state.call("goliath_module_spec", "Armored Bastion")
 	if str(sensor_spine_spec.get("manufacturer", "")) != "Kestrel Dynamics" or not sensor_spine_spec.get("install_tags", []).has("SENSOR") or int(sensor_spine_spec.get("length", 0)) != 320 or int(armored_bastion_spec.get("slots", 0)) != 2 or not armored_bastion_spec.get("install_tags", []).has("DEFENSE"):
