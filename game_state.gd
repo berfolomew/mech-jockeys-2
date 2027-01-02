@@ -2447,6 +2447,10 @@ func remove_goliath_module(module_name: String) -> bool:
 	goliath["compartment_partition_positions"] = partition_positions
 	goliath["compartment_roles"] = compartment_roles
 	goliath["compartment_doors"] = compartment_doors
+	if not goliath_compartment_plan_connected():
+		goliath = previous_goliath
+		credits = previous_credits
+		return false
 	credits += int(floor(float(module_spec.get("cost", 0)) * 0.5))
 	if not save_profile():
 		goliath = previous_goliath
