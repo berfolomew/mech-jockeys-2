@@ -1591,13 +1591,19 @@ func _rotate_selected_interactable() -> void:
 	if not _is_interactable_placement_valid(selected_index, candidate):
 		notice = "ROTATION REJECTED // FOOTPRINT MUST FIT THE HULL, CLEAR NEIGHBOURS AND PRESERVE PILOT ACCESS"
 		return
+	var previous_rotations: Dictionary = GameState.goliath.get("rotations_90", {}).duplicate(true)
+	var next_rotations := previous_rotations.duplicate(true)
+	next_rotations[str(item["name"])] = not bool(next_rotations.get(str(item["name"]), false))
+	GameState.goliath["rotations_90"] = next_rotations
 	item["rect"] = candidate
 	interactables[selected_index] = item
-	var rotations: Dictionary = GameState.goliath.get("rotations_90", {}).duplicate(true)
-	rotations[str(item["name"])] = not bool(rotations.get(str(item["name"]), false))
-	GameState.goliath["rotations_90"] = rotations
-	GameState.set_goliath_placement_2d(str(item["name"]), candidate.position)
-	GameState.save_profile()
+	if not GameState.set_goliath_placement_2d(str(item["name"]), candidate.position):
+		GameState.goliath["rotations_90"] = previous_rotations
+		item["rect"] = old_rect
+		interactables[selected_index] = item
+		notice = "ROTATION NOT SAVED // ORIGINAL FOOTPRINT AND ORIENTATION RESTORED"
+		queue_redraw()
+		return
 	notice = str(item["name"]).to_upper() + " ROTATED 90° // FOOTPRINT AND ORIENTATION SAVED"
 	queue_redraw()
 
