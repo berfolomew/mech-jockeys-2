@@ -134,12 +134,22 @@ func _populate() -> void:
 		for category in ["HEAD", "FRAME", "ARMS", "LEGS", "CORE"]:
 			commission_category_picker.add_item(category)
 		concept_box.add_child(commission_category_picker)
+		var spec_guide := Label.new()
+		spec_guide.text = "OWNER STAT SPEC // enter every listed multiplier (0.70–1.80), separated by semicolons. Example: speed=1.10;weight=1.00"
+		spec_guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		spec_guide.add_theme_color_override("font_color", Color("#a8bad0"))
+		concept_box.add_child(spec_guide)
+		var spec_input := TextEdit.new()
+		spec_input.name = "CommissionStats_" + concept_id.replace("-", "_")
+		spec_input.custom_minimum_size.y = 54
+		spec_input.placeholder_text = "HEAD: sensor_range=1.10 | FRAME: speed=1.10;weight=1.00;jump=1.05 | ARMS: weight=1.00;power=1.10;reach=1.05;width=1.00 | LEGS: speed=1.05;weight=1.00;jump=1.05;stride=1.05;stance=1.00 | CORE: weight=1.00;power=1.10"
+		concept_box.add_child(spec_input)
 		var commission_button := Button.new()
 		commission_button.custom_minimum_size = Vector2(250, 42)
 		commission_button.name = "CommissionButton_" + concept_id.replace("-", "_")
 		_update_commission_button(0, concept_id, commission_category_picker, commission_button)
 		commission_category_picker.item_selected.connect(_update_commission_button.bind(concept_id, commission_category_picker, commission_button))
-		commission_button.pressed.connect(_commission_concept.bind(concept_id, commission_category_picker))
+		commission_button.pressed.connect(_commission_concept.bind(concept_id, commission_category_picker, spec_input))
 		concept_box.add_child(commission_button)
 	var credits_label := find_child("CreditsLabel", true, false) as Label
 	if credits_label != null:
@@ -165,9 +175,21 @@ func _update_commission_button(selected_index: int, concept_id: String, category
 	commission_button.text = "PRODUCT COMMISSIONED" if commissioned else "COMMISSION %s // %d CR" % [category, int(category_price)]
 	commission_button.disabled = commissioned
 
-func _commission_concept(concept_id: String, category_picker: OptionButton) -> void:
-	if category_picker == null or category_picker.selected < 0:
+func _commission_concept(concept_id: String, category_picker: OptionButton, spec_input: TextEdit) -> void:
+	if category_picker == null or category_picker.selected < 0 or spec_input == null:
 		return
 	var category := category_picker.get_item_text(category_picker.selected)
-	if GameState.commission_generated_manufacturer_product(concept_id, category):
+	var authored_stats: Dictionary = {}
+	for entry in spec_input.text.split(";", false):
+		var pair := entry.strip_edges().split("=", false, 1)
+		if pair.size() != 2:
+			return
+		var key := pair[0].strip_edges().to_lower()
+		var value_text := pair[1].strip_edges()
+		if key.is_empty() or not value_text.is_valid_float() or authored_stats.has(key):
+			return
+		authored_stats[key] = float(value_text)
+	if GameState.commission_generated_manufacturer_product(concept_id, category, authored_stats):
 		_populate()
+	else:
+		spec_input.placeholder_text = "SPEC REJECTED // include every category stat exactly once; each multiplier must be 0.70–1.80."
