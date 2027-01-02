@@ -1036,7 +1036,11 @@ func _interact() -> void:
 	for item in interactables:
 		var r: Rect2 = item["rect"]
 		if player.distance_to(r.get_center()) < 155.0:
-			var installation_key := str(item["name"]).to_lower().capitalize()
+			if bool(item.get("placement_pending", false)):
+			draw_rect(screen, Color("#f2c66d", 0.14), true)
+			draw_rect(screen, Color("#f2c66d"), false, 3.0)
+			draw_string(ThemeDB.fallback_font, screen.position + Vector2(4.0, 16.0), "UNPLACED // DRAG INTO HULL", HORIZONTAL_ALIGNMENT_LEFT, maxf(90.0, screen.size.x - 8.0), 10, Color("#ffe0a1"))
+		var installation_key := str(item["name"]).to_lower().capitalize()
 			if GameState.is_goliath_installation_built(installation_key) and not GameState.has_goliath_installation(installation_key):
 				notice = "%s DISABLED // REPAIR AT CONSTRUCTION BAY" % installation_key.to_upper()
 				queue_redraw()
