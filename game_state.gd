@@ -377,16 +377,17 @@ func _course_conditions_valid(value: Variant) -> bool:
 	if not value is Dictionary:
 		return false
 	for condition_key in value:
-		if str(condition_key) != "require_all_boosts" or typeof(value[condition_key]) != TYPE_BOOL:
+		if not ["require_all_boosts", "require_no_hazard_resets"].has(str(condition_key)) or typeof(value[condition_key]) != TYPE_BOOL:
 			return false
 	return true
 
 func _sanitize_course_conditions(value: Variant) -> Dictionary:
-	var clean := {"require_all_boosts":false}
+	var clean := {"require_all_boosts":false,"require_no_hazard_resets":false}
 	if not value is Dictionary:
 		return clean
-	if typeof(value.get("require_all_boosts", false)) == TYPE_BOOL:
-		clean["require_all_boosts"] = value.get("require_all_boosts", false)
+	for condition_key in clean.keys():
+		if typeof(value.get(condition_key, false)) == TYPE_BOOL:
+			clean[condition_key] = value.get(condition_key, false)
 	return clean
 
 func _sanitize_saved_custom_courses(stored: Variant) -> Dictionary:
@@ -451,6 +452,8 @@ func custom_course_validate(course_cells: Dictionary, conditions: Dictionary = {
 	var boost_count := course_cells.values().count(2)
 	if bool(clean_conditions.get("require_all_boosts", false)) and boost_count == 0:
 		return {"valid":false,"reason":"ALL-BOOSTS OBJECTIVE NEEDS AT LEAST ONE BOOST TILE"}
+	if bool(clean_conditions.get("require_no_hazard_resets", false)) and course_cells.values().count(1) == 0:
+		return {"valid":false,"reason":"CLEAN-RUN OBJECTIVE NEEDS AT LEAST ONE HAZARD TILE"}
 	encoded.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
 		if int(a.x) == int(b.x):
 			return int(a.y) < int(b.y)
@@ -518,7 +521,7 @@ func import_custom_course_code(course_code: String) -> Dictionary:
 		return {"valid":false,"reason":"COURSE OBJECTIVE CONDITIONS ARE INVALID"}
 	if conditions_value is Dictionary:
 		for condition_key in conditions_value:
-			if str(condition_key) != "require_all_boosts" or typeof(conditions_value[condition_key]) != TYPE_BOOL:
+			if not ["require_all_boosts", "require_no_hazard_resets"].has(str(condition_key)) or typeof(conditions_value[condition_key]) != TYPE_BOOL:
 				return {"valid":false,"reason":"COURSE OBJECTIVE CONDITIONS CONTAIN UNSUPPORTED DATA"}
 	var conditions := _sanitize_course_conditions(conditions_value)
 	var name_value: Variant = payload.get("name", "")
@@ -575,7 +578,7 @@ func get_custom_courses() -> Array[Dictionary]:
 	for course_id in custom_courses.keys():
 		var entry: Dictionary = custom_courses[course_id]
 		var conditions := _sanitize_course_conditions(entry.get("conditions", {}))
-		result.append({"id":str(course_id),"name":str(entry.get("name", course_id)),"platforms":int(entry.get("platforms", 0)),"hazards":int(entry.get("hazards", 0)),"boosts":int(entry.get("boosts", 0)),"require_all_boosts":bool(conditions.get("require_all_boosts", false))})
+		result.append({"id":str(course_id),"name":str(entry.get("name", course_id)),"platforms":int(entry.get("platforms", 0)),"hazards":int(entry.get("hazards", 0)),"boosts":int(entry.get("boosts", 0)),"require_all_boosts":bool(conditions.get("require_all_boosts", false)),"require_no_hazard_resets":bool(conditions.get("require_no_hazard_resets", false))})
 	result.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return str(a.name).nocasecmp_to(str(b.name)) < 0)
 	return result
 
