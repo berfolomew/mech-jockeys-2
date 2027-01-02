@@ -322,11 +322,13 @@ func _toggle_play() -> void:
 		runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
 		runner_v = Vector2.ZERO
 		play_message = "Use the on-screen controls or A/D + Space • reach the green goal"
+		course_status_label.text = play_message
 	else:
 		touch_left = false
 		touch_right = false
 		touch_jump = false
 		play_message = "Course editor — choose a tile then tap the grid"
+		course_status_label.text = play_message
 	touch_left_button.visible = playing
 	touch_right_button.visible = playing
 	touch_jump_button.visible = playing
@@ -525,6 +527,7 @@ func _resolve_runner(previous_y: float = INF) -> void:
 			play_message = "CLEAN-RUN OBJECTIVE FAILED // %d RESET(S). RESTART THE TEST TO TRY AGAIN." % hazard_resets
 			return
 		play_message = "COURSE CLEARED // ALL REQUIRED OBJECTIVES COMPLETE. TAP TEST COURSE TO RUN AGAIN"
+		course_status_label.text = play_message
 		playing = false
 		physics_accumulator = 0.0
 		boost_contact_state.clear()
