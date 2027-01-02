@@ -1251,6 +1251,12 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://arena.tscn":
+			var arena_rpc_source := FileAccess.get_file_as_string("res://arena.gd")
+			var snapshot_rpc_registered := arena_rpc_source.contains("@rpc(\"authority\", \"call_remote\", \"unreliable\")\nfunc _receive_network_snapshot")
+			if not snapshot_rpc_registered:
+				push_error("SCENE_SMOKE_FAIL // Bounty authority snapshot RPC is not registered")
+				quit(1)
+				return
 			var arena_fighters: Array = instance.get("fighters")
 			var arena_source: Dictionary = arena_fighters[0]
 			var articulated_probe: Dictionary = arena_source.duplicate(true)
