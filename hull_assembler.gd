@@ -124,6 +124,13 @@ func _refresh() -> void:
 			contour_profile.add_theme_color_override("font_color", Color("#d6b98a"))
 			contour_profile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			details.add_child(contour_profile)
+		var layer_count := clampi(int(spec.get("geometry_layers", 0)), 0, 8)
+		if layer_count > 0:
+			var layer_profile := Label.new()
+			layer_profile.text = "INTERNAL STRUCTURAL RAILS // %d LAYERS" % layer_count
+			layer_profile.add_theme_font_size_override("font_size", 9)
+			layer_profile.add_theme_color_override("font_color", Color("#80dcd4"))
+			details.add_child(layer_profile)
 		var geometry_parts: Array = spec.get("geometry_parts", [])
 		if not geometry_parts.is_empty():
 			var composition := Label.new()
@@ -226,6 +233,9 @@ func _refresh() -> void:
 	var passage_width := _spin(1.6, 3.2, 2.4, 0.1)
 	passage_width.name = "CustomHullPassageWidth"
 	custom_grid.add_child(_field("CONNECTOR PASSAGE WIDTH", passage_width))
+	var geometry_layers_input := _spin(0, 8, 2, 1)
+	geometry_layers_input.name = "CustomHullInternalLayers"
+	custom_grid.add_child(_field("INTERNAL STRUCTURAL LAYERS", geometry_layers_input))
 	var contour_controls: Array[SpinBox] = []
 	var contour_names := ["CustomHullContourFront", "CustomHullContourFrontSixth", "CustomHullContourFrontQuarter", "CustomHullContourCenter", "CustomHullContourRearQuarter", "CustomHullContourRearSixth", "CustomHullContourRear"]
 	for contour_index in range(MAX_CONTOUR_VERTICES):
@@ -292,7 +302,7 @@ func _refresh() -> void:
 	fabricate.name = "CommissionCustomHullButton"
 	fabricate.text = "FABRICATE AND ATTACH CUSTOM SECTION"
 	fabricate.custom_minimum_size = Vector2(0, 54)
-	fabricate.pressed.connect(_commission_custom.bind(name_input, maker, material, profile, length_input, height_input, clearance_input, hardpoints_input, front_connector, rear_connector, geometry_part_pickers, front_offset, rear_offset, front_angle, rear_angle, passage_width, contour_controls, contour_x_controls, lower_contour_controls))
+	fabricate.pressed.connect(_commission_custom.bind(name_input, maker, material, profile, length_input, height_input, clearance_input, hardpoints_input, front_connector, rear_connector, geometry_part_pickers, front_offset, rear_offset, front_angle, rear_angle, passage_width, contour_controls, contour_x_controls, lower_contour_controls, geometry_layers_input))
 	body.add_child(fabricate)
 	body.add_child(_heading("AVAILABLE EXPANSION SECTIONS"))
 	var catalog := GridContainer.new()
@@ -360,7 +370,7 @@ func _connector_picker(control_name: String) -> OptionButton:
 		picker.add_item(connector)
 	return picker
 
-func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton, geometry_part_pickers: Array[OptionButton], front_offset: SpinBox, rear_offset: SpinBox, front_angle: SpinBox, rear_angle: SpinBox, passage_width: SpinBox, contour_controls: Array[SpinBox], contour_x_controls: Array[SpinBox], lower_contour_controls: Array[SpinBox]) -> void:
+func _commission_custom(section_name: LineEdit, maker: OptionButton, material: OptionButton, profile: OptionButton, length_input: SpinBox, height_input: SpinBox, clearance_input: SpinBox, hardpoints_input: SpinBox, front_connector: OptionButton, rear_connector: OptionButton, geometry_part_pickers: Array[OptionButton], front_offset: SpinBox, rear_offset: SpinBox, front_angle: SpinBox, rear_angle: SpinBox, passage_width: SpinBox, contour_controls: Array[SpinBox], contour_x_controls: Array[SpinBox], lower_contour_controls: Array[SpinBox], geometry_layers_input: SpinBox) -> void:
 	var geometry_parts: Array[String] = []
 	for picker in geometry_part_pickers:
 		var part_name: String = picker.get_item_text(picker.selected)
@@ -374,7 +384,7 @@ func _commission_custom(section_name: LineEdit, maker: OptionButton, material: O
 	var geometry_lower_contour: Array[float] = []
 	for contour_index in range(mini(contour_vertex_count, lower_contour_controls.size())):
 		geometry_lower_contour.append(lower_contour_controls[contour_index].value)
-	var success := GameState.commission_custom_goliath_section(section_name.text, maker.get_item_text(maker.selected), material.get_item_text(material.selected), length_input.value, height_input.value, clearance_input.value, int(hardpoints_input.value), profile.get_item_text(profile.selected), front_connector.get_item_text(front_connector.selected), rear_connector.get_item_text(rear_connector.selected), geometry_parts, {"front_offset":front_offset.value,"rear_offset":rear_offset.value,"front_angle":front_angle.value,"rear_angle":rear_angle.value,"passage_width":passage_width.value}, geometry_contour, geometry_contour_x, geometry_lower_contour)
+	var success := GameState.commission_custom_goliath_section(section_name.text, maker.get_item_text(maker.selected), material.get_item_text(material.selected), length_input.value, height_input.value, clearance_input.value, int(hardpoints_input.value), profile.get_item_text(profile.selected), front_connector.get_item_text(front_connector.selected), rear_connector.get_item_text(rear_connector.selected), geometry_parts, {"front_offset":front_offset.value,"rear_offset":rear_offset.value,"front_angle":front_angle.value,"rear_angle":rear_angle.value,"passage_width":passage_width.value}, geometry_contour, geometry_contour_x, geometry_lower_contour, int(geometry_layers_input.value))
 	if success:
 		status.text = "CUSTOM SECTION COMMISSIONED // " + section_name.text.strip_edges().to_upper()
 		_refresh()
