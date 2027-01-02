@@ -108,6 +108,8 @@ func _run_scene_smoke() -> void:
 	var market_saved_approved: Array = state.get("approved_generated_content").duplicate(true)
 	var market_saved_commissioned: Array = state.get("commissioned_products").duplicate(true)
 	var market_saved_morrow_history: Array = state.get("morrow_history").duplicate(true)
+	var market_saved_morrow_rapport := int(state.get("morrow_rapport"))
+	var market_saved_morrow_arc_stage := int(state.get("morrow_arc_stage"))
 	var market_test_concept: Dictionary = captured_foundry_seed.duplicate(true)
 	market_test_concept["title"] = "Manufacturer UI Smoke Concept"
 	market_test_concept["summary"] = "A temporary owner-approved concept used to verify commissioning controls."
@@ -163,6 +165,8 @@ func _run_scene_smoke() -> void:
 	state.set("approved_generated_content", market_saved_approved)
 	state.set("commissioned_products", market_saved_commissioned)
 	state.set("morrow_history", market_saved_morrow_history)
+	state.set("morrow_rapport", market_saved_morrow_rapport)
+	state.set("morrow_arc_stage", market_saved_morrow_arc_stage)
 	state.call("save_profile")
 	if not market_picker_valid or not market_commission_valid or not market_credits_valid or not market_commission_failure_rejected or not market_commission_failure_rollback:
 		push_error("LOGIC_SMOKE_FAIL // Manufacturer Network five-category picker, ARMS commissioning and credits display // candidate=%s picker=%s commissioned=%s action=%s credits=%s occupied=%s approved=%d manufacturer=%s id=%s failure_rejected=%s failure_rollback=%s" % [str(market_candidate_validation), str(market_picker_valid), str(market_commission_valid), str(market_commission_action), str(market_credits_valid), str(market_arms_part_occupied), market_approved_count, str(market_test_concept.get("manufacturer", "")), market_test_concept_id, str(market_commission_failure_rejected), str(market_commission_failure_rollback)])
