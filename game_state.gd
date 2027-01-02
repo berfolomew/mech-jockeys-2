@@ -2291,6 +2291,18 @@ func goliath_compartment_layout() -> Array[Dictionary]:
 		section_x += module_length
 	return layout
 
+func goliath_compartment_contains_footprint(deck: int, world_x: float, footprint_width: float) -> bool:
+	if deck < 0 or deck > 1 or not is_finite(world_x) or not is_finite(footprint_width) or footprint_width <= 0.0:
+		return false
+	for compartment in goliath_compartment_layout():
+		if int(compartment.get("deck", -1)) != deck:
+			continue
+		var room_start := float(compartment.get("x", 0.0))
+		var room_end := room_start + float(compartment.get("width", 0.0))
+		if world_x >= room_start and world_x + footprint_width <= room_end:
+			return true
+	return false
+
 func goliath_compartment_contents(module_name: String, deck: int, bay_index: int) -> Dictionary:
 	var target: Dictionary = {}
 	for compartment in goliath_compartment_layout():
