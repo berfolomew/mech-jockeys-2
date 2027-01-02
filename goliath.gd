@@ -127,6 +127,7 @@ func _find_default_object_position(object_size: Vector2, mounting: String = "FLO
 		if max_x < min_x:
 			return Vector2(-1.0, -1.0)
 		floor_levels = [320.0 if int(preferred_room.get("deck", 0)) == 1 else 505.0]
+	var compartment_layout: Array[Dictionary] = GameState.goliath_compartment_layout()
 	for floor_y in floor_levels:
 		var deck := 1 if float(floor_y) < 400.0 else 0
 		var x := min_x
@@ -134,7 +135,12 @@ func _find_default_object_position(object_size: Vector2, mounting: String = "FLO
 			var wall_offset := 10.0 if mounting == "WALL" else 0.0
 			var candidate := Rect2(Vector2(x, float(floor_y) - object_size.y - wall_offset), object_size)
 			var blocked := absf(candidate.get_center().x - player.x) < 110.0
-			if not _goliath_footprint_fits_hull(candidate, deck, minimum_clearance) or not GameState.goliath_compartment_contains_footprint(deck, x, object_size.x):
+			var fits_compartment := false
+			for compartment in compartment_layout:
+				if int(compartment.get("deck", -1)) == deck and x >= float(compartment.get("x", 0.0)) and x + object_size.x <= float(compartment.get("x", 0.0)) + float(compartment.get("width", 0.0)):
+					fits_compartment = true
+					break
+			if not _goliath_footprint_fits_hull(candidate, deck, minimum_clearance) or not fits_compartment:
 				blocked = true
 			for item in interactables:
 				if blocked:
