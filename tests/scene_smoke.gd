@@ -993,6 +993,8 @@ func _run_scene_smoke() -> void:
 	var approval_ok := bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
 	var approved_after_review: Array = state.get("approved_generated_content")
 	var approved_archive_valid := approval_ok and approved_after_review.size() == original_approved_content.size() + 1 and str(approved_after_review[approved_after_review.size() - 1].get("review_status", "")) == "OWNER APPROVED"
+	var duplicate_approval_rejected := not bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
+	var approved_content_requeue_rejected := not bool(state.call("queue_generated_content", pending_payload))
 	var approved_missions: Array = state.call("approved_generated_missions")
 	var approved_mission_found := false
 	for approved_mission in approved_missions:
@@ -1026,8 +1028,6 @@ func _run_scene_smoke() -> void:
 	state.set("pending_generated_content", original_pending_content.duplicate(true))
 	state.set("approved_generated_content", original_approved_content.duplicate(true))
 	var review_transition_rollback_valid := failed_review_queue_rejected and failed_review_queue_rolled_back and failed_review_approval_rejected and failed_review_approval_rolled_back and failed_review_rejection_rejected and failed_review_rejection_rolled_back
-	var duplicate_approval_rejected := not bool(state.call("approve_generated_content", str(pending_payload.get("id", ""))))
-	var approved_content_requeue_rejected := not bool(state.call("queue_generated_content", pending_payload))
 	var rejection_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "MISSION", 2)
 	var rejection_validation: Dictionary = world_framework.validate_generated_payload(rejection_seed, {"summary":"A separate relay recovery contract reserved for the rejection-path test."})
 	var rejected_candidate: Dictionary = (rejection_validation.get("candidate", {}) as Dictionary).duplicate(true)
