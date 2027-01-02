@@ -1076,11 +1076,11 @@ func _update_arena_projectiles(delta: float) -> void:
 		shot["life"] = float(shot["life"]) - delta
 		var target_index := 1 - int(shot["owner"])
 		var target: Dictionary = fighters[target_index]
-		if float(shot["life"]) <= 0.0 or next_position.x < 80.0 or next_position.x > 1200.0 or next_position.y < 80.0 or next_position.y > 650.0:
-			arena_projectiles.remove_at(index)
-			continue
 		if _segment_hits_circle(previous_position, next_position, target["pos"], float(shot["radius"]) + 22.0) and float(target["invuln"]) <= 0.0:
 			_apply_arena_hit(target_index, float(shot["damage"]), float(shot["knockback"]), signf(float(shot["vx"])), int(shot["owner"]))
+			arena_projectiles.remove_at(index)
+			continue
+		if float(shot["life"]) <= 0.0 or next_position.x < 80.0 or next_position.x > 1200.0 or next_position.y < 80.0 or next_position.y > 650.0:
 			arena_projectiles.remove_at(index)
 			continue
 		arena_projectiles[index] = shot
