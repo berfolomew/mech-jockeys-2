@@ -1797,16 +1797,45 @@ func _refresh_daily_mission_slot() -> void:
 
 func accept_mission(mission_id: String, location: String, variant: String) -> bool:
 	_refresh_daily_mission_slot()
-	if mission_id == "":
+	if mission_id.is_empty() or not ["CONTROLLED", "HIGH-RISK"].has(variant) or completed_missions.has(mission_id):
+		return false
+	var reward_profile := mission_reward_profile(mission_id)
+	var organization_id := str(reward_profile.get("organization_id", ""))
+	var expected_location := ""
+	match organization_id:
+		"kestrel_relay_authority":
+			expected_location = "Kestrel Reach"
+		"vanta_salvage_cooperative":
+			expected_location = "Vanta Reach"
+		"ashfall_freehold":
+			expected_location = "Ashfall"
+		_:
+			return false
+	if location != expected_location or not organization_standing.has(organization_id):
 		return false
 	if active_mission != "":
-		return active_mission == mission_id and active_mission_variant == variant
+		return active_mission == mission_id and active_mission_variant == variant and current_location == location
+	var previous_active_mission := active_mission
+	var previous_active_variant := active_mission_variant
+	var previous_location := current_location
+	var previous_daily_used := mission_used_today
+	var previous_morrow_history := morrow_history.duplicate(true)
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
 	active_mission = mission_id
 	active_mission_variant = variant
 	current_location = location
 	mission_used_today = true
-	record_morrow_event("Mission accepted: " + mission_id.replace("_", " "), 1)
-	save_profile()
+	record_morrow_event("Mission accepted: " + mission_id.replace("_", " "), 1, false)
+	if not save_profile():
+		active_mission = previous_active_mission
+		active_mission_variant = previous_active_variant
+		current_location = previous_location
+		mission_used_today = previous_daily_used
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
+		return false
 	return true
 
 func has_investigation_note(mission_id: String, choice_id: String) -> bool:
