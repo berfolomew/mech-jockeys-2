@@ -1054,8 +1054,8 @@ func resolve_generated_npc_opportunity(npc_id: String, choice: String) -> bool:
 						"ashfall":
 							primary_stat = "body"
 							secondary_stat = "mind"
-			award_jockey_experience(primary_stat, 35)
-			award_jockey_experience(secondary_stat, 20)
+			award_jockey_experience(primary_stat, 35, false)
+			award_jockey_experience(secondary_stat, 20, false)
 			credits += 15
 			summary = "You traded the immediate salvage windfall for field instruction from %s. Jockey training awarded: %s +35 XP, %s +20 XP, and 15 credits." % [role, primary_stat.to_upper(), secondary_stat.to_upper()]
 		generated_npc_outcomes[clean_id] = {"choice":choice,"summary":summary,"organization_id":organization_id}
@@ -1207,19 +1207,20 @@ func jockey_skill_node_data() -> Array[Dictionary]:
 func jockey_skill_node_unlocked(skill_id: String) -> bool:
 	return jockey_skill_unlocks.has(skill_id)
 
-func unlock_jockey_skill(skill_id: String) -> bool:
+func unlock_jockey_skill(skill_id: String, persist: bool = true) -> bool:
 	var valid_ids := ["signal_cartography", "salvage_logistics", "breach_conditioning", "threat_signature_analysis", "command_cycle_optimization", "field_repair_protocol", "multi_spectrum_tracking", "predictive_target_reading", "rapid_command_cycling", "operational_reserve", "adaptive_repair_technique", "breach_endurance", "titan_protocol", "command_overdrive", "predictive_combat_matrix"]
 	if not valid_ids.has(skill_id) or jockey_skill_unlocks.has(skill_id):
 		return false
 	if ["titan_protocol", "command_overdrive", "predictive_combat_matrix"].has(skill_id):
 		return false
 	jockey_skill_unlocks.append(skill_id)
-	record_morrow_event("Jockey skill node unlocked: " + skill_id.replace("_", " "), 1)
-	_unlock_available_jockey_capstones()
-	save_profile()
+	record_morrow_event("Jockey skill node unlocked: " + skill_id.replace("_", " "), 1, persist)
+	_unlock_available_jockey_capstones(persist)
+	if persist:
+		save_profile()
 	return true
 
-func _unlock_available_jockey_capstones() -> void:
+func _unlock_available_jockey_capstones(persist: bool = true) -> void:
 	var capstone_requirements := {
 		"titan_protocol":{"stat":"body","regional":"breach_conditioning"},
 		"command_overdrive":{"stat":"mind","regional":"salvage_logistics"},
@@ -1229,7 +1230,7 @@ func _unlock_available_jockey_capstones() -> void:
 		var requirement: Dictionary = capstone_requirements[capstone_id]
 		if jockey_level(str(requirement["stat"])) >= 5 and jockey_skill_node_unlocked(str(requirement["regional"])) and not jockey_skill_node_unlocked(str(capstone_id)):
 			jockey_skill_unlocks.append(str(capstone_id))
-			record_morrow_event("Jockey capstone unlocked: " + str(capstone_id).replace("_", " "), 2)
+			record_morrow_event("Jockey capstone unlocked: " + str(capstone_id).replace("_", " "), 2, persist)
 
 func jockey_sensor_multiplier() -> float:
 	var multiplier := 1.12 if jockey_skill_node_unlocked("signal_cartography") else 1.0
@@ -1276,7 +1277,7 @@ func jockey_damage_multiplier() -> float:
 func jockey_experience(stat: String) -> int:
 	return maxi(0, int(jockey.get(stat + "_xp", 0)))
 
-func award_jockey_experience(stat: String, amount: int) -> void:
+func award_jockey_experience(stat: String, amount: int, persist: bool = true) -> void:
 	if not ["body", "mind", "perception"].has(stat) or amount <= 0:
 		return
 	var xp_key := stat + "_xp"
@@ -1293,9 +1294,10 @@ func award_jockey_experience(stat: String, amount: int) -> void:
 	var unlocked_for_stat: Dictionary = level_nodes.get(stat, {})
 	for required_level in [3, 4, 5]:
 		if jockey_level(stat) >= required_level:
-			unlock_jockey_skill(str(unlocked_for_stat.get(required_level, "")))
-	_unlock_available_jockey_capstones()
-	save_profile()
+			unlock_jockey_skill(str(unlocked_for_stat.get(required_level, "")), persist)
+	_unlock_available_jockey_capstones(persist)
+	if persist:
+		save_profile()
 
 func move_catalog_names() -> Array:
 	return MOVE_CATALOG.keys()
@@ -3100,7 +3102,7 @@ func install_goliath_module(module_name: String, cost: int) -> bool:
 	var module_specs: Dictionary = goliath.get("module_specs", {})
 	module_specs[module_name] = GOLIATH_MODULE_CATALOG[module_name].duplicate(true)
 	goliath["module_specs"] = module_specs
-	award_jockey_experience("mind", 30)
+	award_jockey_experience("mind", 30, false)
 	credits -= actual_cost
 	if not save_profile():
 		goliath = previous_goliath
