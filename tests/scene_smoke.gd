@@ -3,6 +3,7 @@ extends SceneTree
 const SCRIPTS := [
 	"res://game_state.gd",
 	"res://network_session.gd",
+	"res://combat_hitbox.gd",
 	"res://skill_tree.gd",
 	"res://world_content_framework.gd",
 	"res://world_foundry.gd",
