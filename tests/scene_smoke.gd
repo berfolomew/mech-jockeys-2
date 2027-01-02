@@ -406,6 +406,41 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Goliath installation transaction name=%s price=%s build=%s rollback=%s fixture=%s dismantle=%s rollback=%s" % [installation_test_name, str(installation_price_guard_valid), str(failed_installation_build_rejected), str(failed_installation_build_rolled_back), str(installation_build_fixture), str(failed_installation_dismantle_rejected), str(failed_installation_dismantle_rolled_back)])
 		quit(1)
 		return
+	var goliath_before_placement_rollback: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+	var credits_before_placement_rollback := int(state.get("credits"))
+	var placement_rollback_path := str(state.get("profile_save_path"))
+	state.set("profile_save_path", "user://mj_missing_placement_directory_%d/profile.cfg" % Time.get_ticks_usec())
+	var failed_placement_rejected := not bool(state.call("set_goliath_placement_2d", "ROLLBACK TEST OBJECT", Vector2(1440.0, 360.0)))
+	var failed_placement_rolled_back := (state.get("goliath") as Dictionary) == goliath_before_placement_rollback
+	var invalid_placement_rejected := not bool(state.call("set_goliath_placement_2d", "ROLLBACK TEST OBJECT", Vector2(INF, 360.0)))
+	var failed_legacy_placement_rejected := not bool(state.call("set_goliath_placement", "DEPLOYMENT CONSOLE", 1440.0))
+	var failed_legacy_placement_rolled_back := (state.get("goliath") as Dictionary) == goliath_before_placement_rollback
+	var repair_fixture_name := ""
+	for installed_system in goliath_before_placement_rollback.get("installed", []):
+		repair_fixture_name = str(installed_system)
+		break
+	var failed_installation_repair_rejected := true
+	var failed_installation_repair_rolled_back := true
+	if not repair_fixture_name.is_empty():
+		var damaged_repair_fixture: Dictionary = goliath_before_placement_rollback.duplicate(true)
+		var damaged_integrity: Dictionary = damaged_repair_fixture.get("installation_integrity", {}).duplicate(true)
+		damaged_integrity[repair_fixture_name] = 50
+		damaged_repair_fixture["installation_integrity"] = damaged_integrity
+		state.set("goliath", damaged_repair_fixture)
+		state.set("credits", maxi(5000, credits_before_placement_rollback))
+		var repair_credits_before := int(state.get("credits"))
+		state.set("profile_save_path", "user://mj_missing_installation_repair_directory_%d/profile.cfg" % Time.get_ticks_usec())
+		failed_installation_repair_rejected = int(state.call("repair_goliath_installation", repair_fixture_name)) == 0
+		failed_installation_repair_rolled_back = (state.get("goliath") as Dictionary) == damaged_repair_fixture and int(state.get("credits")) == repair_credits_before
+	state.set("profile_save_path", placement_rollback_path)
+	state.set("goliath", goliath_before_placement_rollback)
+	state.set("credits", credits_before_placement_rollback)
+	state.call("save_profile")
+	var goliath_placement_transaction_valid := failed_placement_rejected and failed_placement_rolled_back and invalid_placement_rejected and failed_legacy_placement_rejected and failed_legacy_placement_rolled_back and failed_installation_repair_rejected and failed_installation_repair_rolled_back
+	if not goliath_placement_transaction_valid:
+		push_error("LOGIC_SMOKE_FAIL // Goliath placement/repair rollback placement=%s rollback=%s invalid=%s legacy=%s legacy_rollback=%s repair=%s repair_rollback=%s" % [str(failed_placement_rejected), str(failed_placement_rolled_back), str(invalid_placement_rejected), str(failed_legacy_placement_rejected), str(failed_legacy_placement_rolled_back), str(failed_installation_repair_rejected), str(failed_installation_repair_rolled_back)])
+		quit(1)
+		return
 	var valid_lan_beacon := {"game":"MECH_JOCKEYS_BOUNTY","protocol":1,"port":24590,"host":"Test Host"}
 	var parsed_lan_beacon: Dictionary = network_session.call("_parse_lan_beacon", JSON.stringify(valid_lan_beacon), "192.168.1.50")
 	var invalid_lan_beacon := valid_lan_beacon.duplicate(true)
