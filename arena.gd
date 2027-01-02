@@ -924,8 +924,20 @@ func _record_authoritative_target_state() -> void:
 	authoritative_target_history.append({
 		"time_ms":Time.get_ticks_msec(),
 		"pos":target.get("pos", Vector2.ZERO),
+		"vel":target.get("vel", Vector2.ZERO),
+		"facing":float(target.get("facing", 1.0)),
+		"grounded":bool(target.get("grounded", false)),
 		"crouching":bool(target.get("crouching", false)),
-		"guarding":bool(target.get("guarding", false))
+		"guarding":bool(target.get("guarding", false)),
+		"strike_part":str(target.get("strike_part", "ARM")),
+		"attack":float(target.get("attack", 0.0)),
+		"attack_elapsed":float(target.get("attack_elapsed", 0.0)),
+		"attack_startup":float(target.get("attack_startup", 0.08)),
+		"attack_active":float(target.get("attack_active", 0.06)),
+		"arm_reach":float(target.get("arm_reach", 1.0)),
+		"arm_width":float(target.get("arm_width", 1.0)),
+		"leg_stride":float(target.get("leg_stride", 1.0)),
+		"leg_stance":float(target.get("leg_stance", 1.0))
 	})
 	while authoritative_target_history.size() > NETWORK_TARGET_HISTORY_LIMIT:
 		authoritative_target_history.remove_at(0)
