@@ -111,8 +111,8 @@ func _run_scene_smoke() -> void:
 	var market_test_concept: Dictionary = captured_foundry_seed.duplicate(true)
 	market_test_concept["title"] = "Manufacturer UI Smoke Concept"
 	market_test_concept["summary"] = "A temporary owner-approved concept used to verify commissioning controls."
-	market_test_concept["product_family"] = "Smoke Test Hardware"
-	market_test_concept["design_philosophy"] = "A bounded test concept for all five Pilot Mech equipment categories."
+	market_test_concept["product_family"] = str(captured_foundry_seed.get("product_family", ""))
+	market_test_concept["design_philosophy"] = str(captured_foundry_seed.get("design_philosophy", ""))
 	market_test_concept["review_status"] = "OWNER APPROVED"
 	var market_framework := WorldContentFramework.new()
 	var market_candidate_validation: Dictionary = market_framework.validate_complete_candidate(market_test_concept)
