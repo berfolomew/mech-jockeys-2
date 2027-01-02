@@ -2351,6 +2351,14 @@ func _run_scene_smoke() -> void:
 			instance.call("_update_boarding_projectiles", 0.1)
 			var swept_boarding_enemies: Array = instance.get("enemies")
 			var swept_boarding_projectile_hit := swept_boarding_enemies.size() == 1 and absf(float(swept_boarding_enemies[0].get("hp", 50.0)) - 35.0) < 0.001 and (instance.get("boarding_projectiles") as Array).is_empty()
+			instance.set("enemies", [])
+			instance.set("player_x", 600.0)
+			instance.set("player_deck", 0)
+			instance.set("player_integrity", 100)
+			instance.set("player_hit_timer", 0.0)
+			instance.set("boarding_projectiles", [{"x":450.0,"y":float(instance.call("_floor_y", 0)) - 42.0,"vx":2000.0,"vy":0.0,"radius":8.0,"damage":10.0,"life":1.0,"deck":0,"hostile":true}])
+			instance.call("_update_boarding_projectiles", 0.1)
+			var swept_hostile_projectile_hit := int(instance.get("player_integrity")) == 90 and (instance.get("boarding_projectiles") as Array).is_empty()
 			instance.set("boarding_projectiles", saved_projectiles)
 			instance.set("enemies", saved_marksman_enemies)
 			instance.set("player_x", saved_marksman_player_x)
@@ -2382,14 +2390,14 @@ func _run_scene_smoke() -> void:
 			var healed_boarders: Array = instance.get("enemies")
 			var medic_healing_valid := medic_heal_triggered and absf(float(healed_boarders[1].get("hp", 0.0)) - 21.0) < 0.001 and absf(float(healed_boarders[2].get("hp", 0.0)) - 39.0) < 0.001 and absf(float(healed_boarders[3].get("hp", 0.0)) - 10.0) < 0.001 and absf(float(healed_boarders[4].get("hp", 0.0)) - 10.0) < 0.001
 			instance.set("enemies", original_medic_enemies)
-			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and str(marksman_profile.get("role", "")) == "MARKSMAN" and marksman_fired and swept_boarding_projectile_hit and shield_coverage_valid and independent_squads_valid and medic_healing_valid and jammer_pressure_active and jammer_pressure_deck_local and squad_lift_spread_valid
+			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and str(marksman_profile.get("role", "")) == "MARKSMAN" and marksman_fired and swept_boarding_projectile_hit and swept_hostile_projectile_hit and shield_coverage_valid and independent_squads_valid and medic_healing_valid and jammer_pressure_active and jammer_pressure_deck_local and squad_lift_spread_valid
 			var saboteur_tint: Color = instance.call("_boarder_tint", "SABOTEUR")
 			var demolitionist_tint: Color = instance.call("_boarder_tint", "DEMOLITIONIST")
 			var marksman_tint: Color = instance.call("_boarder_tint", "MARKSMAN")
 			var jammer_tint: Color = instance.call("_boarder_tint", "JAMMER")
 			var specialist_visuals_valid: bool = not saboteur_tint.is_equal_approx(demolitionist_tint) and not demolitionist_tint.is_equal_approx(instance.call("_boarder_tint", "HEAVY")) and not marksman_tint.is_equal_approx(jammer_tint) and not instance.call("_boarder_tint", "SHIELD_BEARER").is_equal_approx(marksman_tint)
 			if not specialist_roles_valid or not new_specialist_roles_valid or not specialist_visuals_valid:
-				push_error("LOGIC_SMOKE_FAIL // Boarding roles base=%s new=%s visuals=%s marksman=%s swept=%s medic=%s jammer=%s" % [str(specialist_roles_valid), str(new_specialist_roles_valid), str(specialist_visuals_valid), str(marksman_fired), str(swept_boarding_projectile_hit), str(medic_healing_valid), str(jammer_pressure_active and jammer_pressure_deck_local)] + " notice=" + str(instance.get("notice")) + " proj=" + str((instance.get("boarding_projectiles") as Array).size()))
+				push_error("LOGIC_SMOKE_FAIL // Boarding roles base=%s new=%s visuals=%s marksman=%s swept=%s hostile_swept=%s medic=%s jammer=%s" % [str(specialist_roles_valid), str(new_specialist_roles_valid), str(specialist_visuals_valid), str(marksman_fired), str(swept_boarding_projectile_hit), str(swept_hostile_projectile_hit), str(medic_healing_valid), str(jammer_pressure_active and jammer_pressure_deck_local)] + " notice=" + str(instance.get("notice")) + " proj=" + str((instance.get("boarding_projectiles") as Array).size()))
 				quit(1)
 				return
 			var boarding_touch := InputEventScreenTouch.new()
