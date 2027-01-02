@@ -2218,7 +2218,7 @@ func _run_scene_smoke() -> void:
 				quit(1)
 				return
 		if scene_path == "res://lane_battler.tscn":
-			var original_pilot_integrity := int(state.get("pilot_integrity"))
+			var lane_original_pilot_integrity := int(state.get("pilot_integrity"))
 			var pilot_test_towers: Array = instance.get("towers").duplicate(true)
 			var pilot_test_core: Dictionary = pilot_test_towers[0]
 			pilot_test_core["hp"] = 100.0
@@ -2246,7 +2246,7 @@ func _run_scene_smoke() -> void:
 			instance.set("pilot_respawn_timer", 0.1)
 			instance.call("_update_pilot_respawn", 5.0)
 			var core_prevents_replacement := bool(instance.get("pilot_destroyed")) and int(instance.get("pilot_integrity")) == 0
-			state.set("pilot_integrity", original_pilot_integrity)
+			state.set("pilot_integrity", lane_original_pilot_integrity)
 			if not pilot_damage_applied or not pilot_replaced or not core_prevents_replacement:
 				push_error("LOGIC_SMOKE_FAIL // damage=%s start_hp=%d after_damage=%d replaced=%s respawns_before=%d respawns_after=%d corelock=%s destroyed=%s hp=%d" % [str(pilot_damage_applied), starting_pilot_hp, int(instance.get("pilot_integrity")), str(pilot_replaced), respawns_before, int(instance.get("pilot_respawns")), str(core_prevents_replacement), str(instance.get("pilot_destroyed")), int(instance.get("pilot_integrity"))])
 				quit(1)
