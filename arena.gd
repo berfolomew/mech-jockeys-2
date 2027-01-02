@@ -2,6 +2,8 @@ extends Node2D
 
 class_name MechArena
 
+const CombatHitbox = preload("res://combat_hitbox.gd")
+
 const GRAVITY: float = 1500.0
 const RUN_SPEED: float = 430.0
 const JUMP_SPEED: float = -690.0
@@ -904,7 +906,8 @@ func _spawn_move_trap(owner: int, source: Dictionary, move: Dictionary, move_nam
 			element = str(remote_elements[slot])
 	var arm_power := _fighter_arm_power(owner, source)
 	var pogo_bonus := 1.5 if bool(source.get("attack_pogo", false)) else 1.0
-	arena_traps.append({"owner":owner,"x":float(source["pos"].x) + direction * float(move["reach"]) * 0.7,"y":float(source["pos"].y),"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":float(move["damage"]) * arm_power * pogo_bonus,"knockback":float(move["knockback"]),"color":GameState.move_element_color(element) if owner == 0 else Color("#ff8b72"),"move_name":move_name})
+	var hitbox_profile := CombatHitbox.profile(move, source)
+	arena_traps.append({"owner":owner,"x":float(source["pos"].x) + direction * float(hitbox_profile.get("reach", move["reach"])) * 0.7,"y":float(source["pos"].y),"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":float(move["damage"]) * arm_power * pogo_bonus,"knockback":float(move["knockback"]),"color":GameState.move_element_color(element) if owner == 0 else Color("#ff8b72"),"move_name":move_name})
 
 func _fighter_arm_power(fighter_index: int, fighter: Dictionary) -> float:
 	if fighter_index == 1 and remote_loadout.is_empty():
@@ -1025,6 +1028,7 @@ func _resolve_attacks() -> void:
 				if int(a.get("move_slot", 0)) < remote_moves.size():
 					move_name = str(remote_moves[int(a.get("move_slot", 0))])
 			var move := GameState.move_data(move_name)
+			var hitbox_profile := CombatHitbox.profile(move, a)
 			var kind := str(move.get("kind", "MELEE"))
 			if kind == "PROJECTILE" or kind == "BARRAGE":
 				if kind == "BARRAGE":
@@ -1049,7 +1053,7 @@ func _resolve_attacks() -> void:
 				continue
 			if kind == "PULL":
 				var pull_delta: Vector2 = hit_target["pos"] - a["pos"]
-				if pull_delta.length() < float(move["reach"]) * clampf(float(a.get("arm_reach", 1.0)), 0.9, 1.16) + 35.0 and absf(pull_delta.y) < 110.0:
+				if pull_delta.length() < float(hitbox_profile.get("reach", move["reach"])) + 35.0 and absf(pull_delta.y) < 110.0:
 					var pull_pogo_bonus := 1.5 if bool(a.get("attack_pogo", false)) else 1.0
 					_apply_arena_hit(j, float(move["damage"]) * _fighter_arm_power(i, a) * pull_pogo_bonus, float(move["knockback"]), float(a["facing"]), i, true, bool(hit_target.get("guarding", false)), i == 1 and NetworkSession.has_remote_peer())
 					b = fighters[j]
@@ -1060,7 +1064,7 @@ func _resolve_attacks() -> void:
 				continue
 			if kind == "DASH":
 				var movement: Vector2 = move.get("movement", Vector2(90.0, 0.0))
-				a["pos"] = Vector2(float(a["pos"].x) + float(a["facing"]) * movement.x, float(a["pos"].y))
+				a["pos"] = Vector2(float(a["pos"].x) + float(a["facing"]) * movement.x * float(hitbox_profile.get("reach_scale", 1.0)), float(a["pos"].y))
 				a["vel"] = Vector2(float(a["facing"]) * 620.0, float(a["vel"].y))
 				a["attack_fired"] = true
 				fighters[i] = a
