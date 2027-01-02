@@ -197,6 +197,9 @@ func _refresh_saved_courses() -> void:
 				objective_suffix += "  //  ALL BOOSTS"
 			if bool(course.get("require_no_hazard_resets", false)):
 				objective_suffix += "  //  CLEAN RUN"
+			var time_limit := int(course.get("time_limit_seconds", 0))
+			if time_limit > 0:
+				objective_suffix += "  //  %dS SPEEDRUN" % time_limit
 			saved_course_list.add_item("%s  //  P%d H%d B%d%s" % [str(course.name), int(course.platforms), int(course.hazards), int(course.boosts), objective_suffix])
 			saved_course_list.set_item_metadata(saved_course_list.item_count - 1, str(course.id))
 	course_status_label.text = "%d / 12 SAVED COURSES" % courses.size()
