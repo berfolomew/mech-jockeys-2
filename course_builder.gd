@@ -317,6 +317,7 @@ func _toggle_play() -> void:
 	playing = not playing
 	objective_mode_select.disabled = playing
 	if playing:
+		focus_paused = false
 		activated_boosts.clear()
 		boost_contact_state.clear()
 		hazard_resets = 0
@@ -350,12 +351,20 @@ func _go_back() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		focus_paused = playing
+		if playing:
+			focus_paused = true
+			play_message = "PLAYTEST PAUSED // APP LOST FOCUS"
+			if is_instance_valid(course_status_label):
+				course_status_label.text = play_message
 		touch_left = false
 		touch_right = false
 		touch_jump = false
 		physics_accumulator = 0.0
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		if focus_paused and playing:
+			play_message = "PLAYTEST RESUMED // CONTINUE THE COURSE"
+			if is_instance_valid(course_status_label):
+				course_status_label.text = play_message
 		focus_paused = false
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -391,7 +400,7 @@ func _process(delta: float) -> void:
 		physics_accumulator = 0.0
 		return
 	var frame_delta := minf(maxf(0.0, delta), RUNNER_MAX_FRAME_DELTA)
-	playtest_elapsed += maxf(0.0, delta)
+	playtest_elapsed += frame_delta
 	var time_limit := int(_current_course_conditions().get("time_limit_seconds", 0))
 	if time_limit > 0:
 		var remaining_seconds := maxi(0, int(ceil(float(time_limit) - playtest_elapsed)))
