@@ -587,6 +587,12 @@ func _run_scene_smoke() -> void:
 	var articulated_joint_segment_hit := bool(prediction_probe.call("_segment_intersects_attack_box", Vector2(-30.0, 0.0), Vector2(30.0, 0.0), Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, 10.0, 5.0, 0.0))
 	var articulated_joint_segment_miss := not bool(prediction_probe.call("_segment_intersects_attack_box", Vector2(-30.0, 14.0), Vector2(30.0, 14.0), Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, 10.0, 5.0, 0.0))
 	var articulated_joint_hitbox_valid := articulated_joint_segment_hit and articulated_joint_segment_miss
+	var arm_strike_probe: Dictionary = strike_probe.duplicate(true)
+	arm_strike_probe["strike_part"] = "ARM"
+	var arm_strike_center: Vector2 = prediction_probe.call("_fighter_attack_hitbox_center", arm_strike_probe, arm_move_profile)
+	var articulated_body_contact := bool(prediction_probe.call("_fighter_attack_hits_target", arm_strike_probe, arm_move_profile, {"pos":arm_strike_center + Vector2(0.0, 32.0),"crouching":false,"guarding":false}))
+	var articulated_body_separation := not bool(prediction_probe.call("_fighter_attack_hits_target", arm_strike_probe, arm_move_profile, {"pos":Vector2(1100.0, 560.0),"crouching":false,"guarding":false}))
+	var articulated_target_collision_valid := articulated_body_contact and articulated_body_separation
 	var predicted_start: Vector2 = prediction_probe.get("fighters")[1].get("pos", Vector2.ZERO)
 	prediction_probe.call("_predict_network_client_step", {"axis":1.0,"vertical":0.0,"jump":false,"attack":false,"move_slot":0,"shield":false,"grab":false,"crouch":false,"throw_direction":0}, 1.0/60.0)
 	var predicted_end: Vector2 = prediction_probe.get("fighters")[1].get("pos", Vector2.ZERO)
@@ -646,8 +652,8 @@ func _run_scene_smoke() -> void:
 	var breach_signal_cooldown: Dictionary = breach_phase_probe.call("_advance_squad_breach_phases", 0.1)
 	var breach_single_strike_window := not bool((breach_signal_cooldown.get("12|Command Uplink", {}) as Dictionary).get("ready", false))
 	var boarding_synchronized_breach_valid := breach_signal_hold and breach_synchronized_strike and breach_single_strike_window
-	if not lan_beacon_valid or not local_ipv4_list_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid or not prediction_replay_valid or not leg_profile_valid or not part_specific_hitbox_valid or not articulated_joint_hitbox_valid or not boarding_formation_valid or not boarding_synchronized_breach_valid:
-		push_error("LOGIC_SMOKE_FAIL // LAN=%s HOSTS=%s RATE=%s ENDPOINT=%s ACK=%s PREDICT=%s REPLAY=%s LIMB=%s HITBOX=%s JOINTS=%s FORMATION=%s BREACH_SYNC=%s" % [lan_beacon_valid, discovered_host_update_valid, network_rate_limit_valid, endpoint_validation_valid, prediction_buffer_ack_valid, local_prediction_valid, prediction_replay_valid, leg_profile_valid, part_specific_hitbox_valid, articulated_joint_hitbox_valid, boarding_formation_valid, boarding_synchronized_breach_valid])
+	if not lan_beacon_valid or not local_ipv4_list_valid or not discovered_host_update_valid or not network_rate_limit_valid or not endpoint_validation_valid or not prediction_buffer_ack_valid or not local_prediction_valid or not prediction_replay_valid or not leg_profile_valid or not part_specific_hitbox_valid or not articulated_joint_hitbox_valid or not articulated_target_collision_valid or not boarding_formation_valid or not boarding_synchronized_breach_valid:
+		push_error("LOGIC_SMOKE_FAIL // LAN=%s HOSTS=%s RATE=%s ENDPOINT=%s ACK=%s PREDICT=%s REPLAY=%s LIMB=%s HITBOX=%s JOINTS=%s TARGET=%s FORMATION=%s BREACH_SYNC=%s" % [lan_beacon_valid, discovered_host_update_valid, network_rate_limit_valid, endpoint_validation_valid, prediction_buffer_ack_valid, local_prediction_valid, prediction_replay_valid, leg_profile_valid, part_specific_hitbox_valid, articulated_joint_hitbox_valid, articulated_target_collision_valid, boarding_formation_valid, boarding_synchronized_breach_valid])
 		quit(1)
 		return
 	for script_path in SCRIPTS:
