@@ -1546,22 +1546,44 @@ func has_location_support(support_id: String) -> bool:
 	return current_location == str(required_location.get(support_id, ""))
 
 func record_bounty_set(player_won: bool) -> void:
+	var previous_wins := bounty_wins
+	var previous_losses := bounty_losses
+	var previous_streak := bounty_streak
+	var previous_best_streak := bounty_best_streak
+	var previous_credits := credits
+	var previous_jockey := jockey.duplicate(true)
+	var previous_mastery := manufacturer_part_mastery.duplicate(true)
+	var previous_unlocks := jockey_skill_unlocks.duplicate(true)
+	var previous_history := morrow_history.duplicate(true)
+	var previous_rapport := morrow_rapport
+	var previous_arc_stage := morrow_arc_stage
 	if player_won:
-		record_morrow_event("Bounty set victory recorded", 1)
+		record_morrow_event("Bounty set victory recorded", 1, false)
 		bounty_wins += 1
 		bounty_streak += 1
-		award_jockey_experience("body", 20)
-		award_jockey_experience("mind", 25)
+		award_jockey_experience("body", 20, false)
+		award_jockey_experience("mind", 25, false)
 		bounty_best_streak = maxi(bounty_best_streak, bounty_streak)
-		award_equipped_manufacturer_mastery(25)
+		award_equipped_manufacturer_mastery(25, false)
 		credits += 75
 	else:
-		record_morrow_event("Bounty set loss recorded", -1)
+		record_morrow_event("Bounty set loss recorded", -1, false)
 		bounty_losses += 1
 		bounty_streak = 0
-		award_equipped_manufacturer_mastery(10)
-		award_jockey_experience("mind", 10)
-	save_profile()
+		award_equipped_manufacturer_mastery(10, false)
+		award_jockey_experience("mind", 10, false)
+	if not save_profile():
+		bounty_wins = previous_wins
+		bounty_losses = previous_losses
+		bounty_streak = previous_streak
+		bounty_best_streak = previous_best_streak
+		credits = previous_credits
+		jockey = previous_jockey
+		manufacturer_part_mastery = previous_mastery
+		jockey_skill_unlocks = previous_unlocks
+		morrow_history = previous_history
+		morrow_rapport = previous_rapport
+		morrow_arc_stage = previous_arc_stage
 
 func manufacturer_part_mastery_xp(product_id: String) -> int:
 	return maxi(0, int(manufacturer_part_mastery.get(product_id, 0)))
@@ -1807,16 +1829,34 @@ func final_campaign_stage_experience(stage_index: int) -> Dictionary:
 	return {}
 
 func complete_final_campaign_stage(stage_index: int, reward: int) -> void:
-	if stage_index < 0 or stage_index > 2 or final_completed_stages.has("null_meridian_stage_%02d" % (stage_index + 1)):
+	if stage_index < 0 or stage_index > 2 or reward < 0 or final_completed_stages.has("null_meridian_stage_%02d" % (stage_index + 1)):
 		return
+	var previous_completed := final_completed_stages.duplicate(true)
+	var previous_mastery := manufacturer_part_mastery.duplicate(true)
+	var previous_credits := credits
+	var previous_jockey := jockey.duplicate(true)
+	var previous_unlocks := jockey_skill_unlocks.duplicate(true)
+	var previous_final_stage := final_campaign_stage
+	var previous_history := morrow_history.duplicate(true)
+	var previous_rapport := morrow_rapport
+	var previous_arc_stage := morrow_arc_stage
 	final_completed_stages.append("null_meridian_stage_%02d" % (stage_index + 1))
-	award_equipped_manufacturer_mastery(50)
+	award_equipped_manufacturer_mastery(50, false)
 	credits += reward
 	var stage_experience: Dictionary = final_campaign_stage_experience(stage_index)
 	for stat in stage_experience:
-		award_jockey_experience(str(stat), int(stage_experience[stat]))
+		award_jockey_experience(str(stat), int(stage_experience[stat]), false)
 	final_campaign_stage = mini(3, stage_index + 1)
-	save_profile()
+	if not save_profile():
+		final_completed_stages = previous_completed
+		manufacturer_part_mastery = previous_mastery
+		credits = previous_credits
+		jockey = previous_jockey
+		jockey_skill_unlocks = previous_unlocks
+		final_campaign_stage = previous_final_stage
+		morrow_history = previous_history
+		morrow_rapport = previous_rapport
+		morrow_arc_stage = previous_arc_stage
 
 func _refresh_daily_mission_slot() -> void:
 	var today := Time.get_date_string_from_system()
