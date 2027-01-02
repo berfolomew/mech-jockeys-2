@@ -598,7 +598,7 @@ func _broadcast_network_snapshot() -> void:
 	rpc("_receive_network_snapshot", _build_network_snapshot())
 
 func _make_fighter(id: int, spawn: Vector2, tint: Color, label: String) -> Dictionary:
-	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_elapsed": 0.0, "attack_startup": 0.08, "attack_active": 0.06, "attack_cooldown": 0.0, "attack_fired": false, "strike_part":"ARM", "counter_timer": 0.0, "counter_damage": 18.0, "counter_knockback": 470.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "cpu_cooldown": 0.6, "arm_power":_fighter_equipment_stat(id, "arm_power", 1.0 + float(bounty_round - 1) * 0.12), "arm_reach":_fighter_equipment_stat(id, "arm_reach", minf(1.06, 1.0 + float(bounty_round - 1) * 0.015)), "arm_width":_fighter_equipment_stat(id, "arm_width", minf(1.08, 1.0 + float(bounty_round - 1) * 0.02)), "leg_stride":_fighter_equipment_stat(id, "leg_stride", minf(1.08, 1.0 + float(bounty_round - 1) * 0.02)), "leg_stance":_fighter_equipment_stat(id, "leg_stance", 1.0), "speed_mult":_fighter_equipment_stat(id, "speed", 1.0), "jump_mult":_fighter_equipment_stat(id, "jump", 1.0), "weight_mult":_fighter_equipment_stat(id, "weight", 1.0)}
+	return {"id": id, "pos": spawn, "vel": Vector2.ZERO, "spawn": spawn, "color": tint, "label": label, "health": 100.0, "stocks": 3, "facing": 1 if id == 0 else -1, "grounded": false, "attack": 0.0, "attack_elapsed": 0.0, "attack_startup": 0.08, "attack_active": 0.06, "attack_cooldown": 0.0, "attack_fired": false, "strike_part":"ARM", "counter_timer": 0.0, "counter_damage": 18.0, "counter_knockback": 470.0, "move_slot": 0, "attack_pogo": false, "grab_timer": 0.0, "grab_cooldown": 0.0, "grab_direction": 0, "grab_move_slot": 15, "crouching": false, "guarding": false, "dodge_timer": 0.0, "dodge_cooldown": 0.0, "hitstun": 0.0, "invuln": 1.0, "air_jumps": 1, "jump_latched": false, "cpu_cooldown": 0.6, "arm_power":_fighter_equipment_stat(id, "arm_power", 1.0 + float(bounty_round - 1) * 0.12), "arm_reach":_fighter_equipment_stat(id, "arm_reach", minf(1.06, 1.0 + float(bounty_round - 1) * 0.015)), "arm_width":_fighter_equipment_stat(id, "arm_width", minf(1.08, 1.0 + float(bounty_round - 1) * 0.02)), "leg_stride":_fighter_equipment_stat(id, "leg_stride", minf(1.08, 1.0 + float(bounty_round - 1) * 0.02)), "leg_stance":_fighter_equipment_stat(id, "leg_stance", 1.0), "speed_mult":_fighter_equipment_stat(id, "speed", 1.0), "jump_mult":_fighter_equipment_stat(id, "jump", 1.0), "weight_mult":_fighter_equipment_stat(id, "weight", 1.0)}
 
 func _fighter_equipment_stat(fighter_id: int, stat: String, default_value: float) -> float:
 	if fighter_id == 0:
@@ -703,6 +703,8 @@ func _update_fighter(i: int, delta: float) -> void:
 	var left: bool = (Input.is_key_pressed(KEY_A) or touch_axis < 0.0) if i == 0 else (remote_axis < -0.1 if remote_controlled else Input.is_key_pressed(KEY_LEFT))
 	var right: bool = (Input.is_key_pressed(KEY_D) or touch_axis > 0.0) if i == 0 else (remote_axis > 0.1 if remote_controlled else Input.is_key_pressed(KEY_RIGHT))
 	var jump: bool = (Input.is_key_pressed(KEY_W) or touch_jump) if i == 0 else (bool(remote_input.get("jump", false)) if remote_controlled else Input.is_key_pressed(KEY_UP))
+	var jump_pressed := jump and not bool(f.get("jump_latched", false))
+	f["jump_latched"] = jump
 	var attack: bool = (Input.is_key_pressed(KEY_F) or Input.is_key_pressed(KEY_H) or Input.is_key_pressed(KEY_T) or Input.is_key_pressed(KEY_V) or touch_attack_button >= 0 or touch_attack) if i == 0 else (bool(remote_input.get("attack", false)) if remote_controlled else Input.is_key_pressed(KEY_SLASH))
 	var move_slot := int(remote_input.get("move_slot", 0)) if remote_controlled else 0
 	if i == 0:
@@ -788,11 +790,11 @@ func _update_fighter(i: int, delta: float) -> void:
 			f["facing"] = int(signf(axis))
 		else:
 			v.x = move_toward(v.x, 0.0, (1800.0 if f["grounded"] else 350.0) * delta)
-		if jump and f["grounded"]:
+		if jump_pressed and f["grounded"]:
 			v.y = JUMP_SPEED * (float(f.get("jump_mult", 1.0)) if i == 0 or remote_controlled else 1.0 + float(bounty_round - 1) * 0.07)
 			f["grounded"] = false
 			f["air_jumps"] = 1
-		elif jump and i == 0 and Input.is_key_pressed(KEY_W) and int(f["air_jumps"]) > 0 and v.y > -100.0:
+		elif jump_pressed and (i == 0 or remote_controlled) and int(f["air_jumps"]) > 0 and v.y > -100.0:
 			v.y = JUMP_SPEED * 0.86 * float(f.get("jump_mult", 1.0))
 			f["air_jumps"] = 0
 		if attack and float(f["attack_cooldown"]) <= 0.0:
