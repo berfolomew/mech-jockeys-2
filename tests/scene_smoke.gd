@@ -579,6 +579,25 @@ func _run_scene_smoke() -> void:
 	state.call("load_profile")
 	var recon_outcome_persisted: Dictionary = state.call("generated_npc_opportunity_outcome", recon_npc_id)
 	var recon_choice_valid := recon_npc_approved and recon_choice_ok and str(recon_outcome.get("choice", "")) == "RECON" and str(recon_outcome_persisted.get("choice", "")) == "RECON" and int(state.get("credits")) == recon_credits_before + 20 and int(state.call("organization_reputation", "ashfall_freehold")) == recon_standing_before + 1 and bool(state.call("regional_investigation_intel_active", "ashfall")) and not bool(state.call("generated_npc_recon_available", "ashfall")) and bool(state.call("generated_npc_recon_available", "kestrel_reach")) and not bool(state.call("resolve_generated_npc_opportunity", recon_npc_id, "TRAIN"))
+	var rollback_npc_seed: Dictionary = world_framework.generate_seed("kestrel_reach", "NPC", 3)
+	var rollback_npc_validation: Dictionary = world_framework.validate_generated_payload(rollback_npc_seed, {"title":"Iven Marr // Relay Auditor","summary":"A field auditor can provide a final persistence rollback test.","name":"Iven Marr","motivation":"Keep regional communications reliable.","opportunity":"A bounded test contact for persistence recovery."})
+	var rollback_npc_payload: Dictionary = rollback_npc_validation.get("candidate", {}).duplicate(true)
+	var rollback_npc_approved := bool(rollback_npc_validation.get("accepted", false)) and bool(state.call("queue_generated_content", rollback_npc_payload)) and bool(state.call("approve_generated_content", str(rollback_npc_payload.get("id", ""))))
+	var rollback_npc_id := str(rollback_npc_payload.get("id", ""))
+	var rollback_npc_credits := int(state.get("credits"))
+	var rollback_npc_standing: Dictionary = (state.get("organization_standing") as Dictionary).duplicate(true)
+	var rollback_npc_support: Array = (state.get("location_support") as Array).duplicate(true)
+	var rollback_npc_owned: Array = (state.get("owned_products") as Array).duplicate(true)
+	var rollback_npc_jockey: Dictionary = (state.get("jockey") as Dictionary).duplicate(true)
+	var rollback_npc_history: Array = (state.get("morrow_history") as Array).duplicate(true)
+	var rollback_npc_rapport := int(state.get("morrow_rapport"))
+	var rollback_npc_arc := int(state.get("morrow_arc_stage"))
+	var rollback_npc_save_path := str(state.get("profile_save_path"))
+	state.set("profile_save_path", "user://mj_missing_npc_reward_directory_%d/profile.cfg" % Time.get_ticks_usec())
+	var failed_npc_reward_rejected := not bool(state.call("resolve_generated_npc_opportunity", rollback_npc_id, "SALVAGE"))
+	var failed_npc_reward_rolled_back := int(state.get("credits")) == rollback_npc_credits and (state.get("organization_standing") as Dictionary) == rollback_npc_standing and (state.get("location_support") as Array) == rollback_npc_support and (state.get("owned_products") as Array) == rollback_npc_owned and (state.get("jockey") as Dictionary) == rollback_npc_jockey and (state.get("morrow_history") as Array) == rollback_npc_history and int(state.get("morrow_rapport")) == rollback_npc_rapport and int(state.get("morrow_arc_stage")) == rollback_npc_arc and (state.call("generated_npc_opportunity_outcome", rollback_npc_id) as Dictionary).is_empty()
+	state.set("profile_save_path", rollback_npc_save_path)
+	var npc_reward_transaction_valid := rollback_npc_approved and failed_npc_reward_rejected and failed_npc_reward_rolled_back
 	
 	var manufacturer_seed: Dictionary = world_framework.generate_seed("vanta_reach", "MANUFACTURER", 0)
 	var manufacturer_payload_validation: Dictionary = world_framework.validate_generated_payload(manufacturer_seed, {"title":"Recovered Frame Initiative","summary":"A salvage-derived frame family built around adaptable industrial components.","product_family":str(manufacturer_seed.get("product_family", "")),"design_philosophy":"Modular recovered hardware with field-serviceable assemblies."})
@@ -699,7 +718,7 @@ func _run_scene_smoke() -> void:
 	var invalid_stage_hazard := world_framework.validate_generated_payload(stage_seed, {"title":"Relay Restoration","summary":"A regional stage.","hazard_motifs":["unapproved void hazard"]})
 	var invalid_boss_phase_type := world_framework.validate_generated_payload(boss_seed, {"title":"Relay Warden","summary":"A regional boss.","phase_count":"2"})
 	var invalid_boss_hazard := world_framework.validate_generated_payload(boss_seed, {"title":"Relay Warden","summary":"A regional boss.","arena_hazards":["unapproved void hazard"]})
-	if not npc_opportunity_branch_valid or not training_choice_valid or not recon_choice_valid or not regional_recon_applies_to_campaign or not bool(boss_seed.get("valid", false)) or not bool(boss_payload["accepted"]) or not invalid_boss_rejected or not bool(world_validation["valid"]) or not all_expanded_content_seeds_valid or not invalid_reward_rejected or not bool(accepted_payload["accepted"]) or bool(rejected_payload["accepted"]) or bool(unknown_field_payload["accepted"]) or bool(oversized_payload["accepted"]) or bool(malformed_approach_payload["accepted"]) or bool(malformed_framework_array_payload["accepted"]) or bool(forbidden_stats_payload["accepted"]) or bool(forbidden_movement_payload["accepted"]) or bool(invalid_layout_payload["accepted"]) or bool(invalid_approach_value["accepted"]) or bool(invalid_stage_hazard["accepted"]) or bool(invalid_boss_phase_type["accepted"]) or bool(invalid_boss_hazard["accepted"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
+	if not npc_opportunity_branch_valid or not training_choice_valid or not recon_choice_valid or not npc_reward_transaction_valid or not regional_recon_applies_to_campaign or not bool(boss_seed.get("valid", false)) or not bool(boss_payload["accepted"]) or not invalid_boss_rejected or not bool(world_validation["valid"]) or not all_expanded_content_seeds_valid or not invalid_reward_rejected or not bool(accepted_payload["accepted"]) or bool(rejected_payload["accepted"]) or bool(unknown_field_payload["accepted"]) or bool(oversized_payload["accepted"]) or bool(malformed_approach_payload["accepted"]) or bool(malformed_framework_array_payload["accepted"]) or bool(forbidden_stats_payload["accepted"]) or bool(forbidden_movement_payload["accepted"]) or bool(invalid_layout_payload["accepted"]) or bool(invalid_approach_value["accepted"]) or bool(invalid_stage_hazard["accepted"]) or bool(invalid_boss_phase_type["accepted"]) or bool(invalid_boss_hazard["accepted"]) or world_seed != world_repeat or bool(invalid_world_validation["valid"]) or not world_brief.contains("project owner") or not final_location_rejected:
 		push_error("LOGIC_SMOKE_FAIL // World content framework expanded regional seed libraries and lore constraints")
 		quit(1)
 		return
