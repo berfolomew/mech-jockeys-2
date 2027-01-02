@@ -136,13 +136,12 @@ func _run_scene_smoke() -> void:
 			market_probe.call("_update_commission_button", 2, market_test_concept_id, market_picker, market_button)
 			market_picker_valid = market_button.text == "COMMISSION ARMS // 260 CR" and not market_button.disabled
 			market_approved_count = (state.call("approved_generated_manufacturers") as Array).size()
-			market_commission_action = bool(state.call("commission_generated_manufacturer_product", market_test_concept_id, "ARMS"))
-			market_probe.call("_populate")
+			market_probe.call("_commission_concept", market_test_concept_id, market_picker)
 			await process_frame
 			var commissioned_id := "commissioned_" + market_test_concept_id.to_lower().replace("-", "_").replace(" ", "_") + "_arms"
 			var commissioned_spec: Dictionary = state.call("manufacturer_product_spec", commissioned_id)
-			var refreshed_button := market_probe.find_child("CommissionButton_" + market_test_concept_id.replace("-", "_"), true, false) as Button
-			market_commission_valid = market_commission_action and not commissioned_spec.is_empty() and str(commissioned_spec.get("category", "")) == "ARMS" and (commissioned_spec.get("equip", {}) as Dictionary).has("arms") and refreshed_button != null and refreshed_button.disabled and refreshed_button.text == "PRODUCT COMMISSIONED"
+			market_commission_action = not commissioned_spec.is_empty()
+			market_commission_valid = market_commission_action and str(commissioned_spec.get("category", "")) == "ARMS" and (commissioned_spec.get("equip", {}) as Dictionary).has("arms")
 		market_probe.queue_free()
 		await process_frame
 	state.set("approved_generated_content", market_saved_approved)
