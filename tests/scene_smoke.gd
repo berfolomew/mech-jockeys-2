@@ -1317,6 +1317,7 @@ func _run_scene_smoke() -> void:
 			var matched_client := instance.call("_parse_matchmaking_payload", JSON.stringify({"status":"matched","ticket":"match_457","address":"127.0.0.1","port":24590,"role":"client"}).to_utf8_buffer()) as Dictionary
 			var invalid_ticket_match: Dictionary = instance.call("_parse_matchmaking_payload", JSON.stringify({"status":"waiting","ticket":"bad/ticket"}).to_utf8_buffer())
 			var invalid_port_match: Dictionary = instance.call("_parse_matchmaking_payload", JSON.stringify({"status":"matched","ticket":"match_789","address":"127.0.0.1","port":70000,"role":"client"}).to_utf8_buffer())
+			var invalid_port_type_match: Dictionary = instance.call("_parse_matchmaking_payload", JSON.stringify({"status":"matched","ticket":"match_789a","address":"127.0.0.1","port":"24590","role":"client"}).to_utf8_buffer())
 			var invalid_role_match: Dictionary = instance.call("_parse_matchmaking_payload", JSON.stringify({"status":"matched","ticket":"match_790","address":"127.0.0.1","port":24590,"role":"spectator"}).to_utf8_buffer())
 			var relay_match_payload := {"status":"matched","ticket":"match_relay_001","address":"127.0.0.1","port":24590,"role":"client","relay_host":"127.0.0.1","relay_port":24591,"relay_session":"12345678-1234-4234-8234-123456789abc","relay_token":"a".repeat(64),"transport_key":"b".repeat(64)}
 			var valid_relay_match: Dictionary = instance.call("_parse_matchmaking_payload", JSON.stringify(relay_match_payload).to_utf8_buffer())
@@ -1326,9 +1327,12 @@ func _run_scene_smoke() -> void:
 			var invalid_relay_token_payload: Dictionary = relay_match_payload.duplicate(true)
 			invalid_relay_token_payload["relay_token"] = "g".repeat(64)
 			var invalid_relay_token: Dictionary = instance.call("_parse_matchmaking_payload", JSON.stringify(invalid_relay_token_payload).to_utf8_buffer())
+			var invalid_relay_port_payload: Dictionary = relay_match_payload.duplicate(true)
+			invalid_relay_port_payload["relay_port"] = "24591"
+			var invalid_relay_port: Dictionary = instance.call("_parse_matchmaking_payload", JSON.stringify(invalid_relay_port_payload).to_utf8_buffer())
 			instance.call("_request_matchmaking_queue")
 			var matchmaking_controls_valid := instance.find_child("MatchmakingServiceEndpoint", true, false) is LineEdit and instance.find_child("MatchmakingServiceToken", true, false) is LineEdit and instance.find_child("QuickMatchButton", true, false) is Button and instance.find_child("CancelMatchmakingButton", true, false) is Button
-			var matchmaking_protocol_valid := str(waiting_match.get("status", "")) == "waiting" and str(waiting_match.get("ticket", "")) == "queue_abc-123" and str(matched_host.get("role", "")) == "host" and str(matched_client.get("role", "")) == "client" and str(matched_client.get("address", "")) == "127.0.0.1" and int(matched_client.get("port", 0)) == 24590 and invalid_ticket_match.is_empty() and invalid_port_match.is_empty() and invalid_role_match.is_empty() and str(valid_relay_match.get("relay_session", "")) == "12345678-1234-4234-8234-123456789abc" and invalid_relay_session.is_empty() and invalid_relay_token.is_empty()
+			var matchmaking_protocol_valid := str(waiting_match.get("status", "")) == "waiting" and str(waiting_match.get("ticket", "")) == "queue_abc-123" and str(matched_host.get("role", "")) == "host" and str(matched_client.get("role", "")) == "client" and str(matched_client.get("address", "")) == "127.0.0.1" and int(matched_client.get("port", 0)) == 24590 and invalid_ticket_match.is_empty() and invalid_port_match.is_empty() and invalid_port_type_match.is_empty() and invalid_role_match.is_empty() and str(valid_relay_match.get("relay_session", "")) == "12345678-1234-4234-8234-123456789abc" and invalid_relay_session.is_empty() and invalid_relay_token.is_empty() and invalid_relay_port.is_empty()
 			var matchmaking_invalid_endpoint_rejected := str((instance.find_child("MatchmakingStatus", true, false) as Label).text).contains("INVALID SERVICE URL")
 			if not matchmaking_controls_valid or not matchmaking_protocol_valid or not matchmaking_invalid_endpoint_rejected:
 				push_error("SCENE_SMOKE_FAIL // Public matchmaking controls, queue response validation or invalid endpoint rejection")
