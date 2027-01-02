@@ -1488,7 +1488,7 @@ func set_mech_loadout(loadout: Dictionary) -> void:
 		mech = previous_mech
 
 func complete_stage(stage_id: String, reward: int) -> void:
-	if stage_id.is_empty() or reward < 0 or completed_stages.has(stage_id):
+	if not ["kestrel_reach_operation_01", "vanta_reach_operation_01", "ashfall_operation_01"].has(stage_id) or reward < 0 or reward > 500 or completed_stages.has(stage_id):
 		return
 	var previous_completed := completed_stages.duplicate(true)
 	var previous_credits := credits
@@ -1829,7 +1829,7 @@ func final_campaign_stage_experience(stage_index: int) -> Dictionary:
 	return {}
 
 func complete_final_campaign_stage(stage_index: int, reward: int) -> void:
-	if stage_index < 0 or stage_index > 2 or reward < 0 or final_completed_stages.has("null_meridian_stage_%02d" % (stage_index + 1)):
+	if stage_index < 0 or stage_index > 2 or reward < 0 or reward > 500 or final_completed_stages.has("null_meridian_stage_%02d" % (stage_index + 1)):
 		return
 	var previous_completed := final_completed_stages.duplicate(true)
 	var previous_mastery := manufacturer_part_mastery.duplicate(true)
