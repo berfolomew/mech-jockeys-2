@@ -1639,7 +1639,9 @@ func _run_scene_smoke() -> void:
 			var airborne_furnishing_ignored := is_equal_approx(float(hull_collision_probe.call("_clamp_player_to_furnishing_clearance", 700.0, 900.0, 0)), 900.0)
 			var furnishing_collision_valid := floor_furnishing_blocked and floor_furnishing_landing and passable_furnishing_ignored and other_deck_furnishing_ignored and airborne_furnishing_ignored
 			hull_collision_probe.set("interactables", saved_interactables)
-			var hull_body_clearance_valid := is_equal_approx(hull_walk_start, 3005.0) and is_equal_approx(hull_walk_blocked, 3005.0) and is_equal_approx(upper_deck_walk_blocked, 3005.0) and is_equal_approx(hull_walk_exit, 3230.0) and contour_body_edge_blocked and upper_deck_contour_blocked and narrow_contour_body_blocked and contour_body_center_is_clear and contour_body_ceiling_valid and upper_deck_ceiling_valid and furnishing_footprint_blocked and furnishing_footprint_upper_deck_valid and furnishing_footprint_upper_deck_blocked and connector_landing_clearance_valid and furnishing_collision_valid
+			var room_targeted_position: Vector2 = hull_collision_probe.call("_find_default_object_position", Vector2(82.0, 104.0), "FLOOR", 2.2, {"module":"Operations Annex","deck":0,"bay":0})
+			var room_targeted_position_valid := room_targeted_position.x >= 2000.0 and room_targeted_position.x + 82.0 <= 2500.0 and room_targeted_position.y > 0.0
+			var hull_body_clearance_valid := is_equal_approx(hull_walk_start, 3005.0) and is_equal_approx(hull_walk_blocked, 3005.0) and is_equal_approx(upper_deck_walk_blocked, 3005.0) and is_equal_approx(hull_walk_exit, 3230.0) and contour_body_edge_blocked and upper_deck_contour_blocked and narrow_contour_body_blocked and contour_body_center_is_clear and contour_body_ceiling_valid and upper_deck_ceiling_valid and furnishing_footprint_blocked and furnishing_footprint_upper_deck_valid and furnishing_footprint_upper_deck_blocked and connector_landing_clearance_valid and furnishing_collision_valid and room_targeted_position_valid
 			hull_collision_probe.queue_free()
 			await process_frame
 			state.set("goliath", original_hull_state)
