@@ -49,6 +49,13 @@ func _ready() -> void:
 	morrow_last_event_key = str(_morrow_event_state().get("key", "STABLE"))
 	queue_redraw()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		touch_axis = 0.0
+		velocity.x = 0.0
+		if dragging_index >= 0:
+			_cancel_drag()
+
 func _sync_installation_positions() -> void:
 	for item in interactables:
 		var key := str(item["name"])
