@@ -2372,12 +2372,12 @@ func add_goliath_compartment_partition(module_name: String, deck: int, local_pos
 			return false
 	boundaries.append(local_position)
 	boundaries.sort()
-	var all_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
+	var previous_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
+	var all_positions: Dictionary = previous_positions.duplicate(true)
 	all_positions["%s::D%d" % [module_name, deck + 1]] = boundaries.duplicate()
 	goliath["compartment_partition_positions"] = all_positions
 	if not save_profile():
-		all_positions.erase("%s::D%d" % [module_name, deck + 1])
-		goliath["compartment_partition_positions"] = all_positions
+		goliath["compartment_partition_positions"] = previous_positions
 		return false
 	return true
 
@@ -2386,10 +2386,25 @@ func remove_goliath_compartment_partition(module_name: String, deck: int, bounda
 	if boundary_index < 0 or boundary_index >= boundaries.size():
 		return false
 	boundaries.remove_at(boundary_index)
-	var all_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
-	all_positions["%s::D%d" % [module_name, deck + 1]] = boundaries.duplicate()
+	var partition_key := "%s::D%d" % [module_name, deck + 1]
+	var previous_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
+	var all_positions: Dictionary = previous_positions.duplicate(true)
+	all_positions[partition_key] = boundaries.duplicate()
 	goliath["compartment_partition_positions"] = all_positions
+	var previous_roles: Dictionary = goliath.get("compartment_roles", {}).duplicate(true)
+	var next_roles := previous_roles.duplicate(true)
+	var removed_role_key := goliath_compartment_key(module_name, deck, boundary_index + 1)
+	next_roles.erase(removed_role_key)
+	for old_bay in range(boundary_index + 2, boundaries.size() + 2):
+		var old_key := goliath_compartment_key(module_name, deck, old_bay)
+		var next_key := goliath_compartment_key(module_name, deck, old_bay - 1)
+		if previous_roles.has(old_key):
+			next_roles[next_key] = previous_roles[old_key]
+			next_roles.erase(old_key)
+	goliath["compartment_roles"] = next_roles
 	if not save_profile():
+		goliath["compartment_partition_positions"] = previous_positions
+		goliath["compartment_roles"] = previous_roles
 		return false
 	return true
 
