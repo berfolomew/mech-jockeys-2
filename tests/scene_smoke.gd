@@ -2993,7 +2993,7 @@ func _run_scene_smoke() -> void:
 			var failed_rotation_items: Array = arrange_test_instance.get("interactables")
 			var failed_rotation_rect: Rect2 = failed_rotation_items[0]["rect"]
 			var failed_rotation_state: Dictionary = state.get("goliath").get("rotations_90", {})
-			var rotation_failure_rolled_back: bool := int(failed_rotation_rect.size.x) == 80 and int(failed_rotation_rect.size.y) == 120 and failed_rotation_state == rotation_original_goliath.get("rotations_90", {}) and state.get("goliath").get("placements_2d", {}) == rotation_original_goliath.get("placements_2d", {})
+			var rotation_failure_rolled_back: bool = int(failed_rotation_rect.size.x) == 80 and int(failed_rotation_rect.size.y) == 120 and failed_rotation_state == rotation_original_goliath.get("rotations_90", {}) and state.get("goliath").get("placements_2d", {}) == rotation_original_goliath.get("placements_2d", {})
 			state.set("profile_save_path", rotation_failure_path)
 			state.set("goliath", rotation_original_goliath.duplicate(true))
 			state.set("profile_save_path", "user://mj_missing_placement_directory_%d/profile.cfg" % Time.get_ticks_usec())
@@ -3002,7 +3002,7 @@ func _run_scene_smoke() -> void:
 			arrange_test_instance.call("_commit_installation_position", 0)
 			var failed_placement_items: Array = arrange_test_instance.get("interactables")
 			var failed_placement_rect: Rect2 = failed_placement_items[0]["rect"]
-			var placement_failure_rolled_back: bool := failed_placement_rect.position.is_equal_approx(Vector2(600.0, 340.0)) and (state.get("goliath").get("placements_2d", {}) as Dictionary) == (rotation_original_goliath.get("placements_2d", {}) as Dictionary)
+			var placement_failure_rolled_back: bool = failed_placement_rect.position.is_equal_approx(Vector2(600.0, 340.0)) and (state.get("goliath").get("placements_2d", {}) as Dictionary) == (rotation_original_goliath.get("placements_2d", {}) as Dictionary)
 			state.set("profile_save_path", rotation_failure_path)
 			state.set("goliath", rotation_original_goliath.duplicate(true))
 			arrange_test_instance.set("interactables", [{"name":"ROTATION TEST","rect":Rect2(600.0, 340.0, 80.0, 120.0),"interior_object":true,"mounting":"FLOOR"},{"name":"BLOCKING TEST","rect":Rect2(610.0, 350.0, 40.0, 40.0),"interior_object":true,"mounting":"FLOOR"}])
