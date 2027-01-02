@@ -3047,7 +3047,8 @@ func _goliath_contour_offset_at(spec: Dictionary, contour_key: String, local_x: 
 	var contour: Array = spec.get(contour_key, [])
 	if contour.size() < 2:
 		return 0.0
-	var x_positions: Array = spec.get("geometry_contour_x", [])
+	var x_key := "geometry_lower_contour_x" if contour_key == "geometry_lower_contour" else "geometry_contour_x"
+	var x_positions: Array = spec.get(x_key, spec.get("geometry_contour_x", []))
 	var normalized_x := clampf(local_x / maxf(1.0, float(spec.get("length", 420.0))) * 100.0, 0.0, 100.0)
 	for index in range(contour.size() - 1):
 		var left_x := float(x_positions[index]) if x_positions.size() == contour.size() else 100.0 * float(index) / float(contour.size() - 1)
@@ -3080,15 +3081,18 @@ func goliath_module_clearance_for_footprint(module_name: String, local_x: float,
 	if not is_finite(section_length) or section_length <= 0.0 or local_x < 0.0 or local_x + footprint_width > section_length + 0.001:
 		return 0.0
 	var minimum_clearance := minf(goliath_module_clearance_at_local_x(module_name, local_x), goliath_module_clearance_at_local_x(module_name, local_x + footprint_width))
-	var contour_x: Array = spec.get("geometry_contour_x", [])
-	var contour: Array = spec.get("geometry_contour", [])
-	if contour.size() >= 2:
+	for contour_key in ["geometry_contour", "geometry_lower_contour"]:
+		var contour: Array = spec.get(contour_key, [])
+		if contour.size() < 2:
+			continue
+		var x_key := "geometry_lower_contour_x" if contour_key == "geometry_lower_contour" else "geometry_contour_x"
+		var contour_x: Array = spec.get(x_key, spec.get("geometry_contour_x", []))
 		for vertex_index in range(contour.size()):
 			var normalized_x := float(contour_x[vertex_index]) if contour_x.size() == contour.size() else 100.0 * float(vertex_index) / float(contour.size() - 1)
 			var vertex_local_x := section_length * normalized_x / 100.0
 			if vertex_local_x > local_x and vertex_local_x < local_x + footprint_width:
 				minimum_clearance = minf(minimum_clearance, goliath_module_clearance_at_local_x(module_name, vertex_local_x))
-		return minimum_clearance if is_finite(minimum_clearance) else 0.0
+	return minimum_clearance if is_finite(minimum_clearance) else 0.0
 	return goliath_module_clearance_at_local_x(module_name, local_x)
 
 func goliath_module_clearance() -> float:
@@ -3238,7 +3242,7 @@ func install_goliath_module(module_name: String, cost: int) -> bool:
 		return false
 	return true
 
-func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL", geometry_parts: Array = [], connector_geometry: Dictionary = {}, geometry_contour: Array = [], geometry_contour_x: Array = [], geometry_lower_contour: Array = [], geometry_layers: int = 2) -> bool:
+func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL", geometry_parts: Array = [], connector_geometry: Dictionary = {}, geometry_contour: Array = [], geometry_contour_x: Array = [], geometry_lower_contour: Array = [], geometry_layers: int = 2, geometry_lower_contour_x: Array = []) -> bool:
 	var clean_name := section_name.strip_edges()
 	if clean_name.length() < 4 or clean_name.length() > 28 or not clean_name.replace(" ", "").replace("-", "").replace("_", "").is_valid_identifier():
 		return false
@@ -3277,6 +3281,8 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		return false
 	if not geometry_lower_contour.is_empty() and geometry_lower_contour.size() != geometry_contour.size():
 		return false
+	if not geometry_lower_contour_x.is_empty() and geometry_lower_contour_x.size() != geometry_lower_contour.size():
+		return false
 	var clean_lower_contour: Array[float] = []
 	for lower_value in geometry_lower_contour:
 		if typeof(lower_value) != TYPE_INT and typeof(lower_value) != TYPE_FLOAT:
@@ -3297,6 +3303,19 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 			return false
 		clean_contour_x.append(contour_x)
 	if clean_contour_x.size() >= 2 and (clean_contour_x[0] > 0.0 or clean_contour_x[clean_contour_x.size() - 1] < 100.0):
+		return false
+	var clean_lower_contour_x: Array[float] = []
+	for lower_index in range(clean_lower_contour.size()):
+		var lower_horizontal_value: Variant = geometry_lower_contour_x[lower_index] if not geometry_lower_contour_x.is_empty() else clean_contour_x[lower_index]
+		if typeof(lower_horizontal_value) != TYPE_INT and typeof(lower_horizontal_value) != TYPE_FLOAT:
+			return false
+		var lower_contour_x := float(lower_horizontal_value)
+		if not is_finite(lower_contour_x) or lower_contour_x < 0.0 or lower_contour_x > 100.0:
+			return false
+		if not clean_lower_contour_x.is_empty() and lower_contour_x <= clean_lower_contour_x[clean_lower_contour_x.size() - 1]:
+			return false
+		clean_lower_contour_x.append(lower_contour_x)
+	if clean_lower_contour_x.size() >= 2 and (clean_lower_contour_x[0] > 0.0 or clean_lower_contour_x[clean_lower_contour_x.size() - 1] < 100.0):
 		return false
 	var clean_geometry_parts: Array[String] = []
 	for geometry_part in geometry_parts:
@@ -3328,7 +3347,7 @@ func commission_custom_goliath_section(section_name: String, manufacturer: Strin
 		"model":model_prefix + "-CUSTOM/" + str(modules.size() + 1).pad_zeros(2),
 		"geometry":"Owner-authored modular section: " + profile + " structural profile with " + ", ".join(clean_geometry_parts) + ".",
 		"geometry_parts":clean_geometry_parts.duplicate(),
-		"geometry_contour":clean_contour.duplicate(), "geometry_contour_x":clean_contour_x.duplicate(), "geometry_lower_contour":clean_lower_contour.duplicate(), "geometry_layers":geometry_layers,
+		"geometry_contour":clean_contour.duplicate(), "geometry_contour_x":clean_contour_x.duplicate(), "geometry_lower_contour":clean_lower_contour.duplicate(), "geometry_lower_contour_x":clean_lower_contour_x.duplicate(), "geometry_layers":geometry_layers,
 		"front_port_offset":front_offset, "rear_port_offset":rear_offset,
 		"front_port_angle":front_angle, "rear_port_angle":rear_angle,
 		"front_port_width":passage_width, "rear_port_width":passage_width,
