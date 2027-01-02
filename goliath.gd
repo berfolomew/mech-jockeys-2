@@ -470,7 +470,7 @@ func _open_compartment_planner() -> void:
 	heading.add_theme_font_size_override("font_size", 18)
 	box.add_child(heading)
 	var guidance := Label.new()
-	guidance.text = "Create or merge physical bays with ADD ROOM / MERGE NEXT ROOM, adjust wall positions, assign operational roles and control doors. New walls require 180 units of clearance and cannot cross existing fit-out; bay roles follow rooms when boundaries move, split or merge. Physical vertical links remain governed by the construction catalogue."
+	guidance.text = "Create or merge physical bays with ADD ROOM / MERGE NEXT ROOM, adjust wall positions, assign operational roles and control doors. Walls require 180 units of clearance and cannot cross existing fit-out; affected door states reset open after a topology edit. Bay roles follow rooms when boundaries move, split or merge. Physical vertical links remain governed by the construction catalogue."
 	guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(guidance)
 	var role_guide := Label.new()
