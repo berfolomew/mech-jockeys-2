@@ -2292,7 +2292,7 @@ func set_goliath_compartment_role(module_name: String, deck: int, bay_index: int
 	var module_spec := goliath_module_spec(module_name)
 	var module_index := modules.find(module_name)
 	var module_length := 1000.0 if module_index < 3 else float(module_spec.get("length", 420.0))
-	var bay_count := clampi(int(ceil(module_length / 520.0)), 1, 3)
+	var bay_count := goliath_compartment_partition_positions(module_name, deck).size() + 1
 	if bay_index < 0 or bay_index >= bay_count:
 		return false
 	var assignments: Dictionary = goliath.get("compartment_roles", {}).duplicate(true)
@@ -2301,25 +2301,28 @@ func set_goliath_compartment_role(module_name: String, deck: int, bay_index: int
 	save_profile()
 	return true
 
-func goliath_module_bay_count(module_name: String) -> int:
-	var modules: Array = goliath.get("modules", [])
-	var module_index := modules.find(module_name)
-	if module_index < 0:
+func goliath_module_bay_count(module_name: String, deck: int = 0) -> int:
+	if not (goliath.get("modules", []) as Array).has(module_name) or deck < 0 or deck > 1:
 		return 0
-	var module_length := 1000.0 if module_index < 3 else float(goliath_module_spec(module_name).get("length", 420.0))
-	return clampi(int(ceil(module_length / 520.0)), 1, 3)
+	return goliath_compartment_partition_positions(module_name, deck).size() + 1
 
 func goliath_compartment_partition_positions(module_name: String, deck: int) -> Array[float]:
-	var bay_count := goliath_module_bay_count(module_name)
-	if bay_count <= 1 or deck < 0 or deck > 1:
+	var modules: Array = goliath.get("modules", [])
+	var module_index := modules.find(module_name)
+	if module_index < 0 or deck < 0 or deck > 1:
 		return []
-	var module_index := (goliath.get("modules", []) as Array).find(module_name)
 	var module_length := 1000.0 if module_index < 3 else float(goliath_module_spec(module_name).get("length", 420.0))
+	var default_bay_count := clampi(int(ceil(module_length / 520.0)), 1, 3)
 	var default_positions: Array[float] = []
-	for boundary_index in range(bay_count - 1):
-		default_positions.append(module_length * float(boundary_index + 1) / float(bay_count))
-	var stored: Variant = goliath.get("compartment_partition_positions", {}).get("%s::D%d" % [module_name, deck + 1], [])
-	if not stored is Array or stored.size() != bay_count - 1:
+	for boundary_index in range(default_bay_count - 1):
+		default_positions.append(module_length * float(boundary_index + 1) / float(default_bay_count))
+	var partition_key := "%s::D%d" % [module_name, deck + 1]
+	var all_positions: Dictionary = goliath.get("compartment_partition_positions", {})
+	if not all_positions.has(partition_key):
+		return default_positions
+	var stored: Variant = all_positions[partition_key]
+	var maximum_boundaries := mini(4, maxi(0, int(floor(module_length / 180.0)) - 1))
+	if not stored is Array or stored.size() > maximum_boundaries:
 		return default_positions
 	var clean_positions: Array[float] = []
 	for boundary_index in range(stored.size()):
@@ -2327,14 +2330,68 @@ func goliath_compartment_partition_positions(module_name: String, deck: int) -> 
 		if typeof(raw) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(raw)):
 			return default_positions
 		var position := float(raw)
-		var minimum := 180.0 * float(boundary_index + 1)
-		var maximum := module_length - 180.0 * float(bay_count - boundary_index - 1)
-		if position < minimum or position > maximum:
+		if position < 180.0 or position > module_length - 180.0:
 			return default_positions
 		if not clean_positions.is_empty() and position - clean_positions[clean_positions.size() - 1] < 180.0:
 			return default_positions
 		clean_positions.append(position)
 	return clean_positions
+
+func add_goliath_compartment_partition(module_name: String, deck: int, local_position: float) -> bool:
+	var modules: Array = goliath.get("modules", [])
+	var module_index := modules.find(module_name)
+	if module_index < 0 or deck < 0 or deck > 1 or not is_finite(local_position):
+		return false
+	var module_length := 1000.0 if module_index < 3 else float(goliath_module_spec(module_name).get("length", 420.0))
+	var boundaries := goliath_compartment_partition_positions(module_name, deck)
+	var maximum_boundaries := mini(4, maxi(0, int(floor(module_length / 180.0)) - 1))
+	if boundaries.size() >= maximum_boundaries or local_position < 180.0 or local_position > module_length - 180.0:
+		return false
+	for boundary in boundaries:
+		if absf(local_position - boundary) < 180.0:
+			return false
+	var module_start := 0.0
+	for index in range(module_index):
+		module_start += 1000.0 if index < 3 else float(goliath_module_spec(str(modules[index])).get("length", 420.0))
+	for object_index in range((goliath.get("interior_objects", []) as Array).size()):
+		var object_name := str((goliath.get("interior_objects", []) as Array)[object_index])
+		var object_spec := goliath_interior_object_spec(object_name)
+		var object_size: Vector2 = object_spec.get("size", Vector2(120.0, 100.0))
+		var object_position := goliath_placement_2d(object_name, Vector2(1600.0 + float(object_index) * 190.0, 500.0))
+		var object_deck := 1 if object_position.y + object_size.y * 0.5 < 330.0 else 0
+		if object_deck == deck and object_position.x < module_start + local_position and object_position.x + object_size.x > module_start + local_position:
+			return false
+	for installation in goliath.get("installed", []):
+		var placement_key := str(installation).to_upper()
+		var placements: Dictionary = goliath.get("placements_2d", {})
+		if not placements.has(placement_key) or not placements[placement_key] is Vector2:
+			continue
+		var installation_position: Vector2 = placements[placement_key]
+		var installation_deck := 1 if installation_position.y < 330.0 else 0
+		if installation_deck == deck and installation_position.x < module_start + local_position and installation_position.x + 145.0 > module_start + local_position:
+			return false
+	boundaries.append(local_position)
+	boundaries.sort()
+	var all_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
+	all_positions["%s::D%d" % [module_name, deck + 1]] = boundaries.duplicate()
+	goliath["compartment_partition_positions"] = all_positions
+	if not save_profile():
+		all_positions.erase("%s::D%d" % [module_name, deck + 1])
+		goliath["compartment_partition_positions"] = all_positions
+		return false
+	return true
+
+func remove_goliath_compartment_partition(module_name: String, deck: int, boundary_index: int) -> bool:
+	var boundaries := goliath_compartment_partition_positions(module_name, deck)
+	if boundary_index < 0 or boundary_index >= boundaries.size():
+		return false
+	boundaries.remove_at(boundary_index)
+	var all_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
+	all_positions["%s::D%d" % [module_name, deck + 1]] = boundaries.duplicate()
+	goliath["compartment_partition_positions"] = all_positions
+	if not save_profile():
+		return false
+	return true
 
 func set_goliath_compartment_partition(module_name: String, deck: int, boundary_index: int, local_position: float) -> bool:
 	var modules: Array = goliath.get("modules", [])
@@ -2362,9 +2419,9 @@ func goliath_compartment_layout() -> Array[Dictionary]:
 	for module_index in range(modules.size()):
 		var module_name := str(modules[module_index])
 		var module_length := 1000.0 if module_index < 3 else float(goliath_module_spec(module_name).get("length", 420.0))
-		var bay_count := clampi(int(ceil(module_length / 520.0)), 1, 3)
 		for deck in range(2):
 			var boundaries := goliath_compartment_partition_positions(module_name, deck)
+			var bay_count := boundaries.size() + 1
 			var positions: Array[float] = [0.0]
 			positions.append_array(boundaries)
 			positions.append(module_length)
@@ -2449,8 +2506,8 @@ func set_goliath_compartment_door(left_module: String, deck: int, left_bay: int,
 	var right_module_index := modules.find(right_module)
 	if left_module_index < 0 or right_module_index < 0:
 		return false
-	var left_count := goliath_module_bay_count(left_module)
-	var right_count := goliath_module_bay_count(right_module)
+	var left_count := goliath_module_bay_count(left_module, deck)
+	var right_count := goliath_module_bay_count(right_module, deck)
 	var adjacent := left_module_index == right_module_index and right_bay == left_bay + 1
 	if right_module_index == left_module_index + 1:
 		adjacent = left_bay == left_count - 1 and right_bay == 0
