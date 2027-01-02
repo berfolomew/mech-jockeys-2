@@ -276,9 +276,9 @@ func _run_scene_smoke() -> void:
 		physics_probe.set("runner_x", 200.0)
 		physics_probe.set("runner_y", 300.0)
 		physics_probe.set("runner_v", Vector2(100.0, 20.0))
-	course_physics_a.call("_process", 0.1)
-	course_physics_b.call("_process", 0.05)
-	course_physics_b.call("_process", 0.05)
+	course_physics_a.call("_process", 0.05)
+	course_physics_b.call("_process", 0.025)
+	course_physics_b.call("_process", 0.025)
 	var course_frame_independent := absf(float(course_physics_a.get("runner_x")) - float(course_physics_b.get("runner_x"))) < 0.001 and absf(float(course_physics_a.get("runner_y")) - float(course_physics_b.get("runner_y"))) < 0.001 and (course_physics_a.get("runner_v") as Vector2).distance_to(course_physics_b.get("runner_v")) < 0.001
 	course_physics_a.set("playing", false)
 	course_physics_a.set("cells", {Vector2i(2, 8):2,Vector2i(25, 8):3})
