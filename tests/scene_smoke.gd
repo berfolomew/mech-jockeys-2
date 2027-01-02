@@ -120,6 +120,8 @@ func _run_scene_smoke() -> void:
 	var market_picker_valid := false
 	var market_commission_valid := false
 	var market_commission_action := false
+	var market_commission_failure_rejected := false
+	var market_commission_failure_rollback := false
 	var market_credits_valid := false
 	var market_arms_part_occupied := not (state.call("manufacturer_product_for_part", "ARMS", "MK-8") as Dictionary).is_empty()
 	var market_approved_count := 0
@@ -145,14 +147,25 @@ func _run_scene_smoke() -> void:
 			var commissioned_spec: Dictionary = state.call("manufacturer_product_spec", commissioned_id)
 			market_commission_action = not commissioned_spec.is_empty()
 			market_commission_valid = market_commission_action and str(commissioned_spec.get("category", "")) == "ARMS" and (commissioned_spec.get("equip", {}) as Dictionary).has("arms")
+			var market_failure_part_available := (state.call("manufacturer_product_for_part", "FRAME", "AEROLANCE") as Dictionary).is_empty() or (state.call("manufacturer_product_for_part", "FRAME", "BULWARK") as Dictionary).is_empty()
+			if market_failure_part_available:
+				var failure_products_before: Array = state.get("commissioned_products").duplicate(true)
+				var failure_history_before: Array = state.get("morrow_history").duplicate(true)
+				var failure_rapport_before := int(state.get("morrow_rapport"))
+				var failure_arc_before := int(state.get("morrow_arc_stage"))
+				var failure_save_path := str(state.get("profile_save_path"))
+				state.set("profile_save_path", "user://mj_missing_commission_directory_%d/profile.cfg" % Time.get_ticks_usec())
+				market_commission_failure_rejected = not bool(state.call("commission_generated_manufacturer_product", market_test_concept_id, "FRAME"))
+				market_commission_failure_rollback = (state.get("commissioned_products") as Array) == failure_products_before and (state.get("morrow_history") as Array) == failure_history_before and int(state.get("morrow_rapport")) == failure_rapport_before and int(state.get("morrow_arc_stage")) == failure_arc_before
+				state.set("profile_save_path", failure_save_path)
 		market_probe.queue_free()
 		await process_frame
 	state.set("approved_generated_content", market_saved_approved)
 	state.set("commissioned_products", market_saved_commissioned)
 	state.set("morrow_history", market_saved_morrow_history)
 	state.call("save_profile")
-	if not market_picker_valid or not market_commission_valid or not market_credits_valid:
-		push_error("LOGIC_SMOKE_FAIL // Manufacturer Network five-category picker, ARMS commissioning and credits display // candidate=%s picker=%s commissioned=%s action=%s credits=%s occupied=%s approved=%d manufacturer=%s id=%s" % [str(market_candidate_validation), str(market_picker_valid), str(market_commission_valid), str(market_commission_action), str(market_credits_valid), str(market_arms_part_occupied), market_approved_count, str(market_test_concept.get("manufacturer", "")), market_test_concept_id])
+	if not market_picker_valid or not market_commission_valid or not market_credits_valid or not market_commission_failure_rejected or not market_commission_failure_rollback:
+		push_error("LOGIC_SMOKE_FAIL // Manufacturer Network five-category picker, ARMS commissioning and credits display // candidate=%s picker=%s commissioned=%s action=%s credits=%s occupied=%s approved=%d manufacturer=%s id=%s failure_rejected=%s failure_rollback=%s" % [str(market_candidate_validation), str(market_picker_valid), str(market_commission_valid), str(market_commission_action), str(market_credits_valid), str(market_arms_part_occupied), market_approved_count, str(market_test_concept.get("manufacturer", "")), market_test_concept_id, str(market_commission_failure_rejected), str(market_commission_failure_rollback)])
 		quit(1)
 		return
 	var course_cells := {Vector2i(0,9):0,Vector2i(1,9):0,Vector2i(10,8):1,Vector2i(12,8):2,Vector2i(25,8):3}
