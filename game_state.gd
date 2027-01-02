@@ -2184,6 +2184,8 @@ func remove_goliath_module(module_name: String) -> bool:
 			return false
 		placements_2d[object_name] = object_position
 		placements[object_name] = object_position.x
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
 	modules = next_modules
 	goliath["modules"] = modules
 	goliath["placements"] = placements
@@ -2192,7 +2194,10 @@ func remove_goliath_module(module_name: String) -> bool:
 	saved_specs.erase(module_name)
 	goliath["module_specs"] = saved_specs
 	credits += int(floor(float(module_spec.get("cost", 0)) * 0.5))
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		return false
 	return true
 
 func _goliath_layout_section_at_x(module_names: Array, world_x: float) -> Dictionary:
@@ -3026,13 +3031,22 @@ func install_goliath_module(module_name: String, cost: int) -> bool:
 	modules.append(module_name)
 	if not goliath_module_connections_valid(modules):
 		return false
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
+	var previous_jockey := jockey.duplicate(true)
+	var previous_jockey_skill_unlocks := jockey_skill_unlocks.duplicate(true)
 	goliath["modules"] = modules
 	var module_specs: Dictionary = goliath.get("module_specs", {})
 	module_specs[module_name] = GOLIATH_MODULE_CATALOG[module_name].duplicate(true)
 	goliath["module_specs"] = module_specs
 	award_jockey_experience("mind", 30)
 	credits -= actual_cost
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		jockey = previous_jockey
+		jockey_skill_unlocks = previous_jockey_skill_unlocks
+		return false
 	return true
 
 func commission_custom_goliath_section(section_name: String, manufacturer: String, material: String, length: float, height: float, clearance: float, hardpoints: int, profile: String, front_connector: String = "UNIVERSAL", rear_connector: String = "UNIVERSAL", geometry_parts: Array = [], connector_geometry: Dictionary = {}, geometry_contour: Array = [], geometry_contour_x: Array = [], geometry_lower_contour: Array = [], geometry_layers: int = 2) -> bool:
