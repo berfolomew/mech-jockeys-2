@@ -131,7 +131,7 @@ func _populate() -> void:
 		var commission_category_picker := OptionButton.new()
 		commission_category_picker.name = "CommissionCategory_" + concept_id.replace("-", "_")
 		commission_category_picker.custom_minimum_size = Vector2(250, 38)
-		for category in ["HEAD", "FRAME", "LEGS", "CORE"]:
+		for category in ["HEAD", "FRAME", "ARMS", "LEGS", "CORE"]:
 			commission_category_picker.add_item(category)
 		concept_box.add_child(commission_category_picker)
 		var commission_button := Button.new()
@@ -141,7 +141,7 @@ func _populate() -> void:
 		commission_category_picker.item_selected.connect(_update_commission_button.bind(concept_id, commission_category_picker, commission_button))
 		commission_button.pressed.connect(_commission_concept.bind(concept_id, commission_category_picker))
 		concept_box.add_child(commission_button)
-	var credits_label := get_node_or_null("CreditsLabel") as Label
+	var credits_label := find_child("CreditsLabel", true, false) as Label
 	if credits_label != null:
 		credits_label.text = "CREDITS %d" % GameState.credits
 
@@ -160,7 +160,7 @@ func _update_commission_button(selected_index: int, concept_id: String, category
 	if selected_index < 0 or selected_index >= category_picker.item_count:
 		return
 	var category: String = str(category_picker.get_item_text(selected_index))
-	var category_price: int = int({"HEAD":180,"FRAME":240,"LEGS":200,"CORE":230}.get(category, 200))
+	var category_price: int = int({"HEAD":180,"FRAME":240,"ARMS":260,"LEGS":200,"CORE":230}.get(category, 200))
 	var commissioned: bool = bool(GameState.has_commissioned_generated_product_for_category(concept_id, category))
 	commission_button.text = "PRODUCT COMMISSIONED" if commissioned else "COMMISSION %s // %d CR" % [category, int(category_price)]
 	commission_button.disabled = commissioned
