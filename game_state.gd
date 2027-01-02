@@ -2514,8 +2514,11 @@ func set_goliath_compartment_role(module_name: String, deck: int, bay_index: int
 		return false
 	var assignments: Dictionary = goliath.get("compartment_roles", {}).duplicate(true)
 	assignments[goliath_compartment_key(module_name, deck, bay_index)] = role
+	var previous_assignments: Dictionary = goliath.get("compartment_roles", {}).duplicate(true)
 	goliath["compartment_roles"] = assignments
-	save_profile()
+	if not save_profile():
+		goliath["compartment_roles"] = previous_assignments
+		return false
 	return true
 
 func goliath_module_bay_count(module_name: String, deck: int = 0) -> int:
@@ -2789,10 +2792,13 @@ func set_goliath_compartment_door(left_module: String, deck: int, left_bay: int,
 		adjacent = left_bay == left_count - 1 and right_bay == 0
 	if left_bay < 0 or left_bay >= left_count or right_bay < 0 or right_bay >= right_count or not adjacent:
 		return false
-	var doors: Dictionary = goliath.get("compartment_doors", {}).duplicate(true)
+	var previous_doors: Dictionary = goliath.get("compartment_doors", {}).duplicate(true)
+	var doors: Dictionary = previous_doors.duplicate(true)
 	doors[goliath_compartment_door_key(left_module, deck, left_bay, right_module, right_bay)] = is_open
 	goliath["compartment_doors"] = doors
-	save_profile()
+	if not save_profile():
+		goliath["compartment_doors"] = previous_doors
+		return false
 	return true
 
 func goliath_compartment_plan_connected() -> bool:
@@ -2897,12 +2903,15 @@ func set_goliath_deck_connector_open(connector_name: String, is_open: bool) -> b
 	if not found:
 		return false
 	var stored_links: Variant = goliath.get("compartment_vertical_links", {})
-	var links: Dictionary = stored_links.duplicate(true) if stored_links is Dictionary else {}
-	if bool(links.get(clean_name, true)) == is_open:
+	var previous_links: Dictionary = stored_links.duplicate(true) if stored_links is Dictionary else {}
+	if bool(previous_links.get(clean_name, true)) == is_open:
 		return true
+	var links: Dictionary = previous_links.duplicate(true)
 	links[clean_name] = is_open
 	goliath["compartment_vertical_links"] = links
-	save_profile()
+	if not save_profile():
+		goliath["compartment_vertical_links"] = previous_links
+		return false
 	return true
 
 func goliath_deck_connector_positions() -> Array[Vector2]:
