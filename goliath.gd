@@ -1814,9 +1814,8 @@ func _build_interior_object(object_name: String, cost: int) -> void:
 		if target_position.x < 0.0:
 			notice = "ROOM FIT-OUT REJECTED // NO VALID FOOTPRINT IN THE SELECTED COMPARTMENT"
 			return
-	if GameState.build_goliath_interior_object(object_name, cost):
+	if GameState.build_goliath_interior_object(object_name, cost, target_position if room_targeted else null):
 		if room_targeted:
-			GameState.set_goliath_placement_2d(object_name, target_position)
 			preferred_build_compartment.clear()
 			notice = "INTERIOR OBJECT BUILT // %s // ROOM ASSIGNMENT SAVED" % object_name.to_upper()
 		else:
