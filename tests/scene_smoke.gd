@@ -1142,6 +1142,7 @@ func _run_scene_smoke() -> void:
 			course_cells_for_playtest[Vector2i(1, 9)] = 0
 			course_cells_for_playtest[Vector2i(3, 8)] = 1
 			course_cells_for_playtest[Vector2i(5, 8)] = 3
+			course_cells_for_playtest.erase(Vector2i(1, 9))
 			course_builder.set("cells", course_cells_for_playtest)
 			course_builder.set("runner_x", 122.0)
 			course_builder.set("runner_y", 574.0)
@@ -1156,6 +1157,8 @@ func _run_scene_smoke() -> void:
 			course_builder.set("runner_v", Vector2.ZERO)
 			course_builder.call("_resolve_runner")
 			var hazard_edge_collision_detected := str(course_builder.get("play_message")).begins_with("Hazard!") and is_equal_approx(float(course_builder.get("runner_x")), 140.0)
+			course_cells_for_playtest[Vector2i(1, 9)] = 0
+			course_builder.set("cells", course_cells_for_playtest)
 			var objective_mode_control := course_builder.get("objective_mode_select") as OptionButton
 			objective_mode_control.select(1)
 			course_builder.call("_toggle_play")
