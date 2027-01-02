@@ -122,9 +122,9 @@ func _add_ui() -> void:
 	objective_mode_select.position = Vector2(958, 140)
 	objective_mode_select.size = Vector2(165, 38)
 	objective_mode_select.add_item("GOAL ONLY", 0)
-	objective_mode_select.add_item("ALL BOOSTS + GOAL", 1)
-	objective_mode_select.add_item("CLEAN RUN + GOAL", 2)
-	objective_mode_select.add_item("ALL BOOSTS + CLEAN RUN", 3)
+	objective_mode_select.add_item("ALL BOOSTS", 1)
+	objective_mode_select.add_item("CLEAN RUN", 2)
+	objective_mode_select.add_item("BOOSTS + CLEAN", 3)
 	layer.add_child(objective_mode_select)
 	course_status_label = Label.new()
 	course_status_label.name = "CourseLibraryStatus"
@@ -492,7 +492,7 @@ func _resolve_runner(previous_y: float = INF) -> void:
 		if bool(conditions.get("require_no_hazard_resets", false)) and hazard_resets > 0:
 			play_message = "CLEAN-RUN OBJECTIVE FAILED // %d RESET(S). RESTART THE TEST TO TRY AGAIN." % hazard_resets
 			return
-		play_message = "COURSE CLEARED! Tap Test Course to run again"
+		play_message = "COURSE CLEARED // ALL REQUIRED OBJECTIVES COMPLETE. TAP TEST COURSE TO RUN AGAIN"
 		playing = false
 		physics_accumulator = 0.0
 		boost_contact_state.clear()
