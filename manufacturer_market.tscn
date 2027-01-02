@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bctf62fmgk2ub"]
 
 [ext_resource type="Script" path="res://manufacturer_market.gd" id="1"]
 
-[node name="ManufacturerMarket" type="Control"]
+[node name="ManufacturerMarket" type="Control" unique_id=1341361735]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
