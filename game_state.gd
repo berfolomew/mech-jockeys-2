@@ -356,6 +356,14 @@ func morrow_shipwide_status() -> String:
 func morrow_recent_event() -> String:
 	return morrow_history[morrow_history.size() - 1] if not morrow_history.is_empty() else "No recorded field events yet."
 
+func _sanitize_course_conditions(value: Variant) -> Dictionary:
+	var clean := {"require_all_boosts":false}
+	if not value is Dictionary:
+		return clean
+	if typeof(value.get("require_all_boosts", false)) == TYPE_BOOL:
+		clean["require_all_boosts"] = value.get("require_all_boosts", false)
+	return clean
+
 func _sanitize_saved_custom_courses(stored: Variant) -> Dictionary:
 	var clean: Dictionary = {}
 	if typeof(stored) != TYPE_DICTIONARY:
@@ -379,12 +387,13 @@ func _sanitize_saved_custom_courses(stored: Variant) -> Dictionary:
 			var tile := int(raw_cell.get("tile", -1))
 			if x >= 0 and x < 28 and y >= 0 and y < 10 and tile >= 0 and tile <= 3:
 				decoded[Vector2i(x,y)] = tile
-		var validation := custom_course_validate(decoded)
+		var conditions := _sanitize_course_conditions(entry.get("conditions", {}))
+		var validation := custom_course_validate(decoded, conditions)
 		if bool(validation.get("valid", false)):
-			clean[str(raw_id)] = {"name":course_name,"cells":validation.cells,"platforms":validation.platforms,"hazards":validation.hazards,"boosts":validation.boosts}
+			clean[str(raw_id)] = {"name":course_name,"cells":validation.cells,"conditions":conditions,"platforms":validation.platforms,"hazards":validation.hazards,"boosts":validation.boosts}
 	return clean
 
-func custom_course_validate(course_cells: Dictionary) -> Dictionary:
+func custom_course_validate(course_cells: Dictionary, conditions: Dictionary = {}) -> Dictionary:
 	if course_cells.size() < 2 or course_cells.size() > 280:
 		return {"valid":false,"reason":"COURSE MUST CONTAIN 2–280 TILES"}
 	var goal_count := 0
@@ -411,11 +420,15 @@ func custom_course_validate(course_cells: Dictionary) -> Dictionary:
 		return {"valid":false,"reason":"COURSE NEEDS AT LEAST ONE PLATFORM"}
 	if int(course_cells.get(Vector2i(1, 9), -1)) != 0:
 		return {"valid":false,"reason":"COURSE NEEDS A PLATFORM UNDER THE START POSITION"}
+	var clean_conditions := _sanitize_course_conditions(conditions)
+	var boost_count := course_cells.values().count(2)
+	if bool(clean_conditions.get("require_all_boosts", false)) and boost_count == 0:
+		return {"valid":false,"reason":"ALL-BOOSTS OBJECTIVE NEEDS AT LEAST ONE BOOST TILE"}
 	encoded.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
 		if int(a.x) == int(b.x):
 			return int(a.y) < int(b.y)
 		return int(a.x) < int(b.x))
-	return {"valid":true,"cells":encoded,"platforms":platform_count,"hazards":course_cells.values().count(1),"boosts":course_cells.values().count(2)}
+	return {"valid":true,"cells":encoded,"conditions":clean_conditions,"platforms":platform_count,"hazards":course_cells.values().count(1),"boosts":boost_count}
 
 func _custom_course_name_valid(course_name: String) -> bool:
 	var clean_name := course_name.strip_edges()
@@ -428,20 +441,22 @@ func _custom_course_name_valid(course_name: String) -> bool:
 			return false
 	return true
 
-func export_custom_course_code(course_name: String, course_cells: Dictionary) -> String:
+func export_custom_course_code(course_name: String, course_cells: Dictionary, conditions: Dictionary = {}) -> String:
 	var clean_name := course_name.strip_edges()
 	if not _custom_course_name_valid(clean_name):
 		return ""
-	var validation := custom_course_validate(course_cells)
+	var clean_conditions := _sanitize_course_conditions(conditions)
+	var validation := custom_course_validate(course_cells, clean_conditions)
 	if not bool(validation.get("valid", false)):
 		return ""
-	var payload := {"format":"MECH_JOCKEYS_COURSE","version":1,"name":clean_name,"cells":validation["cells"]}
+	var payload := {"format":"MECH_JOCKEYS_COURSE","version":2,"name":clean_name,"cells":validation["cells"],"conditions":clean_conditions}
 	var encoded := Marshalls.raw_to_base64(JSON.stringify(payload).to_utf8_buffer())
-	return "MJCF1:" + encoded
+	return "MJCF2:" + encoded
 
 func import_custom_course_code(course_code: String) -> Dictionary:
 	var clean_code := course_code.strip_edges()
-	if clean_code.length() < 12 or clean_code.length() > 16000 or not clean_code.begins_with("MJCF1:"):
+	var code_version := 1 if clean_code.begins_with("MJCF1:") else 2 if clean_code.begins_with("MJCF2:") else 0
+	if clean_code.length() < 12 or clean_code.length() > 16000 or code_version == 0:
 		return {"valid":false,"reason":"INVALID COURSE CODE FORMAT"}
 	var encoded_data := clean_code.substr(6)
 	if encoded_data.is_empty() or encoded_data.length() % 4 != 0:
@@ -466,11 +481,19 @@ func import_custom_course_code(course_code: String) -> Dictionary:
 		return {"valid":false,"reason":"COURSE CODE DOES NOT CONTAIN A VALID COURSE"}
 	var payload: Dictionary = parsed
 	for payload_key in payload.keys():
-		if not ["format", "version", "name", "cells"].has(str(payload_key)):
+		if not ["format", "version", "name", "cells", "conditions"].has(str(payload_key)) or (code_version == 1 and str(payload_key) == "conditions"):
 			return {"valid":false,"reason":"COURSE CODE CONTAINS AN UNSUPPORTED FIELD"}
 	var version_value: Variant = payload.get("version", 0)
-	if str(payload.get("format", "")) != "MECH_JOCKEYS_COURSE" or typeof(version_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(version_value)) or not is_equal_approx(float(version_value), float(int(version_value))) or int(version_value) != 1:
+	if str(payload.get("format", "")) != "MECH_JOCKEYS_COURSE" or typeof(version_value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(version_value)) or not is_equal_approx(float(version_value), float(int(version_value))) or int(version_value) != code_version:
 		return {"valid":false,"reason":"UNSUPPORTED COURSE CODE VERSION"}
+	var conditions_value: Variant = payload.get("conditions", {})
+	if code_version == 2 and not conditions_value is Dictionary:
+		return {"valid":false,"reason":"COURSE OBJECTIVE CONDITIONS ARE INVALID"}
+	if conditions_value is Dictionary:
+		for condition_key in conditions_value:
+			if str(condition_key) != "require_all_boosts" or typeof(conditions_value[condition_key]) != TYPE_BOOL:
+				return {"valid":false,"reason":"COURSE OBJECTIVE CONDITIONS CONTAIN UNSUPPORTED DATA"}
+	var conditions := _sanitize_course_conditions(conditions_value)
 	var name_value: Variant = payload.get("name", "")
 	var cells_value: Variant = payload.get("cells", [])
 	if typeof(name_value) != TYPE_STRING or not _custom_course_name_valid(str(name_value)) or typeof(cells_value) != TYPE_ARRAY:
@@ -493,22 +516,23 @@ func import_custom_course_code(course_code: String) -> Dictionary:
 		if decoded.has(coordinate):
 			return {"valid":false,"reason":"COURSE CODE CONTAINS DUPLICATE GRID COORDINATES"}
 		decoded[coordinate] = int(cell["tile"])
-	var validation := custom_course_validate(decoded)
+	var validation := custom_course_validate(decoded, conditions)
 	if not bool(validation.get("valid", false)):
 		return {"valid":false,"reason":str(validation.get("reason", "COURSE CODE FAILED VALIDATION"))}
-	return {"valid":true,"name":str(name_value),"cells":decoded,"validation":validation}
+	return {"valid":true,"name":str(name_value),"cells":decoded,"conditions":conditions,"validation":validation}
 
-func save_custom_course(course_name: String, course_cells: Dictionary) -> bool:
+func save_custom_course(course_name: String, course_cells: Dictionary, conditions: Dictionary = {}) -> bool:
 	var clean_name := course_name.strip_edges()
 	if not _custom_course_name_valid(clean_name):
 		return false
-	var validation := custom_course_validate(course_cells)
+	var clean_conditions := _sanitize_course_conditions(conditions)
+	var validation := custom_course_validate(course_cells, clean_conditions)
 	if not bool(validation.get("valid", false)):
 		return false
 	var course_id := clean_name.to_lower().replace(" ", "_")
 	if not custom_courses.has(course_id) and custom_courses.size() >= 12:
 		return false
-	custom_courses[course_id] = {"name":clean_name,"cells":validation.cells,"platforms":validation.platforms,"hazards":validation.hazards,"boosts":validation.boosts}
+	custom_courses[course_id] = {"name":clean_name,"cells":validation.cells,"conditions":clean_conditions,"platforms":validation.platforms,"hazards":validation.hazards,"boosts":validation.boosts}
 	save_profile()
 	return true
 
@@ -533,10 +557,11 @@ func load_custom_course(course_id: String) -> Dictionary:
 		var tile := int(raw_cell.get("tile", -1))
 		if x >= 0 and x < 28 and y >= 0 and y < 10 and tile >= 0 and tile <= 3:
 			decoded[Vector2i(x,y)] = tile
-	var validation := custom_course_validate(decoded)
+	var conditions := _sanitize_course_conditions(entry.get("conditions", {}))
+	var validation := custom_course_validate(decoded, conditions)
 	if not bool(validation.get("valid", false)):
 		return {}
-	return {"name":str(entry.get("name", course_id)),"cells":decoded,"validation":validation}
+	return {"name":str(entry.get("name", course_id)),"cells":decoded,"conditions":conditions,"validation":validation}
 
 func delete_custom_course(course_id: String) -> bool:
 	if not custom_courses.has(course_id):
