@@ -23,6 +23,7 @@ var course_name_input: LineEdit
 var saved_course_list: OptionButton
 var course_status_label: Label
 var objective_mode_select: OptionButton
+var hazard_resets: int = 0
 var activated_boosts: Dictionary = {}
 var boost_contact_state: Dictionary = {}
 var physics_accumulator: float = 0.0
@@ -122,6 +123,8 @@ func _add_ui() -> void:
 	objective_mode_select.size = Vector2(165, 38)
 	objective_mode_select.add_item("GOAL ONLY", 0)
 	objective_mode_select.add_item("ALL BOOSTS + GOAL", 1)
+	objective_mode_select.add_item("CLEAN RUN + GOAL", 2)
+	objective_mode_select.add_item("ALL BOOSTS + CLEAN RUN", 3)
 	layer.add_child(objective_mode_select)
 	course_status_label = Label.new()
 	course_status_label.name = "CourseLibraryStatus"
@@ -184,7 +187,11 @@ func _refresh_saved_courses() -> void:
 		saved_course_list.set_item_disabled(0, true)
 	else:
 		for course in courses:
-			var objective_suffix := "  //  ALL BOOSTS" if bool(course.get("require_all_boosts", false)) else ""
+			var objective_suffix := ""
+			if bool(course.get("require_all_boosts", false)):
+				objective_suffix += "  //  ALL BOOSTS"
+			if bool(course.get("require_no_hazard_resets", false)):
+				objective_suffix += "  //  CLEAN RUN"
 			saved_course_list.add_item("%s  //  P%d H%d B%d%s" % [str(course.name), int(course.platforms), int(course.hazards), int(course.boosts), objective_suffix])
 			saved_course_list.set_item_metadata(saved_course_list.item_count - 1, str(course.id))
 	course_status_label.text = "%d / 12 SAVED COURSES" % courses.size()
@@ -260,14 +267,19 @@ func _delete_course() -> void:
 		course_status_label.text = "COURSE DELETED"
 
 func _current_course_conditions() -> Dictionary:
-	return {"require_all_boosts":objective_mode_select != null and objective_mode_select.selected == 1}
+	var mode := objective_mode_select.selected if objective_mode_select != null else 0
+	return {"require_all_boosts":mode == 1 or mode == 3,"require_no_hazard_resets":mode == 2 or mode == 3}
 
 func _apply_course_conditions(conditions: Variant) -> void:
 	var require_all := false
-	if conditions is Dictionary and typeof(conditions.get("require_all_boosts", false)) == TYPE_BOOL:
-		require_all = conditions.get("require_all_boosts", false)
+	var require_clean := false
+	if conditions is Dictionary:
+		if typeof(conditions.get("require_all_boosts", false)) == TYPE_BOOL:
+			require_all = conditions.get("require_all_boosts", false)
+		if typeof(conditions.get("require_no_hazard_resets", false)) == TYPE_BOOL:
+			require_clean = conditions.get("require_no_hazard_resets", false)
 	if objective_mode_select != null:
-		objective_mode_select.select(1 if require_all else 0)
+		objective_mode_select.select(3 if require_all and require_clean else 1 if require_all else 2 if require_clean else 0)
 
 func _choose_tool(index: int) -> void:
 	if playing:
@@ -292,6 +304,7 @@ func _toggle_play() -> void:
 	if playing:
 		activated_boosts.clear()
 		boost_contact_state.clear()
+		hazard_resets = 0
 		physics_accumulator = 0.0
 		runner_x = GRID_ORIGIN.x + CELL * 1.5
 		runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
@@ -382,6 +395,7 @@ func _step_runner(step_delta: float) -> void:
 	runner_y += runner_v.y * step_delta
 	_resolve_runner(previous_runner_y)
 	if runner_y > 610.0:
+		hazard_resets += 1
 		runner_x = GRID_ORIGIN.x + CELL * 1.5
 		runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
 		runner_v = Vector2.ZERO
@@ -453,6 +467,7 @@ func _resolve_runner(previous_y: float = INF) -> void:
 			elif tile == 3:
 				goals.append(cell)
 	if not hazards.is_empty():
+		hazard_resets += 1
 		runner_x = GRID_ORIGIN.x + CELL * 1.5
 		runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
 		runner_v = Vector2.ZERO
@@ -468,11 +483,15 @@ func _resolve_runner(previous_y: float = INF) -> void:
 			runner_v.y = -720.0
 	boost_contact_state = current_boost_contacts
 	if not goals.is_empty():
-		if bool(_current_course_conditions().get("require_all_boosts", false)):
+		var conditions := _current_course_conditions()
+		if bool(conditions.get("require_all_boosts", false)):
 			var required_boosts := int(cells.values().count(2))
 			if activated_boosts.size() < required_boosts:
 				play_message = "OBJECTIVES REMAINING // ACTIVATE ALL %d BOOST TILES (%d / %d)" % [required_boosts, activated_boosts.size(), required_boosts]
 				return
+		if bool(conditions.get("require_no_hazard_resets", false)) and hazard_resets > 0:
+			play_message = "CLEAN-RUN OBJECTIVE FAILED // %d RESET(S). RESTART THE TEST TO TRY AGAIN." % hazard_resets
+			return
 		play_message = "COURSE CLEARED! Tap Test Course to run again"
 		playing = false
 		physics_accumulator = 0.0
