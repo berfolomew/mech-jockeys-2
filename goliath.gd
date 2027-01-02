@@ -268,36 +268,28 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _goliath_player_can_occupy_x(world_x: float, deck: int) -> bool:
-	if deck < 0 or deck > 1:
+	if deck < 0 or deck > 1 or not is_finite(world_x):
 		return false
-	# Both decks use the complete horizontal body footprint against the paired
-	# upper/lower hull contours. A center-only test permits shoulder clipping.
+	# Evaluate every authored contour vertex beneath the complete player body.
 	const BODY_HALF_WIDTH := 18.0
-	for sample_index in range(5):
-		var sample_x := world_x - BODY_HALF_WIDTH + BODY_HALF_WIDTH * 2.0 * float(sample_index) / 4.0
-		var section := GameState.goliath_module_section_at_x(sample_x)
-		if section.is_empty():
-			return false
-		var local_x := sample_x - float(section.get("start", 0.0))
-		var clearance := GameState.goliath_module_clearance_at_local_x(str(section.get("name", "")), local_x)
-		if clearance < GOLIATH_MIN_WALKABLE_CLEARANCE:
-			return false
-	return true
+	return GameState.goliath_clearance_for_world_footprint(world_x - BODY_HALF_WIDTH, BODY_HALF_WIDTH * 2.0) >= GOLIATH_MIN_WALKABLE_CLEARANCE
 
 func _goliath_player_minimum_y(world_x: float, deck: int) -> float:
 	const BODY_HALF_WIDTH := 18.0
-	var maximum_ceiling_y := -INF
-	for sample_index in range(5):
-		var sample_x := world_x - BODY_HALF_WIDTH + BODY_HALF_WIDTH * 2.0 * float(sample_index) / 4.0
-		maximum_ceiling_y = maxf(maximum_ceiling_y, _goliath_ceiling_y_at(sample_x, deck))
-	return maximum_ceiling_y + GOLIATH_PLAYER_BODY_HEIGHT
+	var floor_y := 320.0 if deck == 1 else 500.0
+	if deck < 0 or deck > 1:
+		return floor_y - 80.0 + GOLIATH_PLAYER_BODY_HEIGHT
+	var clearance := GameState.goliath_clearance_for_world_footprint(world_x - BODY_HALF_WIDTH, BODY_HALF_WIDTH * 2.0)
+	if clearance <= 0.0:
+		return floor_y - 75.0 + GOLIATH_PLAYER_BODY_HEIGHT
+	return floor_y - clearance / 2.4 * 80.0 + GOLIATH_PLAYER_BODY_HEIGHT
 
 func _clamp_player_to_hull_clearance(previous_x: float, desired_x: float, deck: int) -> float:
 	if deck < 0 or deck > 1 or is_equal_approx(previous_x, desired_x):
 		return desired_x
 	var distance := absf(desired_x - previous_x)
 	var direction := signf(desired_x - previous_x)
-	var steps := maxi(1, int(ceil(distance / 12.0)))
+	var steps := maxi(1, int(ceil(distance / 4.0)))
 	var last_valid_x := previous_x
 	var previous_valid := _goliath_player_can_occupy_x(previous_x, deck)
 	if not previous_valid:
