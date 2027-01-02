@@ -1115,7 +1115,10 @@ func _draw() -> void:
 		var objective_color := Color("#65e6a4") if bool(objective["done"]) else Color("#f4cb70")
 		draw_circle(objective_pos, 20.0, objective_color.darkened(0.25))
 		draw_circle(objective_pos, 12.0, objective_color)
-		draw_string(ThemeDB.fallback_font, objective_pos + Vector2(-48, -30), str(objective["name"]), HORIZONTAL_ALIGNMENT_LEFT, 120, 11, Color.WHITE)
+		var objective_label := str(objective.get("name", "OBJECTIVE"))
+		if str(objective.get("kind", "")) == "sabotage" and not bool(objective.get("done", false)):
+			objective_label += " // %d/3" % int(objective.get("progress", 0))
+		draw_string(ThemeDB.fallback_font, objective_pos + Vector2(-48, -30), objective_label, HORIZONTAL_ALIGNMENT_LEFT, 160, 11, Color.WHITE)
 	for shot in projectiles:
 		var shot_pos := Vector2(float(shot["x"]) - camera_x, float(shot["y"]))
 		draw_circle(shot_pos, float(shot["radius"]), shot["color"])
