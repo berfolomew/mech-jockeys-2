@@ -2309,18 +2309,18 @@ func goliath_compartment_contents(module_name: String, deck: int, bay_index: int
 		var spec := goliath_interior_object_spec(object_name)
 		var size: Vector2 = spec.get("size", Vector2(120.0, 100.0))
 		var fallback := Vector2(1600.0 + float(object_index) * 190.0, 500.0)
-		var position := goliath_placement_2d(object_name, fallback)
-		var object_deck := 1 if position.y + size.y * 0.5 < 330.0 else 0
-		if object_deck == deck and position.x >= room_start and position.x + size.x <= room_end:
+		var object_position := goliath_placement_2d(object_name, fallback)
+		var object_deck := 1 if object_position.y + size.y * 0.5 < 330.0 else 0
+		if object_deck == deck and object_position.x >= room_start and object_position.x + size.x <= room_end:
 			furnishings.append(object_name)
 	var installations: Array[String] = []
 	for installation in goliath.get("installed", []):
 		var installation_key := str(installation).to_upper()
 		if not placements_2d.has(installation_key) or not placements_2d[installation_key] is Vector2:
 			continue
-		var position: Vector2 = placements_2d[installation_key]
-		var installation_deck := 1 if position.y < 330.0 else 0
-		if installation_deck == deck and position.x >= room_start and position.x + 145.0 <= room_end:
+		var installation_position: Vector2 = placements_2d[installation_key]
+		var installation_deck := 1 if installation_position.y < 330.0 else 0
+		if installation_deck == deck and installation_position.x >= room_start and installation_position.x + 145.0 <= room_end:
 			installations.append(str(installation))
 	return {"furnishings":furnishings,"installations":installations}
 
