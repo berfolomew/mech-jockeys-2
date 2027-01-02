@@ -1488,36 +1488,55 @@ func set_mech_loadout(loadout: Dictionary) -> void:
 		mech = previous_mech
 
 func complete_stage(stage_id: String, reward: int) -> void:
-	if not completed_stages.has(stage_id):
-		completed_stages.append(stage_id)
-		credits += reward
-		award_equipped_manufacturer_mastery(40)
-		campaign_stage = mini(campaign_stage + 1, 3)
-		var support_id := ""
-		match stage_id:
-			"kestrel_reach_operation_01":
-				award_jockey_experience("perception", 45)
-				award_jockey_experience("mind", 15)
-				unlock_jockey_skill("signal_cartography")
-			"vanta_reach_operation_01":
-				award_jockey_experience("mind", 45)
-				award_jockey_experience("perception", 15)
-				unlock_jockey_skill("salvage_logistics")
-			"ashfall_operation_01":
-				award_jockey_experience("body", 45)
-				award_jockey_experience("mind", 15)
-				unlock_jockey_skill("breach_conditioning")
-			_:
-				award_jockey_experience("body", 35)
-				award_jockey_experience("perception", 25)
-		match stage_id:
-			"kestrel_reach_operation_01": support_id = "kestrel_relay_authority"
-			"vanta_reach_operation_01": support_id = "vanta_salvage_cooperative"
-			"ashfall_operation_01": support_id = "ashfall_foundry_freehold"
-		if support_id != "" and not location_support.has(support_id):
-			location_support.append(support_id)
-		record_morrow_event("Operation completed: " + stage_id.replace("_", " "), 2)
-		save_profile()
+	if stage_id.is_empty() or reward < 0 or completed_stages.has(stage_id):
+		return
+	var previous_completed := completed_stages.duplicate(true)
+	var previous_credits := credits
+	var previous_mastery := manufacturer_part_mastery.duplicate(true)
+	var previous_campaign_stage := campaign_stage
+	var previous_jockey := jockey.duplicate(true)
+	var previous_skill_unlocks := jockey_skill_unlocks.duplicate(true)
+	var previous_support := location_support.duplicate(true)
+	var previous_morrow_history := morrow_history.duplicate(true)
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_stage := morrow_arc_stage
+	completed_stages.append(stage_id)
+	credits += reward
+	award_equipped_manufacturer_mastery(40, false)
+	campaign_stage = mini(campaign_stage + 1, 3)
+	var support_id := ""
+	match stage_id:
+		"kestrel_reach_operation_01":
+			award_jockey_experience("perception", 45, false)
+			award_jockey_experience("mind", 15, false)
+			unlock_jockey_skill("signal_cartography", false)
+		"vanta_reach_operation_01":
+			award_jockey_experience("mind", 45, false)
+			award_jockey_experience("perception", 15, false)
+			unlock_jockey_skill("salvage_logistics", false)
+			support_id = "vanta_salvage_cooperative"
+		"ashfall_operation_01":
+			award_jockey_experience("body", 45, false)
+			award_jockey_experience("mind", 15, false)
+			unlock_jockey_skill("breach_conditioning", false)
+			support_id = "ashfall_foundry_freehold"
+		_:
+			award_jockey_experience("body", 35, false)
+			award_jockey_experience("perception", 25, false)
+	if support_id != "" and not location_support.has(support_id):
+		location_support.append(support_id)
+	record_morrow_event("Operation completed: " + stage_id.replace("_", " "), 2, false)
+	if not save_profile():
+		completed_stages = previous_completed
+		credits = previous_credits
+		manufacturer_part_mastery = previous_mastery
+		campaign_stage = previous_campaign_stage
+		jockey = previous_jockey
+		jockey_skill_unlocks = previous_skill_unlocks
+		location_support = previous_support
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_stage
 
 func has_location_support(support_id: String) -> bool:
 	if not location_support.has(support_id):
