@@ -373,6 +373,14 @@ func morrow_shipwide_status() -> String:
 func morrow_recent_event() -> String:
 	return morrow_history[morrow_history.size() - 1] if not morrow_history.is_empty() else "No recorded field events yet."
 
+func _course_conditions_valid(value: Variant) -> bool:
+	if not value is Dictionary:
+		return false
+	for condition_key in value:
+		if str(condition_key) != "require_all_boosts" or typeof(value[condition_key]) != TYPE_BOOL:
+			return false
+	return true
+
 func _sanitize_course_conditions(value: Variant) -> Dictionary:
 	var clean := {"require_all_boosts":false}
 	if not value is Dictionary:
@@ -411,6 +419,8 @@ func _sanitize_saved_custom_courses(stored: Variant) -> Dictionary:
 	return clean
 
 func custom_course_validate(course_cells: Dictionary, conditions: Dictionary = {}) -> Dictionary:
+	if not _course_conditions_valid(conditions):
+		return {"valid":false,"reason":"COURSE OBJECTIVE CONDITIONS CONTAIN UNSUPPORTED DATA"}
 	if course_cells.size() < 2 or course_cells.size() > 280:
 		return {"valid":false,"reason":"COURSE MUST CONTAIN 2–280 TILES"}
 	var goal_count := 0
@@ -460,7 +470,7 @@ func _custom_course_name_valid(course_name: String) -> bool:
 
 func export_custom_course_code(course_name: String, course_cells: Dictionary, conditions: Dictionary = {}) -> String:
 	var clean_name := course_name.strip_edges()
-	if not _custom_course_name_valid(clean_name):
+	if not _custom_course_name_valid(clean_name) or not _course_conditions_valid(conditions):
 		return ""
 	var clean_conditions := _sanitize_course_conditions(conditions)
 	var validation := custom_course_validate(course_cells, clean_conditions)
@@ -540,7 +550,7 @@ func import_custom_course_code(course_code: String) -> Dictionary:
 
 func save_custom_course(course_name: String, course_cells: Dictionary, conditions: Dictionary = {}) -> bool:
 	var clean_name := course_name.strip_edges()
-	if not _custom_course_name_valid(clean_name):
+	if not _custom_course_name_valid(clean_name) or not _course_conditions_valid(conditions):
 		return false
 	var clean_conditions := _sanitize_course_conditions(conditions)
 	var validation := custom_course_validate(course_cells, clean_conditions)
