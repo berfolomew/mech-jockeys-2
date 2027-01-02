@@ -2056,21 +2056,34 @@ func goliath_placement_2d(installation: String, fallback: Vector2) -> Vector2:
 		return placements[installation]
 	return Vector2(goliath_placement(installation, fallback.x), fallback.y)
 
-func set_goliath_placement_2d(installation: String, position: Vector2) -> void:
-	var placements: Dictionary = goliath.get("placements_2d", {})
-	placements[installation] = position
-	goliath["placements_2d"] = placements
-	if not set_goliath_placement(installation, position.x):
-		save_profile()
+func set_goliath_placement_2d(installation: String, position: Vector2) -> bool:
+	if installation.strip_edges().is_empty() or not is_finite(position.x) or not is_finite(position.y):
+		return false
+	var previous_placements_2d: Dictionary = goliath.get("placements_2d", {}).duplicate(true)
+	var previous_placements: Dictionary = goliath.get("placements", {}).duplicate(true)
+	var placements_2d := previous_placements_2d.duplicate(true)
+	var placements := previous_placements.duplicate(true)
+	placements_2d[installation] = position
+	placements[installation] = position.x
+	goliath["placements_2d"] = placements_2d
+	goliath["placements"] = placements
+	if not save_profile():
+		goliath["placements_2d"] = previous_placements_2d
+		goliath["placements"] = previous_placements
+		return false
+	return true
 
 func set_goliath_placement(installation: String, x_position: float) -> bool:
 	var allowed := ["DECK ELEVATOR", "FABRICATION BAY", "REPAIR GANTRY", "RECON ARRAY", "SECURITY CONSOLE", "RESOURCE RECLAIMER", "DEPLOYMENT CONSOLE", "COCKPIT", "CONSTRUCTION BAY", "SHIELD PROJECTOR", "COMMAND UPLINK", "SALVAGE PROCESSOR", "MORROW // SHIP INTELLIGENCE", "BULKHEAD GRID", "AUTOMATED SENTRY", "SIGNAL SCRAMBLER"]
-	if not allowed.has(installation):
+	if not allowed.has(installation) or not is_finite(x_position) or x_position < 0.0 or x_position > goliath_ship_length():
 		return false
-	var placements: Dictionary = goliath.get("placements", {})
+	var previous_placements: Dictionary = goliath.get("placements", {}).duplicate(true)
+	var placements := previous_placements.duplicate(true)
 	placements[installation] = x_position
 	goliath["placements"] = placements
-	save_profile()
+	if not save_profile():
+		goliath["placements"] = previous_placements
+		return false
 	return true
 
 func goliath_ship_length() -> float:
@@ -3021,11 +3034,16 @@ func repair_goliath_installation(installation: String) -> int:
 	var restored := mini(missing, credits)
 	if restored <= 0:
 		return 0
+	var previous_goliath := goliath.duplicate(true)
+	var previous_credits := credits
 	credits -= restored
 	var integrity: Dictionary = goliath.get("installation_integrity", {})
 	integrity[installation] = goliath_installation_integrity(installation) + restored
 	goliath["installation_integrity"] = integrity
-	save_profile()
+	if not save_profile():
+		goliath = previous_goliath
+		credits = previous_credits
+		return 0
 	return restored
 
 func install_goliath_module(module_name: String, cost: int) -> bool:
