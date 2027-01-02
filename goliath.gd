@@ -753,6 +753,62 @@ func _compartment_label_at_x(world_x: float) -> String:
 			return "%s BAY %02d" % [str(compartment["module"]).to_upper(), int(compartment["bay"]) + 1]
 	return "UNMAPPED HULL SECTION"
 
+
+func _compartment_wall_render_records() -> Array[Dictionary]:
+	var layout: Array[Dictionary] = GameState.goliath_compartment_layout()
+	var records: Array[Dictionary] = []
+	for deck in range(2):
+		var deck_layout: Array[Dictionary] = []
+		for compartment in layout:
+			if int(compartment.get("deck", -1)) == deck:
+				deck_layout.append(compartment)
+		for index in range(deck_layout.size() - 1):
+			var left: Dictionary = deck_layout[index]
+			var right: Dictionary = deck_layout[index + 1]
+			var left_module := str(left.get("module", ""))
+			var right_module := str(right.get("module", ""))
+			var left_bay := int(left.get("bay", -1))
+			var right_bay := int(right.get("bay", -1))
+			var floor_y := 320.0 if deck == 1 else 505.0
+			var ceiling_y := 115.0 if deck == 1 else 320.0
+			var opening_height := minf(112.0, floor_y - ceiling_y - 24.0)
+			var door_open := GameState.goliath_compartment_door_open(left_module, deck, left_bay, right_module, right_bay)
+			records.append({
+				"deck":deck,
+				"boundary_x":float(right.get("x", 0.0)),
+				"ceiling_y":ceiling_y,
+				"floor_y":floor_y,
+				"opening_top":floor_y - opening_height,
+				"open":door_open,
+				"left_module":left_module,
+				"left_bay":left_bay,
+				"right_module":right_module,
+				"right_bay":right_bay
+			})
+	return records
+
+func _draw_compartment_architecture() -> void:
+	for record in _compartment_wall_render_records():
+		var boundary_x := float(record.get("boundary_x", 0.0)) - camera_x
+		if boundary_x < -24.0 or boundary_x > 1304.0:
+			continue
+		var ceiling_y := float(record.get("ceiling_y", 0.0))
+		var floor_y := float(record.get("floor_y", 0.0))
+		var opening_top := float(record.get("opening_top", floor_y - 112.0))
+		if bool(record.get("open", true)):
+			draw_rect(Rect2(boundary_x - 7.0, ceiling_y, 14.0, opening_top - ceiling_y), Color("#29475b"))
+			draw_rect(Rect2(boundary_x - 10.0, ceiling_y, 20.0, opening_top - ceiling_y), Color("#76a8b8"), false, 2.0)
+			draw_line(Vector2(boundary_x - 18.0, opening_top), Vector2(boundary_x + 18.0, opening_top), Color("#69d9a7"), 3.0)
+			draw_line(Vector2(boundary_x - 18.0, floor_y - 4.0), Vector2(boundary_x + 18.0, floor_y - 4.0), Color("#69d9a7"), 3.0)
+			draw_string(ThemeDB.fallback_font, Vector2(boundary_x + 13.0, opening_top + 22.0), "OPEN", HORIZONTAL_ALIGNMENT_LEFT, 48.0, 8, Color("#69d9a7"))
+		else:
+			draw_rect(Rect2(boundary_x - 9.0, ceiling_y, 18.0, floor_y - ceiling_y), Color("#472d38"))
+			draw_rect(Rect2(boundary_x - 9.0, ceiling_y, 18.0, floor_y - ceiling_y), Color("#f07872"), false, 2.0)
+			for slash_index in range(3):
+				var slash_y := ceiling_y + 24.0 + float(slash_index) * (floor_y - ceiling_y - 48.0) / 2.0
+				draw_line(Vector2(boundary_x - 7.0, slash_y + 7.0), Vector2(boundary_x + 7.0, slash_y - 7.0), Color("#f5b0a8"), 2.0)
+			draw_string(ThemeDB.fallback_font, Vector2(boundary_x + 14.0, floor_y - 18.0), "SEALED", HORIZONTAL_ALIGNMENT_LEFT, 54.0, 8, Color("#f07872"))
+
 func _draw_cutaway_overlay() -> void:
 	var layout := _cutaway_compartment_layout()
 	for compartment in layout:
@@ -1929,6 +1985,7 @@ func _draw() -> void:
 	for i in range(9):
 		var x := float(i * 210) - fposmod(camera_x, 210.0)
 		draw_rect(Rect2(x, 535, 120, 7), Color("#35546b"))
+	_draw_compartment_architecture()
 	if cutaway_enabled:
 		_draw_cutaway_overlay()
 	for i in range(interactables.size()):
