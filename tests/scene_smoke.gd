@@ -317,6 +317,33 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Course Forge validation, persistence and physics // physics=%s valid=%s all_boost=%s no_boost_rejected=%s missing_goal=%s missing_spawn=%s bounds=%s tile=%s corrupt=%s saved=%s roundtrip=%s share=%s legacy=%s unknown_objective=%s malformed=%s version=%s duplicate=%s extra=%s deleted=%s failed_save=%s save_rollback=%s failed_delete=%s delete_rollback=%s" % [str(course_physics_valid), str(course_validation), str(all_boost_validation), str(no_boost_objective_rejected), str(missing_goal_rejected), str(missing_start_platform_rejected), str(out_of_bounds_rejected), str(invalid_tile_rejected), str(corrupt_course_data_rejected), str(custom_course_saved), str(course_roundtrip_valid), str(course_share_roundtrip), str(legacy_course_compatibility_valid), str(unsupported_objective_rejected), str(malformed_course_code_rejected), str(unsupported_course_version_rejected), str(duplicate_course_cells_rejected), str(extra_course_field_rejected), str(custom_course_deleted), str(failed_course_save_rejected), str(failed_course_save_rolled_back), str(failed_course_delete_rejected), str(failed_course_delete_rolled_back)])
 		quit(1)
 		return
+	var goliath_before_module_rollback: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+	var credits_before_module_rollback := int(state.get("credits"))
+	var jockey_before_module_rollback: Dictionary = (state.get("jockey") as Dictionary).duplicate(true)
+	var unlocks_before_module_rollback: Array = (state.get("jockey_skill_unlocks") as Array).duplicate(true)
+	var module_rollback_path := str(state.get("profile_save_path"))
+	state.set("credits", maxi(5000, credits_before_module_rollback))
+	state.set("profile_save_path", "user://mj_missing_module_install_directory_%d/profile.cfg" % Time.get_ticks_usec())
+	var failed_module_install_rejected := not bool(state.call("install_goliath_module", "Auxiliary Deck", 300))
+	var failed_module_install_rolled_back := (state.get("goliath") as Dictionary) == goliath_before_module_rollback and (state.get("jockey") as Dictionary) == jockey_before_module_rollback and (state.get("jockey_skill_unlocks") as Array) == unlocks_before_module_rollback and int(state.get("credits")) == 5000
+	state.set("profile_save_path", module_rollback_path)
+	var module_install_for_remove := bool(state.call("install_goliath_module", "Auxiliary Deck", 300))
+	var installed_module_snapshot: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+	var installed_module_credits := int(state.get("credits"))
+	state.set("profile_save_path", "user://mj_missing_module_remove_directory_%d/profile.cfg" % Time.get_ticks_usec())
+	var failed_module_remove_rejected := not bool(state.call("remove_goliath_module", "Auxiliary Deck"))
+	var failed_module_remove_rolled_back := (state.get("goliath") as Dictionary) == installed_module_snapshot and int(state.get("credits")) == installed_module_credits
+	state.set("profile_save_path", module_rollback_path)
+	state.set("goliath", goliath_before_module_rollback)
+	state.set("credits", credits_before_module_rollback)
+	state.set("jockey", jockey_before_module_rollback)
+	state.set("jockey_skill_unlocks", unlocks_before_module_rollback)
+	state.call("save_profile")
+	var goliath_module_transaction_valid := failed_module_install_rejected and failed_module_install_rolled_back and module_install_for_remove and failed_module_remove_rejected and failed_module_remove_rolled_back
+	if not goliath_module_transaction_valid:
+		push_error("LOGIC_SMOKE_FAIL // Goliath module persistence rollback install=%s install_rollback=%s install_fixture=%s remove=%s remove_rollback=%s" % [str(failed_module_install_rejected), str(failed_module_install_rolled_back), str(module_install_for_remove), str(failed_module_remove_rejected), str(failed_module_remove_rolled_back)])
+		quit(1)
+		return
 	var valid_lan_beacon := {"game":"MECH_JOCKEYS_BOUNTY","protocol":1,"port":24590,"host":"Test Host"}
 	var parsed_lan_beacon: Dictionary = network_session.call("_parse_lan_beacon", JSON.stringify(valid_lan_beacon), "192.168.1.50")
 	var invalid_lan_beacon := valid_lan_beacon.duplicate(true)
