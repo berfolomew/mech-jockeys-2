@@ -107,17 +107,27 @@ func _run_scene_smoke() -> void:
 		return
 	var course_cells := {Vector2i(0,9):0,Vector2i(1,9):0,Vector2i(10,8):1,Vector2i(12,8):2,Vector2i(25,8):3}
 	var course_validation: Dictionary = state.call("custom_course_validate", course_cells)
+	var all_boost_conditions := {"require_all_boosts":true}
+	var all_boost_validation: Dictionary = state.call("custom_course_validate", course_cells, all_boost_conditions)
+	var no_boost_objective_rejected := not bool(state.call("custom_course_validate", {Vector2i(1,9):0,Vector2i(25,8):3}, all_boost_conditions).get("valid", false))
 	var missing_goal_rejected := not bool(state.call("custom_course_validate", {Vector2i(0,9):0,Vector2i(1,9):0}).get("valid", false))
 	var missing_start_platform_rejected := not bool(state.call("custom_course_validate", {Vector2i(0,9):0,Vector2i(25,8):3}).get("valid", false))
 	var out_of_bounds_rejected := not bool(state.call("custom_course_validate", {Vector2i(0,9):0,Vector2i(1,9):0,Vector2i(28,8):3}).get("valid", false))
 	var invalid_tile_rejected := not bool(state.call("custom_course_validate", {Vector2i(0,9):0,Vector2i(1,9):0,Vector2i(25,8):1.5,Vector2i(26,8):3}).get("valid", false))
 	var corrupt_course_data_rejected := (state.call("_sanitize_saved_custom_courses", {"broken":{"name":"Broken Course","cells":[{"x":99,"y":99,"tile":3}]}}) as Dictionary).is_empty()
-	var custom_course_saved := bool(state.call("save_custom_course", "Smoke Test Course", course_cells))
+	var custom_course_saved := bool(state.call("save_custom_course", "Smoke Test Course", course_cells, all_boost_conditions))
 	var custom_course_loaded: Dictionary = state.call("load_custom_course", "smoke_test_course")
-	var course_roundtrip_valid := custom_course_saved and str(custom_course_loaded.get("name", "")) == "Smoke Test Course" and (custom_course_loaded.get("cells", {}) as Dictionary).size() == course_cells.size()
-	var course_share_code := str(state.call("export_custom_course_code", "Smoke Test Course", course_cells))
+	var course_roundtrip_valid := custom_course_saved and str(custom_course_loaded.get("name", "")) == "Smoke Test Course" and (custom_course_loaded.get("cells", {}) as Dictionary).size() == course_cells.size() and bool(custom_course_loaded.get("conditions", {}).get("require_all_boosts", false))
+	var course_share_code := str(state.call("export_custom_course_code", "Smoke Test Course", course_cells, all_boost_conditions))
 	var imported_course: Dictionary = state.call("import_custom_course_code", course_share_code)
-	var course_share_roundtrip := course_share_code.begins_with("MJCF1:") and bool(imported_course.get("valid", false)) and str(imported_course.get("name", "")) == "Smoke Test Course" and (imported_course.get("cells", {}) as Dictionary) == course_cells
+	var course_share_roundtrip := course_share_code.begins_with("MJCF2:") and bool(imported_course.get("valid", false)) and str(imported_course.get("name", "")) == "Smoke Test Course" and (imported_course.get("cells", {}) as Dictionary) == course_cells and bool(imported_course.get("conditions", {}).get("require_all_boosts", false))
+	var legacy_course_payload := {"format":"MECH_JOCKEYS_COURSE","version":1,"name":"Legacy Course","cells":course_validation["cells"]}
+	var legacy_course_code := "MJCF1:" + Marshalls.raw_to_base64(JSON.stringify(legacy_course_payload).to_utf8_buffer())
+	var legacy_course_compatibility: Dictionary = state.call("import_custom_course_code", legacy_course_code)
+	var legacy_course_compatibility_valid := bool(legacy_course_compatibility.get("valid", false)) and not bool(legacy_course_compatibility.get("conditions", {}).get("require_all_boosts", false))
+	var unsupported_objective_payload := {"format":"MECH_JOCKEYS_COURSE","version":2,"name":"Bad Objective","cells":course_validation["cells"],"conditions":{"unknown":true}}
+	var unsupported_objective_code := "MJCF2:" + Marshalls.raw_to_base64(JSON.stringify(unsupported_objective_payload).to_utf8_buffer())
+	var unsupported_objective_rejected := not bool((state.call("import_custom_course_code", unsupported_objective_code) as Dictionary).get("valid", false))
 	var malformed_course_code_rejected := not bool((state.call("import_custom_course_code", "MJCF1:not-valid-base64!") as Dictionary).get("valid", false))
 	var unsupported_course_payload := {"format":"MECH_JOCKEYS_COURSE","version":2,"name":"Smoke Test Course","cells":[{"x":0,"y":9,"tile":0},{"x":25,"y":8,"tile":3}]}
 	var unsupported_course_code := "MJCF1:" + Marshalls.raw_to_base64(JSON.stringify(unsupported_course_payload).to_utf8_buffer())
@@ -130,7 +140,7 @@ func _run_scene_smoke() -> void:
 	var extra_course_field_rejected := not bool((state.call("import_custom_course_code", extra_course_field_code) as Dictionary).get("valid", false))
 
 	var custom_course_deleted := bool(state.call("delete_custom_course", "smoke_test_course"))
-	var course_forge_valid := bool(course_validation.get("valid", false)) and int(course_validation.get("platforms", 0)) == 2 and int(course_validation.get("hazards", 0)) == 1 and int(course_validation.get("boosts", 0)) == 1 and missing_goal_rejected and missing_start_platform_rejected and out_of_bounds_rejected and invalid_tile_rejected and corrupt_course_data_rejected and course_roundtrip_valid and course_share_roundtrip and malformed_course_code_rejected and unsupported_course_version_rejected and duplicate_course_cells_rejected and extra_course_field_rejected and custom_course_deleted
+	var course_forge_valid := bool(course_validation.get("valid", false)) and int(course_validation.get("platforms", 0)) == 2 and int(course_validation.get("hazards", 0)) == 1 and int(course_validation.get("boosts", 0)) == 1 and missing_goal_rejected and missing_start_platform_rejected and out_of_bounds_rejected and invalid_tile_rejected and corrupt_course_data_rejected and course_roundtrip_valid and course_share_roundtrip and bool(all_boost_validation.get("valid", false)) and no_boost_objective_rejected and legacy_course_compatibility_valid and unsupported_objective_rejected and malformed_course_code_rejected and unsupported_course_version_rejected and duplicate_course_cells_rejected and extra_course_field_rejected and custom_course_deleted
 	if not course_forge_valid:
 		push_error("LOGIC_SMOKE_FAIL // Course Forge validation and persistent save/load")
 		quit(1)
