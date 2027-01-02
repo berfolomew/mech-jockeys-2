@@ -2009,6 +2009,18 @@ func complete_mission(mission_id: String, reward: int) -> void:
 	if organization_id.is_empty() or not organization_standing.has(organization_id):
 		push_error("MISSION_REWARD_FAIL // No valid organization mapping for " + mission_id)
 		return
+	var expected_location := ""
+	match organization_id:
+		"kestrel_relay_authority":
+			expected_location = "Kestrel Reach"
+		"vanta_salvage_cooperative":
+			expected_location = "Vanta Reach"
+		"ashfall_freehold":
+			expected_location = "Ashfall"
+		_:
+			return
+	if current_location != expected_location or not ["CONTROLLED", "HIGH-RISK"].has(active_mission_variant):
+		return
 	var previous_credits := credits
 	var previous_mission_count := mission_count
 	var previous_completed_missions := completed_missions.duplicate(true)
@@ -2026,7 +2038,8 @@ func complete_mission(mission_id: String, reward: int) -> void:
 	var high_risk_product := str(reward_profile.get("high_risk_product", ""))
 	var standing_product := str(reward_profile.get("standing_product", ""))
 	var support_id := str(reward_profile.get("support_id", ""))
-	completed_missions.append(mission_id)
+	if not completed_missions.has(mission_id):
+		completed_missions.append(mission_id)
 	mission_count += 1
 	credits += reward
 	record_morrow_event("Mission completed: " + mission_id.replace("_", " "), 2, false)
