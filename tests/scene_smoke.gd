@@ -2460,6 +2460,45 @@ func _run_scene_smoke() -> void:
 				push_error("LOGIC_SMOKE_FAIL // ENet host startup and clean session shutdown")
 				quit(1)
 				return
+			var loopback_host_root := Node.new()
+			loopback_host_root.name = "LoopbackHostRoot"
+			get_root().add_child(loopback_host_root)
+			var loopback_client_root := Node.new()
+			loopback_client_root.name = "LoopbackClientRoot"
+			get_root().add_child(loopback_client_root)
+			var loopback_host_api: MultiplayerAPI = MultiplayerAPI.create_default_interface()
+			var loopback_client_api: MultiplayerAPI = MultiplayerAPI.create_default_interface()
+			set_multiplayer(loopback_host_api, loopback_host_root.get_path())
+			set_multiplayer(loopback_client_api, loopback_client_root.get_path())
+			var loopback_host := Node.new()
+			loopback_host.set_script(load("res://network_session.gd"))
+			loopback_host_root.add_child(loopback_host)
+			var loopback_client := Node.new()
+			loopback_client.set_script(load("res://network_session.gd"))
+			loopback_client_root.add_child(loopback_client)
+			await process_frame
+			var loopback_port := 24600
+			var loopback_host_started := false
+			while loopback_port < 24610 and not loopback_host_started:
+				loopback_host_started = bool(loopback_host.call("host", loopback_port))
+				if not loopback_host_started:
+					loopback_port += 1
+			var loopback_client_started := loopback_host_started and bool(loopback_client.call("join", "127.0.0.1", loopback_port))
+			for connection_attempt in range(120):
+				if loopback_client_started and bool(loopback_client.call("client_connected")) and bool(loopback_host.call("has_remote_peer")):
+					break
+				await create_timer(0.025).timeout
+			var loopback_client_connected := bool(loopback_client.call("client_connected"))
+			var loopback_host_peer := bool(loopback_host.call("has_remote_peer"))
+			var loopback_connection_valid := loopback_host_started and loopback_client_started and loopback_client_connected and loopback_host_peer
+			loopback_client.call("close_session")
+			loopback_host.call("close_session")
+			loopback_host_root.queue_free()
+			loopback_client_root.queue_free()
+			if not loopback_connection_valid:
+				push_error("LOGIC_SMOKE_FAIL // ENet loopback host/client handshake host=%s client=%s connected=%s host_peer=%s" % [str(loopback_host_started), str(loopback_client_started), str(loopback_client_connected), str(loopback_host_peer)])
+				quit(1)
+				return
 		if scene_path == "res://mission_board.tscn":
 			var contracts: Array = instance.call("contract_catalog")
 			var saved_daily_mission_flag := bool(state.get("mission_used_today"))
