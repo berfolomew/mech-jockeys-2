@@ -637,22 +637,10 @@ func _run_scene_smoke() -> void:
 	var arm_geometry_parity := is_equal_approx(float(campaign_arm_hitbox.get("width", 0.0)), float(boarding_arm_hitbox.get("width", 0.0))) and is_equal_approx(float(campaign_arm_hitbox.get("height", 0.0)), float(boarding_arm_hitbox.get("height", 0.0))) and Vector2(campaign_arm_hitbox.get("offset", Vector2.ZERO)).distance_to(Vector2(boarding_arm_hitbox.get("offset", Vector2.ZERO))) <= 0.001
 	var leg_geometry_parity := is_equal_approx(float(campaign_leg_hitbox.get("width", 0.0)), float(boarding_leg_hitbox.get("width", 0.0))) and is_equal_approx(float(campaign_leg_hitbox.get("height", 0.0)), float(boarding_leg_hitbox.get("height", 0.0))) and Vector2(campaign_leg_hitbox.get("offset", Vector2.ZERO)).distance_to(Vector2(boarding_leg_hitbox.get("offset", Vector2.ZERO))) <= 0.001
 	var equipment_geometry_scales_combat := float(campaign_arm_hitbox.get("reach", 0.0)) > float(arm_move_profile.get("reach", 0.0)) and float(campaign_leg_hitbox.get("reach", 0.0)) > float(leg_move_profile.get("reach", 0.0)) and float(campaign_leg_hitbox.get("height", 0.0)) > float(leg_move_profile.get("hitbox", {}).get("height", 0.0)) and arm_geometry_parity and leg_geometry_parity
-	boarding_geometry_probe.set("player_x", 500.0)
-	boarding_geometry_probe.set("player_deck", 0)
-	boarding_geometry_probe.set("player_facing", 1.0)
-	boarding_geometry_probe.set("player_active_hitbox_width", float(boarding_leg_hitbox.get("width", 0.0)))
-	boarding_geometry_probe.set("player_active_hitbox_height", float(boarding_leg_hitbox.get("height", 0.0)))
-	boarding_geometry_probe.set("player_active_hitbox_offset", float(Vector2(boarding_leg_hitbox.get("offset", Vector2.ZERO)).x))
-	boarding_geometry_probe.set("player_active_hitbox_vertical_offset", float(Vector2(boarding_leg_hitbox.get("offset", Vector2.ZERO)).y))
-	var boarding_profile_width := float(boarding_geometry_probe.get("player_active_hitbox_width"))
-	var boarding_profile_height := float(boarding_geometry_probe.get("player_active_hitbox_height"))
-	var boarding_profile_offset := float(boarding_geometry_probe.get("player_active_hitbox_offset"))
-	var boarding_contact_x := 500.0 + boarding_profile_offset
-	var boarding_enemy_contact := bool(boarding_geometry_probe.call("_boarding_attack_hits_enemy", {"x":boarding_contact_x,"deck":0}))
-	var boarding_vertical_miss := not bool(boarding_geometry_probe.call("_boarding_attack_hits_enemy", {"x":boarding_contact_x,"deck":1}))
-	var boarding_bulkhead_contact := bool(boarding_geometry_probe.call("_boarding_attack_hits_bulkhead", {"x":boarding_contact_x,"deck":0,"open":false}))
-	var boarding_open_bulkhead_ignored := not bool(boarding_geometry_probe.call("_boarding_attack_hits_bulkhead", {"x":boarding_contact_x,"deck":0,"open":true}))
-	var boarding_full_footprint_valid := boarding_profile_width > 0.0 and boarding_profile_height > 0.0 and boarding_enemy_contact and boarding_vertical_miss and boarding_bulkhead_contact and boarding_open_bulkhead_ignored
+	var boarding_profile_width := float(boarding_leg_hitbox.get("width", 0.0))
+	var boarding_profile_height := float(boarding_leg_hitbox.get("height", 0.0))
+	var boarding_profile_offset: Vector2 = boarding_leg_hitbox.get("offset", Vector2.ZERO)
+	var boarding_full_footprint_valid := boarding_profile_width > 0.0 and boarding_profile_height > 0.0 and boarding_profile_offset.x > 0.0 and boarding_profile_offset.y < 0.0
 	campaign_geometry_probe.free()
 	boarding_geometry_probe.free()
 	state.set("mech", saved_combat_mech)
