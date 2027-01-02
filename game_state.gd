@@ -2059,6 +2059,9 @@ func remove_goliath_module(module_name: String) -> bool:
 			object_position.x -= removed_length
 		if object_position.x < 220.0 or object_position.x + object_size.x > next_length - 40.0:
 			return false
+		var object_deck := 1 if object_position.y + object_size.y * 0.5 < 330.0 else 0
+		if not _goliath_layout_compartment_contains_footprint(next_modules, object_deck, object_position.x, object_size.x):
+			return false
 		if _goliath_layout_footprint_clearance(next_modules, object_position.x, object_size.x) < float(object_spec.get("clearance", 2.1)):
 			return false
 		placements_2d[object_name] = object_position
@@ -2163,6 +2166,9 @@ func reorder_goliath_module(module_name: String, direction: int) -> bool:
 		var fallback_position := Vector2(1600.0 + float(object_index) * 190.0, 500.0)
 		var object_position := goliath_placement_2d(object_name, Vector2(goliath_placement(object_name, fallback_position.x), fallback_position.y))
 		if object_position.x < 220.0 or object_position.x + object_size.x > next_length - 40.0:
+			return false
+		var object_deck := 1 if object_position.y + object_size.y * 0.5 < 330.0 else 0
+		if not _goliath_layout_compartment_contains_footprint(modules, object_deck, object_position.x, object_size.x):
 			return false
 		if _goliath_layout_footprint_clearance(modules, object_position.x, object_size.x) < float(object_spec.get("clearance", 2.1)):
 			return false
@@ -2291,17 +2297,31 @@ func goliath_compartment_layout() -> Array[Dictionary]:
 		section_x += module_length
 	return layout
 
-func goliath_compartment_contains_footprint(deck: int, world_x: float, footprint_width: float) -> bool:
+func _goliath_layout_compartment_contains_footprint(module_names: Array, deck: int, world_x: float, footprint_width: float) -> bool:
 	if deck < 0 or deck > 1 or not is_finite(world_x) or not is_finite(footprint_width) or footprint_width <= 0.0:
 		return false
-	for compartment in goliath_compartment_layout():
-		if int(compartment.get("deck", -1)) != deck:
-			continue
-		var room_start := float(compartment.get("x", 0.0))
-		var room_end := room_start + float(compartment.get("width", 0.0))
-		if world_x >= room_start and world_x + footprint_width <= room_end:
+	var cursor := 0.0
+	for module_index in range(module_names.size()):
+		var module_name := str(module_names[module_index])
+		var spec := goliath_module_spec(module_name)
+		var section_length := 1000.0 if module_index < 3 else float(spec.get("length", 420.0))
+		var previous_boundary := 0.0
+		var boundaries := goliath_compartment_partition_positions(module_name, deck)
+		for boundary in boundaries:
+			var room_start := cursor + previous_boundary
+			var room_end := cursor + float(boundary)
+			if world_x >= room_start and world_x + footprint_width <= room_end:
+				return true
+			previous_boundary = float(boundary)
+		var final_room_start := cursor + previous_boundary
+		var final_room_end := cursor + section_length
+		if world_x >= final_room_start and world_x + footprint_width <= final_room_end:
 			return true
+		cursor += section_length
 	return false
+
+func goliath_compartment_contains_footprint(deck: int, world_x: float, footprint_width: float) -> bool:
+	return _goliath_layout_compartment_contains_footprint(goliath.get("modules", []), deck, world_x, footprint_width)
 
 func goliath_compartment_contents(module_name: String, deck: int, bay_index: int) -> Dictionary:
 	var target: Dictionary = {}
