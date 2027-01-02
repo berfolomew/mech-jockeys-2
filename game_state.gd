@@ -2289,9 +2289,6 @@ func set_goliath_compartment_role(module_name: String, deck: int, bay_index: int
 	var modules: Array = goliath.get("modules", [])
 	if not modules.has(module_name) or deck < 0 or deck > 1 or not GOLIATH_COMPARTMENT_ROLES.has(role):
 		return false
-	var module_spec := goliath_module_spec(module_name)
-	var module_index := modules.find(module_name)
-	var module_length := 1000.0 if module_index < 3 else float(module_spec.get("length", 420.0))
 	var bay_count := goliath_compartment_partition_positions(module_name, deck).size() + 1
 	if bay_index < 0 or bay_index >= bay_count:
 		return false
