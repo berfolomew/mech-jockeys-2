@@ -794,6 +794,21 @@ func _compartment_wall_render_records() -> Array[Dictionary]:
 			})
 	return records
 
+func _module_contour_offset_at(spec: Dictionary, contour_key: String, normalized_x: float) -> float:
+	var contour: Array = spec.get(contour_key, [])
+	if contour.size() < 2:
+		return 0.0
+	var x_key := "geometry_lower_contour_x" if contour_key == "geometry_lower_contour" else "geometry_contour_x"
+	var x_positions: Array = spec.get(x_key, spec.get("geometry_contour_x", []))
+	var sample_x := clampf(normalized_x, 0.0, 100.0)
+	for index in range(contour.size() - 1):
+		var left_x := float(x_positions[index]) if x_positions.size() == contour.size() else 100.0 * float(index) / float(contour.size() - 1)
+		var right_x := float(x_positions[index + 1]) if x_positions.size() == contour.size() else 100.0 * float(index + 1) / float(contour.size() - 1)
+		if sample_x <= right_x:
+			var amount := clampf((sample_x - left_x) / maxf(0.001, right_x - left_x), 0.0, 1.0)
+			return lerpf(float(contour[index]), float(contour[index + 1]), amount)
+	return float(contour[contour.size() - 1])
+
 func _draw_compartment_architecture() -> void:
 	for record in _compartment_wall_render_records():
 		var boundary_x := float(record.get("boundary_x", 0.0)) - camera_x
@@ -1931,6 +1946,7 @@ func _draw() -> void:
 		var contour: Array = module_spec.get("geometry_contour", [])
 		var contour_x_positions: Array = module_spec.get("geometry_contour_x", [])
 		var lower_contour: Array = module_spec.get("geometry_lower_contour", [])
+		var lower_contour_x_positions: Array = module_spec.get("geometry_lower_contour_x", contour_x_positions)
 		if contour.size() >= 3 and contour.size() <= 64:
 			var contour_points := PackedVector2Array()
 			for contour_index in range(contour.size()):
@@ -1942,8 +1958,8 @@ func _draw() -> void:
 			if lower_contour.size() == contour.size():
 				for lower_index in range(lower_contour.size() - 1, -1, -1):
 					var lower_normalized_x := float(lower_index) / float(lower_contour.size() - 1)
-					if contour_x_positions.size() == lower_contour.size():
-						lower_normalized_x = clampf(float(contour_x_positions[lower_index]) / 100.0, 0.0, 1.0)
+					if lower_contour_x_positions.size() == lower_contour.size():
+						lower_normalized_x = clampf(float(lower_contour_x_positions[lower_index]) / 100.0, 0.0, 1.0)
 					var lower_x := section_x + module_length * lower_normalized_x
 					contour_points.append(Vector2(lower_x, 505.0 + float(lower_contour[lower_index])))
 			else:
@@ -1961,7 +1977,7 @@ func _draw() -> void:
 						reinforcement_x_ratio = clampf(float(contour_x_positions[reinforcement_index]) / 100.0, 0.0, 1.0)
 					var reinforcement_x := section_x + module_length * reinforcement_x_ratio
 					var upper_y := 425.0 + float(contour[reinforcement_index])
-					var lower_y := 505.0 + float(lower_contour[reinforcement_index]) if lower_contour.size() == contour.size() else 505.0
+					var lower_y := 505.0 + _module_contour_offset_at(module_spec, "geometry_lower_contour", reinforcement_x_ratio * 100.0) if lower_contour.size() == contour.size() else 505.0
 					reinforcement_points.append(Vector2(reinforcement_x, lerpf(upper_y, lower_y, layer_ratio)))
 				draw_polyline(reinforcement_points, module_color.lightened(0.35), 2.0, false)
 		var geometry_parts: Array = module_spec.get("geometry_parts", [])
