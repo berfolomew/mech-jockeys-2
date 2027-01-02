@@ -348,8 +348,9 @@ func _process(delta: float) -> void:
 		runner_v.y += 1350.0 * delta
 		runner_x += runner_v.x * delta
 		_clamp_runner_to_course_bounds()
+		var previous_runner_y := runner_y
 		runner_y += runner_v.y * delta
-		_resolve_runner()
+		_resolve_runner(previous_runner_y)
 		if runner_y > 610.0:
 			runner_x = GRID_ORIGIN.x + CELL * 1.5
 			runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
@@ -363,34 +364,76 @@ func _clamp_runner_to_course_bounds() -> void:
 	if not is_equal_approx(previous_x, runner_x):
 		runner_v.x = 0.0
 
-func _runner_on_ground() -> bool:
-	var feet_y: int = int(floor((runner_y + 18.0 - GRID_ORIGIN.y) / CELL))
-	var cell_x: int = int(floor((runner_x - GRID_ORIGIN.x) / CELL))
-	var below: Vector2i = Vector2i(cell_x, feet_y)
-	return runner_v.y >= 0.0 and runner_y >= GRID_ORIGIN.y + feet_y * CELL - 18.0 and int(cells.get(below, -1)) == 0
+func _runner_overlaps_rect(rect: Rect2) -> bool:
+	var closest := Vector2(clampf(runner_x, rect.position.x, rect.end.x), clampf(runner_y, rect.position.y, rect.end.y))
+	return closest.distance_squared_to(Vector2(runner_x, runner_y)) <= 17.0 * 17.0
 
-func _resolve_runner() -> void:
+func _runner_on_ground() -> bool:
+	if runner_v.y < 0.0:
+		return false
+	var foot_row := int(floor((runner_y + 17.0 - GRID_ORIGIN.y) / CELL))
+	if foot_row < 0 or foot_row >= GRID_H:
+		return false
+	var min_col := clampi(int(floor((runner_x - 17.0 - GRID_ORIGIN.x) / CELL)), 0, GRID_W - 1)
+	var max_col := clampi(int(floor((runner_x + 17.0 - GRID_ORIGIN.x) / CELL)), 0, GRID_W - 1)
+	for cell_x in range(min_col, max_col + 1):
+		var tile_rect := Rect2(GRID_ORIGIN + Vector2(cell_x * CELL, foot_row * CELL), Vector2(CELL, CELL))
+		if int(cells.get(Vector2i(cell_x, foot_row), -1)) == 0 and runner_y + 17.0 >= tile_rect.position.y - 1.0 and runner_y + 17.0 <= tile_rect.position.y + 18.0 and _runner_overlaps_rect(tile_rect):
+			return true
+	return false
+
+func _resolve_runner(previous_y: float = INF) -> void:
 	if runner_v.y >= 0.0:
-		var foot_row: int = int(floor((runner_y + 18.0 - GRID_ORIGIN.y) / CELL))
-		var foot_col: int = int(floor((runner_x - GRID_ORIGIN.x) / CELL))
-		var support: int = int(cells.get(Vector2i(foot_col, foot_row), -1))
-		var tile_top: float = GRID_ORIGIN.y + foot_row * CELL
-		if support == 0 and runner_y + 18.0 >= tile_top:
-			runner_y = tile_top - 18.0
+		var min_col := clampi(int(floor((runner_x - 17.0 - GRID_ORIGIN.x) / CELL)), 0, GRID_W - 1)
+		var max_col := clampi(int(floor((runner_x + 17.0 - GRID_ORIGIN.x) / CELL)), 0, GRID_W - 1)
+		var foot_row := int(floor((runner_y + 17.0 - GRID_ORIGIN.y) / CELL))
+		var landing_top := INF
+		if foot_row >= 0 and foot_row < GRID_H:
+			for cell_x in range(min_col, max_col + 1):
+				if int(cells.get(Vector2i(cell_x, foot_row), -1)) != 0:
+					continue
+				var tile_top := GRID_ORIGIN.y + foot_row * CELL
+				var crossed_platform := is_finite(previous_y) and previous_y + 17.0 <= tile_top and runner_y + 17.0 >= tile_top
+				var already_supported := not is_finite(previous_y) and runner_y + 17.0 >= tile_top - 1.0 and runner_y + 17.0 <= tile_top + 18.0
+				if (crossed_platform or already_supported) and _runner_overlaps_rect(Rect2(GRID_ORIGIN + Vector2(cell_x * CELL, foot_row * CELL), Vector2(CELL, CELL))):
+					landing_top = minf(landing_top, tile_top)
+		if is_finite(landing_top):
+			runner_y = landing_top - 17.0
 			runner_v.y = 0.0
-	var gx: int = int(floor((runner_x - GRID_ORIGIN.x) / CELL))
-	var gy: int = int(floor((runner_y + 14.0 - GRID_ORIGIN.y) / CELL))
-	var tile: int = int(cells.get(Vector2i(gx, gy), -1))
-	if tile == 1:
+	var min_col := clampi(int(floor((runner_x - 17.0 - GRID_ORIGIN.x) / CELL)), 0, GRID_W - 1)
+	var max_col := clampi(int(floor((runner_x + 17.0 - GRID_ORIGIN.x) / CELL)), 0, GRID_W - 1)
+	var min_row := clampi(int(floor((runner_y - 17.0 - GRID_ORIGIN.y) / CELL)), 0, GRID_H - 1)
+	var max_row := clampi(int(floor((runner_y + 17.0 - GRID_ORIGIN.y) / CELL)), 0, GRID_H - 1)
+	var hazards: Array[Vector2i] = []
+	var boosts: Array[Vector2i] = []
+	var goals: Array[Vector2i] = []
+	for cell_y in range(min_row, max_row + 1):
+		for cell_x in range(min_col, max_col + 1):
+			var cell := Vector2i(cell_x, cell_y)
+			var tile := int(cells.get(cell, -1))
+			if tile < 1 or tile > 3:
+				continue
+			var tile_rect := Rect2(GRID_ORIGIN + Vector2(cell_x * CELL, cell_y * CELL), Vector2(CELL, CELL))
+			if not _runner_overlaps_rect(tile_rect):
+				continue
+			if tile == 1:
+				hazards.append(cell)
+			elif tile == 2:
+				boosts.append(cell)
+			elif tile == 3:
+				goals.append(cell)
+	if not hazards.is_empty():
 		runner_x = GRID_ORIGIN.x + CELL * 1.5
 		runner_y = GRID_ORIGIN.y + CELL * (GRID_H - 1) - 20.0
 		runner_v = Vector2.ZERO
 		play_message = "Hazard! Try a different route"
 		touch_jump = false
-	elif tile == 2:
-		activated_boosts[Vector2i(gx, gy)] = true
+		return
+	if not boosts.is_empty():
+		for boost_cell in boosts:
+			activated_boosts[boost_cell] = true
 		runner_v.y = -720.0
-	elif tile == 3:
+	if not goals.is_empty():
 		if bool(_current_course_conditions().get("require_all_boosts", false)):
 			var required_boosts := int(cells.values().count(2))
 			if activated_boosts.size() < required_boosts:
