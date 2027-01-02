@@ -1726,8 +1726,13 @@ func _commit_installation_position(index: int) -> void:
 		r.position = Vector2(snapped_x, snapped_y)
 		item["rect"] = r
 		interactables[index] = item
-		GameState.set_goliath_placement_2d(str(item["name"]), r.position)
-		notice = str(item["name"]) + " RELOCATED // POSITION AND WALL HEIGHT SAVED"
+		if GameState.set_goliath_placement_2d(str(item["name"]), r.position):
+			notice = str(item["name"]) + " RELOCATED // POSITION AND WALL HEIGHT SAVED"
+		else:
+			r.position = drag_start_position
+			item["rect"] = r
+			interactables[index] = item
+			notice = "PLACEMENT NOT SAVED // ORIGINAL POSITION RESTORED"
 	else:
 		r.position = drag_start_position
 		item["rect"] = r
