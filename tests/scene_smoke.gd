@@ -2996,6 +2996,15 @@ func _run_scene_smoke() -> void:
 			var rotation_failure_rolled_back: bool := int(failed_rotation_rect.size.x) == 80 and int(failed_rotation_rect.size.y) == 120 and failed_rotation_state == rotation_original_goliath.get("rotations_90", {}) and state.get("goliath").get("placements_2d", {}) == rotation_original_goliath.get("placements_2d", {})
 			state.set("profile_save_path", rotation_failure_path)
 			state.set("goliath", rotation_original_goliath.duplicate(true))
+			state.set("profile_save_path", "user://mj_missing_placement_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			arrange_test_instance.set("interactables", [{"name":"PLACEMENT TEST","rect":Rect2(720.0, 340.0, 80.0, 120.0),"interior_object":true,"mounting":"FLOOR"}])
+			arrange_test_instance.set("drag_start_position", Vector2(600.0, 340.0))
+			arrange_test_instance.call("_commit_installation_position", 0)
+			var failed_placement_items: Array = arrange_test_instance.get("interactables")
+			var failed_placement_rect: Rect2 = failed_placement_items[0]["rect"]
+			var placement_failure_rolled_back := failed_placement_rect.position.is_equal_approx(Vector2(600.0, 340.0)) and (state.get("goliath").get("placements_2d", {}) as Dictionary) == (rotation_original_goliath.get("placements_2d", {}) as Dictionary)
+			state.set("profile_save_path", rotation_failure_path)
+			state.set("goliath", rotation_original_goliath.duplicate(true))
 			arrange_test_instance.set("interactables", [{"name":"ROTATION TEST","rect":Rect2(600.0, 340.0, 80.0, 120.0),"interior_object":true,"mounting":"FLOOR"},{"name":"BLOCKING TEST","rect":Rect2(610.0, 350.0, 40.0, 40.0),"interior_object":true,"mounting":"FLOOR"}])
 			arrange_test_instance.set("selected_index", 0)
 			arrange_test_instance.call("_rotate_selected_interactable")
@@ -3057,7 +3066,7 @@ func _run_scene_smoke() -> void:
 			arrange_test_instance.set("interactables", original_arrange_items)
 			arrange_test_instance.queue_free()
 			await process_frame
-			if not goliath_touch_focus_release or not extra_connector_valid or not compartment_door_boarding_valid or not deck_path_valid or not cross_deck_door_blocks_transfer or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not rotation_failure_rolled_back or not blocked_rotation_valid or not reloaded_rotation_valid or not interior_position_persistence_valid or not interior_removal_valid or not connector_removal_blocked or not default_furnishing_valid:
+			if not goliath_touch_focus_release or not extra_connector_valid or not compartment_door_boarding_valid or not deck_path_valid or not cross_deck_door_blocks_transfer or not player_lift_valid or not arrange_cancel_valid or not furnishing_rotation_valid or not rotation_failure_rolled_back or not placement_failure_rolled_back or not blocked_rotation_valid or not reloaded_rotation_valid or not interior_position_persistence_valid or not interior_removal_valid or not connector_removal_blocked or not default_furnishing_valid:
 				push_error("LOGIC_SMOKE_FAIL // Two-deck=%s lift=%s cancel=%s rotate=%s overlap_reject=%s reload=%s interior_position_save=%s interior_remove=%s connector_remove_block=%s default_place=%s door_set=%s door_route=%s door_breached=%s cross_deck_door=%s door_x=%.1f" % [str(extra_connector_valid and deck_path_valid), str(player_lift_valid), str(arrange_cancel_valid), str(furnishing_rotation_valid), str(blocked_rotation_valid), str(reloaded_rotation_valid), str(interior_position_persistence_valid), str(interior_removal_valid), str(connector_removal_blocked), str(default_furnishing_valid), str(door_closed_for_boarding), str(closed_door_detected), str(compartment_door_breached), str(cross_deck_door_blocks_transfer), door_screen_x])
 				quit(1)
 				return
