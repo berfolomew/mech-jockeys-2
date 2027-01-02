@@ -2,6 +2,7 @@ extends Node
 ## Shared progression and loadout state for every Mech Jockeys mode.
 
 const SAVE_PATH := "user://mech_jockeys_profile.cfg"
+var profile_save_path := SAVE_PATH
 const INVESTIGATION_CHOICES := {
 	"kestrel":["trace_timing","challenge_source","request_archive"],
 	"vanta":["reconcile_manifest","question_towline","negotiate_access"],
@@ -301,7 +302,7 @@ func _ready() -> void:
 	recalculate_mech_stats()
 	_refresh_daily_mission_slot()
 
-func record_morrow_event(event_text: String, rapport_delta: int = 0) -> void:
+func record_morrow_event(event_text: String, rapport_delta: int = 0, persist: bool = true) -> void:
 	var clean_event := event_text.strip_edges()
 	if clean_event.is_empty():
 		return
@@ -317,7 +318,8 @@ func record_morrow_event(event_text: String, rapport_delta: int = 0) -> void:
 		morrow_history.append("Morrow development milestone: " + milestone)
 		while morrow_history.size() > 8:
 			morrow_history.remove_at(0)
-	save_profile()
+	if persist:
+		save_profile()
 
 func morrow_development_stage_for_rapport(value: int) -> int:
 	if value >= 85:
@@ -532,8 +534,15 @@ func save_custom_course(course_name: String, course_cells: Dictionary, condition
 	var course_id := clean_name.to_lower().replace(" ", "_")
 	if not custom_courses.has(course_id) and custom_courses.size() >= 12:
 		return false
+	var had_previous := custom_courses.has(course_id)
+	var previous_entry: Variant = custom_courses.get(course_id, null)
 	custom_courses[course_id] = {"name":clean_name,"cells":validation.cells,"conditions":clean_conditions,"platforms":validation.platforms,"hazards":validation.hazards,"boosts":validation.boosts}
-	save_profile()
+	if not save_profile():
+		if had_previous:
+			custom_courses[course_id] = previous_entry
+		else:
+			custom_courses.erase(course_id)
+		return false
 	return true
 
 func get_custom_courses() -> Array[Dictionary]:
@@ -567,11 +576,14 @@ func load_custom_course(course_id: String) -> Dictionary:
 func delete_custom_course(course_id: String) -> bool:
 	if not custom_courses.has(course_id):
 		return false
+	var previous_entry: Variant = custom_courses[course_id]
 	custom_courses.erase(course_id)
-	save_profile()
+	if not save_profile():
+		custom_courses[course_id] = previous_entry
+		return false
 	return true
 
-func save_profile() -> void:
+func save_profile() -> bool:
 	var cfg := ConfigFile.new()
 	cfg.set_value("profile", "credits", credits)
 	cfg.set_value("profile", "current_location", current_location)
@@ -612,7 +624,7 @@ func save_profile() -> void:
 	cfg.set_value("profile", "investigation_notes", investigation_notes)
 	cfg.set_value("profile", "resolved_investigation_cases", resolved_investigation_cases)
 	cfg.set_value("profile", "custom_courses", custom_courses)
-	cfg.save(SAVE_PATH)
+	return cfg.save(profile_save_path) == OK
 
 func _sanitize_profile_dictionary(value: Variant, defaults: Dictionary) -> Dictionary:
 	var clean := defaults.duplicate(true)
@@ -1569,9 +1581,17 @@ func commission_generated_manufacturer_product(concept_id: String, category: Str
 	}
 	if not _commissioned_product_valid(product):
 		return false
+	var previous_morrow_history: Array[String] = morrow_history.duplicate()
+	var previous_morrow_rapport := morrow_rapport
+	var previous_morrow_arc_stage := morrow_arc_stage
 	commissioned_products.append(product)
-	record_morrow_event("Manufacturer concept commissioned into a " + selected_part + " " + category_label.to_lower() + ": " + family, 1)
-	save_profile()
+	record_morrow_event("Manufacturer concept commissioned into a " + selected_part + " " + category_label.to_lower() + ": " + family, 1, false)
+	if not save_profile():
+		commissioned_products.remove_at(commissioned_products.size() - 1)
+		morrow_history = previous_morrow_history
+		morrow_rapport = previous_morrow_rapport
+		morrow_arc_stage = previous_morrow_arc_stage
+		return false
 	return true
 func manufacturer_products() -> Array:
 	var products: Array = MANUFACTURER_PRODUCTS.duplicate(true)
