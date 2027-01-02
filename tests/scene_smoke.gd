@@ -2667,12 +2667,14 @@ func _run_scene_smoke() -> void:
 			var last_contour_control := instance.find_child("CustomHullContourExtra64", true, false) as SpinBox
 			var lower_contour_control := instance.find_child("CustomHullLowerContour08", true, false) as SpinBox
 			var last_lower_contour_control := instance.find_child("CustomHullLowerContour64", true, false) as SpinBox
+			var lower_contour_x_control := instance.find_child("CustomHullLowerContourX08", true, false) as SpinBox
+			var last_lower_contour_x_control := instance.find_child("CustomHullLowerContourX64", true, false) as SpinBox
 			var geometry_picker_f := instance.find_child("CustomHullGeometryPartF", true, false) as OptionButton
 			var geometry_picker_count := 0
 			for component_letter in ["A", "B", "C", "D", "E", "F"]:
 				if instance.find_child("CustomHullGeometryPart" + component_letter, true, false) is OptionButton:
 					geometry_picker_count += 1
-			var connector_controls_valid := front_offset_control != null and rear_offset_control != null and front_angle_control != null and rear_angle_control != null and passage_width_control != null and geometry_layer_control != null and fabrication_quote != null and geometry_layer_control.min_value == 0.0 and geometry_layer_control.max_value == 8.0 and contour_front_control != null and contour_front_quarter_control != null and contour_center_control != null and contour_rear_quarter_control != null and contour_front_sixth_control != null and contour_rear_sixth_control != null and contour_rear_control != null and add_contour_vertex != null and remove_contour_vertex != null and contour_count_label != null and extra_contour_control != null and contour_x_control != null and last_contour_control != null and lower_contour_control != null and last_lower_contour_control != null and geometry_picker_f != null and geometry_picker_count == 6
+			var connector_controls_valid := front_offset_control != null and rear_offset_control != null and front_angle_control != null and rear_angle_control != null and passage_width_control != null and geometry_layer_control != null and fabrication_quote != null and geometry_layer_control.min_value == 0.0 and geometry_layer_control.max_value == 8.0 and contour_front_control != null and contour_front_quarter_control != null and contour_center_control != null and contour_rear_quarter_control != null and contour_front_sixth_control != null and contour_rear_sixth_control != null and contour_rear_control != null and add_contour_vertex != null and remove_contour_vertex != null and contour_count_label != null and extra_contour_control != null and contour_x_control != null and last_contour_control != null and lower_contour_control != null and last_lower_contour_control != null and lower_contour_x_control != null and last_lower_contour_x_control != null and geometry_picker_f != null and geometry_picker_count == 6
 			if connector_controls_valid:
 				geometry_layer_control.value = 4.0
 				var reinforcement_quote_valid := fabrication_quote.text.contains("4 REINFORCEMENT LAYERS")
@@ -2680,11 +2682,12 @@ func _run_scene_smoke() -> void:
 				connector_controls_valid = connector_controls_valid and reinforcement_quote_valid
 				add_contour_vertex.emit_signal("pressed")
 				var extra_field := extra_contour_control.get_parent() as Control
-				var expanded_contour_ui := extra_field != null and extra_field.visible and contour_count_label.text == "8 / 64 TOP VERTICES"
+				var expanded_contour_ui := extra_field != null and extra_field.visible and contour_count_label.text == "8 / 64 PAIRED TOP / LOWER VERTICES"
 				var expanded_horizontal_vertex_ui := (contour_x_control.get_parent() as Control).visible
 				var expanded_lower_vertex_ui := (lower_contour_control.get_parent() as Control).visible
+				var expanded_lower_horizontal_ui := (lower_contour_x_control.get_parent() as Control).visible
 				remove_contour_vertex.emit_signal("pressed")
-				connector_controls_valid = expanded_contour_ui and expanded_horizontal_vertex_ui and expanded_lower_vertex_ui and extra_field != null and not extra_field.visible and contour_count_label.text == "7 / 64 TOP VERTICES"
+				connector_controls_valid = expanded_contour_ui and expanded_horizontal_vertex_ui and expanded_lower_vertex_ui and expanded_lower_horizontal_ui and extra_field != null and not extra_field.visible and not (lower_contour_x_control.get_parent() as Control).visible and contour_count_label.text == "7 / 64 PAIRED TOP / LOWER VERTICES"
 			if not connector_controls_valid:
 				push_error("SCENE_SMOKE_FAIL // Hull Assembly Bay dimensional connector joint editor")
 				quit(1)
@@ -2712,6 +2715,28 @@ func _run_scene_smoke() -> void:
 			instance.set("enemies", saved_shield_enemies)
 			var shield_coverage_valid := shield_same_squad_cover and shield_cross_deck_blocked and shield_cross_squad_blocked and str(shield_bearer_profile.get("role", "")) == "SHIELD_BEARER"
 			var independent_squads_valid := int(instance.call("_boarder_squad_id", 0, 2)) == 20 and int(instance.call("_boarder_squad_id", 4, 2)) == 21 and bool(instance.call("_boarder_is_coordinator", 0)) and bool(instance.call("_boarder_is_coordinator", 4)) and not bool(instance.call("_boarder_is_coordinator", 3))
+			var original_multi_squad_goliath: Dictionary = state.get("goliath").duplicate(true)
+			var multi_squad_goliath: Dictionary = original_multi_squad_goliath.duplicate(true)
+			var multi_squad_installed: Array = multi_squad_goliath.get("installed", []).duplicate()
+			for tactical_target in ["Command Uplink", "Bulkhead Grid", "Shield Projector"]:
+				if not multi_squad_installed.has(tactical_target):
+					multi_squad_installed.append(tactical_target)
+			multi_squad_goliath["installed"] = multi_squad_installed
+			var multi_squad_integrity: Dictionary = multi_squad_goliath.get("installation_integrity", {}).duplicate(true)
+			for tactical_target in ["Command Uplink", "Bulkhead Grid", "Shield Projector"]:
+				multi_squad_integrity[tactical_target] = 100
+			multi_squad_goliath["installation_integrity"] = multi_squad_integrity
+			state.set("goliath", multi_squad_goliath)
+			var original_multi_squad_enemies: Array[Dictionary] = instance.get("enemies").duplicate(true)
+			var multi_squad_enemies: Array[Dictionary] = [{"coordinator":true,"squad_id":0,"target_installation":"Command Uplink"}]
+			instance.set("enemies", multi_squad_enemies)
+			var second_squad_target := str(instance.call("_preferred_installation_target", "COORDINATOR", 1))
+			multi_squad_enemies.append({"coordinator":true,"squad_id":1,"target_installation":second_squad_target})
+			instance.set("enemies", multi_squad_enemies)
+			var third_squad_target := str(instance.call("_preferred_installation_target", "COORDINATOR", 2))
+			var multi_squad_targeting_valid := str(instance.call("_squad_strategy", 0)) == "COMMAND_STRIKE" and str(instance.call("_squad_strategy", 1)) == "BREACH" and str(instance.call("_squad_strategy", 2)) == "SUPPRESSION" and second_squad_target == "Bulkhead Grid" and third_squad_target == "Shield Projector" and int(instance.call("_squad_target_load", "Command Uplink", 2)) == 1 and int(instance.call("_squad_target_load", "Bulkhead Grid", 2)) == 1
+			instance.set("enemies", original_multi_squad_enemies)
+			state.set("goliath", original_multi_squad_goliath)
 			var first_squad_lift := float(instance.call("_elevator_x_for_squad", 500.0, 500.0, 0, [400.0, 600.0]))
 			var second_squad_lift := float(instance.call("_elevator_x_for_squad", 500.0, 500.0, 1, [400.0, 600.0]))
 			var single_lift_fallback := float(instance.call("_elevator_x_for_squad", 500.0, 500.0, 1, [450.0]))
@@ -2779,14 +2804,14 @@ func _run_scene_smoke() -> void:
 			var healed_boarders: Array = instance.get("enemies")
 			var medic_healing_valid := medic_heal_triggered and absf(float(healed_boarders[1].get("hp", 0.0)) - 21.0) < 0.001 and absf(float(healed_boarders[2].get("hp", 0.0)) - 39.0) < 0.001 and absf(float(healed_boarders[3].get("hp", 0.0)) - 10.0) < 0.001 and absf(float(healed_boarders[4].get("hp", 0.0)) - 10.0) < 0.001
 			instance.set("enemies", original_medic_enemies)
-			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and str(marksman_profile.get("role", "")) == "MARKSMAN" and marksman_fired and swept_boarding_projectile_hit and swept_hostile_projectile_hit and shield_coverage_valid and independent_squads_valid and medic_healing_valid and jammer_pressure_active and jammer_pressure_deck_local and squad_lift_spread_valid
+			var new_specialist_roles_valid := str(medic_profile.get("role", "")) == "MEDIC" and str(jammer_profile.get("role", "")) == "JAMMER" and str(marksman_profile.get("role", "")) == "MARKSMAN" and marksman_fired and swept_boarding_projectile_hit and swept_hostile_projectile_hit and shield_coverage_valid and independent_squads_valid and multi_squad_targeting_valid and medic_healing_valid and jammer_pressure_active and jammer_pressure_deck_local and squad_lift_spread_valid
 			var saboteur_tint: Color = instance.call("_boarder_tint", "SABOTEUR")
 			var demolitionist_tint: Color = instance.call("_boarder_tint", "DEMOLITIONIST")
 			var marksman_tint: Color = instance.call("_boarder_tint", "MARKSMAN")
 			var jammer_tint: Color = instance.call("_boarder_tint", "JAMMER")
 			var specialist_visuals_valid: bool = not saboteur_tint.is_equal_approx(demolitionist_tint) and not demolitionist_tint.is_equal_approx(instance.call("_boarder_tint", "HEAVY")) and not marksman_tint.is_equal_approx(jammer_tint) and not instance.call("_boarder_tint", "SHIELD_BEARER").is_equal_approx(marksman_tint)
 			if not specialist_roles_valid or not new_specialist_roles_valid or not specialist_visuals_valid:
-				push_error("LOGIC_SMOKE_FAIL // Boarding roles base=%s new=%s visuals=%s marksman=%s swept=%s hostile_swept=%s medic=%s jammer=%s" % [str(specialist_roles_valid), str(new_specialist_roles_valid), str(specialist_visuals_valid), str(marksman_fired), str(swept_boarding_projectile_hit), str(swept_hostile_projectile_hit), str(medic_healing_valid), str(jammer_pressure_active and jammer_pressure_deck_local)] + " notice=" + str(instance.get("notice")) + " proj=" + str((instance.get("boarding_projectiles") as Array).size()))
+				push_error("LOGIC_SMOKE_FAIL // Boarding roles base=%s new=%s visuals=%s marksman=%s swept=%s hostile_swept=%s medic=%s jammer=%s" % [str(specialist_roles_valid), str(new_specialist_roles_valid), str(specialist_visuals_valid), str(marksman_fired), str(swept_boarding_projectile_hit), str(swept_hostile_projectile_hit), str(medic_healing_valid), str(jammer_pressure_active and jammer_pressure_deck_local)] + " notice=" + str(instance.get("notice")) + " targets=" + str([second_squad_target, third_squad_target]) + " proj=" + str((instance.get("boarding_projectiles") as Array).size()))
 				quit(1)
 				return
 			var boarding_touch := InputEventScreenTouch.new()
