@@ -173,7 +173,7 @@ func _refresh() -> void:
 		row.add_child(remove)
 	body.add_child(_heading("CUSTOM SECTION FABRICATION // OWNER-DESIGNED GEOMETRY"))
 	var custom_note := Label.new()
-	custom_note.text = "Design a new hull segment with a selected manufacturer, material, structural profile, physical dimensions and hardpoint rating. Custom sections join the same persistent assembly sequence and must fit remaining capacity."
+	custom_note.text = "Design a new hull segment with a selected manufacturer, material, structural profile, physical dimensions, hardpoint rating and zero to eight internal reinforcement layers. Custom sections join the same persistent assembly sequence and must fit remaining capacity."
 	custom_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	custom_note.add_theme_color_override("font_color", Color("#a8bad0"))
 	body.add_child(custom_note)
