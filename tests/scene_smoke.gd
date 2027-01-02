@@ -101,6 +101,10 @@ func _run_scene_smoke() -> void:
 	var world_foundry_transport_valid := direct_agent_parse_valid == direct_agent_payload and wrapped_agent_parse_valid == direct_agent_payload and fenced_agent_parse_valid == direct_agent_payload and malformed_agent_response.is_empty() and foundry_probe.find_child("WorldFoundryRunAgent", true, false) != null and foundry_probe.find_child("WorldFoundryAgentEndpoint", true, false) != null and agent_transport_hardened and agent_https_endpoint_accepted and agent_loopback_http_accepted and agent_remote_http_rejected and foundry_seed_snapshot_valid
 	foundry_probe.queue_free()
 	await process_frame
+	if not world_foundry_transport_valid:
+		push_error("LOGIC_SMOKE_FAIL // World Foundry direct/wrapped/fenced agent response parsing or endpoint controls")
+		quit(1)
+		return
 	var market_saved_approved: Array = state.get("approved_generated_content").duplicate(true)
 	var market_saved_commissioned: Array = state.get("commissioned_products").duplicate(true)
 	var market_saved_morrow_history: Array = state.get("morrow_history").duplicate(true)
@@ -129,6 +133,7 @@ func _run_scene_smoke() -> void:
 			market_probe.call("_update_commission_button", 2, market_test_concept_id, market_picker, market_button)
 			market_picker_valid = market_button.text == "COMMISSION ARMS // 260 CR" and not market_button.disabled
 			market_probe.call("_commission_concept", market_test_concept_id, market_picker)
+			await process_frame
 			var commissioned_id := "commissioned_" + market_test_concept_id.to_lower().replace("-", "_").replace(" ", "_") + "_arms"
 			var commissioned_spec: Dictionary = state.call("manufacturer_product_spec", commissioned_id)
 			var refreshed_button := market_probe.find_child("CommissionButton_" + market_test_concept_id.replace("-", "_"), true, false) as Button
@@ -141,10 +146,6 @@ func _run_scene_smoke() -> void:
 	state.call("save_profile")
 	if not market_picker_valid or not market_commission_valid:
 		push_error("LOGIC_SMOKE_FAIL // Manufacturer Network five-category picker and ARMS commissioning // candidate=%s picker=%s commissioned=%s" % [str(market_candidate_validation), str(market_picker_valid), str(market_commission_valid)])
-		quit(1)
-		return
-	if not world_foundry_transport_valid:
-		push_error("LOGIC_SMOKE_FAIL // World Foundry direct/wrapped/fenced agent response parsing or endpoint controls")
 		quit(1)
 		return
 	var course_cells := {Vector2i(0,9):0,Vector2i(1,9):0,Vector2i(10,8):1,Vector2i(12,8):2,Vector2i(25,8):3}
