@@ -2337,6 +2337,35 @@ func goliath_compartment_partition_positions(module_name: String, deck: int) -> 
 		clean_positions.append(position)
 	return clean_positions
 
+func _goliath_partition_crosses_placement(module_name: String, deck: int, local_position: float) -> bool:
+	var modules: Array = goliath.get("modules", [])
+	var module_index := modules.find(module_name)
+	if module_index < 0:
+		return true
+	var module_start := 0.0
+	for index in range(module_index):
+		module_start += 1000.0 if index < 3 else float(goliath_module_spec(str(modules[index])).get("length", 420.0))
+	var world_boundary := module_start + local_position
+	var interior_objects: Array = goliath.get("interior_objects", [])
+	for object_index in range(interior_objects.size()):
+		var object_name := str(interior_objects[object_index])
+		var object_spec := goliath_interior_object_spec(object_name)
+		var object_size: Vector2 = object_spec.get("size", Vector2(120.0, 100.0))
+		var object_position := goliath_placement_2d(object_name, Vector2(1600.0 + float(object_index) * 190.0, 500.0))
+		var object_deck := 1 if object_position.y + object_size.y * 0.5 < 330.0 else 0
+		if object_deck == deck and object_position.x < world_boundary and object_position.x + object_size.x > world_boundary:
+			return true
+	var placements: Dictionary = goliath.get("placements_2d", {})
+	for installation in goliath.get("installed", []):
+		var placement_key := str(installation).to_upper()
+		if not placements.has(placement_key) or not placements[placement_key] is Vector2:
+			continue
+		var installation_position: Vector2 = placements[placement_key]
+		var installation_deck := 1 if installation_position.y < 330.0 else 0
+		if installation_deck == deck and installation_position.x < world_boundary and installation_position.x + 145.0 > world_boundary:
+			return true
+	return false
+
 func add_goliath_compartment_partition(module_name: String, deck: int, local_position: float) -> bool:
 	var modules: Array = goliath.get("modules", [])
 	var module_index := modules.find(module_name)
@@ -2350,26 +2379,8 @@ func add_goliath_compartment_partition(module_name: String, deck: int, local_pos
 	for boundary in boundaries:
 		if absf(local_position - boundary) < 180.0:
 			return false
-	var module_start := 0.0
-	for index in range(module_index):
-		module_start += 1000.0 if index < 3 else float(goliath_module_spec(str(modules[index])).get("length", 420.0))
-	for object_index in range((goliath.get("interior_objects", []) as Array).size()):
-		var object_name := str((goliath.get("interior_objects", []) as Array)[object_index])
-		var object_spec := goliath_interior_object_spec(object_name)
-		var object_size: Vector2 = object_spec.get("size", Vector2(120.0, 100.0))
-		var object_position := goliath_placement_2d(object_name, Vector2(1600.0 + float(object_index) * 190.0, 500.0))
-		var object_deck := 1 if object_position.y + object_size.y * 0.5 < 330.0 else 0
-		if object_deck == deck and object_position.x < module_start + local_position and object_position.x + object_size.x > module_start + local_position:
-			return false
-	for installation in goliath.get("installed", []):
-		var placement_key := str(installation).to_upper()
-		var placements: Dictionary = goliath.get("placements_2d", {})
-		if not placements.has(placement_key) or not placements[placement_key] is Vector2:
-			continue
-		var installation_position: Vector2 = placements[placement_key]
-		var installation_deck := 1 if installation_position.y < 330.0 else 0
-		if installation_deck == deck and installation_position.x < module_start + local_position and installation_position.x + 145.0 > module_start + local_position:
-			return false
+	if _goliath_partition_crosses_placement(module_name, deck, local_position):
+		return false
 	var split_bay_index := 0
 	for boundary in boundaries:
 		if local_position > boundary:
@@ -2448,7 +2459,7 @@ func set_goliath_compartment_partition(module_name: String, deck: int, boundary_
 	var boundaries := goliath_compartment_partition_positions(module_name, deck)
 	var minimum := 180.0 if boundary_index == 0 else boundaries[boundary_index - 1] + 180.0
 	var maximum := module_length - 180.0 if boundary_index == boundaries.size() - 1 else boundaries[boundary_index + 1] - 180.0
-	if local_position < minimum or local_position > maximum:
+	if local_position < minimum or local_position > maximum or _goliath_partition_crosses_placement(module_name, deck, local_position):
 		return false
 	boundaries[boundary_index] = local_position
 	var previous_positions: Dictionary = goliath.get("compartment_partition_positions", {}).duplicate(true)
