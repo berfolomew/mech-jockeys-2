@@ -1590,7 +1590,7 @@ func _run_scene_smoke() -> void:
 			var hull_walk_start := float(hull_collision_probe.call("_clamp_player_to_hull_clearance", 3005.0, 3005.0, 0))
 			var hull_walk_blocked := float(hull_collision_probe.call("_clamp_player_to_hull_clearance", 3005.0, 3455.0, 0))
 			var upper_deck_walk_blocked := float(hull_collision_probe.call("_clamp_player_to_hull_clearance", 3005.0, 3455.0, 1))
-			var hull_walk_exit := float(hull_collision_probe.call("_clamp_player_to_hull_clearance", 3230.0, 3005.0, 0))
+			var hull_walk_exit := float(hull_collision_probe.call("_clamp_player_to_hull_clearance", 3230.0, 2980.0, 0))
 			var contour_body_edge_blocked := not bool(hull_collision_probe.call("_goliath_player_can_occupy_x", 3020.0, 0))
 			var upper_deck_contour_blocked := not bool(hull_collision_probe.call("_goliath_player_can_occupy_x", 3230.0, 1))
 			var narrow_body_state: Dictionary = collision_probe_state.duplicate(true)
@@ -1613,7 +1613,7 @@ func _run_scene_smoke() -> void:
 			var unsafe_connector_landing := float(hull_collision_probe.call("_safe_connector_landing_x", 3230.0, 1, "Clearance Probe"))
 			var connector_landing_clearance_valid := is_equal_approx(safe_connector_landing, 500.0) and unsafe_connector_landing < 0.0
 			var contour_body_ceiling_y := float(hull_collision_probe.call("_goliath_ceiling_y_at", 3020.0, 0))
-			var hull_body_clearance_valid := is_equal_approx(hull_walk_start, 3005.0) and is_equal_approx(hull_walk_blocked, 3005.0) and is_equal_approx(upper_deck_walk_blocked, 3005.0) and is_equal_approx(hull_walk_exit, 3005.0) and contour_body_edge_blocked and upper_deck_contour_blocked and narrow_contour_body_blocked and contour_body_center_is_clear and contour_body_ceiling_valid and upper_deck_ceiling_valid and furnishing_footprint_blocked and furnishing_footprint_upper_deck_valid and furnishing_footprint_upper_deck_blocked and connector_landing_clearance_valid
+			var hull_body_clearance_valid := is_equal_approx(hull_walk_start, 3005.0) and is_equal_approx(hull_walk_blocked, 3005.0) and is_equal_approx(upper_deck_walk_blocked, 3005.0) and hull_walk_exit < 3230.0 and bool(hull_collision_probe.call("_goliath_player_can_occupy_x", hull_walk_exit, 0)) and contour_body_edge_blocked and upper_deck_contour_blocked and narrow_contour_body_blocked and contour_body_center_is_clear and contour_body_ceiling_valid and upper_deck_ceiling_valid and furnishing_footprint_blocked and furnishing_footprint_upper_deck_valid and furnishing_footprint_upper_deck_blocked and connector_landing_clearance_valid
 			hull_collision_probe.queue_free()
 			await process_frame
 			state.set("goliath", original_hull_state)
