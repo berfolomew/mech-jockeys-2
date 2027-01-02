@@ -469,6 +469,35 @@ func _run_scene_smoke() -> void:
 		push_error("LOGIC_SMOKE_FAIL // Hull/Pilot repair persistence rollback hull=%s/%s pilot=%s/%s" % [str(failed_hull_repair_rejected), str(failed_hull_repair_rolled_back), str(failed_pilot_repair_rejected), str(failed_pilot_repair_rolled_back)])
 		quit(1)
 		return
+	var upgrade_test_stat := ""
+	for candidate_stat in ["vision", "fabrication", "resource_intake"]:
+		if int(state.call("goliath_level", candidate_stat)) < 5:
+			upgrade_test_stat = candidate_stat
+			break
+	var upgrade_price_guard_valid := true
+	var failed_upgrade_rejected := true
+	var failed_upgrade_rolled_back := true
+	if not upgrade_test_stat.is_empty():
+		var upgrade_level := int(state.call("goliath_level", upgrade_test_stat))
+		var upgrade_base_cost := int({"vision":100,"fabrication":120,"resource_intake":140}[upgrade_test_stat])
+		var upgrade_cost := upgrade_level * upgrade_base_cost
+		var upgrade_goliath_before: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+		var upgrade_credits_before := int(state.get("credits"))
+		var upgrade_path_before := str(state.get("profile_save_path"))
+		upgrade_price_guard_valid = not bool(state.call("upgrade_goliath_stat", upgrade_test_stat, 0)) and (state.get("goliath") as Dictionary) == upgrade_goliath_before and int(state.get("credits")) == upgrade_credits_before
+		state.set("credits", maxi(5000, upgrade_credits_before))
+		state.set("profile_save_path", "user://mj_missing_goliath_upgrade_directory_%d/profile.cfg" % Time.get_ticks_usec())
+		failed_upgrade_rejected = not bool(state.call("upgrade_goliath_stat", upgrade_test_stat, upgrade_cost))
+		failed_upgrade_rolled_back = (state.get("goliath") as Dictionary) == upgrade_goliath_before and int(state.get("credits")) == 5000
+		state.set("profile_save_path", upgrade_path_before)
+		state.set("goliath", upgrade_goliath_before)
+		state.set("credits", upgrade_credits_before)
+		state.call("save_profile")
+	var goliath_upgrade_transaction_valid := upgrade_price_guard_valid and failed_upgrade_rejected and failed_upgrade_rolled_back
+	if not goliath_upgrade_transaction_valid:
+		push_error("LOGIC_SMOKE_FAIL // Goliath upgrade price/persistence stat=%s price=%s failure=%s rollback=%s" % [upgrade_test_stat, str(upgrade_price_guard_valid), str(failed_upgrade_rejected), str(failed_upgrade_rolled_back)])
+		quit(1)
+		return
 	var valid_lan_beacon := {"game":"MECH_JOCKEYS_BOUNTY","protocol":1,"port":24590,"host":"Test Host"}
 	var parsed_lan_beacon: Dictionary = network_session.call("_parse_lan_beacon", JSON.stringify(valid_lan_beacon), "192.168.1.50")
 	var invalid_lan_beacon := valid_lan_beacon.duplicate(true)
