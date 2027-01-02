@@ -1797,7 +1797,7 @@ func _refresh_daily_mission_slot() -> void:
 
 func accept_mission(mission_id: String, location: String, variant: String) -> bool:
 	_refresh_daily_mission_slot()
-	if mission_id.is_empty() or not ["CONTROLLED", "HIGH-RISK"].has(variant) or completed_missions.has(mission_id):
+	if mission_id.is_empty() or not ["CONTROLLED", "HIGH-RISK"].has(variant):
 		return false
 	var reward_profile := mission_reward_profile(mission_id)
 	var organization_id := str(reward_profile.get("organization_id", ""))
@@ -2002,7 +2002,7 @@ func mission_reward_profile(mission_id: String) -> Dictionary:
 	return {}
 
 func complete_mission(mission_id: String, reward: int) -> void:
-	if mission_id.is_empty() or active_mission != mission_id or completed_missions.has(mission_id) or reward < 0 or reward > 500:
+	if mission_id.is_empty() or active_mission != mission_id or reward < 0 or reward > 500:
 		return
 	var reward_profile := mission_reward_profile(mission_id)
 	var organization_id := str(reward_profile.get("organization_id", ""))
