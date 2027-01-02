@@ -2398,6 +2398,17 @@ func _run_scene_smoke() -> void:
 			var original_case_credits := int(state.get("credits"))
 			instance.call("_choose_investigation", "kestrel_signal_intercept", "trace_timing")
 			var investigation_saved := bool(state.call("has_investigation_note", "kestrel_signal_intercept", "trace_timing"))
+			var investigation_profile_path := str(state.get("profile_save_path"))
+			var evidence_failure_notes: Array = (state.get("investigation_notes") as Array).duplicate(true)
+			var evidence_failure_standing: Dictionary = (state.get("organization_standing") as Dictionary).duplicate(true)
+			var evidence_failure_history: Array = (state.get("morrow_history") as Array).duplicate(true)
+			var evidence_failure_rapport := int(state.get("morrow_rapport"))
+			var evidence_failure_arc := int(state.get("morrow_arc_stage"))
+			state.set("profile_save_path", "user://mj_missing_evidence_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			var evidence_failure_rejected := not bool(state.call("record_investigation_note", "kestrel_signal_intercept", "challenge_source", "kestrel_relay_authority", "This clue must roll back if storage is unavailable."))
+			var evidence_failure_rolled_back := (state.get("investigation_notes") as Array) == evidence_failure_notes and (state.get("organization_standing") as Dictionary) == evidence_failure_standing and (state.get("morrow_history") as Array) == evidence_failure_history and int(state.get("morrow_rapport")) == evidence_failure_rapport and int(state.get("morrow_arc_stage")) == evidence_failure_arc
+			state.set("profile_save_path", investigation_profile_path)
+			var evidence_transaction_valid := evidence_failure_rejected and evidence_failure_rolled_back
 			var investigation_duplicate_rejected := not bool(state.call("record_investigation_note", "kestrel_signal_intercept", "trace_timing", "kestrel_relay_authority", "Duplicate clue."))
 			var investigation_foreign_choice_rejected := not bool(state.call("record_investigation_note", "kestrel_signal_intercept", "reconcile_manifest", "kestrel_relay_authority", "Foreign regional clue."))
 			var investigation_standing_valid := int(state.call("organization_reputation", "kestrel_relay_authority")) == mini(20, int(original_organization_standing.get("kestrel_relay_authority", 0)) + 1)
@@ -2411,6 +2422,17 @@ func _run_scene_smoke() -> void:
 			var second_evidence_saved := bool(state.call("record_investigation_note", "kestrel_signal_intercept", "challenge_source", "kestrel_relay_authority", "Synthetic second evidence."))
 			var third_evidence_saved := bool(state.call("record_investigation_note", "kestrel_signal_intercept", "request_archive", "kestrel_relay_authority", "Synthetic third evidence."))
 			var case_ready_after_three := bool(state.call("investigation_case_ready", "kestrel_signal_intercept"))
+			var case_failure_resolved: Array = (state.get("resolved_investigation_cases") as Array).duplicate(true)
+			var case_failure_credits := int(state.get("credits"))
+			var case_failure_standing: Dictionary = (state.get("organization_standing") as Dictionary).duplicate(true)
+			var case_failure_history: Array = (state.get("morrow_history") as Array).duplicate(true)
+			var case_failure_rapport := int(state.get("morrow_rapport"))
+			var case_failure_arc := int(state.get("morrow_arc_stage"))
+			state.set("profile_save_path", "user://mj_missing_case_synthesis_directory_%d/profile.cfg" % Time.get_ticks_usec())
+			var case_failure_rejected := not bool(state.call("resolve_investigation_case", "kestrel_signal_intercept"))
+			var case_failure_rolled_back := (state.get("resolved_investigation_cases") as Array) == case_failure_resolved and int(state.get("credits")) == case_failure_credits and (state.get("organization_standing") as Dictionary) == case_failure_standing and (state.get("morrow_history") as Array) == case_failure_history and int(state.get("morrow_rapport")) == case_failure_rapport and int(state.get("morrow_arc_stage")) == case_failure_arc
+			state.set("profile_save_path", investigation_profile_path)
+			var case_transaction_valid := case_failure_rejected and case_failure_rolled_back
 			instance.call("_show_contact", "kestrel_signal_intercept")
 			var synthesis_button := (instance.get("contact_choices") as HBoxContainer).get_child(3) as Button
 			var synthesis_button_ready := synthesis_button != null and not synthesis_button.disabled and synthesis_button.text.contains("SYNTHESIZE CASE")
@@ -2545,7 +2567,7 @@ func _run_scene_smoke() -> void:
 			var legacy_contacts_valid := str(kestrel_contact.get("name", "")) == "Mara Venn" and str(vanta_contact.get("name", "")) == "Juno Rake" and str(ashfall_contact.get("name", "")) == "Dax Orin"
 			if not legacy_contacts_valid:
 				mission_test_failures.append("legacy contacts %s / %s / %s" % [str(kestrel_contact.get("name", "")), str(vanta_contact.get("name", "")), str(ashfall_contact.get("name", ""))])
-			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid or investigation_choice_count != 4 or not investigation_saved or not investigation_duplicate_rejected or not investigation_foreign_choice_rejected or not investigation_standing_valid or investigation_notes_found.size() != 1 or not investigation_note_visible or not recorded_choice_disabled or not case_locked_before_all_evidence or not second_evidence_saved or not third_evidence_saved or not case_ready_after_three or not synthesis_button_ready or not case_resolved_once or not case_reward_valid or not duplicate_case_rejected or not case_standing_valid or not case_intel_active or not case_intel_briefing or not case_intel_reward or not regional_case_intel_active or not regional_case_intel_briefing or not regional_case_no_duplicate_reward or not regional_intel_scope_valid or not mission_completion_rollback_valid:
+			if not contract_catalog_valid or not all_contracts_playable or not legacy_contacts_valid or investigation_choice_count != 4 or not investigation_saved or not investigation_duplicate_rejected or not evidence_transaction_valid or not case_transaction_valid or not investigation_foreign_choice_rejected or not investigation_standing_valid or investigation_notes_found.size() != 1 or not investigation_note_visible or not recorded_choice_disabled or not case_locked_before_all_evidence or not second_evidence_saved or not third_evidence_saved or not case_ready_after_three or not synthesis_button_ready or not case_resolved_once or not case_reward_valid or not duplicate_case_rejected or not case_standing_valid or not case_intel_active or not case_intel_briefing or not case_intel_reward or not regional_case_intel_active or not regional_case_intel_briefing or not regional_case_no_duplicate_reward or not regional_intel_scope_valid or not mission_completion_rollback_valid:
 				push_error("LOGIC_SMOKE_FAIL // Twelve regional contracts, boss hunts, evidence synthesis and campaign objective wiring // " + str(mission_test_failures))
 				quit(1)
 				return
