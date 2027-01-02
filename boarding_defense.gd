@@ -379,7 +379,7 @@ func _preferred_installation_target(role: String, squad_id: int = 0) -> String:
 			preferences = ["Resource Reclaimer", "Salvage Processor", "Fabrication Bay"]
 	if preferences.is_empty():
 		return ""
-	var start_index := posmod(squad_id, preferences.size())
+	var start_index := 0 if role == "COORDINATOR" else posmod(squad_id, preferences.size())
 	var best_target := ""
 	var best_score := 2147483647
 	for offset in range(preferences.size()):
