@@ -1132,16 +1132,32 @@ func _run_scene_smoke() -> void:
 			course_cells_for_playtest[Vector2i(1, 9)] = 0
 			course_cells_for_playtest[Vector2i(5, 8)] = 3
 			course_builder.set("cells", course_cells_for_playtest)
+			var objective_mode_control := course_builder.get("objective_mode_select") as OptionButton
+			objective_mode_control.select(1)
 			course_builder.call("_toggle_play")
-			var valid_playtest_started := bool(course_builder.get("playing"))
+			var valid_playtest_started := bool(course_builder.get("playing")) and objective_mode_control.disabled
+			course_builder.set("runner_x", 80 + 5 * 40 + 20)
+			course_builder.set("runner_y", 230 + 8 * 40 + 20 - 14)
+			course_builder.set("runner_v", Vector2.ZERO)
+			course_builder.call("_resolve_runner")
+			var goal_waits_for_boost_objective := bool(course_builder.get("playing")) and str(course_builder.get("play_message")).begins_with("OBJECTIVES REMAINING")
+			course_builder.set("runner_x", 80 + 2 * 40 + 20)
+			course_builder.set("runner_y", 230 + 8 * 40 + 20 - 14)
+			course_builder.set("runner_v", Vector2.ZERO)
+			course_builder.call("_resolve_runner")
+			var boost_objective_registered := (course_builder.get("activated_boosts") as Dictionary).has(Vector2i(2, 8))
+			course_builder.set("runner_x", 80 + 5 * 40 + 20)
+			course_builder.set("runner_y", 230 + 8 * 40 + 20 - 14)
+			course_builder.set("runner_v", Vector2.ZERO)
+			course_builder.call("_resolve_runner")
+			var boost_objective_completed := not bool(course_builder.get("playing")) and not objective_mode_control.disabled and str(course_builder.get("play_message")).begins_with("COURSE CLEARED")
 			course_builder.set("runner_x", -100.0)
 			course_builder.call("_clamp_runner_to_course_bounds")
 			var runner_left_boundary_valid := float(course_builder.get("runner_x")) >= 98.0 and is_equal_approx(float((course_builder.get("runner_v") as Vector2).x), 0.0)
 			course_builder.set("runner_x", 1500.0)
 			course_builder.call("_clamp_runner_to_course_bounds")
 			var runner_right_boundary_valid := float(course_builder.get("runner_x")) <= 1182.0 and is_equal_approx(float((course_builder.get("runner_v") as Vector2).x), 0.0)
-			course_builder.call("_toggle_play")
-			if not touch_edit_registered or not boost_remains_reusable or not invalid_playtest_blocked or not valid_playtest_started or not runner_left_boundary_valid or not runner_right_boundary_valid:
+			if not touch_edit_registered or not boost_remains_reusable or not invalid_playtest_blocked or not valid_playtest_started or not goal_waits_for_boost_objective or not boost_objective_registered or not boost_objective_completed or not runner_left_boundary_valid or not runner_right_boundary_valid:
 				push_error("SCENE_SMOKE_FAIL // Course Forge touch editing and reusable boost behavior")
 				quit(1)
 				return
