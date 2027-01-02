@@ -1234,22 +1234,75 @@ func _fighter_attack_hitbox_basis(f: Dictionary, move: Dictionary) -> Dictionary
 
 func _fighter_attack_hits_target(f: Dictionary, move: Dictionary, target: Dictionary) -> bool:
 	var hitbox: Dictionary = move.get("hitbox", {})
-	if hitbox.is_empty() or not target.has("pos"):
+	if hitbox.is_empty() or not target.has("pos") or typeof(target.get("pos")) != TYPE_VECTOR2:
 		return false
 	var basis := _fighter_attack_hitbox_basis(f, move)
 	var axis: Vector2 = basis["axis"]
 	var normal: Vector2 = basis["normal"]
-	var target_height := 48.0 if bool(target.get("crouching", false)) else 64.0
-	var target_center: Vector2 = target["pos"] + Vector2(0.0, -target_height * 0.5)
-	var delta_pos: Vector2 = target_center - Vector2(basis["center"])
 	var strike_part := str(move.get("strike_part", "ARM"))
 	var width_scale := clampf(float(f.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(f.get("leg_stride", 1.0)), 0.85, 1.2)
 	var height_scale := clampf(float(f.get("arm_width", 1.0)), 0.9, 1.18) if strike_part == "ARM" else clampf(float(f.get("leg_stance", 1.0)), 0.85, 1.3)
-	var target_half_along := absf(axis.x) * 18.0 + absf(axis.y) * target_height * 0.5
-	var target_half_across := absf(normal.x) * 18.0 + absf(normal.y) * target_height * 0.5
-	var along_distance := absf(delta_pos.dot(axis))
-	var across_distance := absf(delta_pos.dot(normal))
-	return along_distance <= float(hitbox.get("width", 0.0)) * width_scale * 0.5 + target_half_along and across_distance <= float(hitbox.get("height", 0.0)) * height_scale * 0.5 + target_half_across
+	var half_along := maxf(1.0, float(hitbox.get("width", 0.0)) * width_scale * 0.5)
+	var half_across := maxf(1.0, float(hitbox.get("height", 0.0)) * height_scale * 0.5)
+	var center: Vector2 = basis["center"]
+	var target_position: Vector2 = target["pos"]
+	var target_height := 48.0 if bool(target.get("crouching", false)) else 64.0
+	# Head, torso and pelvis are independent contact regions rather than one
+	# oversized body rectangle. Limb segments below use the target's live pose.
+	var body_joints: Array[Dictionary] = [
+		{"point":target_position + Vector2(0.0, -target_height + 12.0),"radius":12.0},
+		{"point":target_position + Vector2(0.0, -target_height * 0.52),"radius":17.0},
+		{"point":target_position + Vector2(0.0, -12.0),"radius":13.0}
+	]
+	for joint in body_joints:
+		if _attack_box_contains_point(Vector2(joint["point"]), center, axis, normal, half_along, half_across, float(joint["radius"])):
+			return true
+	var arm_pose := _fighter_front_arm_pose(target)
+	var leg_pose := _fighter_leg_pose(target)
+	var target_segments: Array[Array] = [
+		[arm_pose["shoulder"], arm_pose["elbow"]],
+		[arm_pose["elbow"], arm_pose["wrist"]],
+		[leg_pose["front_hip"], leg_pose["front_knee"]],
+		[leg_pose["front_knee"], leg_pose["front_foot"]],
+		[leg_pose["rear_hip"], leg_pose["rear_knee"]],
+		[leg_pose["rear_knee"], leg_pose["rear_foot"]]
+	]
+	for segment in target_segments:
+		if _segment_intersects_attack_box(Vector2(segment[0]), Vector2(segment[1]), center, axis, normal, half_along, half_across, 7.0):
+			return true
+	return false
+
+func _attack_box_contains_point(point: Vector2, center: Vector2, axis: Vector2, normal: Vector2, half_along: float, half_across: float, radius: float = 0.0) -> bool:
+	var relative := point - center
+	return absf(relative.dot(axis)) <= half_along + radius and absf(relative.dot(normal)) <= half_across + radius
+
+func _segment_intersects_attack_box(start_point: Vector2, end_point: Vector2, center: Vector2, axis: Vector2, normal: Vector2, half_along: float, half_across: float, padding: float = 0.0) -> bool:
+	var start_delta := start_point - center
+	var end_delta := end_point - center
+	var local_start := Vector2(start_delta.dot(axis), start_delta.dot(normal))
+	var local_end := Vector2(end_delta.dot(axis), end_delta.dot(normal))
+	var half_x := half_along + padding
+	var half_y := half_across + padding
+	var delta := local_end - local_start
+	var p_values: Array[float] = [-delta.x, delta.x, -delta.y, delta.y]
+	var q_values: Array[float] = [local_start.x + half_x, half_x - local_start.x, local_start.y + half_y, half_y - local_start.y]
+	var minimum_t := 0.0
+	var maximum_t := 1.0
+	for index in range(4):
+		var p_value := p_values[index]
+		var q_value := q_values[index]
+		if absf(p_value) < 0.000001:
+			if q_value < 0.0:
+				return false
+			continue
+		var ratio := q_value / p_value
+		if p_value < 0.0:
+			minimum_t = maxf(minimum_t, ratio)
+		else:
+			maximum_t = minf(maximum_t, ratio)
+		if minimum_t > maximum_t:
+			return false
+	return true
 
 func _fighter_attack_hitbox_center(f: Dictionary, move: Dictionary) -> Vector2:
 	var facing := -1.0 if float(f.get("facing", 1.0)) < 0.0 else 1.0
