@@ -4,7 +4,7 @@ class_name GoliathInterior
 const GRAVITY := 1500.0
 const WALK_SPEED := 280.0
 const JUMP_SPEED := -560.0
-const GOLIATH_PLAYER_BODY_HEIGHT := 70.0
+const GOLIATH_PLAYER_BODY_HEIGHT := 95.0
 const GOLIATH_MIN_WALKABLE_CLEARANCE := 2.1
 var player := Vector2(180, 500)
 var player_deck := 0
@@ -246,6 +246,7 @@ func _physics_process(delta: float) -> void:
 	player.x = clampf(player.x, 100.0, _ship_length() - 100.0)
 	player.x = _clamp_player_to_compartment_doors(previous_player_x, player.x, player_deck)
 	player.x = _clamp_player_to_hull_clearance(previous_player_x, player.x, player_deck)
+	player.x = _clamp_player_to_furnishing_clearance(previous_player_x, player.x, player_deck)
 	var active_floor_y := 320.0 if player_deck == 1 else 500.0
 	if player_deck == 0 or player_deck == 1:
 		var minimum_player_y := _goliath_player_minimum_y(player.x, player_deck)
@@ -266,6 +267,35 @@ func _physics_process(delta: float) -> void:
 			morrow_ambient_label.text = _morrow_contextual_line()
 	_monitor_morrow_events(delta)
 	queue_redraw()
+
+func _clamp_player_to_furnishing_clearance(previous_x: float, desired_x: float, deck: int) -> float:
+	if deck < 0 or deck > 1 or is_equal_approx(previous_x, desired_x):
+		return desired_x
+	var clamped_x := desired_x
+	const PLAYER_HALF_WIDTH := 18.0
+	for item in interactables:
+		if not bool(item.get("interior_object", false)) or not bool(item.get("blocks_floor", false)):
+			continue
+		var obstacle: Rect2 = item.get("rect", Rect2())
+		var obstacle_deck := 1 if obstacle.get_center().y < 330.0 else 0
+		if obstacle_deck != deck:
+			continue
+		var player_top := player.y - GOLIATH_PLAYER_BODY_HEIGHT
+		if player.y <= obstacle.position.y or player_top >= obstacle.end.y:
+			continue
+		var obstacle_left := obstacle.position.x - PLAYER_HALF_WIDTH
+		var obstacle_right := obstacle.end.x + PLAYER_HALF_WIDTH
+		if desired_x > previous_x:
+			if previous_x <= obstacle_left and clamped_x > obstacle_left:
+				clamped_x = minf(clamped_x, obstacle_left)
+			elif previous_x > obstacle_left and previous_x < obstacle_right:
+				clamped_x = minf(clamped_x, previous_x)
+		else:
+			if previous_x >= obstacle_right and clamped_x < obstacle_right:
+				clamped_x = maxf(clamped_x, obstacle_right)
+			elif previous_x > obstacle_left and previous_x < obstacle_right:
+				clamped_x = maxf(clamped_x, previous_x)
+	return clamped_x
 
 func _goliath_player_can_occupy_x(world_x: float, deck: int) -> bool:
 	if deck < 0 or deck > 1 or not is_finite(world_x):
@@ -349,7 +379,7 @@ func _safe_connector_landing_x(connector_x: float, destination_deck: int, connec
 		candidate = clampf(candidate, 100.0, _ship_length() - 100.0)
 		if not _goliath_player_can_occupy_x(candidate, destination_deck):
 			continue
-		var player_footprint := Rect2(Vector2(candidate - 18.0, floor_y - 70.0), Vector2(36.0, 70.0))
+		var player_footprint := Rect2(Vector2(candidate - 18.0, floor_y - GOLIATH_PLAYER_BODY_HEIGHT), Vector2(36.0, GOLIATH_PLAYER_BODY_HEIGHT))
 		var blocked := false
 		for item in interactables:
 			if not bool(item.get("blocks_floor", false)):
