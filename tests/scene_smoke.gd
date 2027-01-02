@@ -137,6 +137,7 @@ func _run_scene_smoke() -> void:
 			market_picker_valid = market_button.text == "COMMISSION ARMS // 260 CR" and not market_button.disabled
 			market_approved_count = (state.call("approved_generated_manufacturers") as Array).size()
 			market_commission_action = bool(state.call("commission_generated_manufacturer_product", market_test_concept_id, "ARMS"))
+			market_probe.call("_populate")
 			await process_frame
 			var commissioned_id := "commissioned_" + market_test_concept_id.to_lower().replace("-", "_").replace(" ", "_") + "_arms"
 			var commissioned_spec: Dictionary = state.call("manufacturer_product_spec", commissioned_id)
