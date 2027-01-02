@@ -317,6 +317,13 @@ func _clear_course() -> void:
 func _go_back() -> void:
 	get_tree().change_scene_to_file("res://hub.tscn")
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		touch_left = false
+		touch_right = false
+		touch_jump = false
+		physics_accumulator = 0.0
+
 func _unhandled_input(event: InputEvent) -> void:
 	if playing:
 		return
