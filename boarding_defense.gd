@@ -1,6 +1,8 @@
 extends Node2D
 class_name GoliathBoardingDefense
 
+const CombatHitbox = preload("res://combat_hitbox.gd")
+
 const FLOOR_Y := 535.0
 const UPPER_FLOOR_Y := 320.0
 const SHIP_LEFT := 90.0
@@ -924,9 +926,9 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 	var move := GameState.move_data(move_name)
 	var damage := float(move["damage"]) * float(GameState.mech.get("arm_power", 1.0)) * _defense_strike_damage() * (1.5 if pogo else 1.0)
 	var kind := str(move.get("kind", "MELEE"))
-	var hitbox: Dictionary = move.get("hitbox", {})
-	player_active_hitbox_width = float(hitbox.get("width", float(move.get("reach", 80.0)) * 1.2))
-	player_active_hitbox_offset = float(hitbox.get("offset", Vector2(float(move.get("reach", 80.0)) * 0.55, -8.0)).x)
+	var hitbox_profile := CombatHitbox.profile(move, GameState.mech)
+	player_active_hitbox_width = float(hitbox_profile.get("width", float(move.get("reach", 80.0)) * 1.2))
+	player_active_hitbox_offset = float(hitbox_profile.get("offset", Vector2(float(move.get("reach", 80.0)) * 0.55, -8.0)).x)
 	player_active_hitbox_timer = maxf(1.0 / 60.0, float(move.get("active_frames", 4)) / 60.0) if kind in ["MELEE", "DASH"] else 0.0
 	if kind == "PROJECTILE" or kind == "BARRAGE":
 		var spreads: Array = [-1.0, 0.0, 1.0] if kind == "BARRAGE" else [0.0]
@@ -935,7 +937,7 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 		notice = "%s // PROJECTILE RELEASED" % move_name.to_upper()
 		return
 	if kind == "TRAP":
-		boarding_traps.append({"x":player_x + player_facing * float(move.get("reach", 80.0)) * 0.7,"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":damage,"deck":player_deck})
+		boarding_traps.append({"x":player_x + player_facing * float(hitbox_profile.get("reach", move.get("reach", 80.0))) * 0.7,"radius":float(move.get("trap_radius", 44.0)),"life":float(move.get("trap_life", 1.8)),"damage":damage,"deck":player_deck})
 		notice = "%s // DECK FIELD DEPLOYED" % move_name.to_upper()
 		return
 	if kind == "COUNTER":
@@ -945,7 +947,7 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 		return
 	if kind == "DASH":
 		var movement: Vector2 = move.get("movement", Vector2(90.0, 0.0))
-		player_x = clampf(player_x + player_facing * movement.x, 155.0, 1125.0)
+		player_x = clampf(player_x + player_facing * movement.x * float(hitbox_profile.get("reach_scale", 1.0)), 155.0, 1125.0)
 	if kind == "PULL":
 		var pulled := false
 		for enemy_index in range(enemies.size() - 1, -1, -1):
@@ -953,7 +955,7 @@ func _resolve_boarding_strike(move_name: String, pogo: bool) -> void:
 			if int(target.get("deck", 0)) != player_deck:
 				continue
 			var distance := absf(float(target.get("x", 0.0)) - player_x)
-			if distance <= float(move.get("reach", 100.0)) + 35.0:
+			if distance <= float(hitbox_profile.get("reach", move.get("reach", 100.0))) + 35.0:
 				target["hp"] = float(target.get("hp", 0.0)) - damage
 				target["x"] = move_toward(float(target.get("x", 0.0)), player_x + player_facing * 42.0, 120.0)
 				if float(target["hp"]) <= 0.0:
