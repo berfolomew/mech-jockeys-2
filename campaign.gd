@@ -100,7 +100,7 @@ func _spawn_approved_boss(approved_boss: Dictionary, high_risk: bool) -> bool:
 	var approved_boss_name := str(approved_boss.get("boss_name", approved_boss.get("boss", "APPROVED REGIONAL BOSS")))
 	var approved_boss_phases := clampi(int(approved_boss.get("phase_count", 2)), 1, 3)
 	var approved_boss_hp := 240.0 + float(approved_boss_phases - 1) * 65.0 + (45.0 if high_risk else 0.0)
-	enemies.append({"x":3070.0,"y":478.0,"hp":approved_boss_hp,"max_hp":approved_boss_hp,"dir":-1.0,"boss":true,"name":approved_boss_name,"damage":(24 if not high_risk else 28),"approved_patterns":(approved_boss.get("attack_patterns", []) as Array).duplicate(true),"phase_count":approved_boss_phases,"pattern_cycle":0})
+	enemies.append({"x":3070.0,"y":478.0,"hp":approved_boss_hp,"max_hp":approved_boss_hp,"dir":-1.0,"boss":true,"owner_approved":true,"name":approved_boss_name,"damage":(24 if not high_risk else 28),"approved_patterns":(approved_boss.get("attack_patterns", []) as Array).duplicate(true),"phase_count":approved_boss_phases,"pattern_cycle":0})
 	return true
 
 func _spawn_approved_boss_pattern(enemy: Dictionary, phase: int, direction: float, boss_y: float) -> void:
@@ -312,7 +312,7 @@ func _build_stage() -> void:
 			if enemies.size() > 2:
 				enemies.remove_at(1)
 		for i in range(enemies.size() - 1, -1, -1):
-			if bool(enemies[i].get("boss", false)):
+			if bool(enemies[i].get("boss", false)) and not bool(enemies[i].get("owner_approved", false)):
 				enemies.remove_at(i)
 		match GameState.active_mission:
 			"kestrel_warden_hunt":
