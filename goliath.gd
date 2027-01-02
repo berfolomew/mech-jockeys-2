@@ -566,6 +566,26 @@ func _open_compartment_planner() -> void:
 				partition_control.custom_minimum_size = Vector2(155.0, 38.0)
 				partition_control.value_changed.connect(_set_compartment_partition.bind(partition_module, partition_deck, boundary_index, partition_control))
 				partition_row.add_child(partition_control)
+				var merge_button := Button.new()
+				merge_button.text = "MERGE NEXT ROOM"
+				merge_button.custom_minimum_size = Vector2(145.0, 38.0)
+				merge_button.pressed.connect(_remove_compartment_partition.bind(partition_module, partition_deck, boundary_index))
+				partition_row.add_child(merge_button)
+			var add_room_row := HBoxContainer.new()
+			add_room_row.add_theme_constant_override("separation", 8)
+			box.add_child(add_room_row)
+			var room_count_label := Label.new()
+			room_count_label.text = "DECK %d // %s // %d BAYS" % [partition_deck + 1, partition_module.to_upper(), partition_positions.size() + 1]
+			room_count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			room_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			add_room_row.add_child(room_count_label)
+			var add_room_button := Button.new()
+			add_room_button.text = "ADD ROOM"
+			add_room_button.custom_minimum_size = Vector2(145.0, 38.0)
+			var maximum_boundaries := mini(4, maxi(0, int(floor(partition_length / 180.0)) - 1))
+			add_room_button.disabled = partition_positions.size() >= maximum_boundaries
+			add_room_button.pressed.connect(_add_compartment_partition.bind(partition_module, partition_deck))
+			add_room_row.add_child(add_room_button)
 	var connector_records: Array[Dictionary] = GameState.goliath_deck_connector_records()
 	var connector_heading := Label.new()
 	connector_heading.text = "PHYSICAL VERTICAL LINKS // SELECTIVELY OPEN OR SEAL EACH INSTALLED CONNECTOR"
@@ -597,6 +617,47 @@ func _open_compartment_planner() -> void:
 	close.text = "CLOSE COMPARTMENT PLAN"
 	close.pressed.connect(func(): layer.queue_free())
 	box.add_child(close)
+
+func _add_compartment_partition(module_name: String, deck: int) -> void:
+	var module_index := (GameState.goliath.get("modules", []) as Array).find(module_name)
+	if module_index < 0:
+		return
+	var module_length := 1000.0 if module_index < 3 else float(GameState.goliath_module_spec(module_name).get("length", 420.0))
+	var boundaries: Array[float] = GameState.goliath_compartment_partition_positions(module_name, deck)
+	var positions: Array[float] = [0.0]
+	positions.append_array(boundaries)
+	positions.append(module_length)
+	var widest_start := 0.0
+	var widest_width := 0.0
+	for index in range(positions.size() - 1):
+		var width := positions[index + 1] - positions[index]
+		if width > widest_width:
+			widest_width = width
+			widest_start = positions[index]
+	if widest_width < 360.0:
+		notice = "ROOM EXPANSION BLOCKED // EACH NEW BAY REQUIRES 180 UNITS OF STRUCTURAL CLEARANCE"
+		queue_redraw()
+		return
+	var split_position := widest_start + widest_width * 0.5
+	if GameState.add_goliath_compartment_partition(module_name, deck, split_position):
+		notice = "%s // DECK %d ROOM SPLIT CREATED" % [module_name.to_upper(), deck + 1]
+		var layer := get_node_or_null("CompartmentPlannerLayer")
+		if layer != null:
+			layer.queue_free()
+		_open_compartment_planner()
+		queue_redraw()
+	else:
+		notice = "ROOM EXPANSION BLOCKED // MOVE FIT-OUT CLEAR OF THE PROPOSED WALL"
+		queue_redraw()
+
+func _remove_compartment_partition(module_name: String, deck: int, boundary_index: int) -> void:
+	if GameState.remove_goliath_compartment_partition(module_name, deck, boundary_index):
+		notice = "%s // DECK %d ADJACENT ROOMS MERGED" % [module_name.to_upper(), deck + 1]
+		var layer := get_node_or_null("CompartmentPlannerLayer")
+		if layer != null:
+			layer.queue_free()
+		_open_compartment_planner()
+		queue_redraw()
 
 func _toggle_deck_connector(connector_name: String, button: Button) -> void:
 	var next_open := not GameState.goliath_deck_connector_is_open(connector_name)
