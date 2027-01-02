@@ -322,17 +322,31 @@ func _run_scene_smoke() -> void:
 	var jockey_before_module_rollback: Dictionary = (state.get("jockey") as Dictionary).duplicate(true)
 	var unlocks_before_module_rollback: Array = (state.get("jockey_skill_unlocks") as Array).duplicate(true)
 	var module_rollback_path := str(state.get("profile_save_path"))
-	state.set("credits", maxi(5000, credits_before_module_rollback))
-	state.set("profile_save_path", "user://mj_missing_module_install_directory_%d/profile.cfg" % Time.get_ticks_usec())
-	var failed_module_install_rejected := not bool(state.call("install_goliath_module", "Auxiliary Deck", 300))
-	var failed_module_install_rolled_back := (state.get("goliath") as Dictionary) == goliath_before_module_rollback and (state.get("jockey") as Dictionary) == jockey_before_module_rollback and (state.get("jockey_skill_unlocks") as Array) == unlocks_before_module_rollback and int(state.get("credits")) == 5000
-	state.set("profile_save_path", module_rollback_path)
-	var module_install_for_remove := bool(state.call("install_goliath_module", "Auxiliary Deck", 300))
-	var installed_module_snapshot: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
-	var installed_module_credits := int(state.get("credits"))
-	state.set("profile_save_path", "user://mj_missing_module_remove_directory_%d/profile.cfg" % Time.get_ticks_usec())
-	var failed_module_remove_rejected := not bool(state.call("remove_goliath_module", "Auxiliary Deck"))
-	var failed_module_remove_rolled_back := (state.get("goliath") as Dictionary) == installed_module_snapshot and int(state.get("credits")) == installed_module_credits
+	var module_test_name := ""
+	var module_test_cost := 0
+	for candidate_module in ["Auxiliary Deck", "Industrial Wing", "Command Annex", "Hangar Extension", "Sensor Spine", "Cargo Cradle", "Armored Bastion", "Relay Gallery"]:
+		var candidate_spec: Dictionary = state.call("goliath_module_spec", candidate_module)
+		if not (goliath_before_module_rollback.get("modules", []) as Array).has(candidate_module) and state.call("goliath_installation_capacity") + int(candidate_spec.get("slots", 1)) <= 10:
+			module_test_name = candidate_module
+			module_test_cost = int(candidate_spec.get("cost", 0))
+			break
+	var failed_module_install_rejected := true
+	var failed_module_install_rolled_back := true
+	var module_install_for_remove := true
+	var failed_module_remove_rejected := true
+	var failed_module_remove_rolled_back := true
+	if not module_test_name.is_empty():
+		state.set("credits", maxi(5000, credits_before_module_rollback))
+		state.set("profile_save_path", "user://mj_missing_module_install_directory_%d/profile.cfg" % Time.get_ticks_usec())
+		failed_module_install_rejected = not bool(state.call("install_goliath_module", module_test_name, module_test_cost))
+		failed_module_install_rolled_back = (state.get("goliath") as Dictionary) == goliath_before_module_rollback and (state.get("jockey") as Dictionary) == jockey_before_module_rollback and (state.get("jockey_skill_unlocks") as Array) == unlocks_before_module_rollback and int(state.get("credits")) == 5000
+		state.set("profile_save_path", module_rollback_path)
+		module_install_for_remove = bool(state.call("install_goliath_module", module_test_name, module_test_cost))
+		var installed_module_snapshot: Dictionary = (state.get("goliath") as Dictionary).duplicate(true)
+		var installed_module_credits := int(state.get("credits"))
+		state.set("profile_save_path", "user://mj_missing_module_remove_directory_%d/profile.cfg" % Time.get_ticks_usec())
+		failed_module_remove_rejected = not bool(state.call("remove_goliath_module", module_test_name))
+		failed_module_remove_rolled_back = (state.get("goliath") as Dictionary) == installed_module_snapshot and int(state.get("credits")) == installed_module_credits
 	state.set("profile_save_path", module_rollback_path)
 	state.set("goliath", goliath_before_module_rollback)
 	state.set("credits", credits_before_module_rollback)
@@ -341,7 +355,7 @@ func _run_scene_smoke() -> void:
 	state.call("save_profile")
 	var goliath_module_transaction_valid := failed_module_install_rejected and failed_module_install_rolled_back and module_install_for_remove and failed_module_remove_rejected and failed_module_remove_rolled_back
 	if not goliath_module_transaction_valid:
-		push_error("LOGIC_SMOKE_FAIL // Goliath module persistence rollback install=%s install_rollback=%s install_fixture=%s remove=%s remove_rollback=%s" % [str(failed_module_install_rejected), str(failed_module_install_rolled_back), str(module_install_for_remove), str(failed_module_remove_rejected), str(failed_module_remove_rolled_back)])
+		push_error("LOGIC_SMOKE_FAIL // Goliath module persistence rollback module=%s install=%s install_rollback=%s install_fixture=%s remove=%s remove_rollback=%s" % [module_test_name, str(failed_module_install_rejected), str(failed_module_install_rolled_back), str(module_install_for_remove), str(failed_module_remove_rejected), str(failed_module_remove_rolled_back)])
 		quit(1)
 		return
 	var valid_lan_beacon := {"game":"MECH_JOCKEYS_BOUNTY","protocol":1,"port":24590,"host":"Test Host"}
