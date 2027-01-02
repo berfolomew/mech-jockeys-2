@@ -1,8 +1,11 @@
 extends SceneTree
 
+const CombatHitbox = preload("res://combat_hitbox.gd")
+
 const SCRIPTS := [
 	"res://game_state.gd",
 	"res://network_session.gd",
+	"res://combat_hitbox.gd",
 	"res://skill_tree.gd",
 	"res://world_content_framework.gd",
 	"res://world_foundry.gd",
@@ -57,6 +60,14 @@ func _run_scene_smoke() -> void:
 		state.set_script(load("res://game_state.gd"))
 		get_root().add_child(state)
 		await process_frame
+	var arm_hitbox_profile := CombatHitbox.profile({"reach":100.0,"strike_part":"ARM","hitbox":{"width":80.0,"height":50.0,"offset":Vector2(50.0,-10.0)}}, {"arm_reach":1.16,"arm_width":1.18})
+	var leg_hitbox_profile := CombatHitbox.profile({"reach":100.0,"strike_part":"LEG","hitbox":{"width":80.0,"height":50.0,"offset":Vector2(50.0,-10.0)}}, {"leg_stride":1.2,"leg_stance":1.3})
+	var bounded_hitbox_profile := CombatHitbox.profile({"reach":100.0,"strike_part":"ARM","hitbox":{"width":80.0,"height":50.0,"offset":Vector2(50.0,-10.0)}}, {"arm_reach":9.0,"arm_width":-4.0})
+	var shared_combat_geometry_valid := is_equal_approx(float(arm_hitbox_profile.get("reach", 0.0)), 116.0) and is_equal_approx(float(arm_hitbox_profile.get("width", 0.0)), 94.4) and is_equal_approx(float(arm_hitbox_profile.get("height", 0.0)), 59.0) and Vector2(arm_hitbox_profile.get("offset", Vector2.ZERO)).distance_to(Vector2(58.0, -11.8)) < 0.001 and is_equal_approx(float(leg_hitbox_profile.get("reach", 0.0)), 120.0) and is_equal_approx(float(leg_hitbox_profile.get("width", 0.0)), 96.0) and is_equal_approx(float(leg_hitbox_profile.get("height", 0.0)), 65.0) and Vector2(leg_hitbox_profile.get("offset", Vector2.ZERO)).distance_to(Vector2(60.0, -13.0)) < 0.001 and is_equal_approx(float(bounded_hitbox_profile.get("reach", 0.0)), 116.0) and is_equal_approx(float(bounded_hitbox_profile.get("width", 0.0)), 72.0)
+	if not shared_combat_geometry_valid:
+		push_error("LOGIC_SMOKE_FAIL // Shared combat geometry arm=%s leg=%s bounded=%s" % [str(arm_hitbox_profile), str(leg_hitbox_profile), str(bounded_hitbox_profile)])
+		quit(1)
+		return
 	var network_session: Node = get_root().get_node_or_null("NetworkSession")
 	if network_session == null:
 		network_session = Node.new()
