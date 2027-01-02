@@ -329,15 +329,36 @@ func _spawn_boarder() -> void:
 	var squad_slot := posmod(spawned, 4)
 	target_x = clampf(target_x + _squad_formation_offset(squad_id, squad_slot), 250.0, 1030.0)
 	var spawn_deck := randi_range(0, 1)
-	enemies.append({"x":1190.0,"deck":spawn_deck,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"role":role,"attack":0.0,"target_installation":target_name,"target_x":target_x,"target_deck":target_deck,"coordinator":is_coordinator,"squad_id":squad_id,"squad_slot":squad_slot,"medic_cooldown":0.0})
+	enemies.append({"x":1190.0,"deck":spawn_deck,"hp":hp,"max_hp":hp,"speed":speed,"damage":damage,"name":title,"role":role,"attack":0.0,"target_installation":target_name,"target_x":target_x,"target_deck":target_deck,"coordinator":is_coordinator,"squad_id":squad_id,"squad_slot":squad_slot,"squad_strategy":_squad_strategy(squad_id),"medic_cooldown":0.0})
 	spawned += 1
 	notice = "HOSTILE %s DETECTED // INTERCEPT" % title
+
+func _squad_strategy(squad_id: int) -> String:
+	match posmod(squad_id, 3):
+		0: return "COMMAND_STRIKE"
+		1: return "BREACH"
+		_: return "SUPPRESSION"
+
+func _squad_target_load(target_name: String, requesting_squad_id: int) -> int:
+	var load := 0
+	for enemy in enemies:
+		if not bool(enemy.get("coordinator", false)) or int(enemy.get("squad_id", -1)) == requesting_squad_id:
+			continue
+		if str(enemy.get("target_installation", "")) == target_name:
+			load += 1
+	return load
 
 func _preferred_installation_target(role: String, squad_id: int = 0) -> String:
 	var preferences: Array = []
 	match role:
 		"COORDINATOR":
-			preferences = ["Command Uplink", "Shield Projector", "Bulkhead Grid"]
+			match _squad_strategy(squad_id):
+				"COMMAND_STRIKE":
+					preferences = ["Command Uplink", "Shield Projector", "Bulkhead Grid"]
+				"BREACH":
+					preferences = ["Bulkhead Grid", "Command Uplink", "Shield Projector"]
+				_:
+					preferences = ["Shield Projector", "Bulkhead Grid", "Command Uplink"]
 		"SABOTEUR":
 			preferences = ["Recon Array", "Command Uplink", "Signal Scrambler"]
 		"DEMOLITIONIST":
@@ -359,11 +380,17 @@ func _preferred_installation_target(role: String, squad_id: int = 0) -> String:
 	if preferences.is_empty():
 		return ""
 	var start_index := posmod(squad_id, preferences.size())
+	var best_target := ""
+	var best_score := 2147483647
 	for offset in range(preferences.size()):
 		var candidate: String = str(preferences[(start_index + offset) % preferences.size()])
-		if GameState.is_goliath_installation_built(candidate) and GameState.goliath_installation_integrity(candidate) > 0:
-			return candidate
-	return ""
+		if not GameState.is_goliath_installation_built(candidate) or GameState.goliath_installation_integrity(candidate) <= 0:
+			continue
+		var candidate_score := _squad_target_load(candidate, squad_id) * 100 + offset
+		if candidate_score < best_score:
+			best_score = candidate_score
+			best_target = candidate
+	return best_target
 
 func _squad_coordinator_target(squad_id: int) -> Dictionary:
 	for squadmate in enemies:
@@ -396,6 +423,7 @@ func _retarget_boarding_squad(squad_id: int) -> void:
 		if int(squadmate.get("squad_id", -1)) != squad_id:
 			continue
 		squadmate["target_installation"] = target_name
+		squadmate["squad_strategy"] = _squad_strategy(squad_id)
 		squadmate["target_x"] = clampf(target_x + _squad_formation_offset(squad_id, int(squadmate.get("squad_slot", 0))), 250.0, 1030.0)
 		squadmate["target_deck"] = target_deck
 		squadmate["attack"] = 0.0
