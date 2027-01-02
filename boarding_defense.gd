@@ -750,13 +750,25 @@ func _elevator_x_for_squad(from_x: float, target_x: float, squad_id: int, suppli
 			nearest_index = index
 	if connectors.size() == 1 or squad_id < 0:
 		return float(connectors[nearest_index])
-	var preferred_index := posmod(squad_id, connectors.size())
-	var preferred_x := float(connectors[preferred_index])
-	var preferred_score := absf(preferred_x - from_x) + absf(preferred_x - target_x)
-	# Squads spread across viable lifts when the detour is modest, rather than
-	# collapsing every cross-deck route onto the same nearest connector.
-	if preferred_score <= nearest_score + 140.0:
-		return preferred_x
+	var flank_direction := 1.0 if posmod(squad_id, 2) == 0 else -1.0
+	var maneuver_index := nearest_index
+	var maneuver_score := INF
+	for index in range(connectors.size()):
+		var connector_x := float(connectors[index])
+		var route_score := absf(connector_x - from_x) + absf(connector_x - target_x)
+		var wrong_flank_distance := maxf(0.0, -(connector_x - target_x) * flank_direction)
+		# A modestly longer connector route is preferred when it lets the squad
+		# arrive on its assigned flank instead of every squad stacking on one axis.
+		var score := route_score + wrong_flank_distance * 0.35
+		if score < maneuver_score:
+			maneuver_score = score
+			maneuver_index = index
+	var maneuver_x := float(connectors[maneuver_index])
+	var maneuver_route_cost := absf(maneuver_x - from_x) + absf(maneuver_x - target_x)
+	# Preserve the nearest viable route when a flank-oriented approach would
+	# create an excessive detour or the desired side has no useful connector.
+	if maneuver_route_cost <= nearest_score + 140.0:
+		return maneuver_x
 	return float(connectors[nearest_index])
 
 func _boarder_waypoint(enemy: Dictionary) -> Vector2:
